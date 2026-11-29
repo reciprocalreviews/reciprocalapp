@@ -1236,7 +1236,8 @@ begin
 	-- more than the 50 addresses Resend accepts on a single send.
 	--
 	-- Skipped: anyone who has stopped volunteering (they said not now), anyone not accepted,
-	-- anyone without a verified address, anyone who silenced this notice, and the sender.
+	-- anyone without a verified address, anyone who silenced this notice, anyone who holds a
+	-- role at the venue that takes no bids (private.holds_unbiddable_role), and the sender.
 	insert into public.emails (event, scholar, sender, venue, email, reply_to, subject, message, args)
 	select
 		'CallForBids', s.id, _caller, _venueid, s.email, _sender_email,
@@ -1261,6 +1262,7 @@ begin
 		and v.accepted = 'accepted'
 		and s.id <> _caller
 		and s.email is not null
+		and not private.holds_unbiddable_role (s.id, _venueid)
 		and public.notification_allowed(s.id, 'CallForBids');
 
 	-- The same predicate, because this is what the caller is told it sent.
@@ -1273,6 +1275,7 @@ begin
 		and v.accepted = 'accepted'
 		and s.id <> _caller
 		and s.email is not null
+		and not private.holds_unbiddable_role (s.id, _venueid)
 		and public.notification_allowed(s.id, 'CallForBids');
 
 	-- The venue title travels back so the interface can render the subject for its "emailed X
@@ -1349,6 +1352,7 @@ begin
 		and v.accepted = 'accepted'
 		and s.id <> (select auth.uid())
 		and s.email is not null
+		and not private.holds_unbiddable_role (s.id, _venueid)
 		and public.notification_allowed(s.id, 'CallForBids');
 
 	-- Venue-wide rather than per-role: a scholar often volunteers for several of a venue's

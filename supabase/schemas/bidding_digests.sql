@@ -85,8 +85,44 @@ $$;
 
 alter function private.expertise_keys (text) OWNER to "postgres";
 
+-- private.holds_unbiddable_role: whether the scholar holds an accepted role at the venue that
+-- takes no bids, paused or not. Such a person already has a job there -- an Associate Editor
+-- who also volunteers to review -- and reviews when asked rather than by bidding, so neither
+-- the Monday digest nor a call for bids asks them to bid at that venue. Paused still counts:
+-- a paused Associate Editor is still the venue's Associate Editor. A pending invitation does
+-- not: it is not a role until it is accepted. Judged per venue, so their volunteering
+-- elsewhere is unaffected.
+--
+-- Plain SQL and not SECURITY DEFINER, so the digest's set-based query can inline it; its
+-- callers are all SECURITY DEFINER already. Here rather than beside queue_call_for_bids in
+-- volunteers.sql, its other caller, because the `private` schema is created in emails.sql,
+-- after volunteers.sql loads; plpgsql bodies resolve names only when they run.
+create or replace function private.holds_unbiddable_role (_scholar uuid, _venue uuid) returns boolean language sql stable
+set
+	search_path='' as $$
+	select exists (
+		select 1
+		from public.volunteers v
+		join public.roles r on r.id = v.roleid
+		where v.scholarid = _scholar
+			and r.venueid = _venue
+			and not r.biddable
+			and v.accepted = 'accepted'
+	);
+$$;
+
+alter function private.holds_unbiddable_role (uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function private.holds_unbiddable_role (uuid, uuid)
+from
+	public,
+	anon,
+	authenticated;
+
 -- private.bidding_digest_recipients: the scholars due a look this week -- available, with a
--- verified address, volunteering for at least one biddable role, not silenced, and neither sent
+-- verified address, volunteering for at least one biddable role at a venue where they hold no
+-- role that takes no bids (see private.holds_unbiddable_role), not silenced, and neither sent
 -- a digest nor found to have nothing new within _min_interval. Shared by
 -- bidding_digest_candidates, which works through them, and report_bidding_digest_backlog, which
 -- counts whoever is left, so the two cannot disagree about who was owed one.
@@ -108,6 +144,7 @@ set
 			from public.volunteers v
 			join public.roles r on r.id = v.roleid and r.biddable
 			where v.scholarid = s.id and v.active and v.accepted = 'accepted'
+				and not private.holds_unbiddable_role (s.id, r.venueid)
 		)
 		and public.notification_allowed(s.id, 'BiddingDigest');
 $$;
@@ -134,6 +171,9 @@ alter function private.bidding_digest_recipients (interval) OWNER to "postgres";
 --   - the scholar is not an author, has not declared a conflict, and has no assignment of any
 --     kind on the submission -- a bid already placed, or a seat in another role. Someone
 --     already editing a paper should not be invited to review it;
+--   - the scholar holds no accepted role at the venue that takes no bids, paused or not. An
+--     Associate Editor who also volunteers to review has a job there already, and reviews
+--     when asked rather than by bidding;
 --   - the scholar was not sent a digest, or found to have nothing new, within _min_interval.
 --     The weekly cadence is the cron's schedule; this stops Monday's later runs repeating
 --     anyone an earlier run reached.
@@ -181,6 +221,7 @@ set
 			r.id as role,
 			r.name as role_name,
 			r.priority as role_priority,
+			ve.id as venue,
 			coalesce(nullif(btrim(ve.short_title), ''), ve.title) as venue_name,
 			coalesce(ve.slug, ve.id::text) as venue_path,
 			sub.id as submission,
@@ -219,6 +260,7 @@ set
 			) k
 		) m on true
 		where o.missing > 0
+			and not private.holds_unbiddable_role (rc.id, o.venue)
 			and not coalesce(rc.id = any (o.authors), false)
 			and not exists (
 				select 1 from public.conflicts c where c.submissionid = o.submission and c.scholarid = rc.id

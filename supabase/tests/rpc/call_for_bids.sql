@@ -24,7 +24,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan (29);
+select plan (31);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -38,6 +38,7 @@ select tests.create_scholar('cfb_r1@test.local')      as r1      \gset
 select tests.create_scholar('cfb_r2@test.local')      as r2      \gset
 select tests.create_scholar('cfb_muted@test.local')   as muted   \gset
 select tests.create_scholar('cfb_noaddr@test.local')  as noaddr  \gset
+select tests.create_scholar('cfb_ae@test.local')      as ae      \gset
 select tests.create_scholar('cfb_paused@test.local')  as paused  \gset
 select tests.create_scholar('cfb_pending@test.local') as pending \gset
 select tests.create_scholar('cfb_stranger@test.local') as stranger \gset
@@ -69,6 +70,11 @@ select tests.create_volunteer(:'pending', :'bidrole', 'invited') as v_pending \g
 -- The sender is also a volunteer of the role they are writing to. Someone can hold the top
 -- role and still review; telling them their own news is noise.
 select tests.create_volunteer(:'editor', :'bidrole') as v_editor \gset
+
+-- An Associate Editor who also volunteers to review: they hold a role here that takes no
+-- bids, so they review when asked rather than by bidding, and a call for bids skips them.
+select tests.create_volunteer(:'ae', :'bidrole') \gset
+select tests.create_volunteer(:'ae', :'quietrole') \gset
 
 update public.volunteers set active = false where id = :'v_paused';
 update public.scholars set email = null where id = :'noaddr';
@@ -166,7 +172,13 @@ select is(
 select results_eq(
 	$$select email from public.emails where event = 'CallForBids' order by email$$,
 	$$values ('cfb_r1@test.local'), ('cfb_r2@test.local')$$,
-	'the muted, unverified, paused, pending volunteers and the sender are all skipped'
+	'the muted, unverified, paused, pending volunteers, the one who holds another role, and the sender are all skipped'
+);
+
+select is(
+	(select count(*)::integer from public.emails where event = 'CallForBids' and scholar = :'ae'),
+	0,
+	'a volunteer who also holds a role at the venue that takes no bids is not asked to bid'
 );
 
 -- One row PER RECIPIENT. NewVolunteer uses cc because a welcome should converge into one
@@ -293,13 +305,20 @@ select is(
 
 -- There is deliberately NO rate limit: an editor decides when their community needs asking.
 -- The second send above went out moments after the first, and both are recorded.
--- Five, not four: the admin's send also reaches the EDITOR, who is an active, accepted
--- volunteer of the biddable role. Only the sender is excluded from their own call, and the
--- admin is not one of its volunteers.
+-- Four: the admin's send reaches r1 and r2 again but not the EDITOR. The editor is an active,
+-- accepted volunteer of the biddable role, but also holds the venue's top role, which takes
+-- no bids, so they are skipped even when someone else is the sender.
 select is(
 	(select count(*)::integer from public.emails where event = 'CallForBids'),
-	5,
-	'a second call for bids is not rate limited, and only the sender is left off their own'
+	4,
+	'a second call for bids is not rate limited'
+);
+
+select is(
+	(select count(*)::integer from public.emails
+	 where event = 'CallForBids' and sender = :'admin' and scholar = :'editor'),
+	0,
+	'an editor who also reviews is not asked to bid, even by someone else'
 );
 
 select * from finish ();

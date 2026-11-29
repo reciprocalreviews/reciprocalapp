@@ -7,6 +7,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 ### Changed
 
 - Updated dependencies, including SvelteKit 3.4.1, Vite 8.4, the Supabase CLI 3.4 and the Vercel CLI 68.
+- The Monday bidding digest and calls for bids no longer go to volunteers who also hold a role at that venue that takes no bids, such as an Associate Editor who also volunteers to review. They still hear about venues where they only review.
 
 ## 0.5.32 - 2026-11-22
 
