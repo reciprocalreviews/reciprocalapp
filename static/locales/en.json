@@ -2181,10 +2181,10 @@
 				"inviteWaitingStaged": "{names} already has an invitation waiting. Check **They already agreed** to add them now, or remove them.",
 				"invited": "Invitations sent!",
 				"added": "Added to the role. Each person was emailed to say so.",
-				"callForBidsRecipients": "**{count} volunteers** in this role will receive this. Anyone who has paused, hasn't verified a contact address, or has turned these off won't.",
+				"callForBidsRecipients": "**{count} volunteers** in this role will receive this. Anyone who has paused, hasn't verified a contact address, has turned these off, or holds another role here that takes no bids won't.",
 				"callForBidsLast": "{name} last asked this venue's volunteers to bid on {when}.",
 				"callForBidsUnverified": "A call for bids replies to you, so it needs a verified contact address. Add one on your profile and try again.",
-				"callForBidsNobody": "Nobody in this role can be emailed yet — they've paused, they haven't verified a contact address, or they've turned these off."
+				"callForBidsNobody": "Nobody in this role can be emailed yet — they've paused, they haven't verified a contact address, they've turned these off, or they hold another role here that takes no bids."
 			},
 			"button": {
 				"createRole": {

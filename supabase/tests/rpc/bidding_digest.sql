@@ -22,7 +22,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan (42);
+select plan (46);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -123,6 +123,31 @@ select tests.create_submission(:'offven', :'offtype', array[:'author']::uuid[]) 
 update public.submissions set title = 'Switched off' where id = :'s_off';
 update public.venues set inactive = 'Closed for the summer.' where id = :'offven';
 
+-- Volunteers who also hold a role that takes no bids. An Associate Editor who reviews in a
+-- pinch is not nudged to bid at that venue -- paused or not -- but a pending invitation is
+-- not a role yet, and the rule is per venue.
+select tests.create_scholar('bd_ae@test.local')           as ae           \gset
+select tests.create_scholar('bd_paused_ae@test.local')    as paused_ae    \gset
+select tests.create_scholar('bd_invited_ae@test.local')   as invited_ae   \gset
+select tests.create_scholar('bd_elsewhere_ae@test.local') as elsewhere_ae \gset
+select tests.create_volunteer(:'ae', :'bidrole') \gset
+select tests.create_volunteer(:'ae', :'quietrole') \gset
+select tests.create_volunteer(:'paused_ae', :'bidrole') \gset
+select tests.create_volunteer(:'paused_ae', :'quietrole') as v_paused_ae \gset
+update public.volunteers set active = false where id = :'v_paused_ae';
+select tests.create_volunteer(:'invited_ae', :'bidrole') \gset
+select tests.create_volunteer(:'invited_ae', :'quietrole', 'invited') \gset
+-- An Associate Editor at a second venue, and only a reviewer at the first.
+select tests.create_venue(:'cur', array[:'admin']::uuid[]) as aeven \gset
+select tests.create_submission_type(:'aeven') as aetype \gset
+select tests.create_role(:'aeven', 1, null, true, false) as aebidrole \gset
+select tests.create_role(:'aeven', 0, null, false, true) as aequietrole \gset
+select tests.create_submission(:'aeven', :'aetype', array[:'author']::uuid[]) as s_aeven \gset
+update public.submissions set title = 'At their own venue' where id = :'s_aeven';
+select tests.create_volunteer(:'elsewhere_ae', :'bidrole') \gset
+select tests.create_volunteer(:'elsewhere_ae', :'aebidrole') \gset
+select tests.create_volunteer(:'elsewhere_ae', :'aequietrole') \gset
+
 -- ---- The keyword rule ------------------------------------------------------------
 -- The same cases src/email/biddingDigest.unit.ts puts to expertiseTags.
 
@@ -194,6 +219,33 @@ select is_empty (
 		:'away', :'noaddr', :'muted', :'paused', :'pending', :'quiet'
 	),
 	'unavailable, unaddressed, muted, paused, pending and non-bidding volunteers are not candidates'
+);
+
+select is_empty (
+	format(
+		'select 1 from public.bidding_digest_candidates () where scholar in (%L, %L)',
+		:'ae', :'paused_ae'
+	),
+	'a volunteer who also holds a role at the venue that takes no bids, paused or not, is not offered its submissions'
+);
+
+select is_empty (
+	format(
+		'select 1 from private.bidding_digest_recipients (''6 days'') where id in (%L, %L)',
+		:'ae', :'paused_ae'
+	),
+	'and is not due a digest at all, so is not counted in the backlog'
+);
+
+select ok (
+	'Open' = any (pg_temp.titles (:'invited_ae')),
+	'a pending invitation to a role that takes no bids is not a role yet'
+);
+
+select ok (
+	'Open' = any (pg_temp.titles (:'elsewhere_ae'))
+		and not 'At their own venue' = any (pg_temp.titles (:'elsewhere_ae')),
+	'the rule is per venue: nudged where they only review, not where they also edit'
 );
 
 -- ---- The fingerprint -------------------------------------------------------------------
