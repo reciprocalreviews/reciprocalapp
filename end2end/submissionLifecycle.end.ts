@@ -539,3 +539,27 @@ test('a submission with no editor is flagged, and one of the venue’s editors c
 		);
 	}
 });
+
+test('an Associate Editor who is not an admin sees that an author paid', async ({
+	page,
+	context
+}) => {
+	// The transactions policy hides an author's charge from anyone but its parties, the
+	// currency's minters and the venue's admins, so the submission page used to tell an
+	// Associate Editor a paid charge was an "unknown transaction". The AE role hides the
+	// authors in the seed; show them for the length of this test.
+	const aeRole = sql(
+		`select id from public.roles where venueid = '${VENUE_ID}' and name = 'Associate Editor';`
+	);
+	sql(`update public.roles set anonymous_authors = false where id = '${aeRole}';`);
+	try {
+		await login('ae@uni.edu', page, context);
+		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
+		await page.waitForLoadState('networkidle');
+
+		await expect(page.getByText(/\bpaid\b/).first()).toBeVisible();
+		await expect(page.getByText('unknown transaction')).toHaveCount(0);
+	} finally {
+		sql(`update public.roles set anonymous_authors = true where id = '${aeRole}';`);
+	}
+});

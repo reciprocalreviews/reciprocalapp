@@ -4181,12 +4181,13 @@ export default class SupabaseCRUD extends CRUD {
 		return this.rows('LoadTransaction', this.client.from('transactions').select('*').in('id', ids));
 	}
 
-	async getSubmissionTransactionStatuses(
-		ids: TransactionID[]
+	async getSubmissionCharges(
+		submissions: SubmissionID[]
 	): Promise<ReadResult<Pick<TransactionRow, 'id' | 'status'>[] | null>> {
-		return this.rows(
-			'LoadTransaction',
-			this.client.from('transactions').select('id, status').in('id', ids)
+		// In chunks: a submission has a handful of charges, so a hundred of them stay under
+		// PostgREST's max_rows, which would otherwise silently cut off a large venue's list.
+		return this.inChunks('LoadTransaction', submissions, (chunk) =>
+			this.client.rpc('submission_charges', { _submissions: chunk })
 		);
 	}
 

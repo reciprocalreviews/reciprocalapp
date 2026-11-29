@@ -30,9 +30,10 @@ export const load: PageLoad = async ({ parent, params }) => {
 				? await db.getPreviousSubmissionByExternalID(venueid, submission.previousid)
 				: { data: null };
 
-	// Get the transactions for the submission
+	// The status of each author's charge. Not a transactions read: that policy hides a
+	// charge from an Associate Editor, who can still see the authors.
 	const { data: transactions } =
-		submission === null ? { data: null } : await db.getTransactionsByIDs(submission.transactions);
+		submission === null ? { data: null } : await db.getSubmissionCharges([submission.id]);
 
 	// Get all of the roles for this venue.
 	const { data: roles } = venue === null ? { data: null } : await db.getVenueRoles(venue.id);
