@@ -4,6 +4,8 @@
 		title: string;
 		icon?: string;
 		link?: string;
+		/** Decimal places to show, for a figure that is not a count. */
+		decimals?: number;
 	};
 
 	const Duration = 1000;
@@ -52,13 +54,15 @@
 	}
 </script>
 
-{#snippet number(stat: number | undefined, icon: string | undefined)}
+{#snippet number(stat: number | undefined, icon: string | undefined, decimals = 0)}
 	<span class="number">
 		{#if icon}{icon}{/if}{stat === undefined
 			? '—'
-			: percent < 1
-				? Math.round(stat * easeOut(percent))
-				: stat}
+			: decimals > 0
+				? (percent < 1 ? stat * easeOut(percent) : stat).toFixed(decimals)
+				: percent < 1
+					? Math.round(stat * easeOut(percent))
+					: stat}
 	</span>
 {/snippet}
 
@@ -80,14 +84,14 @@
 				data-testid="stat-{index}"
 			>
 				<div class="content">
-					{@render number(stat.number, stat.icon)}
+					{@render number(stat.number, stat.icon, stat.decimals)}
 					{@render title(stat.title)}
 				</div>
 			</a>
 		{:else}
 			<div class="stat" data-testid="stat-{index}">
 				<div class="content">
-					{@render number(stat.number, stat.icon)}
+					{@render number(stat.number, stat.icon, stat.decimals)}
 					{@render title(stat.title)}
 				</div>
 			</div>

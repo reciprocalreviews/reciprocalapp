@@ -684,6 +684,10 @@ execute on function public.transfer_tokens (uuid, uuid, text, uuid, text, intege
 -- the tokens INSERT policy (minting requires a minter). Three branches: pure mint;
 -- scholar transfer; venue transfer (minting placeholder tokens first when the
 -- reserve lacks them).
+--
+-- Its mints are deliberately not held to mint_tokens' 20-token cap (RR029): a
+-- shortfall or bulk-import mint is sized by work already owed, and refusing it would
+-- leave reviewers unpaid.
 create or replace function public.approve_transaction (_transaction_id uuid) returns jsonb language plpgsql security definer
 set
 	search_path=public,

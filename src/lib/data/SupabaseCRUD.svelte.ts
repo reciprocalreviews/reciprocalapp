@@ -1,3 +1,13 @@
+import {
+	isCurrencyHealth,
+	isLargestHolder,
+	isReciprocity,
+	type CurrencyFlow,
+	type CurrencyHealth,
+	type CurrencyReserve,
+	type LargestHolder,
+	type Reciprocity
+} from './currencyHealth';
 import { workJournals } from './trackRecord';
 import { NULL_TRANSACTION } from './submissionPayment';
 import type { Database } from '#data/database.js';
@@ -213,7 +223,9 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	/** An inactive venue takes no new work (#42). */
 	RR028: 'VenueInactive',
 	/** A venue needs a web address before it can be activated. */
-	RR016: 'VenueNeedsWebAddress'
+	RR016: 'VenueNeedsWebAddress',
+	/** A single mint is at most 20 tokens (MintMaximum). */
+	RR029: 'MintTooLarge'
 };
 
 /** Like rpcErrorKey, but builds the whole failure. When the code maps to a localized
@@ -1867,6 +1879,10 @@ export default class SupabaseCRUD extends CRUD {
 		return this.updateCurrency(id, { description }, 'UpdateCurrencyDescription');
 	}
 
+	async updateCurrencyTargets(id: CurrencyID, min: number, max: number) {
+		return this.updateCurrency(id, { target_min: min, target_max: max }, 'UpdateCurrencyTargets');
+	}
+
 	async editCurrencyMinters(id: CurrencyID, minters: string[]): Promise<Result> {
 		// Read the list being replaced so the difference can be told to the people it is about.
 		// Both the add and the remove path come through here — addCurrencyMinter delegates to
@@ -1995,6 +2011,85 @@ export default class SupabaseCRUD extends CRUD {
 			return { data: null };
 		}
 		return { data: data as unknown as CurrencyHolderCounts };
+	}
+
+	async getCurrencyHealth(currency: CurrencyID): Promise<ReadResult<CurrencyHealth | null>> {
+		const { data, error } = await this.client.rpc('currency_health', { _currency: currency });
+		if (error || !isCurrencyHealth(data)) {
+			this.error('LoadCurrencyHealth', error);
+			return { data: null };
+		}
+		return { data };
+	}
+
+	async getCurrencyFlows(
+		currency: CurrencyID,
+		months = 12
+	): Promise<ReadResult<CurrencyFlow[] | null>> {
+		const { data, error } = await this.client.rpc('currency_flows', {
+			_currency: currency,
+			_months: months
+		});
+		if (error || data === null) {
+			this.error('LoadCurrencyHealth', error);
+			return { data: null };
+		}
+		return { data };
+	}
+
+	async getCurrencyReserves(currency: CurrencyID): Promise<ReadResult<CurrencyReserve[] | null>> {
+		const { data, error } = await this.client.rpc('currency_reserves', { _currency: currency });
+		if (error || data === null) {
+			this.error('LoadCurrencyHealth', error);
+			return { data: null };
+		}
+		return { data };
+	}
+
+	async getCurrencyReciprocity(currency: CurrencyID): Promise<ReadResult<Reciprocity | null>> {
+		const { data, error } = await this.client.rpc('currency_reciprocity', { _currency: currency });
+		if (error) {
+			this.error('LoadCurrencyHealth', error);
+			return { data: null };
+		}
+		return { data: isReciprocity(data) ? data : null };
+	}
+
+	async getCurrencyLargestHolders(
+		currency: CurrencyID
+	): Promise<ReadResult<LargestHolder[] | null>> {
+		const { data, error } = await this.client.rpc('currency_largest_holders', {
+			_currency: currency
+		});
+		if (error || data === null) {
+			this.error('LoadLargestHolders', error);
+			return { data: null };
+		}
+		return { data: data.filter(isLargestHolder) };
+	}
+
+	async requestTokenReturn(
+		currency: CurrencyID,
+		scholar: ScholarID,
+		name: string,
+		note: string
+	): Promise<Result> {
+		const { data, error } = await this.client.rpc('request_token_return', {
+			_currency: currency,
+			_scholar: scholar,
+			_note: note
+		});
+		if (error)
+			return this.error(
+				error.hint === 'unverified' ? 'RequestTokenReturnUnverified' : 'RequestTokenReturn',
+				error
+			);
+		// Zero is not a failure: they were asked within 90 days, or have no verified address.
+		const holders = this.locale.page.currency.holders;
+		return {
+			data: undefined,
+			notified: [{ message: (data === 1 ? holders.sent : holders.notSent).replace('{name}', name) }]
+		};
 	}
 
 	async getTokenBalances(

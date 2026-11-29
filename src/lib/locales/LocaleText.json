@@ -682,7 +682,13 @@
             "LoadCurrency": {
               "type": "string"
             },
+            "LoadCurrencyHealth": {
+              "type": "string"
+            },
             "LoadDeclineReason": {
+              "type": "string"
+            },
+            "LoadLargestHolders": {
               "type": "string"
             },
             "LoadNotificationSettings": {
@@ -742,6 +748,9 @@
             "MintTokens": {
               "type": "string"
             },
+            "MintTooLarge": {
+              "type": "string"
+            },
             "MissingApprovalVenue": {
               "type": "string"
             },
@@ -788,6 +797,12 @@
               "type": "string"
             },
             "ReorderRole": {
+              "type": "string"
+            },
+            "RequestTokenReturn": {
+              "type": "string"
+            },
+            "RequestTokenReturnUnverified": {
               "type": "string"
             },
             "ScholarNotFound": {
@@ -837,6 +852,9 @@
               "type": "string"
             },
             "UpdateCurrencyName": {
+              "type": "string"
+            },
+            "UpdateCurrencyTargets": {
               "type": "string"
             },
             "UpdateNotificationSetting": {
@@ -928,6 +946,7 @@
             "CreateSupporter",
             "UpdateCurrencyName",
             "UpdateCurrencyDescription",
+            "UpdateCurrencyTargets",
             "EditSupport",
             "RemoveSupport",
             "DeleteProposal",
@@ -1078,6 +1097,11 @@
             "LoadAssignment",
             "LoadVolunteer",
             "LoadToken",
+            "LoadCurrencyHealth",
+            "LoadLargestHolders",
+            "MintTooLarge",
+            "RequestTokenReturn",
+            "RequestTokenReturnUnverified",
             "LoadProposal",
             "LoadCompensation",
             "LoadPreferenceLevel",
@@ -2352,6 +2376,52 @@
             "currency": {
               "additionalProperties": false,
               "properties": {
+                "alert": {
+                  "additionalProperties": false,
+                  "description": "The minters' alerts. Each names its figures in `{braces}`.",
+                  "properties": {
+                    "abundant": {
+                      "type": "string"
+                    },
+                    "hoarding": {
+                      "type": "string"
+                    },
+                    "lockout": {
+                      "type": "string"
+                    },
+                    "pendingMints": {
+                      "type": "string"
+                    },
+                    "review": {
+                      "description": "The link on the pending-mints alert, to the currency's transactions.",
+                      "type": "string"
+                    },
+                    "runway": {
+                      "type": "string"
+                    },
+                    "scarce": {
+                      "type": "string"
+                    },
+                    "trending": {
+                      "type": "string"
+                    },
+                    "underfunded": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "scarce",
+                    "abundant",
+                    "trending",
+                    "lockout",
+                    "hoarding",
+                    "underfunded",
+                    "runway",
+                    "pendingMints",
+                    "review"
+                  ],
+                  "type": "object"
+                },
                 "button": {
                   "additionalProperties": false,
                   "properties": {
@@ -2497,6 +2567,478 @@
                   ],
                   "type": "object"
                 },
+                "health": {
+                  "additionalProperties": false,
+                  "description": "The health section: whether the currency is doing its job. Visible to every signed-in scholar; per-scholar breakdowns are withheld below a privacy floor.",
+                  "properties": {
+                    "about": {
+                      "description": "Why these figures matter: too few tokens slows publishing, too many removes the reason to review.",
+                      "type": "string"
+                    },
+                    "distribution": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "about": {
+                          "type": "string"
+                        },
+                        "bucket": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "five_plus": {
+                              "type": "string"
+                            },
+                            "one_to_two": {
+                              "type": "string"
+                            },
+                            "two_to_five": {
+                              "type": "string"
+                            },
+                            "under_one": {
+                              "type": "string"
+                            },
+                            "zero": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "zero",
+                            "under_one",
+                            "one_to_two",
+                            "two_to_five",
+                            "five_plus"
+                          ],
+                          "type": "object"
+                        },
+                        "concentration": {
+                          "description": "`{share}` a percentage, `{gini}` a number.",
+                          "type": "string"
+                        },
+                        "dormant": {
+                          "description": "`{dormant}` a token count.",
+                          "type": "string"
+                        },
+                        "header": {
+                          "type": "string"
+                        },
+                        "inTarget": {
+                          "description": "The legend entry for bars inside the target band.",
+                          "type": "string"
+                        },
+                        "noUnit": {
+                          "description": "When no venue on the currency charges, so there is no unit.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "header",
+                        "about",
+                        "bucket",
+                        "inTarget",
+                        "concentration",
+                        "dormant",
+                        "noUnit"
+                      ],
+                      "type": "object"
+                    },
+                    "floor": {
+                      "description": "Shown in place of a breakdown below the privacy floor. `{floor}` a count.",
+                      "type": "string"
+                    },
+                    "flows": {
+                      "additionalProperties": false,
+                      "description": "Tokens held by scholars, and the monthly flows into and out of their hands.",
+                      "properties": {
+                        "about": {
+                          "type": "string"
+                        },
+                        "gifted": {
+                          "type": "string"
+                        },
+                        "header": {
+                          "type": "string"
+                        },
+                        "held": {
+                          "description": "Over the line chart. `{now}` tokens held now, `{change}` signed change in 90 days.",
+                          "type": "string"
+                        },
+                        "heldEnd": {
+                          "type": "string"
+                        },
+                        "legend": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "charged": {
+                              "type": "string"
+                            },
+                            "paid_out": {
+                              "type": "string"
+                            },
+                            "welcomed": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "paid_out",
+                            "welcomed",
+                            "charged"
+                          ],
+                          "type": "object"
+                        },
+                        "minted": {
+                          "description": "The tooltip and table row for a month.",
+                          "type": "string"
+                        },
+                        "month": {
+                          "type": "string"
+                        },
+                        "monthly": {
+                          "description": "Over the bar chart.",
+                          "type": "string"
+                        },
+                        "numbers": {
+                          "description": "The disclosure holding the table of numbers.",
+                          "type": "string"
+                        },
+                        "quiet": {
+                          "description": "In place of the chart when nothing moved all year.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "header",
+                        "about",
+                        "held",
+                        "monthly",
+                        "legend",
+                        "minted",
+                        "gifted",
+                        "heldEnd",
+                        "quiet",
+                        "numbers",
+                        "month"
+                      ],
+                      "type": "object"
+                    },
+                    "header": {
+                      "type": "string"
+                    },
+                    "notLoaded": {
+                      "description": "Shown to a signed-in scholar when the figures failed to load.",
+                      "type": "string"
+                    },
+                    "reciprocity": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "about": {
+                          "type": "string"
+                        },
+                        "bucket": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "balanced": {
+                              "type": "string"
+                            },
+                            "earned_more": {
+                              "type": "string"
+                            },
+                            "neither": {
+                              "type": "string"
+                            },
+                            "only_earned": {
+                              "type": "string"
+                            },
+                            "only_spent": {
+                              "type": "string"
+                            },
+                            "spent_more": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "only_spent",
+                            "spent_more",
+                            "balanced",
+                            "earned_more",
+                            "only_earned",
+                            "neither"
+                          ],
+                          "type": "object"
+                        },
+                        "header": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "header",
+                        "about",
+                        "bucket"
+                      ],
+                      "type": "object"
+                    },
+                    "reserves": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "about": {
+                          "type": "string"
+                        },
+                        "header": {
+                          "type": "string"
+                        },
+                        "headers": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "charged": {
+                              "type": "string"
+                            },
+                            "owed": {
+                              "type": "string"
+                            },
+                            "paid": {
+                              "type": "string"
+                            },
+                            "reserve": {
+                              "type": "string"
+                            },
+                            "runway": {
+                              "type": "string"
+                            },
+                            "venue": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "venue",
+                            "reserve",
+                            "owed",
+                            "paid",
+                            "charged",
+                            "runway"
+                          ],
+                          "type": "object"
+                        },
+                        "low": {
+                          "type": "string"
+                        },
+                        "pending": {
+                          "description": "Under a venue with proposed mints waiting; `{tokens}` their total.",
+                          "type": "string"
+                        },
+                        "steady": {
+                          "type": "string"
+                        },
+                        "underfunded": {
+                          "type": "string"
+                        },
+                        "weeks": {
+                          "description": "`{weeks}` a whole number.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "header",
+                        "about",
+                        "headers",
+                        "pending",
+                        "weeks",
+                        "steady",
+                        "underfunded",
+                        "low"
+                      ],
+                      "type": "object"
+                    },
+                    "scholars": {
+                      "description": "\"3 scholars\", for a bar's count: `{count}`.",
+                      "type": "string"
+                    },
+                    "scholarsOne": {
+                      "type": "string"
+                    },
+                    "signIn": {
+                      "description": "Shown to visitors who are not signed in.",
+                      "type": "string"
+                    },
+                    "stat": {
+                      "additionalProperties": false,
+                      "description": "Dashboard tile titles.",
+                      "properties": {
+                        "lockedOut": {
+                          "type": "string"
+                        },
+                        "perScholar": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "perScholar",
+                        "lockedOut"
+                      ],
+                      "type": "object"
+                    },
+                    "target": {
+                      "additionalProperties": false,
+                      "description": "The minters' target band. `{min}` and `{max}` are submissions' worth per active scholar.",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "max": {
+                          "$ref": "#/definitions/SliderText"
+                        },
+                        "min": {
+                          "$ref": "#/definitions/SliderText"
+                        },
+                        "tip": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "tip",
+                        "min",
+                        "max"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "about",
+                    "stat",
+                    "target",
+                    "flows",
+                    "distribution",
+                    "reciprocity",
+                    "scholars",
+                    "scholarsOne",
+                    "floor",
+                    "signIn",
+                    "notLoaded",
+                    "reserves"
+                  ],
+                  "type": "object"
+                },
+                "holders": {
+                  "additionalProperties": false,
+                  "description": "The minters' card listing the largest holders, and asking them to give tokens back (#70).",
+                  "properties": {
+                    "ask": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "asked": {
+                      "description": "Why the ask button is disabled. `{days}` a count of days.",
+                      "type": "string"
+                    },
+                    "askedToday": {
+                      "type": "string"
+                    },
+                    "card": {
+                      "$ref": "#/definitions/CardText"
+                    },
+                    "dialog": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "cancel": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "intro": {
+                          "description": "`{name}`, `{balance}` tokens.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "$ref": "#/definitions/TextFieldText"
+                        },
+                        "send": {
+                          "$ref": "#/definitions/ButtonText"
+                        }
+                      },
+                      "required": [
+                        "intro",
+                        "note",
+                        "send",
+                        "cancel"
+                      ],
+                      "type": "object"
+                    },
+                    "dormant": {
+                      "type": "string"
+                    },
+                    "empty": {
+                      "type": "string"
+                    },
+                    "erased": {
+                      "type": "string"
+                    },
+                    "erasedName": {
+                      "description": "An erased account's name, which has none.",
+                      "type": "string"
+                    },
+                    "headers": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "activity": {
+                          "type": "string"
+                        },
+                        "balance": {
+                          "type": "string"
+                        },
+                        "scholar": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "scholar",
+                        "balance",
+                        "activity",
+                        "action"
+                      ],
+                      "type": "object"
+                    },
+                    "notSent": {
+                      "type": "string"
+                    },
+                    "self": {
+                      "type": "string"
+                    },
+                    "sent": {
+                      "description": "Banners after sending; `{name}` the holder.",
+                      "type": "string"
+                    },
+                    "tip": {
+                      "description": "Why minters may see these balances, and that a request is only a request.",
+                      "type": "string"
+                    },
+                    "unnamed": {
+                      "description": "A scholar who has not set a name.",
+                      "type": "string"
+                    },
+                    "worth": {
+                      "description": "`{worth}` submissions' worth, one decimal.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "card",
+                    "tip",
+                    "headers",
+                    "worth",
+                    "erasedName",
+                    "unnamed",
+                    "dormant",
+                    "erased",
+                    "empty",
+                    "ask",
+                    "asked",
+                    "askedToday",
+                    "self",
+                    "dialog",
+                    "sent",
+                    "notSent"
+                  ],
+                  "type": "object"
+                },
                 "note": {
                   "additionalProperties": false,
                   "properties": {
@@ -2534,6 +3076,40 @@
                   "required": [
                     "mintersDescription",
                     "venuesDescription"
+                  ],
+                  "type": "object"
+                },
+                "planner": {
+                  "additionalProperties": false,
+                  "description": "Under the mint card's slider: what the mint would do.",
+                  "properties": {
+                    "exceeds": {
+                      "description": "`{max}` the target's high end.",
+                      "type": "string"
+                    },
+                    "runway": {
+                      "description": "`{venue}`, `{before}` and `{after}` weeks.",
+                      "type": "string"
+                    },
+                    "steady": {
+                      "description": "`{venue}`: its reserve is not emptying.",
+                      "type": "string"
+                    },
+                    "suggest": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "`{amount}` tokens."
+                    },
+                    "supply": {
+                      "description": "`{before}` and `{after}`, submissions' worth per active scholar.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "supply",
+                    "runway",
+                    "steady",
+                    "suggest",
+                    "exceeds"
                   ],
                   "type": "object"
                 },
@@ -2581,7 +3157,11 @@
                 "checkbox",
                 "slider",
                 "options",
-                "paragraph"
+                "paragraph",
+                "health",
+                "alert",
+                "holders",
+                "planner"
               ],
               "type": "object"
             },
@@ -3781,6 +4361,9 @@
                         "ConflictDeclared": {
                           "type": "string"
                         },
+                        "CurrencyDigest": {
+                          "type": "string"
+                        },
                         "InviteAccepted": {
                           "type": "string"
                         },
@@ -3846,6 +4429,7 @@
                         "CompensationChanged",
                         "CompensationRequested",
                         "ConflictDeclared",
+                        "CurrencyDigest",
                         "InviteAccepted",
                         "NewBid",
                         "NewVolunteer",

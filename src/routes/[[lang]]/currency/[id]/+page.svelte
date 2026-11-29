@@ -9,6 +9,7 @@
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import {
+		HealthLabel,
 		MinterLabel,
 		plural,
 		ScholarLabel,
@@ -27,6 +28,21 @@
 	import Tip from '#lib/components/Tip.svelte';
 	import SourceLink from '#lib/components/VenueLink.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
+	import {
+		currencyAlerts,
+		heldPerScholar,
+		lockedOut,
+		MintMaximum
+	} from '#lib/data/currencyHealth.js';
+	import { getLocaleContext } from '#routes/Contexts.js';
+	import CurrencyAlerts from './CurrencyAlerts.svelte';
+	import Distribution from './Distribution.svelte';
+	import FlowChart from './FlowChart.svelte';
+	import LargestHolders from './LargestHolders.svelte';
+	import MintPlanner from './MintPlanner.svelte';
+	import Reciprocity from './Reciprocity.svelte';
+	import Reserves from './Reserves.svelte';
+	import TargetBand from './TargetBand.svelte';
 	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { validEmail, validORCID } from '#lib/validation.js';
@@ -36,13 +52,36 @@
 
 	let { data }: { data: PageData } = $props();
 
-	let { currency, venues, count, scholarCount, venueCount } = $derived(data);
+	let {
+		currency,
+		venues,
+		count,
+		scholarCount,
+		venueCount,
+		health,
+		flows,
+		reserves,
+		reciprocity,
+		holders,
+		signedIn
+	} = $derived(data);
 
 	const db = getDB();
 	const auth = getAuth();
+	const locale = getLocaleContext();
 
 	let user = $derived(auth().getUserID());
 	let isMinter = $derived(currency && user && currency.minters.includes(user));
+
+	const targets = $derived(
+		currency ? { min: currency.target_min, max: currency.target_max } : { min: 1, max: 3 }
+	);
+	const perScholar = $derived(health ? heldPerScholar(health) : undefined);
+	const locked = $derived(health ? lockedOut(health) : undefined);
+	/** Only minters can act on them, so only minters see them. */
+	const alerts = $derived(
+		isMinter && health && reserves ? currencyAlerts(health, reserves, targets) : []
+	);
 
 	let newMinter = $state('');
 	let newTokenOwner = $state<string | undefined>(undefined);
@@ -59,6 +98,10 @@
 	}
 </script>
 
+{#snippet alertsZone()}
+	{#if currency}<CurrencyAlerts {alerts} currency={currency.id} />{/if}
+{/snippet}
+
 <Page
 	title={currency ? currency.name : 'Oops'}
 	edit={isMinter && currency !== null
@@ -69,6 +112,7 @@
 				update: (text) => db().updateCurrencyName(currency.id, text)
 			}
 		: undefined}
+	alerts={alerts.length > 0 ? alertsZone : undefined}
 >
 	{#snippet subtitle()}<Text path={(l) => l.page.currency.subtitle} />{/snippet}
 	{#if currency === null}
@@ -104,9 +148,62 @@
 					title: plural('minter', currency.minters.length),
 					link: `#minters`
 				},
-				{ number: venueCount ?? undefined, title: 'venues', link: `#venues` }
+				{ number: venueCount ?? undefined, title: 'venues', link: `#venues` },
+				...(perScholar !== undefined
+					? [
+							{
+								number: perScholar,
+								decimals: 1,
+								title: locale().page.currency.health.stat.perScholar,
+								link: '#health'
+							}
+						]
+					: []),
+				...(locked !== undefined
+					? [
+							{
+								number: locked,
+								title: locale().page.currency.health.stat.lockedOut,
+								link: '#health'
+							}
+						]
+					: [])
 			]}
 		/>
+
+		<Subheader icon={HealthLabel} id="health" text={(l) => l.page.currency.health.header} />
+		{#if health === null}
+			<Feedback
+				text={(l) => (signedIn ? l.page.currency.health.notLoaded : l.page.currency.health.signIn)}
+			/>
+		{:else}
+			<Paragraph text={(l) => l.page.currency.health.about} />
+			<TargetBand currency={currency.id} {targets} editable={isMinter === true} />
+
+			{#if flows}
+				<Subheader sub icon={TokenLabel} text={(l) => l.page.currency.health.flows.header} />
+				<Paragraph text={(l) => l.page.currency.health.flows.about} />
+				{#if flows.some((f) => f.paid_out + f.welcomed + f.charged > 0)}
+					<FlowChart {flows} {health} />
+				{:else}
+					<Feedback text={(l) => l.page.currency.health.flows.quiet} />
+				{/if}
+			{/if}
+
+			<Subheader sub icon={ScholarLabel} text={(l) => l.page.currency.health.distribution.header} />
+			<Paragraph text={(l) => l.page.currency.health.distribution.about} />
+			<Distribution {health} {targets} />
+
+			<Subheader sub icon={ScholarLabel} text={(l) => l.page.currency.health.reciprocity.header} />
+			<Paragraph text={(l) => l.page.currency.health.reciprocity.about} />
+			<Reciprocity {reciprocity} floor={health.floor} />
+
+			{#if reserves && reserves.length > 0}
+				<Subheader sub icon={VenueLabel} text={(l) => l.page.currency.health.reserves.header} />
+				<Paragraph text={(l) => l.page.currency.health.reserves.about} />
+				<Reserves {reserves} />
+			{/if}
+		{/if}
 
 		<!-- Only minters have anything under this heading: the tokens themselves are listed
 		     on the transactions page, which the actions row and the tokens tile both reach. -->
@@ -131,13 +228,23 @@
 						/>
 						<Slider
 							min={1}
-							max={20}
+							max={MintMaximum}
 							value={newTokenCount}
 							step={1}
 							strings={(l) => l.page.currency.slider.newTokenCount}
 							change={(val) => (newTokenCount = val)}
 							testid="mint-amount"
 						/>
+						{#if health && reserves}
+							<MintPlanner
+								{health}
+								{reserves}
+								{targets}
+								amount={newTokenCount}
+								venue={newTokenOwner}
+								suggest={(amount) => (newTokenCount = amount)}
+							/>
+						{/if}
 						<TextField
 							strings={(l) => l.page.currency.field.mintPurpose}
 							bind:text={newTokenPurpose}
@@ -184,6 +291,14 @@
 						/>
 					</Form>
 				</Card>
+				{#if holders && user}
+					<LargestHolders
+						currency={currency.id}
+						{holders}
+						unit={health?.unit ?? null}
+						minter={user}
+					/>
+				{/if}
 			</Cards>
 		{/if}
 

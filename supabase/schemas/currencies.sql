@@ -9,7 +9,19 @@ create table if not exists "public"."currencies" (
 	description text default ''::"text" not null,
 	-- The minters of the currency, corresponding to scholar is in the scholars table. Must be at least one minter.
 	minters uuid[] default '{}'::"uuid" [] not null,
-	constraint currencies_minters_check check (("cardinality" ("minters")>0))
+	-- The healthy range of submissions an active scholar can afford with what they hold, set
+	-- by the minters. Below the low end, people cannot find the tokens to submit and
+	-- publishing slows; above the high end, everyone can publish without reviewing. Drives
+	-- the currency page's alerts and mint planner (see currency_health.sql).
+	-- Whole submissions from 1 to 5: past five, nobody needs to review to publish.
+	target_min integer default 1 not null,
+	target_max integer default 3 not null,
+	constraint currencies_minters_check check (("cardinality" ("minters")>0)),
+	constraint currencies_target_check check (
+		target_min>=1
+		and target_min<target_max
+		and target_max<=5
+	)
 );
 
 alter table "public"."currencies" OWNER to "postgres";

@@ -167,17 +167,43 @@ isOneToOne: false
                   ]
                 },"currencies": {
                   Row: {
-                    "description": string,"id": string,"minters": (string)[],"name": string
+                    "description": string,"id": string,"minters": (string)[],"name": string,"target_max": number,"target_min": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "description"?: string,"id"?: string,"minters"?: (string)[],"name"?: string
+                    "description"?: string,"id"?: string,"minters"?: (string)[],"name"?: string,"target_max"?: number,"target_min"?: number
                   }
                   Update: {
-                    "description"?: string,"id"?: string,"minters"?: (string)[],"name"?: string
+                    "description"?: string,"id"?: string,"minters"?: (string)[],"name"?: string,"target_max"?: number,"target_min"?: number
                   }
                   Relationships: [
                     
+                  ]
+                },"currency_digests": {
+                  Row: {
+                    "currency": string,"month": string,"scholar": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "currency": string,"month": string,"scholar": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "currency"?: string,"month"?: string,"scholar"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "currency_digests_currency_fkey"
+      columns: ["currency"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "currency_digests_scholar_fkey"
+      columns: ["scholar"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"decline_reasons": {
                   Row: {
@@ -613,6 +639,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"token_return_requests": {
+                  Row: {
+                    "currency": string,"id": string,"requested_at": string,"requested_by": string | null,"scholar": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "currency": string,"id"?: string,"requested_at"?: string,"requested_by"?: string | null,"scholar": string
+                  }
+                  Update: {
+                    "currency"?: string,"id"?: string,"requested_at"?: string,"requested_by"?: string | null,"scholar"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "token_return_requests_currency_fkey"
+      columns: ["currency"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "token_return_requests_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "token_return_requests_scholar_fkey"
+      columns: ["scholar"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tokens": {
                   Row: {
                     "currency": string,"id": string,"scholar": string | null,"venue": string | null
@@ -917,8 +975,34 @@ isOneToOne: false
 "create_volunteer":
 { Args: { "_accepted": boolean,"_compensate": boolean,"_papers": number,"_roleid": string,"_scholarid": string }; Returns: Json
                            },
+"currency_digest_candidates":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "currency": string,"flows": Json,"health": Json,"name": string,"reserves": Json,"scholar": string,"target_max": number,"target_min": number
+            }[]
+                           },
+"currency_flows":
+{ Args: { "_currency": string,"_months"?: number }; Returns: {
+              "charged": number,"circulating_end": number,"gifted": number,"minted": number,"month": string,"paid_out": number,"welcomed": number
+            }[]
+                           },
+"currency_health":
+{ Args: { "_currency": string }; Returns: Json
+                           },
 "currency_holder_counts":
 { Args: { "_currency": string }; Returns: Json
+                           },
+"currency_largest_holders":
+{ Args: { "_currency": string,"_limit"?: number }; Returns: {
+              "active": boolean,"balance": number,"erased": boolean,"last_activity": string,"name": string,"requested_at": string,"scholar": string
+            }[]
+                           },
+"currency_reciprocity":
+{ Args: { "_currency": string }; Returns: Json
+                           },
+"currency_reserves":
+{ Args: { "_currency": string }; Returns: {
+              "charged_90d": number,"owed": number,"paid_out_90d": number,"path": string,"pending_mint_tokens": number,"pending_mints": number,"reserve": number,"title": string,"venue": string
+            }[]
                            },
 "decline_bid":
 { Args: { "_assignment": string,"_reason": string,"_reason_id"?: string }; Returns: Json
@@ -1003,6 +1087,9 @@ isOneToOne: false
 "queue_call_for_bids":
 { Args: { "_note": string,"_role": string }; Returns: Json
                            },
+"queue_currency_digest":
+{ Args: { "_args": (string)[],"_currency": string,"_scholar": string }; Returns: number
+                           },
 "queue_email":
 { Args: { "_args"?: (string)[],"_event": string,"_proposal"?: string,"_scholars"?: (string)[],"_venue"?: string }; Returns: Json
                            },
@@ -1038,6 +1125,9 @@ isOneToOne: false
                            },
 "request_orcid_refresh":
 { Args: { "_force"?: boolean,"_scholars": (string)[] }; Returns: number
+                           },
+"request_token_return":
+{ Args: { "_currency": string,"_note"?: string,"_scholar": string }; Returns: number
                            },
 "scholar_approver_roles":
 { Args: Record<PropertyKey, never>; Returns: {

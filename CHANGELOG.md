@@ -2,6 +2,20 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.6.0 - 2026-11-29
+
+### Added
+
+- **Currency pages now show how the currency is doing.** Any signed-in scholar can see how many submissions the average active scholar could pay for, tokens moving into and out of scholars' hands each month, how balances are spread, whether scholars earn by reviewing what they spend on submitting, and each venue's reserve against what it owes.
+- **Minters now set a target range for their currency, are alerted when it is off course, and get advice when minting.** Alerts flag scarcity, abundance, hoarding, scholars who can't afford a submission, and reserves that are short or running low; the mint card shows what a mint would do and suggests a size.
+- Minters now get a monthly email summarising each currency they mint, which they can turn off in their notification settings.
+- **Minters can now see their currency's largest holders and ask them to give tokens back (#70).** The request is an email that replies to the minter, sent at most once every 90 days per holder; nothing moves unless the holder chooses to give.
+- Added a **Managing a currency** help article for minters, linked from the currency page: how to read a currency's health, set its target, and respond when it has too few or too many tokens.
+
+### Changed
+
+- A single mint is now limited to 20 tokens on the server as well as in the mint form.
+
 ## 0.5.33 - 2026-11-29
 
 ### Changed

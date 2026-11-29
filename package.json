@@ -1,6 +1,6 @@
 {
 	"name": "reciprocalapp",
-	"version": "0.5.33",
+	"version": "0.6.0",
 	"private": true,
 	"scripts": {
 		"prepare": "svelte-kit sync",

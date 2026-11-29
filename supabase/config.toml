@@ -344,6 +344,9 @@ schema_paths = [
     # After emails.sql and notification_settings.sql, whose tables and predicate its
     # functions use.
     "./schemas/bidding_digests.sql",
+    # After emails.sql (private schema, the emails table) and notification_settings.sql,
+    # and after every table its aggregates read.
+    "./schemas/currency_health.sql",
     # After emails.sql, which declares private.get_secret, and after scholars.sql,
     # which it has a foreign key to.
     "./schemas/orcid_profiles.sql",
