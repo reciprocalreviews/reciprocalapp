@@ -161,7 +161,7 @@ The authoritative schemas live in:
 > [!IMPORTANT]
 > The data below is specific to compensation
 
-A `Currency` represents a particular named type of peer review labor `Token`, associated with one or more `Venue`s. We allow for many forms of `Currency`, as opposed to one universal one, as different communties may want to place different costs and compensation on different activities, and those amounts will come to have meaning within each of those communities that do not necessarily transfer directly to other communties without some specific exchange agreement.
+A `Currency` is a named kind of peer review labor `Token`, used by one or more `Venue`s. There are many currencies rather than one, so that what a community earns stays spendable in that community, and so that a community's mistakes stay its own. Minting is the one power that can wreck a currency, and the platform has no central bank to limit it; separate currencies mean too much or too little minting in one community cannot devalue another's tokens or flood its venues with submissions paid for by labor done elsewhere. Moving value between currencies is a deliberate act — an exchange rate or a merger the minters of both agree to ([#34](https://github.com/reciprocalreviews/reciprocalapp/issues/34), [#35](https://github.com/reciprocalreviews/reciprocalapp/issues/35)) — never a default.
 
 The authoritative schemas live in:
 
@@ -177,7 +177,7 @@ A `Token` represents an indivisible unit of peer review labor in a particular `C
 
 - [x] `Token`s are typically spent to compensate others for their reviewing labor.
 - [x] `Token`s are typically earned for reviewing labor, but there may be many other creative uses for them (e.g., gifts, incentives, etc.).
-- [x] `Token`s should generally be minted in proportion to scholars, to ensure that there is a balance between labor needed and labor provided. Too few `Token`s would mean that publishing slows because people cannot find enough of them to submit for peer review. Too many `Token`s means that quality and timeliness suffers, because everyone has more than enough tokens to publish, and therefore have no incentive to review.
+- [x] `Token`s should be minted so that active scholars hold enough to submit, but not so many that they can publish without reviewing. Too few means publishing slows because people cannot find the tokens to submit; too many means quality and timeliness suffer, because nobody needs to review. The platform measures this in **submissions' worth**: what scholars hold, divided by a typical submission's cost, per active volunteer. Each currency's minters set a **target band** of whole submissions between 1 and 5 (1–3 by default), and the currency page reads its figures and alerts against it.
 - [x] `Token`s are possessed by individual scholar or in a `Venue`'s reserve (meaning they are posessed by no one) and `Transaction`s can change who posses them. They cannot be possessed by neither a scholar or a venue.
 - [x] **Only a `Transaction` can change who possesses a `Token`.** This is enforced by the database, not by convention: direct writes to tokens are revoked, so every movement of value necessarily leaves a record of why it moved and who authorized it.
 
@@ -188,7 +188,7 @@ A `Token` represents an indivisible unit of peer review labor in a particular `C
 
   The cost is that the work of moving value scales with the _amount_ moved rather than with the number of movements: paying fifty tokens is fifty row updates and fifty ledger entries. That is accepted, and it puts three standing constraints on the design:
 
-  - **Minting is the largest single write the platform makes.** Creating a community's whole supply in one action is one row, one ledger entry and one audited array entry per token. Mint sizes are bounded for this reason, not arbitrarily.
+  - **Minting is the largest single write the platform makes.** Creating a community's whole supply in one action is one row, one ledger entry and one audited array entry per token. Mint sizes are bounded for this reason, not arbitrarily: a minter's mint is at most 20 tokens, enforced by the database. Shortfall and bulk-import mints are exempt, because they are sized by work already owed.
   - **Nothing should surface an individual token's identity.** Which particular token a scholar receives is arbitrary — the platform takes whichever ones are free — so a feature that showed token ids would be exposing an implementation detail with no meaning to anyone, and would make the per-row model harder to revisit later.
   - **The ledger is append-only and grows forever**, at one entry per token per movement. It is designed so that it can be partitioned by age when it needs to be, before it needs to be.
 
@@ -391,10 +391,10 @@ If scholar ID corresponds to the authenticated user, it should also allow the sc
 
   - **The scholar themselves**, wherever they are signed in.
   - **The people who run and staff a venue's reviewing** — its admins, and anyone holding an accepted, active role at a venue using that currency. They decide who to assign, and this platform asks them to give paid work first to whoever is most undercompensated, which is not a judgement anyone can make blind.
-  - **A currency's minters**, who answer for its supply.
+  - **A currency's minters**, who answer for its supply. They also see its largest holders as a list, so that they can ask those holding more than they will use to give some back ([#70](https://github.com/reciprocalreviews/reciprocalapp/issues/70)); the list reveals nothing they could not already see one balance at a time.
   - **Nobody else** — including the authors of a submission. Seeing who reviewed your manuscript is not the same as seeing what they were paid, and a fellow bidder is not entitled to know how their competition is doing.
 
-  Two things are deliberately outside the rule, because neither is a person's balance. A **venue's reserve** stays visible to any signed-in scholar: it is institutional, and someone deciding whether to volunteer is entitled to know whether the venue can actually pay. A currency's **total supply and holder counts** stay public, since the oversight on minting is the public ledger.
+  Three things are deliberately outside the rule, because none is a person's balance. A **venue's reserve** stays visible to any signed-in scholar: it is institutional, and someone deciding whether to volunteer is entitled to know whether the venue can actually pay. A currency's **total supply and holder counts** stay public, since the oversight on minting is the public ledger. A currency's **health** — how balances are spread and whether scholars earn what they spend, as counts of people in buckets — is visible to any signed-in scholar, but only once ten scholars are active at its venues, so that no bucket can single someone out.
 
   One consequence worth stating plainly: a co-author must still be told whether they can cover their share of a submission charge, or a shared submission fails for a reason nobody can act on. The platform answers that as a **yes or no**, never as an amount.
 
@@ -503,7 +503,10 @@ Basic functionality includes:
 
 - [x] Show the minters
 - [x] Show the venues using the currency
-- [x] _`minter`_: Create new tokens within the venue's currency, to address token scarcity in the community. This functionality should provide guidance on best practices, including warnings about what happens if they create too many tokens. For example, there should be a certain number of tokens per scholar in the community at a minimum, but not so many that publishing requires no labor.
+- [x] _`minter`_: Create new tokens within the venue's currency, to address token scarcity in the community. A **mint planner** beside the amount shows supply per scholar before and after, the receiving venue's runway, and a suggested size: enough to cover what the venue owes for work already done, or to reach the target's low end. It warns when a mint passes the target's high end but never refuses, because work already done is owed regardless.
+- [x] _`scholar`_: See the currency's **health**: tokens per active scholar against the target band, tokens moving into and out of scholars' hands each month, how balances are spread (with the top tenth's share and dormant tokens), whether scholars earn by reviewing what they spend on submitting, and each venue's reserve against what it owes and how long it lasts. The ledger has no way to remove tokens, so supply only grows; what can be steered is how many tokens scholars hold, which is why the page centres on circulation rather than supply. Per-scholar breakdowns wait until ten scholars are active.
+- [x] _`minter`_: Set the target band with two sliders, and see **alerts** when the currency is off course: a reserve owing more than it holds, mints waiting, too few or too many tokens per scholar or a trend toward too many, a quarter of scholars unable to afford a submission, the top tenth holding half, or a reserve running out within four weeks. Each alert appears only while it is true.
+- [x] _`minter`_ ([#70](https://github.com/reciprocalreviews/reciprocalapp/issues/70)): See the currency's **largest holders** — balance, submissions' worth, when they last moved tokens, and whether they are dormant or erased — and **ask one to give tokens back** to a venue's reserve or to colleagues who need them. Hoarding is the cause of scarcity minters can most directly address, and minting around it only grows the supply. The request is an email with an optional note that replies to the minter; it is only a request, so nothing moves unless the holder gives, and each holder is asked at most once every 90 days per currency so it cannot become pressure.
 
 There are also several functions related to currency exchange and merger:
 
@@ -690,6 +693,8 @@ RR will also send transactional emails in response to user actions:
 - [x] When a scholar's contact email is **changed**, email the address being replaced. It is the only party with no other way to notice: the new address receives everything from then on, the scholar sees their own profile, and the old address simply goes quiet — which is indistinguishable from a takeover.
 - [x] When tokens are **transferred** to a scholar, tell them. Money moving was the least-notified thing RR did.
 - [x] When tokens are **minted** into a venue's reserve, tell the venue's admins and the currency's other minters — minting changes the supply every balance is denominated in. Off by default.
+- [x] On the first of each month, send each **minter** a summary of each currency they mint: tokens per scholar against the target, where the tokens are, the last three months of flows, and the same alerts the currency page shows. It sends even in a quiet month, since that is worth knowing too. Optional, on by default.
+- [x] When a **minter asks a holder to give tokens back**, email the holder with the minter's note, replying to the minter. It cannot be silenced: a person chose to write to them, at most once every 90 days.
 - [x] When a `Transaction` proposes a charge against a scholar that no submission covers, tell them. `SubmissionCharged` covers the submission case; anything else used to wait on a reminder a venue has to opt into and can set to zero.
 - [x] When a scholar is made or unmade a **minter**, a **venue admin**, or a **steward**, tell them. Each is authority — over a currency's supply, a venue's operation, or the platform — and acquiring or losing it happened in silence.
 - [x] When a scholar is **seated in a role directly**, by whoever staffs it after confirming they agreed, tell them. The new-volunteer notice is suppressed for that path (it is the seater's own action) and `RoleInvite` only fires where there is an invitation, so the person acquiring the commitment was the one party who heard nothing.

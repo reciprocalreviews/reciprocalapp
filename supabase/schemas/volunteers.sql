@@ -460,6 +460,10 @@ execute function public.volunteers_need_active_venue ();
 -- can tell the scholar what they actually received. Whether a grant happens
 -- turns on three conditions the client cannot evaluate reliably, and
 -- re-deriving them there would put the rule in two places.
+--
+-- Its callers' purposes all begin 'Welcome tokens for ': private.flow_class in
+-- currency_health.sql tells a welcome grant from a payout by that prefix, since the ledger
+-- records no kind. A new caller must keep it, or the currency page counts its grants as pay.
 create or replace function public._welcome_volunteer (
 	_welcomer uuid,
 	_scholar uuid,

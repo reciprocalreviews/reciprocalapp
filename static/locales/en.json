@@ -1769,6 +1769,7 @@
 					"ThanksReceived": "an author thanks me for reviewing their submission",
 					"ThanksShared": "a thank-you note I wrote is shared with the reviewers",
 					"TokensMinted": "new tokens are minted into a venue I help run",
+					"CurrencyDigest": "the monthly summary of a currency I mint is ready (sent on the 1st)",
 					"TokensReceived": "someone transfers tokens to me",
 					"TransactionApproved": "a transaction I proposed is approved",
 					"TransactionsPending": "proposed transactions are waiting for my approval",
@@ -1820,7 +1821,7 @@
 				"notLoaded": "Unable to load this currency."
 			},
 			"tip": {
-				"mintWarning": "Be careful creating new tokens. Too many tokens per scholar will diminish the incentive to earn them."
+				"mintWarning": "Minted tokens go into the venue's reserve, and from there into scholars' hands as it pays for reviewing. Mint what the community needs, not more: too many tokens per scholar takes away the reason to review."
 			},
 			"header": {
 				"minters": "Minters",
@@ -1892,7 +1893,156 @@
 				"mintersDescription": "These scholars are the minters for this currency. They can see and approve all transactions.",
 				"venuesDescription": "These are the venues that use this currency:"
 			},
-			"subtitle": "Currency"
+			"subtitle": "Currency",
+			"health": {
+				"header": "Health",
+				"about": "A currency works when scholars hold enough tokens to submit, but not so many that they can publish without reviewing. These figures are counted across the active volunteers of every venue using it, in *submissions' worth*: tokens divided by what a submission typically costs here. See [Managing a currency](/help/managing-a-currency) for what to do about it.",
+				"stat": {
+					"perScholar": "submissions' worth per scholar",
+					"lockedOut": "can't afford a submission"
+				},
+				"target": {
+					"label": "Target: **{min}–{max}** submissions' worth per active scholar.",
+					"tip": "The minters set this range. Below it, people can't find the tokens to submit and publishing slows; above it, everyone can publish without reviewing.",
+					"min": {
+						"label": "low end, in submissions"
+					},
+					"max": {
+						"label": "high end, in submissions"
+					}
+				},
+				"flows": {
+					"header": "Circulation",
+					"about": "Tokens reach scholars when venues pay for work and grant welcomes, and go back to venue reserves when scholars pay to submit. Minted tokens land in reserves, not with scholars.",
+					"held": "Held by scholars: **{now}** tokens, {change} in 90 days",
+					"monthly": "Into and out of scholars' hands each month",
+					"legend": {
+						"paid_out": "paid for work",
+						"welcomed": "welcome grants",
+						"charged": "submission charges"
+					},
+					"minted": "minted into reserves",
+					"gifted": "gifted between scholars",
+					"numbers": "Show the numbers",
+					"month": "month",
+					"heldEnd": "held at month's end",
+					"quiet": "No tokens have moved into or out of scholars' hands in the last year."
+				},
+				"distribution": {
+					"header": "How balances are spread",
+					"about": "Active scholars by how many submissions they could pay for with what they hold. A balance far above the target is a reason not to review; one below a single submission locks someone out of submitting.",
+					"bucket": {
+						"zero": "nothing",
+						"under_one": "less than 1",
+						"one_to_two": "1 to 2",
+						"two_to_five": "2 to 5",
+						"five_plus": "5 or more"
+					},
+					"inTarget": "overlaps the target",
+					"concentration": "The top tenth of active scholars hold **{share}** of what active scholars hold (Gini {gini}).",
+					"dormant": "**{dormant}** tokens are dormant: held by people no longer active here, or untouched for six months.",
+					"noUnit": "No venue using this currency charges for submissions yet, so there is nothing to measure balances against."
+				},
+				"reciprocity": {
+					"header": "Earning and spending",
+					"about": "Active scholars by whether what venues have paid them for work (welcome grants aside) covers what they have paid to submit. Within one submission's cost counts as balanced.",
+					"bucket": {
+						"only_spent": "only spent",
+						"spent_more": "spent more than earned",
+						"balanced": "balanced",
+						"earned_more": "earned more than spent",
+						"only_earned": "only earned",
+						"neither": "neither yet"
+					}
+				},
+				"floor": "Shown once {floor} scholars are active here, so that nobody's balance can be picked out.",
+				"signIn": "Sign in to see how this currency is doing.",
+				"reserves": {
+					"header": "Venue reserves",
+					"about": "What each venue's reserve holds against what it owes for work in progress, what it paid out and took in over the last 90 days, and how long it lasts at that rate.",
+					"headers": {
+						"venue": "venue",
+						"reserve": "reserve",
+						"owed": "owed",
+						"paid": "paid out",
+						"charged": "charged in",
+						"runway": "lasts"
+					},
+					"weeks": "~{weeks} weeks",
+					"steady": "not emptying",
+					"underfunded": "owes more than it holds",
+					"low": "running low",
+					"pending": "{tokens} tokens in proposed mints"
+				},
+				"scholars": "{count} scholars",
+				"scholarsOne": "1 scholar",
+				"notLoaded": "This currency's health couldn't be loaded. Try reloading the page."
+			},
+			"alert": {
+				"scarce": "Scholars hold **{perScholar}** submissions' worth each, below the target of {min}. People may not be able to find the tokens to submit.",
+				"abundant": "Scholars hold **{perScholar}** submissions' worth each, above the target of {max}. People can publish without reviewing.",
+				"trending": "At the last 90 days' rate, scholars will hold **{projected}** submissions' worth each in 90 days, above the target of {max}.",
+				"lockout": "**{count}** of {active} active scholars can't afford a submission.",
+				"hoarding": "The top tenth of active scholars hold **{share}** of what active scholars hold.",
+				"underfunded": "**{venue}** owes {owed} tokens for work in progress, but its reserve holds {reserve}.",
+				"runway": "**{venue}**'s reserve will run out in about {weeks} weeks at its recent rate.",
+				"pendingMints": "Proposed mints waiting for a minter: **{count}**, for {tokens} tokens in all.",
+				"review": "Review proposed mints"
+			},
+			"planner": {
+				"supply": "Supply per active scholar, reserves included: **{before}** → **{after}** submissions' worth.",
+				"runway": "{venue}'s reserve lasts ~{before} → ~{after} weeks.",
+				"steady": "{venue}'s reserve is not emptying.",
+				"suggest": {
+					"label": "Use {amount}",
+					"tip": "Set the amount to what covers what the venue owes and reaches the target's low end"
+				},
+				"exceeds": "This takes supply past the target's high end of {max}. As reserves pay out, scholars will hold more than they need to publish."
+			},
+			"holders": {
+				"card": {
+					"header": "largest holders",
+					"note": "Ask scholars holding more than they will use to give some back."
+				},
+				"tip": "Minters can see these balances because they answer for the supply. Asking is only a request: nothing moves unless the holder gives, and each holder is asked at most once every 90 days. See [Managing a currency](/help/managing-a-currency).",
+				"headers": {
+					"scholar": "scholar",
+					"balance": "holds",
+					"activity": "last moved tokens",
+					"action": ""
+				},
+				"worth": "{worth} submissions' worth",
+				"erasedName": "Erased account",
+				"dormant": "dormant",
+				"erased": "erased",
+				"empty": "Nobody holds any of this currency yet.",
+				"ask": {
+					"label": "Ask to give back",
+					"tip": "Email this scholar asking whether they would give some tokens back"
+				},
+				"asked": "Asked {days} days ago",
+				"askedToday": "Asked today",
+				"self": "That's you",
+				"dialog": {
+					"intro": "Email **{name}**, who holds {balance} tokens, asking whether they would give some back to a venue's reserve or to colleagues who need them. They'll see your contact address, and replies come to you.",
+					"note": {
+						"label": "a note from you (optional)",
+						"placeholder": "Why you're asking",
+						"invalid": "At most 1000 characters"
+					},
+					"send": {
+						"label": "Send request",
+						"tip": "Email this scholar now"
+					},
+					"cancel": {
+						"label": "Cancel",
+						"tip": "Close without sending"
+					}
+				},
+				"sent": "Asked {name} to give tokens back.",
+				"notSent": "{name} wasn't emailed: they were asked in the last 90 days, or have no verified address.",
+				"unnamed": "Unnamed scholar"
+			}
 		},
 		"about": {
 			"title": "About",
@@ -2386,7 +2536,7 @@
 				"declined": "You declined this role. Would you like to accept it?",
 				"volunteering": "Thanks for volunteering for this role!",
 				"stopped": "You stopped volunteering for this role.",
-				"callForBids": "Ask this role's volunteers to bid. This goes out as an email in your own words, from you — replies come back to your contact address, not to the stewards.",
+				"callForBids": "Ask this role's volunteers to bid. This goes out as an email in your own words, from you — replies come back to your contact address, which they'll see, not to the stewards.",
 				"load": "You have **{used}** active assignments in this role, of the **{cap}** you are willing to review.",
 				"loadAtCap": "**You have {used} active assignments in this role, and set a cap of {cap}, so editors see you as full.**",
 				"loadNoCap": "You have **{used}** active assignments in this role.",
@@ -2550,6 +2700,7 @@
 		"CreateSupporter": "Unable to create a supporter",
 		"UpdateCurrencyName": "Unable to update the currency name",
 		"UpdateCurrencyDescription": "Unable to update the currency description",
+		"UpdateCurrencyTargets": "Unable to update the currency's target",
 		"EditSupport": "Unable to edit your support",
 		"RemoveSupport": "Unable to remove your support",
 		"DeleteProposal": "Unable to delete the proposal",
@@ -2700,6 +2851,7 @@
 		"LoadAssignment": "Unable to load assignment data.",
 		"LoadVolunteer": "Unable to load volunteer data.",
 		"LoadToken": "Unable to load token data.",
+		"LoadCurrencyHealth": "Unable to load the currency's health.",
 		"LoadProposal": "Unable to load proposal data.",
 		"LoadCompensation": "Unable to load compensation data.",
 		"LoadPreferenceLevel": "Unable to load preference level data.",
@@ -2712,6 +2864,10 @@
 		"LoadThanks": "Unable to load thank-you notes.",
 		"CallForBids": "Unable to send your call for bids.",
 		"CallForBidsUnverified": "A call for bids replies to you, so it needs a verified contact address.",
-		"CallForBidsStatus": "Unable to check who would receive a call for bids."
+		"CallForBidsStatus": "Unable to check who would receive a call for bids.",
+		"LoadLargestHolders": "Unable to load the currency's largest holders.",
+		"RequestTokenReturn": "Unable to send the request.",
+		"RequestTokenReturnUnverified": "A request replies to you, so verify your contact email on your profile first.",
+		"MintTooLarge": "A single mint can create at most 20 tokens."
 	}
 }

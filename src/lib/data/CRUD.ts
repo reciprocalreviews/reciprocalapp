@@ -1,3 +1,10 @@
+import type {
+	CurrencyFlow,
+	CurrencyHealth,
+	CurrencyReserve,
+	LargestHolder,
+	Reciprocity
+} from './currencyHealth';
 import {
 	type CurrencyID,
 	type CurrencyRow,
@@ -585,6 +592,8 @@ export default abstract class CRUD {
 
 	abstract updateCurrencyName(id: CurrencyID, name: string): Promise<Result>;
 	abstract updateCurrencyDescription(id: CurrencyID, description: string): Promise<Result>;
+	/** Set the healthy range of submissions affordable per active scholar. Minters only. */
+	abstract updateCurrencyTargets(id: CurrencyID, min: number, max: number): Promise<Result>;
 
 	abstract editVenueDescription(id: VenueID, description: string): Promise<Result>;
 	abstract editVenueAdmins(id: VenueID, admins: string[]): Promise<Result>;
@@ -1000,6 +1009,30 @@ export default abstract class CRUD {
 	abstract getCurrencyHolderCounts(
 		currency: CurrencyID
 	): Promise<ReadResult<CurrencyHolderCounts | null>>;
+	/** A currency's supply, circulation and spread across active scholars (currency_health.sql). */
+	abstract getCurrencyHealth(currency: CurrencyID): Promise<ReadResult<CurrencyHealth | null>>;
+	/** A currency's approved movements per month, oldest first. */
+	abstract getCurrencyFlows(
+		currency: CurrencyID,
+		months?: number
+	): Promise<ReadResult<CurrencyFlow[] | null>>;
+	/** What each paying venue on a currency holds against what it owes. */
+	abstract getCurrencyReserves(currency: CurrencyID): Promise<ReadResult<CurrencyReserve[] | null>>;
+	/** Active scholars by whether they earn by reviewing what they spend on submitting. Null
+	 * data with no error means the community is below the privacy floor. */
+	abstract getCurrencyReciprocity(currency: CurrencyID): Promise<ReadResult<Reciprocity | null>>;
+	/** The scholars holding the most of a currency. Minters only; the RPC refuses anyone else. */
+	abstract getCurrencyLargestHolders(
+		currency: CurrencyID
+	): Promise<ReadResult<LargestHolder[] | null>>;
+	/** A minter asks one holder to give tokens back (#70), with an optional note. `name` labels
+	 * the confirmation banner. */
+	abstract requestTokenReturn(
+		currency: CurrencyID,
+		scholar: ScholarID,
+		name: string,
+		note: string
+	): Promise<Result>;
 	/** How many tokens the scholar holds, keyed by currency id. */
 	abstract getScholarBalances(scholar: ScholarID): Promise<ReadResult<Record<string, number>>>;
 	/** The scholar's total token count across every currency, for the header balance. */

@@ -147,6 +147,13 @@ begin
 	if _amount is null or _amount <= 0 then
 		raise exception 'Mint amount must be positive';
 	end if;
+	-- And at most 20. Minting is the largest single write the platform makes (one row and one
+	-- ledger entry per token), and DESIGN.md bounds mint sizes for that reason; the mint form
+	-- offers 1-20 (MintMaximum in currencyHealth.ts). Shortfall and bulk-import mints, which
+	-- approve_transaction performs, are not capped: they pay for work already owed.
+	if _amount > 20 then
+		raise exception 'A mint can create at most 20 tokens' using errcode = 'RR029';
+	end if;
 	-- Only a minter of this currency may create its tokens (tokens INSERT policy).
 	if not public.isminter(_caller, _currency) then
 		raise exception 'Only currency minters can mint tokens';

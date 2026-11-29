@@ -1581,6 +1581,7 @@ export type LocaleText = {
 					CompensationChanged: string;
 					CompensationRequested: string;
 					ConflictDeclared: string;
+					CurrencyDigest: string;
 					InviteAccepted: string;
 					NewBid: string;
 					NewVolunteer: string;
@@ -1665,6 +1666,162 @@ export type LocaleText = {
 			paragraph: {
 				mintersDescription: string;
 				venuesDescription: string;
+			};
+			/** The health section: whether the currency is doing its job. Visible to every
+			 * signed-in scholar; per-scholar breakdowns are withheld below a privacy floor. */
+			health: {
+				header: string;
+				/** Why these figures matter: too few tokens slows publishing, too many removes
+				 * the reason to review. */
+				about: string;
+				/** Dashboard tile titles. */
+				stat: {
+					perScholar: string;
+					lockedOut: string;
+				};
+				/** The minters' target band. `{min}` and `{max}` are submissions' worth per
+				 * active scholar. */
+				target: {
+					label: string;
+					tip: string;
+					min: SliderText;
+					max: SliderText;
+				};
+				/** Tokens held by scholars, and the monthly flows into and out of their hands. */
+				flows: {
+					header: string;
+					about: string;
+					/** Over the line chart. `{now}` tokens held now, `{change}` signed change in 90 days. */
+					held: string;
+					/** Over the bar chart. */
+					monthly: string;
+					legend: { paid_out: string; welcomed: string; charged: string };
+					/** The tooltip and table row for a month. */
+					minted: string;
+					gifted: string;
+					heldEnd: string;
+					/** In place of the chart when nothing moved all year. */
+					quiet: string;
+					/** The disclosure holding the table of numbers. */
+					numbers: string;
+					month: string;
+				};
+				distribution: {
+					header: string;
+					about: string;
+					bucket: {
+						zero: string;
+						under_one: string;
+						one_to_two: string;
+						two_to_five: string;
+						five_plus: string;
+					};
+					/** The legend entry for bars inside the target band. */
+					inTarget: string;
+					/** `{share}` a percentage, `{gini}` a number. */
+					concentration: string;
+					/** `{dormant}` a token count. */
+					dormant: string;
+					/** When no venue on the currency charges, so there is no unit. */
+					noUnit: string;
+				};
+				reciprocity: {
+					header: string;
+					about: string;
+					bucket: {
+						only_spent: string;
+						spent_more: string;
+						balanced: string;
+						earned_more: string;
+						only_earned: string;
+						neither: string;
+					};
+				};
+				/** "3 scholars", for a bar's count: `{count}`. */
+				scholars: string;
+				scholarsOne: string;
+				/** Shown in place of a breakdown below the privacy floor. `{floor}` a count. */
+				floor: string;
+				/** Shown to visitors who are not signed in. */
+				signIn: string;
+				/** Shown to a signed-in scholar when the figures failed to load. */
+				notLoaded: string;
+				reserves: {
+					header: string;
+					about: string;
+					headers: {
+						venue: string;
+						reserve: string;
+						owed: string;
+						paid: string;
+						charged: string;
+						runway: string;
+					};
+					/** Under a venue with proposed mints waiting; `{tokens}` their total. */
+					pending: string;
+					/** `{weeks}` a whole number. */
+					weeks: string;
+					steady: string;
+					underfunded: string;
+					low: string;
+				};
+			};
+			/** The minters' alerts. Each names its figures in `{braces}`. */
+			alert: {
+				scarce: string;
+				abundant: string;
+				trending: string;
+				lockout: string;
+				hoarding: string;
+				underfunded: string;
+				runway: string;
+				pendingMints: string;
+				/** The link on the pending-mints alert, to the currency's transactions. */
+				review: string;
+			};
+			/** The minters' card listing the largest holders, and asking them to give tokens back (#70). */
+			holders: {
+				card: CardText;
+				/** Why minters may see these balances, and that a request is only a request. */
+				tip: string;
+				headers: { scholar: string; balance: string; activity: string; action: string };
+				/** `{worth}` submissions' worth, one decimal. */
+				worth: string;
+				/** An erased account's name, which has none. */
+				erasedName: string;
+				/** A scholar who has not set a name. */
+				unnamed: string;
+				dormant: string;
+				erased: string;
+				empty: string;
+				ask: ButtonText;
+				/** Why the ask button is disabled. `{days}` a count of days. */
+				asked: string;
+				askedToday: string;
+				self: string;
+				dialog: {
+					/** `{name}`, `{balance}` tokens. */
+					intro: string;
+					note: TextFieldText;
+					send: ButtonText;
+					cancel: ButtonText;
+				};
+				/** Banners after sending; `{name}` the holder. */
+				sent: string;
+				notSent: string;
+			};
+			/** Under the mint card's slider: what the mint would do. */
+			planner: {
+				/** `{before}` and `{after}`, submissions' worth per active scholar. */
+				supply: string;
+				/** `{venue}`, `{before}` and `{after}` weeks. */
+				runway: string;
+				/** `{venue}`: its reserve is not emptying. */
+				steady: string;
+				/** `{amount}` tokens. */
+				suggest: ButtonText;
+				/** `{max}` the target's high end. */
+				exceeds: string;
 			};
 		};
 		currencyTransactions: {
@@ -2377,6 +2534,7 @@ export type LocaleText = {
 		CreateSupporter: string;
 		UpdateCurrencyName: string;
 		UpdateCurrencyDescription: string;
+		UpdateCurrencyTargets: string;
 		EditSupport: string;
 		RemoveSupport: string;
 		DeleteProposal: string;
@@ -2551,6 +2709,11 @@ export type LocaleText = {
 		LoadAssignment: string;
 		LoadVolunteer: string;
 		LoadToken: string;
+		LoadCurrencyHealth: string;
+		LoadLargestHolders: string;
+		MintTooLarge: string;
+		RequestTokenReturn: string;
+		RequestTokenReturnUnverified: string;
 		LoadProposal: string;
 		LoadCompensation: string;
 		LoadPreferenceLevel: string;

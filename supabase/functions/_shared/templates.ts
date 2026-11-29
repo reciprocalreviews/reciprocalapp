@@ -695,6 +695,48 @@ export const Emails = {
 		defaultOn: false,
 		section: 'tokens'
 	},
+	// $1 currency name, $2 currency id, $3 the headline ("2.4 submissions per active scholar,
+	// against a target of 1–3"), $4 where the tokens are ("1,240 held by scholars, 380 in venue
+	// reserves"), $5 the last three months of flows, worded, $6 what needs attention, worded,
+	// or blank when nothing does. All worded by the `remind` cron from
+	// public.currency_digest_candidates with supabase/functions/_shared/currencyHealth.ts.
+	//
+	// The monthly summary a minter otherwise has to visit the currency page to see. Sent even
+	// in a month with nothing to flag, because a quiet month is also worth knowing about.
+	CurrencyDigest: {
+		subject: 'How $1 is doing this month',
+		paragraphs: [
+			'Here is the monthly summary of $1, a currency you mint.',
+			'<strong>$3</strong>. $4.',
+			'$5',
+			'<strong>Needs attention:</strong> $6',
+			'<rr-button href="{origin}/currency/$2">See the currency</rr-button>',
+			'You are receiving this because you are one of its minters. It comes on the first of each month.'
+		],
+		omitWhenBlank: [6],
+		// On by default: it is the one regular look at the thing a minter is responsible for,
+		// and it comes once a month.
+		optional: true,
+		section: 'tokens'
+	},
+	// $1 the minter's name, $2 currency name, $3 how many tokens the scholar holds, $4 the
+	// scholar's own id, $5 the minter's note, or blank. Queued by public.request_token_return,
+	// which sets Reply-To to the minter, so a reply reaches the person who asked (#70).
+	//
+	// Consequential rather than optional: a minter chose to write to this one person, at most
+	// once every 90 days, and a request nobody could receive would leave them waiting on a
+	// reply that cannot come.
+	TokenReturnRequest: {
+		subject: '$1 asks whether you would give back some $2 tokens',
+		paragraphs: [
+			'$1, a minter of $2, is asking whether you would give back some of the <strong>$3</strong> $2 tokens you hold.',
+			'$5',
+			'A currency only works while tokens keep moving: tokens nobody expects to spend leave others unable to submit. If you don’t expect to use all of yours, you could give some to a venue’s reserve, which pays reviewers with them, or to colleagues who need them.',
+			'This is only a request. Your tokens are yours, and nothing moves unless you give them. Replying to this email reaches $1.',
+			'<rr-button href="{origin}/scholar/$4#tokens">Give tokens</rr-button>'
+		],
+		omitWhenBlank: [5]
+	},
 	// $1 purpose, $2 amount, $3 currency name, $4 the charged scholar's own id.
 	//
 	// Consequential: it is a claim on your tokens. SubmissionCharged covers the submission

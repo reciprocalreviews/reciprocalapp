@@ -3,6 +3,12 @@ import { createClient, SupabaseClient } from 'supabase';
 import type { Database } from '../../../src/data/database.ts';
 import { requireSecretKey } from '../_shared/auth.ts';
 import type { EmailType } from '../_shared/templates.ts';
+import {
+	digestArgs,
+	isCurrencyFlow,
+	isCurrencyHealth,
+	isCurrencyReserve
+} from '../_shared/currencyHealth.ts';
 
 /**
  * One reminder, addressed to one scholar, named by the template that renders it.
@@ -568,6 +574,53 @@ async function markChecked(supabase: SupabaseClient<Database>, scholars: string[
 	if (error) console.error('Could not mark bidding digests checked', error);
 }
 
+/**
+ * The monthly minter digest (the `currency-digest-monthly` cron). One email per minter per
+ * currency summarising its health, worded from public.currency_digest_candidates with the
+ * same alert rules the currency page uses. public.queue_currency_digest sends it at most once
+ * a month and stamps it, so a rerun reaches only whoever was missed. Minters are few, so one
+ * read covers everyone.
+ */
+async function sendCurrencyDigests(
+	supabase: SupabaseClient<Database>
+): Promise<{ attempted: number; queued: number; rejected: number }> {
+	let attempted = 0;
+	let queued = 0;
+	let rejected = 0;
+
+	const { data, error } = await supabase.rpc('currency_digest_candidates');
+	if (error || data === null) {
+		console.error('Could not read currency digest candidates', error);
+		return { attempted, queued, rejected: 1 };
+	}
+
+	for (const row of data) {
+		const flows = Array.isArray(row.flows) ? row.flows.filter(isCurrencyFlow) : [];
+		const reserves = Array.isArray(row.reserves) ? row.reserves.filter(isCurrencyReserve) : [];
+		if (!isCurrencyHealth(row.health)) {
+			rejected++;
+			console.error('Currency digest candidate had no health', row.currency);
+			continue;
+		}
+
+		attempted++;
+		const queue = await supabase.rpc('queue_currency_digest', {
+			_currency: row.currency,
+			_scholar: row.scholar,
+			_args: digestArgs({ ...row, health: row.health, flows, reserves })
+		});
+		if (queue.error) {
+			rejected++;
+			console.error('Could not queue a currency digest', row.currency, row.scholar, queue.error);
+		} else {
+			queued += queue.data ?? 0;
+			if ((queue.data ?? 0) > 0) await sleep(DIGEST_SPACING_MS);
+		}
+	}
+
+	return { attempted, queued, rejected };
+}
+
 const handler = async (request: Request): Promise<Response> => {
 	// Only the cron job may trigger reminders. Without this check anyone holding the
 	// (public) anon key could fire the daily run repeatedly, spamming scholars with
@@ -601,6 +654,14 @@ const handler = async (request: Request): Promise<Response> => {
 					headers: { 'Content-Type': 'application/json' }
 				}
 			);
+		}
+
+		if (body?.job === 'currency-digest') {
+			const { attempted, queued, rejected } = await sendCurrencyDigests(supabase);
+			return new Response(JSON.stringify({ job: 'currency-digest', attempted, queued, rejected }), {
+				status: rejected > 0 ? 502 : 200,
+				headers: { 'Content-Type': 'application/json' }
+			});
 		}
 
 		// Nothing here needs the origin any more. Templates own their links and the origin is
