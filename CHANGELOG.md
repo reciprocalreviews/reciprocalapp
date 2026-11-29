@@ -9,6 +9,10 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - Updated dependencies, including SvelteKit 3.4.1, Vite 8.4, the Supabase CLI 3.4 and the Vercel CLI 68.
 - The Monday bidding digest and calls for bids no longer go to volunteers who also hold a role at that venue that takes no bids, such as an Associate Editor who also volunteers to review. They still hear about venues where they only review.
 
+### Fixed
+
+- Associate Editors and others assigned to a submission who aren't venue admins now see whether each author paid, on the submission page and in the submissions list, instead of "unknown transaction" or a lock. On a submission with several authors, each payment also now appears beside the right author.
+
 ## 0.5.32 - 2026-11-22
 
 ### Added

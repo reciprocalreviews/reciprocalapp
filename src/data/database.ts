@@ -1074,6 +1074,11 @@ isOneToOne: false
 "submission_bidding_closed":
 { Args: { "_submission": string }; Returns: boolean
                            },
+"submission_charges":
+{ Args: { "_submissions": (string)[] }; Returns: {
+              "id": string,"status": Database["public"]['Enums']["transaction_status"]
+            }[]
+                           },
 "submission_has_editor":
 { Args: { "_submission": string }; Returns: boolean
                            },

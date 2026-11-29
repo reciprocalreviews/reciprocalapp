@@ -826,12 +826,11 @@
 
 		{#each submission.authors as author, idx}
 			{@const authorIndex = authors.findIndex((a) => a.id === author)}
-			{@const payment = authorIndex > -1 ? submission.payments[authorIndex] : undefined}
+			<!-- Payments and charges line up with submission.authors, so index them by idx.
+			     authorIndex is a position in the loaded scholar rows, whose order is not. -->
+			{@const payment = submission.payments[idx]}
 			{@const transactionId = submission.transactions[idx]}
-			{@const transaction =
-				authorTransactions === null || authorIndex === undefined
-					? undefined
-					: authorTransactions[authorIndex]}
+			{@const transaction = authorTransactions === null ? undefined : authorTransactions[idx]}
 			{@const scholar = authorIndex > -1 ? new Scholar(authors[authorIndex]) : undefined}
 			<Row>
 				{#if authorIndex === undefined}

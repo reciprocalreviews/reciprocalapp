@@ -1014,11 +1014,13 @@ export default abstract class CRUD {
 	abstract getVenueTransactionCount(venue: VenueID): Promise<ReadResult<number | null>>;
 	abstract getScholarTransactionCount(scholar: ScholarID): Promise<ReadResult<number | null>>;
 	abstract getTransactionsByIDs(ids: TransactionID[]): Promise<ReadResult<TransactionRow[] | null>>;
-	/** The id and status of each charge transaction the viewer can see. The status is
-	 * what says whether a charge was paid: a co-author's stays `proposed` until they
-	 * approve it. */
-	abstract getSubmissionTransactionStatuses(
-		ids: TransactionID[]
+	/** The id and status of each charge on these submissions, for each one whose authors
+	 * the viewer may see. The status is what says whether a charge was paid: a co-author's
+	 * stays `proposed` until they approve it. An RPC rather than a transactions read,
+	 * because that policy hides a charge from an Associate Editor, who may still see the
+	 * authors and should see whether they paid. */
+	abstract getSubmissionCharges(
+		submissions: SubmissionID[]
 	): Promise<ReadResult<Pick<TransactionRow, 'id' | 'status'>[] | null>>;
 	abstract getPendingTransactionsByCurrencies(
 		currencyIDs: CurrencyID[]
