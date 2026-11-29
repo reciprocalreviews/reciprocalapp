@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.5.33 - 2026-11-29
+
+### Changed
+
+- Updated dependencies, including SvelteKit 3.4.1, Vite 8.4, the Supabase CLI 3.4 and the Vercel CLI 68.
+
 ## 0.5.32 - 2026-11-22
 
 ### Added
