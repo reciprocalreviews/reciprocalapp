@@ -2203,13 +2203,22 @@ export type LocaleText = {
 			};
 			cell: {
 				minted: string;
+				/** A proposed payout from a venue's reserve, or a mint. */
 				pendingApproval: string;
+				/** A proposed charge to a scholar's own tokens, which only they can approve —
+				 * typically a co-author's share of a submission cost. */
+				pendingPayer: string;
+				/** Shown in place of the remind button once a reminder was sent this visit. */
+				reminded: string;
 				allLoaded: string;
 			};
 			button: {
 				/** Confirm-style: approval moves tokens and is permanent (RR005),
 				 * so it must not be a single click. */
 				approve: ConfirmButtonText;
+				/** A venue admin emails the payer of a charge to their venue that is still
+				 * waiting for the payer's approval. */
+				remind: ButtonText;
 				declineInitiate: ButtonText;
 				declineConfirm: ConfirmButtonText;
 				loadMore: ButtonText;

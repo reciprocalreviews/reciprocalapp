@@ -9152,10 +9152,15 @@
                     },
                     "loadMore": {
                       "$ref": "#/definitions/ButtonText"
+                    },
+                    "remind": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "A venue admin emails the payer of a charge to their venue that is still waiting for the payer's approval."
                     }
                   },
                   "required": [
                     "approve",
+                    "remind",
                     "declineInitiate",
                     "declineConfirm",
                     "loadMore"
@@ -9172,12 +9177,23 @@
                       "type": "string"
                     },
                     "pendingApproval": {
+                      "description": "A proposed payout from a venue's reserve, or a mint.",
+                      "type": "string"
+                    },
+                    "pendingPayer": {
+                      "description": "A proposed charge to a scholar's own tokens, which only they can approve — typically a co-author's share of a submission cost.",
+                      "type": "string"
+                    },
+                    "reminded": {
+                      "description": "Shown in place of the remind button once a reminder was sent this visit.",
                       "type": "string"
                     }
                   },
                   "required": [
                     "minted",
                     "pendingApproval",
+                    "pendingPayer",
+                    "reminded",
                     "allLoaded"
                   ],
                   "type": "object"

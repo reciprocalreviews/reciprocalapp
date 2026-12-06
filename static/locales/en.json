@@ -2306,6 +2306,10 @@
 				"loadMore": {
 					"tip": "Load more transactions",
 					"label": "Load more transactions..."
+				},
+				"remind": {
+					"tip": "Email the payer a reminder that this charge awaits their approval",
+					"label": "Remind payer"
 				}
 			},
 			"field": {
@@ -2334,7 +2338,9 @@
 			},
 			"cell": {
 				"minted": "minted",
-				"pendingApproval": "Pending approval by editor or minter.",
+				"pendingApproval": "Waiting for a venue admin or minter to approve.",
+				"pendingPayer": "Waiting for the payer to approve.",
+				"reminded": "Reminder sent.",
 				"allLoaded": "All transactions loaded."
 			},
 			"paragraph": {

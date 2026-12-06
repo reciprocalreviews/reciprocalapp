@@ -52,6 +52,7 @@ from (values
 	('StewardAppointed'),
 	('StewardRemoved'),
 	('SubmissionAssignedEditor'),
+	('SubmissionChargeNudge'),
 	('SubmissionChargeReminder'),
 	('SubmissionCharged'),
 	('SubmissionClaimed'),

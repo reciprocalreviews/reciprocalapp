@@ -1006,6 +1006,18 @@ export const Emails = {
 		// told they owe money, and this is the reminder that exists precisely because the
 		// first notice can be missed.
 	},
+	// $1 is the charge's purpose as recorded on the transaction, $2 the venue's title, $3 the
+	// amount, $4 the charged scholar's own id. Sent by an admin of the venue being paid, from
+	// its transactions table, when the scheduled SubmissionChargeReminder is off or too slow.
+	SubmissionChargeNudge: {
+		subject: 'Your share of a submission charge is still waiting',
+		paragraphs: [
+			'An admin of $2 asked us to remind you that a $3-token charge awaits your approval: "$1".',
+			'Only you can approve a charge to your own tokens, and the editor may wait for every author to pay before review begins.',
+			'<rr-button href="{origin}/scholar/$4">Review the charge</rr-button>'
+		]
+		// Consequential, for the same reason as SubmissionChargeReminder.
+	},
 	// $2 is the venue's title, $3 its path. $1, $4 and $5 count submissions with pending
 	// requests by the tier that put them in front of this recipient, as request_compensation
 	// chooses it: their own approving role, its editors for want of an approver, and its admins

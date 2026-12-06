@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { CurrencyRow, VenueRow } from '#data/types.js';
+	import type { CurrencyRow, ScholarID, VenueRow } from '#data/types.js';
 	import { getDB } from '#lib/data/CRUD.js';
 	import type { TransactionListRow } from '#lib/data/SupabaseCRUD.svelte.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { getAuth } from '../../routes/Auth.svelte';
-	import { addError } from '../../routes/feedback.svelte';
+	import { addError, handle } from '../../routes/feedback.svelte';
 	import Button from './Button.svelte';
 	import Feedback from './Feedback.svelte';
 	import Note from './Note.svelte';
@@ -78,6 +78,26 @@
 	// records was never seen at all. Pinning the refetched row keeps it where it was
 	// acted on, showing its new status, until the next navigation clears this.
 	let decided = $state.raw<TransactionListRow[]>([]);
+
+	// Charges the viewer has reminded the payer of during this visit. Local state, so the
+	// invalidateAll that every write and realtime tick runs does not bring the button back.
+	let reminded = $state.raw<Set<TransactionListRow['id']>>(new Set());
+
+	/** Email the payer of a charge to the viewer's venue that the charge awaits them. Only
+	 * the payer can approve spending their own tokens (approve_transaction), so this is all a
+	 * venue admin can do about it besides waiting for the scheduled reminder. */
+	async function remind(transaction: TransactionListRow, payer: ScholarID, venue: VenueRow) {
+		const id = transaction.id;
+		const result = await handle(
+			db().emailScholars(
+				[payer],
+				'SubmissionChargeNudge',
+				[transaction.purpose, venue.title, transaction.amount.toString(), payer],
+				venue.id
+			)
+		);
+		if (result !== false) reminded = new Set([...reminded, id]);
+	}
 	let decidedIDs = $derived(new Set(decided.map((t) => t.id)));
 	let pinnedRows = $derived(decided.filter((d) => !pageRows.some((t) => t.id === d.id)));
 
@@ -166,13 +186,27 @@
 	{@const currency = currencies?.find((c) => c.id === transaction.currency)}
 	{@const proposed = transaction.status === 'proposed'}
 	{@const pureMint = transaction.from_scholar === null && transaction.from_venue === null}
+	{@const payee = venues.find((v) => v.id === transaction.to_venue)}
+	{@const payer = transaction.from_scholar}
+	{@const remindable =
+		proposed &&
+		userid !== null &&
+		payer !== null &&
+		payer !== userid &&
+		payee !== undefined &&
+		payee.admins.includes(userid)}
 	{@const editable =
 		proposed &&
 		userid !== null &&
+		// Who may approve mirrors approve_transaction: a charge to a scholar's own tokens only
+		// that scholar; a venue's reserve its admins or the currency's minters; a mint its
+		// minters. Minters were once offered Approve on scholars' charges too, which the
+		// database then refused.
 		(transaction.from_scholar === userid ||
-			(transaction.from_venue !== null &&
-				venues.find((v) => v.id === transaction.from_venue)?.admins.includes(userid)) ||
-			currency?.minters.includes(userid)) &&
+			(transaction.from_scholar === null &&
+				((transaction.from_venue !== null &&
+					venues.find((v) => v.id === transaction.from_venue)?.admins.includes(userid)) ||
+					currency?.minters.includes(userid)))) &&
 		// Anti-self-dealing: hide approval from recipients. A pure mint is exempt, mirroring
 		// approve_transaction: it brings new tokens into existence rather than moving
 		// someone else's, so a minter who also administers the venue may approve it. That is
@@ -252,6 +286,23 @@
 					testid={testid ?? ''}
 					onChange={refresh}
 				/>
+			{:else if proposed && payer !== null}
+				<!-- A charge to a scholar's own tokens: nobody but them can approve it, so say so
+				     rather than pointing at the admins and minters who cannot. -->
+				<em>{locale().view.transactions.cell.pendingPayer}</em>
+				{#if remindable && payee !== undefined}
+					{#if reminded.has(transaction.id)}
+						<div data-testid={testid + '-' + index + '-reminded'}>
+							<em>{locale().view.transactions.cell.reminded}</em>
+						</div>
+					{:else}
+						<Button
+							strings={(l) => l.view.transactions.button.remind}
+							testid={testid + '-' + index + '-remind'}
+							action={() => remind(transaction, payer, payee)}
+						/>
+					{/if}
+				{/if}
 			{:else if proposed}
 				<em>{locale().view.transactions.cell.pendingApproval}</em>
 			{:else}
