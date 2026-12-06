@@ -34,7 +34,10 @@
 	aria-label={locale().header.theme[theme]}
 	onclick={cycle}
 >
-	<span class="theme-icon light" aria-hidden="true">☀️</span>
+	<!-- U+FE0E, not U+FE0F: the sun is a text character first, and asking for emoji
+	     presentation pulls it from the system's colour font instead of the monochrome Noto
+	     Emoji every other emoji here is drawn in. -->
+	<span class="theme-icon light" aria-hidden="true">☀︎</span>
 	<span class="theme-icon dark" aria-hidden="true">🌙</span>
 	<span class="theme-icon auto" aria-hidden="true">🌓</span>
 </button>
