@@ -116,6 +116,9 @@ test('a small community sees why its breakdowns are withheld', async ({ page, co
 test('dragging one end of the target past the other moves it along', async ({ page, context }) => {
 	await login('r1@uni.edu', page, context);
 	await page.goto(Epistemology);
+	// Hydration barrier: a fill that lands before the slider's handlers attach is dropped,
+	// and hydration then puts the input back to the saved value.
+	await expect(page.locator('body')).not.toHaveClass(/hydrating/);
 
 	await page.getByTestId('currency-target-min').fill('5');
 	await expect(page.getByTestId('currency-target-min')).toHaveValue('4');
