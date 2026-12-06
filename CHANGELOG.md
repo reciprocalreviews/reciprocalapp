@@ -2,11 +2,17 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
-## 0.6.3 - 2026-12-06
+## 0.6.4 - 2026-12-06
 
 ### Changed
 
 - The transaction reminder setting now says it also reminds authors to approve their share of a submission charge, not only admins and minters.
+
+## 0.6.3 - 2026-12-06
+
+### Changed
+
+- Updated internal tooling so automated checks and deploys run on Node 24, the version production runs on.
 
 ## 0.6.2 - 2026-12-06
 
