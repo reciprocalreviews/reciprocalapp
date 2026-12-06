@@ -170,11 +170,11 @@
 				"**Reciprocal Reviews** breaks this cycle:",
 				"1. **Editors set a cost** for submissions, priced in review tokens — for example, {cost}.",
 				"2. **Authors earn tokens** by volunteering for venues, sharing expertise and availability, and submitting on-time, quality reviews, on whatever reviewing platform a venue uses.",
-				"3. **Authors spend tokens** to submit manuscripts for review, splitting the cost with co-authors. Or, they can gift tokens to individuals or shared pools to strategically support newcomers, colleagues in crisis, or emerging topics.",
+				"3. **Authors spend tokens** to submit manuscripts for review, [splitting the cost with co-authors](/help/what-submitting-costs). Or, they can gift tokens to individuals or shared pools to strategically support newcomers, colleagues in crisis, or emerging topics.",
 				"Because authors need to submit high-quality, on-time reviews to submit, authors get better, faster reviews, editors do less nagging, communities overall have a fairer distribution of peer review labor."
 			],
 			"tip": {
-				"browse": "**Interested in adopting?** See the [journals and conferences](/venues) using the platform and reach out to their editors for their experiences. Or, [log in](/login) to propose a journal or conference adopt *Reciprocal Reviews*.",
+				"browse": "**Interested in adopting?** Read [what Reciprocal Reviews is](/help/what-is-reciprocal-reviews), [what submitting costs authors](/help/what-submitting-costs), and [how to propose a venue](/help/proposing-a-venue). See the [journals and conferences](/venues) already using it and ask their editors how it went. Or, [log in](/login) to propose your own.",
 				"about": "**We are a volunteer community** of academics, not a for-profit organization. Our only goal is to improve the sustainability, quality, and integrity of peer review. See our [about](/about) page if you're interested in helping, or follow our [newsletter]({newsletter}) to see where we're headed.",
 				"track": "**Don't want to set a cost?** Use Reciprocal Reviews to track volunteer reviewers and expertise in your community, streamlining reviewing and program committee invitations."
 			}

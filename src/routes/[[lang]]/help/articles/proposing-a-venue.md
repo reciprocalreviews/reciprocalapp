@@ -12,6 +12,8 @@ You do not need to be its editor to propose it, though it helps if the editors k
 - A rough **census**, meaning how many scholars are in the community. This is an estimate,
   not a commitment.
 - Whether the venue will use **tokens**, or be payment-free. You can change this later.
+  [What submitting costs](/help/what-submitting-costs) shows what tokens would mean for
+  your authors.
 
 ## What happens next
 

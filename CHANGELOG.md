@@ -11,6 +11,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - An editor can now declare a conflict with a submission they are editing, which hands it to the default editor or the venue's only other editor, or tells the editors it needs one.
 - **Venue admins can remind a co-author to approve their share of a submission charge**, from the venue's transactions table. Only the co-author can approve it, so this was previously left to the scheduled reminder, which venues can turn off.
 - **Dark mode.** The emoji at the right end of the header switches between light, dark, and following your device, and is remembered in your browser.
+- **A help article, What submitting costs**, works through what tokens mean for one author, many papers, co-authors and an advisor's lab. The landing page now links it and the other articles that answer adoption questions.
 
 ### Fixed
 
