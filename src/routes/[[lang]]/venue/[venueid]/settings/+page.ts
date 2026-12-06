@@ -23,6 +23,16 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// show what each line matches.
 	const { data: journals } = scholar ? await db.getVenueVolunteerJournals(venueid) : { data: null };
 
+	// Who could be the venue's default editor.
+	const { data: editors } = await db.getVenueEditors(venueid);
+	// A default editor who has paused or left is not among them, but is still the default,
+	// so the selector needs their name to show who is set.
+	const defaultEditorID = venue?.default_editor ?? null;
+	const { data: defaultEditorNames } =
+		defaultEditorID !== null && !editors?.some((editor) => editor.id === defaultEditorID)
+			? await db.getScholarNames([defaultEditorID])
+			: { data: [] };
+
 	// Get all the submission types
 	const { data: types } = await db.getVenueSubmissionTypes(venueid);
 
@@ -39,6 +49,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		venue,
 		roles,
 		volunteers,
+		editors: editors ?? [],
+		formerDefaultEditor: defaultEditorNames?.[0] ?? null,
 		journals: journals ?? [],
 		currency,
 		types,

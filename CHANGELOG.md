@@ -2,6 +2,19 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.6.2 - 2026-12-06
+
+### Added
+
+- **Venues can now name a default editor, who is assigned every new submission they could edit.** This suits an editor-in-chief with an acting editor for conflicts, where every submission used to arrive unassigned because the venue had two editors.
+- **Editors and admins can assign editors to many submissions at once on the submissions list.** Each submission waiting for an editor offers a choice, preset to whoever the venue would assign, and one button assigns them all.
+- An editor can now declare a conflict with a submission they are editing, which hands it to the default editor or the venue's only other editor, or tells the editors it needs one.
+
+### Fixed
+
+- At a venue with two editors, a submission by one of them is now assigned to the other instead of to nobody.
+- Volunteers can no longer record a conflict of interest in another volunteer's name.
+
 ## 0.6.1 - 2026-12-05
 
 ### Changed

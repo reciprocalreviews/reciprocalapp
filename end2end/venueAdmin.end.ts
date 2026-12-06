@@ -429,7 +429,7 @@ test('editor sees reviewing-platform email-template snippets and can copy them',
 
 	// Switch the platform selector to OJS; the snippet body should re-render
 	// with OJS's {$submissionId} syntax.
-	await page.locator('select').selectOption('ojs');
+	await page.getByLabel('Reviewing platform').selectOption('ojs');
 	await expect(paymentBody).toContainText('{$submissionId}');
 	await expect(paymentBody).not.toContainText('{{PID}}');
 

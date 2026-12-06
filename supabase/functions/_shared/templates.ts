@@ -335,13 +335,13 @@ export const Emails = {
 		paragraphs: [
 			'A new submission, "$1", arrived at $2, and you are the venue\'s editor for it.',
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
-			"You were assigned automatically because you are the venue's only editor. If someone else should handle it, you can remove yourself and assign them from the submission page."
+			"You were assigned automatically because you are the venue's default editor, or its only editor who could take it. If someone else should handle it, you can remove yourself and assign them from the submission page."
 		]
 	},
 	SubmissionNeedsEditor: {
 		subject: 'A submission is waiting for an editor',
 		paragraphs: [
-			'A new submission, "$1", arrived at $2 and has no editor yet. Nobody was assigned automatically, because the venue has more than one editor — or none.',
+			'A new submission, "$1", arrived at $2 and has no editor yet. Nobody was assigned automatically, because the venue has no default editor who could take it, and more than one editor — or none.',
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
 			"Whoever takes it on can claim it from that page, or from the venue's submissions list. Until someone does, nothing else in the review can proceed."
 		],
@@ -360,7 +360,7 @@ export const Emails = {
 		paragraphs: [
 			'$1 submission(s) were imported into $2 and assigned to you.',
 			'<rr-button href="{origin}/venue/$3/submissions">See the submissions</rr-button>',
-			"You were seated either because the import file named you, or because you are the only person in one of the venue's roles. Remove yourself from anything someone else should handle."
+			"You were seated either because the import file named you, or because you are the only person in one of the venue's roles, or the one it assigns by default. Remove yourself from anything someone else should handle."
 		]
 	},
 	// Assign from a list: the same digest as an import's, for submissions that were already
@@ -373,6 +373,32 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submissions">See the submissions</rr-button>',
 			'If any of these should not be yours, tell whoever assigned you, or remove yourself from the submission.'
 		]
+	},
+	// $1 title, $2 venue title, $3 venue path, $4 submission id. Queued by the database
+	// (_hand_off_editor_on_conflict) when a submission's editor declares a conflict with it and
+	// this scholar is the default editor, or the only other editor who could take it.
+	// Consequential: it is an assignment. It names nobody, because the editor who stepped down
+	// is not meant to learn who replaced them, and the row is unattributed for the same reason.
+	SubmissionHandedOff: {
+		subject: 'You are now editing "$1"',
+		paragraphs: [
+			'The editor of "$1" at $2 declared a conflict with it, so it was handed to you.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
+			"You were assigned automatically because you are the venue's default editor, or its only other editor who could take it. If someone else should handle it, you can remove yourself and assign them from the submission page."
+		]
+	},
+	// $1 title, $2 venue title, $3 venue path, $4 submission id. Queued by the database when a
+	// submission's editor declares a conflict and nobody could be seated in their place, to
+	// the venue's other editors and admins.
+	SubmissionEditorConflicted: {
+		subject: '"$1" needs a new editor',
+		paragraphs: [
+			'The editor of "$1" at $2 declared a conflict with it, so it has no editor now. Nobody was assigned automatically, because the venue has no default editor who could take it, and more than one editor — or none.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
+			"Whoever takes it on can claim it from that page, or from the venue's submissions list."
+		],
+		// The same news as a new submission needing an editor, so the same control.
+		silencedBy: 'SubmissionsNeedEditors'
 	},
 	SubmissionsNeedEditors: {
 		subject: 'Submissions are waiting for an editor',

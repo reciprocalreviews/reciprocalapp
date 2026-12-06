@@ -225,7 +225,9 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	/** A venue needs a web address before it can be activated. */
 	RR016: 'VenueNeedsWebAddress',
 	/** A single mint is at most 20 tokens (MintMaximum). */
-	RR029: 'MintTooLarge'
+	RR029: 'MintTooLarge',
+	/** A venue's default editor must hold its top-priority role. */
+	RR030: 'DefaultEditorNotEditor'
 };
 
 /** Like rpcErrorKey, but builds the whole failure. When the code maps to a localized
@@ -281,6 +283,17 @@ function venueCommitmentsQuery(client: SupabaseClient<Database>, venue: VenueID)
 	);
 }
 export type VenueCommitment = QueryData<ReturnType<typeof venueCommitmentsQuery>>[number];
+
+function venueEditorsQuery(client: SupabaseClient<Database>, venue: VenueID) {
+	return client
+		.from('volunteers')
+		.select('scholarid, roleid, scholars (name), roles!inner(venueid, priority)')
+		.eq('roles.venueid', venue)
+		.eq('roles.priority', 0)
+		.eq('active', true)
+		.eq('accepted', 'accepted');
+}
+export type VenueEditor = { id: ScholarID; role: RoleID; name: string | null };
 
 function scholarVolunteeringQuery(client: SupabaseClient<Database>, scholar: ScholarID) {
 	return client
@@ -1068,6 +1081,14 @@ export default class SupabaseCRUD extends CRUD {
 		);
 	}
 
+	async getConflictsOf(scholars: ScholarID[]): Promise<ReadResult<ConflictRow[] | null>> {
+		if (scholars.length === 0) return { data: [] };
+		return this.rows(
+			'LoadConflict',
+			this.client.from('conflicts').select('*').in('scholarid', scholars)
+		);
+	}
+
 	async getScholarPriorSubmissions(
 		venue: VenueID,
 		scholar: ScholarID
@@ -1157,6 +1178,10 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenueReviewSystemURL(id: VenueID, url: string | null) {
 		return this.updateVenue(id, { review_system_url: url }, 'EditVenueReviewSystemURL');
+	}
+
+	async editVenueDefaultEditor(id: VenueID, scholar: ScholarID | null) {
+		return this.updateVenue(id, { default_editor: scholar }, 'EditVenueDefaultEditor');
 	}
 
 	async editVenueRelevantVenues(id: VenueID, venues: string[]) {
@@ -1510,6 +1535,21 @@ export default class SupabaseCRUD extends CRUD {
 		return this.allRows('LoadVolunteer', (from, to) =>
 			venueCommitmentsQuery(this.client, venue).order('id').range(from, to)
 		);
+	}
+
+	async getVenueEditors(venue: VenueID): Promise<ReadResult<VenueEditor[] | null>> {
+		const { data, error } = await venueEditorsQuery(this.client, venue);
+		if (error) return { data: null, ...this.error('LoadVolunteer', error) };
+		// One entry per person: someone in two top-priority roles is one editor.
+		const editors = new Map<ScholarID, VenueEditor>();
+		for (const row of data)
+			if (!editors.has(row.scholarid))
+				editors.set(row.scholarid, {
+					id: row.scholarid,
+					role: row.roleid,
+					name: row.scholars?.name ?? null
+				});
+		return { data: [...editors.values()] };
 	}
 
 	async getVenueVolunteerCounts(

@@ -755,7 +755,7 @@
 			"person": {
 				"unmatched": "No matching scholar — kept as an unmatched assignment",
 				"noRole": "This venue has no roles to seat anyone in.",
-				"note": "For each role, choose the column naming who holds it. Leave a role unmatched to seat nobody in it; a row naming nobody falls back to the venue’s editor, if it has exactly one.",
+				"note": "For each role, choose the column naming who holds it. Leave a role unmatched to seat nobody in it; a row naming nobody falls back to the venue’s default editor, or to its editor if it has exactly one.",
 				"header": "Match editors",
 				"doubleSeated": "This row seats the same person in two roles. That is allowed — but they will be paid for both.",
 				"unmatchedNote": "A name nobody at this venue matches does not stop the import: it is kept as an unmatched assignment, which can be matched to that person once they join. A submission whose editor is unmatched is flagged as waiting for an editor. A name matching several people does need choosing before you can import."
@@ -774,7 +774,8 @@
 				"bid": "Bid on the submissions you are most qualified to evaluate. Whoever chooses volunteers for each role sees your bids.",
 				"bidBudget": "{role}: {used} of {limit} bids used.",
 				"bidBudgetNote": "Bids on finished submissions don't count; to bid on another submission, withdraw a bid first.",
-				"batchAssign": "Assigning one person to several submissions? Choose a role and find the scholar here, then use the assign buttons that appear in that role's column."
+				"batchAssign": "Assigning one person to several submissions? Choose a role and find the scholar here, then use the assign buttons that appear in that role's column.",
+				"assignEditors": "Each submission with no {role} has a choice of {role} in its progress column, starting with whoever the venue would assign automatically. Change any you need to, then assign them all at once. Only the submissions shown are assigned, so filter the list to assign some of them."
 			},
 			"feedback": {
 				"notLoaded": "Unable to load submissions.",
@@ -783,11 +784,17 @@
 				"noneFiltered": "All submissions filtered.",
 				"noneDone": "No submissions are done yet (or none visible to you).",
 				"scholarNotFound": "No scholar found with that email or ORCID.",
-				"batchReady": "Found them. Use the assign buttons in that role's column below."
+				"batchReady": "Found them. Use the assign buttons in that role's column below.",
+				"editorsAssigned": "{count} submission(s) now have their chosen {role}.",
+				"editorsSkipped": "These were not assigned:"
 			},
 			"options": {
 				"batchRole": {
 					"label": "role to assign"
+				},
+				"editorPick": {
+					"later": "Choose later",
+					"default": "{name} (default)"
 				}
 			},
 			"checkbox": {
@@ -806,6 +813,11 @@
 					"tip": "Assign the scholar you found to this submission in this role, once they have agreed",
 					"label": "+ assign",
 					"warn": "Agreed, assign"
+				},
+				"assignEditors": {
+					"tip": "Assign the {role} chosen for each submission shown",
+					"label": "Assign chosen {role}s ({count})",
+					"warn": "Assign {count}"
 				},
 				"batchAssignSelf": {
 					"tip": "Assign yourself to this submission in this role",
@@ -1112,6 +1124,7 @@
 				"note": "Note"
 			},
 			"feedback": {
+				"steppedDown": "You declared a conflict and stepped down. If another editor could take the submission, it was handed to them; otherwise the venue's editors were told it needs one.",
 				"notLoaded": "This submission does not exist or is not visible to you.",
 				"logIn": "[Log in](/login) to see this submission.",
 				"confidential": "You don't have access to this submission.",
@@ -1179,6 +1192,11 @@
 					"tip": "Compensate every editor on this submission and mark it done. This cannot be undone.",
 					"label": "Mark done",
 					"warn": "Compensate editor(s) and finalize"
+				},
+				"stepDown": {
+					"tip": "Declare a conflict of interest with this submission and stop being its {role}. It goes to the venue's default editor or its only other {role}, if either could take it; otherwise the venue's {role}s are told it needs one.",
+					"label": "Declare a conflict and step down",
+					"warn": "Step down as {role}"
 				},
 				"closeOut": {
 					"tip": "Pay the work marked done, remove the rest, compensate the editor(s) and mark this submission done. This cannot be undone.",
@@ -1612,6 +1630,8 @@
 			},
 			"paragraph": {
 				"reviewSystemURL": "Where your editors assign reviewers to manuscripts, such as your ScholarOne or OpenReview site. Optional. When set, it's linked beside Reciprocal Reviews' assign buttons, reminding editors to assign reviewers there too.",
+				"defaultEditor": "If your venue has more than one editor but most submissions go to one of them, such as an editor-in-chief with an acting editor for conflicts, make that person the **default editor**. They are assigned every new submission they could edit. When they are an author of it, or paused, the venue's only other editor takes it instead. If an editor declares a conflict with a submission they are editing, it is handed on the same way. Without a default editor, a new submission is assigned automatically only when exactly one editor could take it.",
+				"defaultEditorIneligible": "The default editor is paused or no longer one of the venue's editors, so new submissions are not assigned to them.",
 				"relevantVenues": "Venues whose authors are likely to be good reviewers here. Volunteers who have published in one are suggested first to whoever assigns reviewers. Only they see it, never the public.\n\n**Put one venue per line, with its names separated by commas.** For example, `ACM Transactions on Computing Education, TOCE`. A volunteer's ORCID work matches when one of these names appears in its journal or proceedings title.\n\n- Matching ignores case, punctuation, years, ordinals like \"55th\", and the words *Proceedings*, *of*, *the*, *on*, *ACM*, and *IEEE*.\n- Abbreviated titles also match. For example, \"ACM Trans. Comput. Educ.\" matches the full name.\n- A single word, like an acronym, matches only a whole word. Many proceedings titles spell the venue out in full and never use its acronym, so give both.",
 				"relevantVenueMatches": "**{venue}**: {count} volunteer(s) have published here.",
 				"relevantVenueNone": "**{venue}**: no volunteers match yet. Check the spelling, or add the venue's full name or its acronym.",
@@ -1637,6 +1657,11 @@
 			"options": {
 				"platform": {
 					"label": "Reviewing platform"
+				},
+				"defaultEditor": {
+					"label": "Default editor",
+					"none": "No default editor",
+					"unnamed": "Unnamed editor"
 				}
 			},
 			"template": {
@@ -2719,6 +2744,7 @@
 		"EditVenueShortTitle": "Unable to edit the venue short name",
 		"EditVenueURL": "Unable to edit the venue URL",
 		"EditVenueReviewSystemURL": "Unable to edit the venue's reviewing system URL",
+		"EditVenueDefaultEditor": "Unable to change the venue's default editor.",
 		"EditVenueRelevantVenues": "Unable to edit the venue's relevant venues",
 		"EditVenueSlug": "Unable to set the venue's web address",
 		"VenueAddressTaken": "Another venue already uses that web address. Pick a different one.",
@@ -2868,6 +2894,7 @@
 		"LoadLargestHolders": "Unable to load the currency's largest holders.",
 		"RequestTokenReturn": "Unable to send the request.",
 		"RequestTokenReturnUnverified": "A request replies to you, so verify your contact email on your profile first.",
-		"MintTooLarge": "A single mint can create at most 20 tokens."
+		"MintTooLarge": "A single mint can create at most 20 tokens.",
+		"DefaultEditorNotEditor": "The default editor must be one of the venue's editors: an accepted, active volunteer in its top-priority role."
 	}
 }
