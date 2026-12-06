@@ -864,7 +864,13 @@ export default abstract class CRUD {
 	 * from these ids; scholars with no verified contact email are skipped (#27). There is
 	 * deliberately no way to email an arbitrary address, and no way to supply a body —
 	 * both would make the branded pipeline an open relay. */
-	abstract emailScholars(scholars: ScholarID[], event: EmailType, args: string[]): Promise<Result>;
+	abstract emailScholars(
+		scholars: ScholarID[],
+		event: EmailType,
+		args: string[],
+		/** The venue the message is about, if any: its replies go to that venue's admins. */
+		venue?: VenueID | null
+	): Promise<Result>;
 
 	/** Write a short personal note to the volunteers of one biddable role, asking them to
 	 * come and bid.
