@@ -694,6 +694,9 @@ export type LocaleText = {
 				bidBudgetNote: string;
 				/** Explains the batch assignment form above the submissions table. */
 				batchAssign: string;
+				/** Explains choosing editors for many submissions at once. Takes `{role}`, the
+				 * venue's name for its editor role. */
+				assignEditors: string;
 			};
 			cell: {
 				you: string;
@@ -727,9 +730,16 @@ export type LocaleText = {
 				scholarNotFound: string;
 				/** A scholar and role are resolved; per-row assign buttons are live. */
 				batchReady: string;
+				/** After assigning editors in bulk: `{count}` submissions now have a `{role}`. */
+				editorsAssigned: string;
+				/** Before the reasons some submissions were not assigned an editor. */
+				editorsSkipped: string;
 			};
 			options: {
 				batchRole: OptionsText;
+				/** The per-row choice of editor for a submission with none. `later` leaves it
+				 * unassigned; `default` marks the venue's default editor, taking `{name}`. */
+				editorPick: OptionsText & { later: string; default: string };
 			};
 			checkbox: {
 				/** Narrows the list to submissions with no editor. */
@@ -762,6 +772,9 @@ export type LocaleText = {
 				unbid: ButtonText;
 				/** Take on a submission nobody is editing yet. */
 				claimEditor: ButtonText;
+				/** Assign every chosen editor at once. Takes `{count}` and `{role}`. Confirmed,
+				 * because it assigns work to other people across many submissions. */
+				assignEditors: ConfirmButtonText;
 			};
 			headers: {
 				payment: string;
@@ -999,6 +1012,8 @@ export type LocaleText = {
 			};
 			feedback: {
 				notLoaded: string;
+				/** After the editor steps down: where the submission went. */
+				steppedDown: string;
 				/** Shown instead of notLoaded to a visitor who isn't signed in, who is usually following a link from an email. */
 				logIn: string;
 				/** The viewer may not see this submission. */
@@ -1059,6 +1074,10 @@ export type LocaleText = {
 				/** Editor button that compensates the editor(s) and marks the
 				 * submission done in one atomic action. */
 				markDone: ConfirmButtonText;
+				/** The seated editor declares a conflict with the submission, which steps them
+				 * down and hands it on. Takes `{role}`. Confirmed, because it cannot be undone
+				 * from here. */
+				stepDown: ConfirmButtonText;
 				/** Editor button under the close-out choices: pays the assignments marked done,
 				 * removes the rest, compensates the editor(s) and marks the submission done. */
 				closeOut: ConfirmButtonText;
@@ -1380,6 +1399,9 @@ export type LocaleText = {
 				/** Label for the reviewing-platform selector above the email
 				 * templates (#113). */
 				platform: OptionsText;
+				/** The venue's default editor, chosen from its editors. `none` is the
+				 * choice for having no default. */
+				defaultEditor: OptionsText & { none: string; unnamed: string };
 			};
 			button: {
 				/** Claim a web address for a venue that has none. No `warn`: there is nothing
@@ -1411,6 +1433,12 @@ export type LocaleText = {
 			paragraph: {
 				/** Above the reviewing system URL field: what it is and where it is shown. */
 				reviewSystemURL: string;
+				/** Above the default editor selector: what a default editor is for, and what
+				 * happens without one. */
+				defaultEditor: string;
+				/** Shown when the saved default editor is no longer an accepted, active
+				 * editor, so is being passed over. */
+				defaultEditorIneligible: string;
 				/** Above the relevant venues field: what it does, the format, and exactly
 				 * how matching works, since an editor cannot otherwise tell why a venue
 				 * matched or did not. */
@@ -2553,6 +2581,7 @@ export type LocaleText = {
 		EditVenueShortTitle: string;
 		EditVenueURL: string;
 		EditVenueReviewSystemURL: string;
+		EditVenueDefaultEditor: string;
 		EditVenueRelevantVenues: string;
 		EditVenueSlug: string;
 		/** The web address someone asked for belongs to another venue. Raised by the unique
@@ -2712,6 +2741,7 @@ export type LocaleText = {
 		LoadCurrencyHealth: string;
 		LoadLargestHolders: string;
 		MintTooLarge: string;
+		DefaultEditorNotEditor: string;
 		RequestTokenReturn: string;
 		RequestTokenReturnUnverified: string;
 		LoadProposal: string;

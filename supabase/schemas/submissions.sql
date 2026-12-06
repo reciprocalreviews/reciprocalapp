@@ -167,6 +167,56 @@ execute function public.submissions_need_active_venue ();
 
 --------------------------------------
 -- RPCs (defined in migration 20260608000000_atomic_crud.sql)
+-- _choose_editor: who to seat as a submission's editor, if anyone. The one place the rule
+-- lives; new submissions, bulk imports and the conflict handoff all ask it.
+--
+-- An editor is eligible when they are an accepted, active volunteer in one of the venue's
+-- top-priority roles, are not an author of the submission, and have not declared a conflict
+-- with it. The venue's default editor is chosen when eligible; otherwise the only eligible
+-- editor, when there is exactly one; otherwise nobody. A priority-0 assignment is also a
+-- compensation commitment (mark_submission_done pays every one on the submission), so the
+-- choice must be unambiguous: several eligible editors and no eligible default would mean an
+-- arbitrary pick, and seating them all would mean several editor fees per paper.
+--
+-- plpgsql rather than sql so that it can read public.conflicts, which is declared after
+-- this file. _submission is null when there is no submission yet to be conflicted with.
+create or replace function public._choose_editor (_venue uuid, _authors uuid[], _submission uuid) returns table (scholar uuid, role uuid) language plpgsql stable security definer
+set
+	search_path='' as $function$
+begin
+	return query
+	with eligible as (
+		select distinct on (v.scholarid) v.scholarid as scholar, r.id as role
+		from public.roles r
+		join public.volunteers v on v.roleid = r.id
+		where r.venueid = _venue
+			and r.priority = 0
+			and v.active
+			and v.accepted = 'accepted'
+			and not (v.scholarid = any(coalesce(_authors, array[]::uuid[])))
+			and not exists (
+				select 1 from public.conflicts c
+				where c.submissionid = _submission and c.scholarid = v.scholarid
+			)
+		order by v.scholarid, r.id
+	)
+	select e.scholar, e.role
+	from eligible e
+	where e.scholar = (select d.default_editor from public.venues d where d.id = _venue)
+		or (select count(*) from eligible) = 1
+	limit 1;
+end;
+$function$;
+
+alter function public._choose_editor (uuid, uuid[], uuid) OWNER to "postgres";
+
+revoke
+execute on function public._choose_editor (uuid, uuid[], uuid)
+from
+	public,
+	anon,
+	authenticated;
+
 -- create_submission: create the proposed payment transactions for each paying
 -- author, immediately approve the submitter's own charge (moving their tokens to
 -- the venue), and insert the submission with aligned authors/payments/
@@ -202,7 +252,6 @@ declare
 	_token_ids uuid[];
 	_submission_id uuid;
 	_editor_role uuid;
-	_editors uuid[];
 	_editor uuid;
 begin
 	-- Identify and require an authenticated caller (the submitter).
@@ -308,31 +357,15 @@ begin
 		_authors, _payments, _transactions, coalesce(_title, ''), _expertise, _note
 	) returning id into _submission_id;
 
-	-- Seat the venue's editor, when there is exactly one it could be.
-	--
-	-- A priority-0 assignment is also a compensation commitment: mark_submission_done
-	-- pays every approved priority-0 assignment on the submission. So this only fires
-	-- when the choice is unambiguous. Several eligible editors would mean an arbitrary
-	-- pick, and seating them all would mean several editor fees per paper; a sole editor
-	-- who is an author here would be editing their own submission. In any of those cases
-	-- nobody is seated, and the caller notifies the candidates instead.
-	select r.id into _editor_role
-	from public.roles r
-	where r.venueid = _venue and r.priority = 0
-	order by r.id
-	limit 1;
+	-- Seat the venue's editor, when public._choose_editor names one: its default editor, or
+	-- the only editor who could take this submission. Otherwise nobody is seated, and the
+	-- caller notifies the candidates instead.
+	select ce.scholar, ce.role into _editor, _editor_role
+	from public._choose_editor(_venue, _authors, _submission_id) ce;
 
-	if _editor_role is not null then
-		select array_agg(v.scholarid) into _editors
-		from public.volunteers v
-		where v.roleid = _editor_role and v.active and v.accepted = 'accepted';
-
-		if cardinality(coalesce(_editors, array[]::uuid[])) = 1
-			and not (_editors[1] = any(_authors)) then
-			_editor := _editors[1];
-			insert into public.assignments (venue, submission, scholar, role, bid, approved)
-			values (_venue, _submission_id, _editor, _editor_role, false, true);
-		end if;
+	if _editor is not null then
+		insert into public.assignments (venue, submission, scholar, role, bid, approved)
+		values (_venue, _submission_id, _editor, _editor_role, false, true);
 	end if;
 
 	-- Return the new submission id, and who is editing it. A null editor is the
@@ -401,7 +434,6 @@ declare
     _type_cost integer;
     _tokens uuid[];
     _editor_role uuid;
-    _editors uuid[];
     _editor uuid;
     _seated integer := 0;
     _entry jsonb;
@@ -445,24 +477,11 @@ begin
 
     _mint_amount := 0;
 
-    -- Resolve the venue's sole editor once, on the same unambiguous-only rule as
-    -- create_submission. Imported rows carry no authors, so the "not an author of this
-    -- paper" half of that rule has nothing to test here.
-    select r.id into _editor_role
-    from public.roles r
-    where r.venueid = _venueid and r.priority = 0
-    order by r.id
-    limit 1;
-
-    if _editor_role is not null then
-        select array_agg(v.scholarid) into _editors
-        from public.volunteers v
-        where v.roleid = _editor_role and v.active and v.accepted = 'accepted';
-
-        if cardinality(coalesce(_editors, array[]::uuid[])) = 1 then
-            _editor := _editors[1];
-        end if;
-    end if;
+    -- Resolve the venue's editor once, by the same rule as create_submission. Imported rows
+    -- carry no authors and cannot have conflicts yet, so the answer is the same for every
+    -- row.
+    select ce.scholar, ce.role into _editor, _editor_role
+    from public._choose_editor(_venueid, array[]::uuid[], null) ce;
 
     _submission_ids := array[]::uuid[];
     for _row in select * from jsonb_array_elements(_submissions)
@@ -657,7 +676,7 @@ begin
             _seated := _seated + 1;
         end loop;
 
-        -- The venue's sole editor is still seated, except on a row that named
+        -- The venue's editor is still seated, except on a row that named
         -- somebody for the editor role itself. Doing both would put two priority-0
         -- assignments on one submission, and marking a submission done pays every
         -- approved priority-0 assignment on it -- an editor's compensation per editor
@@ -673,7 +692,7 @@ begin
         -- editor, and is flagged as such on the venue's submissions list. Counted per
         -- row rather than derived from _seated, which counts assignments: a row can
         -- carry two of them -- an associate editor named by the file and the venue's
-        -- sole editor -- and subtracting one from the other would report nonsense.
+        -- editor -- and subtracting one from the other would report nonsense.
         if not _row_editor_seated then
             _waiting := _waiting + 1;
         end if;
@@ -688,7 +707,7 @@ begin
     -- Who now holds what, counted by DISTINCT SUBMISSION rather than by assignment.
     -- The digest this feeds tells a scholar how many submissions they were given, and
     -- the two seating paths above are independently reachable on one row: the venue's
-    -- sole editor, also named in the file for some other role, takes both seats and
+    -- editor, also named in the file for some other role, takes both seats and
     -- would otherwise be told two papers arrived when one did. That is the same hazard
     -- _waiting states above, which is why it is counted per row rather than derived
     -- from _seated. Derived here, after the loop, rather than incremented inside it:

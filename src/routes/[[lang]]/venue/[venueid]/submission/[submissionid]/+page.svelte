@@ -683,6 +683,24 @@
 					action={async () => noteCompletion(await handle(db().markSubmissionDone(submission.id)))}
 				/>
 			{/if}
+			<!-- The seated editor's way out of a submission they turn out to be conflicted with.
+			     Declaring the conflict steps them down, and the database hands the submission to
+			     whoever public._choose_editor names. -->
+			{#if isEditor && !done && scholar && editorRole}
+				<Button
+					testid="step-down-editor"
+					strings={(l) => ({
+						tip: l.page.submission.button.stepDown.tip.replaceAll('{role}', editorRole.name),
+						label: l.page.submission.button.stepDown.label,
+						warn: l.page.submission.button.stepDown.warn.replaceAll('{role}', editorRole.name)
+					})}
+					action={() =>
+						handle(
+							db().declareConflict(scholar.id, submission.id, ''),
+							locale().page.submission.feedback.steppedDown
+						)}
+				/>
+			{/if}
 		{/snippet}
 
 		{#snippet alerts()}

@@ -338,6 +338,10 @@ values
 	('ProposalSupported', 'ProposalSupported'),
 	('SubmissionClaimed', 'SubmissionClaimed'),
 	('SubmissionDone', 'SubmissionDone'),
+	(
+		'SubmissionEditorConflicted',
+		'SubmissionsNeedEditors'
+	),
 	('SubmissionNeedsEditor', 'SubmissionsNeedEditors'),
 	(
 		'SubmissionsNeedEditors',
@@ -382,6 +386,7 @@ where
 		'ProposalSupported',
 		'SubmissionClaimed',
 		'SubmissionDone',
+		'SubmissionEditorConflicted',
 		'SubmissionNeedsEditor',
 		'SubmissionsNeedEditors',
 		'SubmissionsReady',

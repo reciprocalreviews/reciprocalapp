@@ -97,6 +97,25 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 	const { data: scholars } =
 		scholarIDs.length === 0 ? { data: [] } : await db.getScholarNames(scholarIDs);
 
+	// Whoever may assign editors in bulk -- the venue's admins and editors, while the list
+	// shows active submissions -- gets the venue's editors and their conflicts, so each
+	// submission's choice of editor can start on whoever the venue would assign itself.
+	// public.assign_submissions checks every choice again.
+	const assignsEditors =
+		!done &&
+		uid !== null &&
+		(admin ||
+			(volunteering ?? []).some(
+				(v) =>
+					v.scholarid === uid &&
+					v.accepted === 'accepted' &&
+					(roles ?? []).some((r) => r.id === v.roleid && r.priority === 0)
+			));
+	const { data: editors } = assignsEditors ? await db.getVenueEditors(venueid) : { data: [] };
+	const { data: editorConflicts } = assignsEditors
+		? await db.getConflictsOf((editors ?? []).map((editor) => editor.id))
+		: { data: [] };
+
 	// Find all of the submissions types for the venue.
 	const { data: submissionTypes } = await db.getVenueSubmissionTypes(venueid);
 
@@ -120,6 +139,8 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 		submissionEditors,
 		transactions,
 		conflicts,
+		editors: editors ?? [],
+		editorConflicts: editorConflicts ?? [],
 		submissionTypes,
 		preferenceLevels,
 		scholars

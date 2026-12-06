@@ -793,14 +793,14 @@ isOneToOne: false
                   ]
                 },"venues": {
                   Row: {
-                    "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"description": string,"id": string,"inactive": string | null,"payment_free": boolean,"relevant_venues": (string)[],"review_system_url": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
+                    "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"default_editor": string | null,"description": string,"id": string,"inactive": string | null,"payment_free": boolean,"relevant_venues": (string)[],"review_system_url": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency": string,"description"?: string,"id"?: string,"inactive"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount": number
+                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency": string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount": number
                   }
                   Update: {
-                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency"?: string,"description"?: string,"id"?: string,"inactive"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount"?: number
+                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency"?: string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount"?: number
                   }
                   Relationships: [
                     {
@@ -808,6 +808,12 @@ isOneToOne: false
       columns: ["currency"]
 isOneToOne: false
       referencedRelation: "currencies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "venues_default_editor_fkey"
+      columns: ["default_editor"]
+isOneToOne: false
+      referencedRelation: "scholars"
       referencedColumns: ["id"]
     }
                   ]
@@ -849,6 +855,11 @@ isOneToOne: false
 "_bid_limit":
 { Args: { "_role": string,"_scholar": string }; Returns: {
               "bid_limit": number,"used": number
+            }[]
+                           },
+"_choose_editor":
+{ Args: { "_authors": (string)[],"_submission": string,"_venue": string }; Returns: {
+              "role": string,"scholar": string
             }[]
                            },
 "_enroll_volunteer":

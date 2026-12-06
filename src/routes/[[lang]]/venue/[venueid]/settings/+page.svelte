@@ -29,6 +29,7 @@
 	import { isntEmpty, validInteger, validReviewSystemURL, validURL } from '#lib/validation.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
+	import { handle } from '#routes/feedback.svelte.js';
 	import PreferenceLevels from '../PreferenceLevels.svelte';
 	import WebAddress from './WebAddress.svelte';
 	import TokenPlanner from './TokenPlanner.svelte';
@@ -41,6 +42,8 @@
 		scholar,
 		roles,
 		volunteers,
+		editors,
+		formerDefaultEditor,
 		currency,
 		types,
 		compensation,
@@ -336,6 +339,30 @@
 			{compensation}
 			startCollapsed
 		/>
+
+		<!-- Who is seated on new submissions when several editors could take them. -->
+		<Paragraph text={(l) => l.page.settings.paragraph.defaultEditor} />
+		<Options
+			strings={(l) => l.page.settings.options.defaultEditor}
+			value={venue.default_editor ?? undefined}
+			options={[
+				{ label: locale().page.settings.options.defaultEditor.none, value: undefined },
+				...[...editors, ...(formerDefaultEditor ? [formerDefaultEditor] : [])].map((editor) => ({
+					label: editor.name ?? locale().page.settings.options.defaultEditor.unnamed,
+					value: editor.id
+				}))
+			]}
+			onChange={(value) => handle(db().editVenueDefaultEditor(venue.id, value ?? null))}
+			testid="venue-default-editor"
+		/>
+		{#if formerDefaultEditor}
+			<Feedback
+				warning
+				inline={false}
+				text={(l) => l.page.settings.paragraph.defaultEditorIneligible}
+				testid="venue-default-editor-ineligible"
+			/>
+		{/if}
 
 		<!-- Step 5: Visibility -->
 		<Subheader

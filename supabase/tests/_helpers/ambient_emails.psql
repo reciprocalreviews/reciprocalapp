@@ -56,6 +56,8 @@ from (values
 	('SubmissionCharged'),
 	('SubmissionClaimed'),
 	('SubmissionDone'),
+	('SubmissionEditorConflicted'),
+	('SubmissionHandedOff'),
 	('SubmissionNeedsEditor'),
 	('SubmissionsAssigned'),
 	('SubmissionsAssignedEditor'),

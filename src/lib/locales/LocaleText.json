@@ -513,6 +513,9 @@
             "DeclineThanks": {
               "type": "string"
             },
+            "DefaultEditorNotEditor": {
+              "type": "string"
+            },
             "DeleteAssignment": {
               "type": "string"
             },
@@ -602,6 +605,9 @@
               "type": "string"
             },
             "EditVenueAnonymousAssignments": {
+              "type": "string"
+            },
+            "EditVenueDefaultEditor": {
               "type": "string"
             },
             "EditVenueDescription": {
@@ -965,6 +971,7 @@
             "EditVenueShortTitle",
             "EditVenueURL",
             "EditVenueReviewSystemURL",
+            "EditVenueDefaultEditor",
             "EditVenueRelevantVenues",
             "EditVenueSlug",
             "VenueAddressTaken",
@@ -1100,6 +1107,7 @@
             "LoadCurrencyHealth",
             "LoadLargestHolders",
             "MintTooLarge",
+            "DefaultEditorNotEditor",
             "RequestTokenReturn",
             "RequestTokenReturnUnverified",
             "LoadProposal",
@@ -5077,13 +5085,39 @@
                 "options": {
                   "additionalProperties": false,
                   "properties": {
+                    "defaultEditor": {
+                      "additionalProperties": false,
+                      "description": "The venue's default editor, chosen from its editors. `none` is the choice for having no default.",
+                      "properties": {
+                        "label": {
+                          "description": "The optional label to show above the select",
+                          "type": "string"
+                        },
+                        "none": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "An optional note to show below the select",
+                          "type": "string"
+                        },
+                        "unnamed": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "none",
+                        "unnamed"
+                      ],
+                      "type": "object"
+                    },
                     "platform": {
                       "$ref": "#/definitions/OptionsText",
                       "description": "Label for the reviewing-platform selector above the email templates (#113)."
                     }
                   },
                   "required": [
-                    "platform"
+                    "platform",
+                    "defaultEditor"
                   ],
                   "type": "object"
                 },
@@ -5092,6 +5126,14 @@
                   "properties": {
                     "anonymityAssignment": {
                       "description": "Body of the Step 1 \"anonymity & assignment\" card (#65): the anonymity model and bidding-vs-central-assignment tradeoffs.",
+                      "type": "string"
+                    },
+                    "defaultEditor": {
+                      "description": "Above the default editor selector: what a default editor is for, and what happens without one.",
+                      "type": "string"
+                    },
+                    "defaultEditorIneligible": {
+                      "description": "Shown when the saved default editor is no longer an accepted, active editor, so is being passed over.",
                       "type": "string"
                     },
                     "economics": {
@@ -5137,6 +5179,8 @@
                   },
                   "required": [
                     "reviewSystemURL",
+                    "defaultEditor",
+                    "defaultEditorIneligible",
                     "relevantVenues",
                     "relevantVenueMatches",
                     "relevantVenueNone",
@@ -5479,6 +5523,10 @@
                       "$ref": "#/definitions/ButtonText",
                       "description": "Approves a compensation claim and pays it in one step."
                     },
+                    "stepDown": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "The seated editor declares a conflict with the submission, which steps them down and hands it on. Takes `{role}`. Confirmed, because it cannot be undone from here."
+                    },
                     "unassign": {
                       "$ref": "#/definitions/ConfirmButtonText"
                     }
@@ -5494,6 +5542,7 @@
                     "approveAnyway",
                     "approveAnywayAgreed",
                     "markDone",
+                    "stepDown",
                     "closeOut",
                     "claimEditor",
                     "declineBid",
@@ -5670,6 +5719,10 @@
                     "scholarNotFound": {
                       "type": "string"
                     },
+                    "steppedDown": {
+                      "description": "After the editor steps down: where the submission went.",
+                      "type": "string"
+                    },
                     "unmatched": {
                       "description": "The import's names for this submission that match no scholar yet: `{list}` of \"name (role)\", and `{venue}` the venue's path for the link.",
                       "type": "string"
@@ -5677,6 +5730,7 @@
                   },
                   "required": [
                     "notLoaded",
+                    "steppedDown",
                     "logIn",
                     "confidential",
                     "missingAuthors",
@@ -6251,6 +6305,10 @@
                 "button": {
                   "additionalProperties": false,
                   "properties": {
+                    "assignEditors": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "Assign every chosen editor at once. Takes `{count}` and `{role}`. Confirmed, because it assigns work to other people across many submissions."
+                    },
                     "batchAssign": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "Confirms the scholar agreed before seating them."
@@ -6320,7 +6378,8 @@
                     "declareConflict",
                     "bid",
                     "unbid",
-                    "claimEditor"
+                    "claimEditor",
+                    "assignEditors"
                   ],
                   "type": "object"
                 },
@@ -6392,6 +6451,14 @@
                       "description": "A scholar and role are resolved; per-row assign buttons are live.",
                       "type": "string"
                     },
+                    "editorsAssigned": {
+                      "description": "After assigning editors in bulk: `{count}` submissions now have a `{role}`.",
+                      "type": "string"
+                    },
+                    "editorsSkipped": {
+                      "description": "Before the reasons some submissions were not assigned an editor.",
+                      "type": "string"
+                    },
                     "logIn": {
                       "description": "Shown instead of noSubmissions to a visitor who isn't signed in: they see none because they aren't, not because there are none.",
                       "type": "string"
@@ -6421,7 +6488,9 @@
                     "noneFiltered",
                     "noneDone",
                     "scholarNotFound",
-                    "batchReady"
+                    "batchReady",
+                    "editorsAssigned",
+                    "editorsSkipped"
                   ],
                   "type": "object"
                 },
@@ -6586,10 +6655,36 @@
                   "properties": {
                     "batchRole": {
                       "$ref": "#/definitions/OptionsText"
+                    },
+                    "editorPick": {
+                      "additionalProperties": false,
+                      "description": "The per-row choice of editor for a submission with none. `later` leaves it unassigned; `default` marks the venue's default editor, taking `{name}`.",
+                      "properties": {
+                        "default": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the select",
+                          "type": "string"
+                        },
+                        "later": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "An optional note to show below the select",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "default",
+                        "later"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
-                    "batchRole"
+                    "batchRole",
+                    "editorPick"
                   ],
                   "type": "object"
                 },
@@ -6634,6 +6729,10 @@
                 "tip": {
                   "additionalProperties": false,
                   "properties": {
+                    "assignEditors": {
+                      "description": "Explains choosing editors for many submissions at once. Takes `{role}`, the venue's name for its editor role.",
+                      "type": "string"
+                    },
                     "batchAssign": {
                       "description": "Explains the batch assignment form above the submissions table.",
                       "type": "string"
@@ -6655,7 +6754,8 @@
                     "bid",
                     "bidBudget",
                     "bidBudgetNote",
-                    "batchAssign"
+                    "batchAssign",
+                    "assignEditors"
                   ],
                   "type": "object"
                 },

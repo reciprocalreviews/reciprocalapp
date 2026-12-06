@@ -32,6 +32,8 @@
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
 	import canApproveAssignment from '#lib/data/canApproveAssignment.js';
 	import canClaimEditor from '#lib/data/canClaimEditor.js';
+	import { eligibleEditors, presetEditor } from '#lib/data/chooseEditor.js';
+	import type { AssignFromListResult } from '#lib/data/CRUD.js';
 	import isRoleApprover from '#lib/data/isRoleApprover.js';
 	import venueApprover from '#lib/data/isVenueApprover.js';
 	import { submissionsView } from '#lib/data/sortSubmissions.js';
@@ -41,7 +43,7 @@
 	import { venuePath } from '#lib/data/venuePath.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
-	import type { RoleID } from '#data/types.js';
+	import type { RoleID, ScholarID, SubmissionID } from '#data/types.js';
 	import { type PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -66,6 +68,10 @@
 		transactions,
 		/** The conflicts for the current scholar */
 		conflicts,
+		/** The venue's editors, for those who may assign them in bulk (else empty) */
+		editors,
+		/** Every conflict those editors have declared */
+		editorConflicts,
 		/** Venue-defined preference levels (empty if not configured) */
 		preferenceLevels,
 		/** Names of scholars referenced as authors or assigned reviewers, for the filter */
@@ -130,7 +136,7 @@
 
 	// Reload when the venue or its related data changes.
 	reloadOnChanges('conflict_changes', [
-		{ table: 'conflicts', filter: `scholar=eq.${auth().getUserID()}` }
+		{ table: 'conflicts', filter: `scholarid=eq.${auth().getUserID()}` }
 	]);
 
 	/** Get the current user ID state */
@@ -312,6 +318,64 @@
 		batchLoad !== undefined && batchLoad !== 'not-volunteer' && atCap(batchLoad)
 	);
 
+	// ---- Assigning editors in bulk ---------------------------------------------
+	// A venue with several editors gets every new submission unassigned unless it has a
+	// default editor, and choosing one per submission meant opening each in turn. Each
+	// submission with no editor gets a choice below, starting on whoever
+	// public._choose_editor would seat, and one button assigns them all through
+	// public.assign_submissions, which re-checks every choice and lets the venue's editors
+	// seat someone other than themselves.
+
+	/** Whether the viewer may assign editors here: an admin or editor, on active submissions. */
+	const canAssignEditors = $derived((isAdmin || isEditor) && !done && editorRole !== undefined);
+
+	/** Choices the viewer made, by submission: a scholar, or null for "choose later". Kept
+	 * apart from the data, so that a reload after any write does not reset them. */
+	let editorPicks = $state<Record<SubmissionID, ScholarID | null>>({});
+
+	/** The editors who could take this submission. */
+	function editorsFor(submission: { id: SubmissionID; authors: ScholarID[] }) {
+		return eligibleEditors(editors, submission, editorConflicts);
+	}
+
+	/** Who this submission will be assigned: the viewer's choice, else the preset. */
+	function pickFor(submission: { id: SubmissionID; authors: ScholarID[] }): ScholarID | null {
+		if (submission.id in editorPicks) return editorPicks[submission.id];
+		return presetEditor(venue?.default_editor ?? null, editorsFor(submission)) ?? null;
+	}
+
+	/** The submissions shown that need an editor and have one chosen: what the button assigns. */
+	const editorAssignments = $derived(
+		!canAssignEditors || submissions === null
+			? []
+			: view
+					.sortedAndFiltered(submissions)
+					.filter((submission) => view.needsEditor(submission))
+					.flatMap((submission) => {
+						const person = pickFor(submission);
+						return person === null ? [] : [{ externalid: submission.externalid, person }];
+					})
+	);
+
+	/** What the last bulk assignment did, to report it. */
+	let editorAssignResult = $state<AssignFromListResult | null>(null);
+
+	async function assignEditors() {
+		if (!venue || !editorRole || editorAssignments.length === 0) return;
+		const result = await handle(
+			db().assignFromList(venue.id, editorRole.id, editorAssignments, false)
+		);
+		if (typeof result !== 'object') return;
+		editorAssignResult = result;
+		// Seated submissions leave the list of those needing an editor; forget their choices.
+		const seated = new Set(
+			result.rows.filter((row) => row.verdict === 'seated').map((row) => row.submission)
+		);
+		editorPicks = Object.fromEntries(
+			Object.entries(editorPicks).filter(([submission]) => !seated.has(submission))
+		);
+	}
+
 	async function resolveBatchScholar() {
 		batchResolving = true;
 		batchError = undefined;
@@ -441,6 +505,54 @@
 				label={(l) => l.page.submissions.checkbox.needsEditor.replace('{role}', editorRoleName)}
 				bind:on={needsEditorOnly}
 			/>
+		{/if}
+
+		<!-- Assign an editor to every submission shown that needs one, choosing each below. -->
+		{#if canAssignEditors && editorRole && submissions?.some( (submission) => view.needsEditor(submission) )}
+			<Form>
+				<Tip>
+					<Text
+						path={(l) => l.page.submissions.tip.assignEditors.replaceAll('{role}', editorRoleName)}
+					/>
+				</Tip>
+				<Button
+					testid="assign-editors"
+					active={editorAssignments.length > 0}
+					strings={(l) => ({
+						tip: l.page.submissions.button.assignEditors.tip.replaceAll('{role}', editorRoleName),
+						label: l.page.submissions.button.assignEditors.label
+							.replaceAll('{role}', editorRoleName)
+							.replaceAll('{count}', editorAssignments.length.toString()),
+						warn: l.page.submissions.button.assignEditors.warn.replaceAll(
+							'{count}',
+							editorAssignments.length.toString()
+						)
+					})}
+					action={assignEditors}
+				/>
+				{#if editorAssignResult !== null}
+					<Feedback
+						testid="editors-assigned"
+						text={(l) =>
+							l.page.submissions.feedback.editorsAssigned
+								.replaceAll('{role}', editorRoleName)
+								.replaceAll('{count}', (editorAssignResult?.seated ?? 0).toString())}
+					/>
+					{@const skipped = editorAssignResult.rows.filter((row) => row.verdict !== 'seated')}
+					{#if skipped.length > 0}
+						<Feedback
+							warning
+							testid="editors-skipped"
+							text={(l) => l.page.submissions.feedback.editorsSkipped}
+						/>
+						<ul data-testid="editors-skipped-list">
+							{#each skipped as row (row.externalid)}
+								<li>{row.externalid}: {locale().page.assignList.verdict[row.verdict]}</li>
+							{/each}
+						</ul>
+					{/if}
+				{/if}
+			</Form>
 		{/if}
 
 		<!-- Assign one scholar across many submissions without opening each one. -->
@@ -721,6 +833,32 @@
 														handle(
 															db().createAssignment(submission.id, uid!, editorRole.id, false, true)
 														)}
+												/>
+											{/if}
+											{#if canAssignEditors}
+												{@const candidates = editorsFor(submission)}
+												<Options
+													testid="editor-pick-{index}"
+													value={pickFor(submission) ?? undefined}
+													options={[
+														{
+															label: locale().page.submissions.options.editorPick.later,
+															value: undefined
+														},
+														...candidates.map((editor) => ({
+															label:
+																editor.id === venue.default_editor
+																	? locale().page.submissions.options.editorPick.default.replace(
+																			'{name}',
+																			editor.name ?? ''
+																		)
+																	: (editor.name ?? ''),
+															value: editor.id
+														}))
+													]}
+													onChange={(value) => {
+														editorPicks = { ...editorPicks, [submission.id]: value ?? null };
+													}}
 												/>
 											{/if}
 										{/if}

@@ -14,6 +14,13 @@ create table if not exists public.venues (
 	-- work for compensation, so the pages where approvers assign link here to remind them
 	-- to assign the person there too. Null when the venue has not given one.
 	review_system_url text default null,
+	-- The editor seated on each new submission when the venue has several who could take
+	-- it: an editor-in-chief with an acting editor for conflicts, say. Optional. Without
+	-- one, a submission is seated only when exactly one editor could take it. Set only to
+	-- someone who holds the venue's top-priority role (see venue_default_editor_is_editor),
+	-- and never cleared when they pause: a paused default editor is passed over until they
+	-- resume, and public._choose_editor says who takes their place meanwhile.
+	default_editor uuid default null references public.scholars (id) on delete set null,
 	-- A short display name, shown in the venue bar where the full title does not fit:
 	-- "TOCE" for "ACM Transactions on Computing Education". Empty until a venue chooses
 	-- one, in which case the title is shown instead. Unlike `slug` this is display text
@@ -157,6 +164,45 @@ alter function public.venue_needs_address_to_activate () OWNER to postgres;
 create trigger venue_needs_address_to_activate
 before update on public.venues for each row
 execute function public.venue_needs_address_to_activate ();
+
+-- A default editor must be someone who could edit here: an accepted, active volunteer in
+-- one of the venue's top-priority roles. Checked when it is set, not afterwards. Someone
+-- who later pauses or leaves stays the default, and public._choose_editor passes over them
+-- until they are eligible again, so an editor-in-chief on leave need not be re-chosen.
+create or replace function public.venue_default_editor_is_editor () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+set
+	"search_path" to '' as $$
+begin
+	if new.default_editor is not null
+		and new.default_editor is distinct from (case when tg_op = 'UPDATE' then old.default_editor end)
+		and not exists (
+			select 1
+			from public.volunteers v
+			join public.roles r on r.id = v.roleid
+			where r.venueid = new.id
+				and r.priority = 0
+				and v.scholarid = new.default_editor
+				and v.active
+				and v.accepted = 'accepted'
+		) then
+		raise exception 'The default editor must be one of the venue''s editors' using errcode = 'RR030';
+	end if;
+	return new;
+end;
+$$;
+
+alter function public.venue_default_editor_is_editor () OWNER to postgres;
+
+revoke
+execute on function public.venue_default_editor_is_editor ()
+from
+	public,
+	anon,
+	authenticated;
+
+create trigger venue_default_editor_is_editor
+before insert or update of default_editor on public.venues for each row
+execute function public.venue_default_editor_is_editor ();
 
 --------------------------------------
 -- Security

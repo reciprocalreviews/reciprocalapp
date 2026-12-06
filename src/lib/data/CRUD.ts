@@ -70,6 +70,7 @@ import type {
 	TokenBalance,
 	TransactionListRow,
 	VenueCommitment,
+	VenueEditor,
 	VenueSettingsVolunteer,
 	VenueVolunteer
 } from './SupabaseCRUD.svelte';
@@ -609,6 +610,10 @@ export default abstract class CRUD {
 	/** Set the venues whose publications signal fit here: one per element, each a
 	 * comma-separated list of that venue's names. See src/lib/data/trackRecord.ts. */
 	abstract editVenueRelevantVenues(id: VenueID, venues: string[]): Promise<Result>;
+	/** Set or clear (null) the venue's default editor, who is seated on each new submission
+	 * when several editors could take it. Must be an accepted, active volunteer in the venue's
+	 * top-priority role; see public._choose_editor. */
+	abstract editVenueDefaultEditor(id: VenueID, scholar: ScholarID | null): Promise<Result>;
 	/** Set or change the venue's web address. Changing one releases the old address
 	 * immediately: nothing reserves it, nothing redirects from it, and every link that
 	 * used it breaks. The interface warns before doing it. */
@@ -1146,6 +1151,9 @@ export default abstract class CRUD {
 		venue: VenueID
 	): Promise<ReadResult<VenueSettingsVolunteer[] | null>>;
 	abstract getVenueCommitments(venue: VenueID): Promise<ReadResult<VenueCommitment[] | null>>;
+	/** The venue's accepted, active volunteers in a top-priority role: who could be seated as a
+	 * submission's editor. Visible to anyone, as the venue's editors are. */
+	abstract getVenueEditors(venue: VenueID): Promise<ReadResult<VenueEditor[] | null>>;
 	abstract getScholarVolunteering(
 		scholar: ScholarID
 	): Promise<ReadResult<ScholarVolunteering[] | null>>;
@@ -1256,6 +1264,8 @@ export default abstract class CRUD {
 	abstract dismissUnmatchedAssignment(id: UnmatchedAssignmentID): Promise<Result>;
 
 	abstract getScholarConflicts(scholar: ScholarID): Promise<ReadResult<ConflictRow[] | null>>;
+	/** Every conflict any of these scholars has declared. */
+	abstract getConflictsOf(scholars: ScholarID[]): Promise<ReadResult<ConflictRow[] | null>>;
 
 	abstract getProposal(id: ProposalID): Promise<ReadResult<ProposalRow | null>>;
 	abstract getUnassignedProposals(): Promise<ReadResult<ProposalRow[] | null>>;
