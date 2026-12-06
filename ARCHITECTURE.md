@@ -879,6 +879,27 @@ and the layout renders `<Nav>` before its children, so a title handed upward cou
 appear in the server HTML at all. It arrived at hydration and pushed the page down on
 every load, and collapsed and regrew on every client-side navigation.
 
+### Theme
+
+The colour theme is a `data-theme` attribute on `<html>`: `light`, `dark`, or absent, which
+means "follow the device". [ThemeSwitch.svelte](src/lib/components/ThemeSwitch.svelte), the
+emoji at the end of the nav row, cycles it through [src/lib/theme.ts](src/lib/theme.ts), which
+also stores the choice under the `localStorage` key `rr-theme`. An inline script at the top of
+[app.html](src/app.html) reads that key and sets the attribute before the first paint, so a
+stored choice never flashes. It is deliberately not a cookie: the server never renders the
+choice, so no page varies by reader and the CDN caching in `hooks.server.ts` is untouched. The
+server cannot know which emoji to draw either, so the switch renders all three and global CSS
+keyed on the attribute shows one.
+
+The dark palette appears twice in `app.html`'s global block: once for `:root[data-theme='dark']`
+and once inside `@media (prefers-color-scheme: dark)` for `:root:not([data-theme='light'])`. It
+is not written once with `light-dark()`, because Safari only supports that from 17.5, and a
+browser that drops the declaration drops every colour. Components write no colours of their
+own, only the palette's variables; filled elements (buttons, banners, tags, the context bar) set
+their text in `--background-color`, so in the dark theme they become dark text on brighter
+fills, and none of them needed a dark-mode rule. Keep new components on the variables and they
+get both themes for free.
+
 ## State conventions
 
 - Svelte 5 runes (`$state`, `$derived`, `$effect`) are used throughout.

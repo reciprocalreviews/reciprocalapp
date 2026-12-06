@@ -73,6 +73,14 @@ export type LocaleText = {
 		saved: string;
 		/** Accessible name for the header's total token balance. */
 		balance: string;
+		/** The emoji switch at the end of the nav row. Each is the accessible name and
+		 * tooltip while that setting is in force, so it says both what is on and what a
+		 * click does, since the emoji alone says only the first. */
+		theme: {
+			light: string;
+			dark: string;
+			auto: string;
+		};
 		link: {
 			login: string;
 			profile: string;

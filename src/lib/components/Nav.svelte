@@ -16,6 +16,7 @@
 	import Link from './Link.svelte';
 	import Logo from './Logo.svelte';
 	import Overflow from './Overflow.svelte';
+	import ThemeSwitch from './ThemeSwitch.svelte';
 	import measure from './measure';
 
 	const locale = getLocaleContext();
@@ -173,6 +174,10 @@
 				item={accountItem}
 				{row}
 			/>
+			<!-- After the menu, so it is the last thing in the row and never collapses into it:
+			     a reader who cannot read the page in this theme should not have to find the
+			     way out behind ☰. It does not shrink, so the overflow's measurement counts it. -->
+			<ThemeSwitch />
 		</div>
 	</div>
 	<Banners />

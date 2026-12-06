@@ -20,6 +20,11 @@
 			"tip": "Show the rest of the site links",
 			"label": "☰"
 		},
+		"theme": {
+			"light": "Light theme. Switch to dark.",
+			"dark": "Dark theme. Switch to following your device.",
+			"auto": "Following your device's theme. Switch to light."
+		},
 		"saved": "saved",
 		"balance": "Your total tokens across all currencies",
 		"link": {
