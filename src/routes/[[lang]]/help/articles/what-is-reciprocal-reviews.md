@@ -24,7 +24,8 @@ create a market but to make an existing, invisible debt visible: submitting a pa
 creates work for other people, and this is one way of acknowledging it.
 
 Each venue mints its own currency and sets its own costs and compensation. Venues that
-prefer not to use tokens at all can be marked payment-free.
+prefer not to use tokens at all can be marked payment-free. For worked examples of what
+this means for authors, see [What submitting costs](/help/what-submitting-costs).
 
 ## Where the money is
 

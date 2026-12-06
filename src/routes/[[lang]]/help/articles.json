@@ -5,6 +5,11 @@
 		"summary": "The problem the platform is trying to solve, and how tokens fit in."
 	},
 	{
+		"slug": "what-submitting-costs",
+		"title": "What submitting costs",
+		"summary": "Worked examples for chairs and authors: one paper or many, alone or with co-authors and students."
+	},
+	{
 		"slug": "who-to-contact",
 		"title": "Who to contact",
 		"summary": "Venue questions go to the venue's editors, platform questions to the stewards, and bugs to GitHub."
