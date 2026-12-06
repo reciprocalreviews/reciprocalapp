@@ -9,7 +9,21 @@
 		<link rel="icon" href="%sveltekit.assets%/brand/favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="%sveltekit.assets%/brand/favicon.png" sizes="any" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/brand/apple-touch-icon.png" />
-		<meta name="theme-color" content="#007284" />
+		<meta name="theme-color" content="#007284" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#141618" media="(prefers-color-scheme: dark)" />
+
+		<!-- The reader's theme, applied before anything paints. The switch in the nav
+		     (ThemeSwitch.svelte, src/lib/theme.ts) stores 'light' or 'dark' here, or nothing for
+		     "follow the device". It is read by a script in the head rather than rendered by the
+		     server so that no page varies by reader: the landing page and help pages stay
+		     cacheable by the CDN, and nothing flashes, because this runs before the first paint.
+		     Storage can be missing or refuse access, hence the try. -->
+		<script>
+			try {
+				var theme = localStorage.getItem('rr-theme');
+				if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+			} catch (e) {}
+		</script>
 
 		<!-- Defaults for a link to any page. Per-page <title> is set by Page.svelte;
 		     these describe the platform, which is what a shared link is announcing.
@@ -128,6 +142,8 @@
 			}
 
 			:root {
+				/* Native controls, scrollbars and autofill follow the theme too. */
+				color-scheme: light;
 				--font-face: 'Josefin Sans', sans-serif;
 				--header-font-size: 28pt;
 				--subheader-font-size: 20pt;
@@ -150,6 +166,9 @@
 				--border-width: 1px;
 				--alternating-color: #f3f3f3;
 				--inactive-color: #888888;
+				/* Several components asked for this and it never existed, so they silently
+				   inherited; named now so that they inherit the right thing in either theme. */
+				--foreground-color: var(--text-color);
 				--spacing: 1rem;
 				--spacing-twice: 2rem;
 				--spacing-half: 0.5rem;
@@ -166,6 +185,64 @@
 				   pixels of chrome, under-declaring costs the invariant. */
 				--chrome-row-height: 3rem;
 				--page-width: 45rem;
+			}
+
+			/*
+			 * The dark theme: the same tokens at night. Chosen explicitly through the nav's
+			 * switch (`data-theme="dark"`, set by the script at the top of the head), or
+			 * inherited from the device when the reader has chosen neither.
+			 *
+			 * The block appears twice, once per route in, rather than once through CSS
+			 * `light-dark()`, which Safari only understood from 17.5; a browser that does not
+			 * understand it drops the declaration, and with it every colour on the page.
+			 *
+			 * The solid fills (salient, focus, error) are brighter here, not just lighter
+			 * backgrounds. Buttons, banners, tags and the context bar all write their text in
+			 * `--background-color` on those fills, so in this theme they become dark text on
+			 * a bright fill, which keeps them as legible as the light theme's white on teal
+			 * without restyling any of them. Keep each pairing at 4.5:1 or better.
+			 */
+			:root[data-theme='dark'] {
+				color-scheme: dark;
+				--background-color: #141618;
+				--text-color: #e6e6e6;
+				--salient-color: #45b5c4;
+				--salient-color-faded: #11343a;
+				--focus-color: #ff8a5c;
+				--focus-color-faded: #3d2016;
+				--error-color: #f28dbd;
+				--error-color-faded: #3b1129;
+				--border-color: #4a4f54;
+				--alternating-color: #1e2225;
+				--inactive-color: #8c8c8c;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root:not([data-theme='light']) {
+					color-scheme: dark;
+					--background-color: #141618;
+					--text-color: #e6e6e6;
+					--salient-color: #45b5c4;
+					--salient-color-faded: #11343a;
+					--focus-color: #ff8a5c;
+					--focus-color-faded: #3d2016;
+					--error-color: #f28dbd;
+					--error-color-faded: #3b1129;
+					--border-color: #4a4f54;
+					--alternating-color: #1e2225;
+					--inactive-color: #8c8c8c;
+				}
+			}
+
+			/* The theme switch shows one emoji for the setting in force. All three are in the
+			   server's HTML, since the server cannot know the stored choice, and this picks
+			   one before anything paints. No attribute means "follow the device". */
+			.theme-icon {
+				display: none;
+			}
+			:root:not([data-theme]) .theme-icon.auto,
+			:root[data-theme='light'] .theme-icon.light,
+			:root[data-theme='dark'] .theme-icon.dark {
+				display: inline;
 			}
 
 			/*

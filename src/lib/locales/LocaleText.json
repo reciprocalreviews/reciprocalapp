@@ -1229,6 +1229,27 @@
             "saved": {
               "type": "string"
             },
+            "theme": {
+              "additionalProperties": false,
+              "description": "The emoji switch at the end of the nav row. Each is the accessible name and tooltip while that setting is in force, so it says both what is on and what a click does, since the emoji alone says only the first.",
+              "properties": {
+                "auto": {
+                  "type": "string"
+                },
+                "dark": {
+                  "type": "string"
+                },
+                "light": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "light",
+                "dark",
+                "auto"
+              ],
+              "type": "object"
+            },
             "venues": {
               "type": "string"
             }
@@ -1239,6 +1260,7 @@
             "menu",
             "saved",
             "balance",
+            "theme",
             "link",
             "feedback",
             "context"
