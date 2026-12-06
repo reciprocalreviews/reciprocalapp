@@ -510,7 +510,7 @@
 			"card": {
 				"reminders": {
 					"header": "Reminders",
-					"note": "Email this venue's admins and minters about unapproved proposed transactions on a fixed interval. The cron service checks once a day; this setting controls how many days must pass between batches for this venue."
+					"note": "Email reminders about unapproved transactions on a fixed interval: the venue's admins and minters about payments from the venue, and authors about their share of a submission charge, which only they can approve. Reminders are checked once a day; this sets how many days pass between batches for this venue."
 				}
 			},
 			"slider": {
