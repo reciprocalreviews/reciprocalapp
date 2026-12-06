@@ -26,7 +26,7 @@ jobs:
       # step below regenerates and diffs, so formatting them would fail this
       # workflow on a change nobody made.
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
