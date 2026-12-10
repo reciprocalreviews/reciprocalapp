@@ -2,6 +2,16 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.6.6 - 2026-12-10
+
+### Changed
+
+- **Closing out a submission now asks whether each person's work was done**, and waits until every one is answered. It used to assume the work was done and pay everyone, so a hurried close could pay for a review that wasn't finished.
+
+### Fixed
+
+- A scholar can now gift tokens to any venue that takes their currency. The gift form listed only the venues they volunteer at, so someone assigned and paid without volunteering had nowhere to give tokens back.
+
 ## 0.6.5 - 2026-12-10
 
 ### Changed

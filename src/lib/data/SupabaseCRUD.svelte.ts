@@ -2044,6 +2044,14 @@ export default class SupabaseCRUD extends CRUD {
 		return this.rows('LoadVenue', this.client.from('venues').select().eq('currency', currency));
 	}
 
+	async getVenuesByCurrencies(currencies: CurrencyID[]): Promise<ReadResult<VenueRow[] | null>> {
+		if (currencies.length === 0) return { data: [] };
+		return this.rows(
+			'LoadVenue',
+			this.client.from('venues').select().in('currency', currencies).order('title')
+		);
+	}
+
 	/** Total supply of a currency, and how many scholars and venues hold any of
 	 * it. The currency page used to download every token row in the currency and
 	 * compute all three in the browser with `.length` and two `Set`s — so past a

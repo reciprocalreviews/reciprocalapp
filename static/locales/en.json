@@ -1277,6 +1277,7 @@
 			"closeOut": {
 				"pay": "Work done, pay",
 				"remove": "Not done, remove",
+				"undecided": "Choose Work done or Not done for each person before closing out.",
 				"paid": "Already paid",
 				"editors": "Editor compensation",
 				"total": "Total paid from the venue's reserve"

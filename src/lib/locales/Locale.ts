@@ -1139,6 +1139,8 @@ export type LocaleText = {
 				pay: string;
 				/** The work was not done: remove the assignment unpaid. */
 				remove: string;
+				/** Shown while some outstanding assignment has neither choice; closing waits for one. */
+				undecided: string;
 				/** Beside an assignment already compensated, listed so the editor sees everyone
 				 * on the submission, not only those this close will pay. */
 				paid: string;

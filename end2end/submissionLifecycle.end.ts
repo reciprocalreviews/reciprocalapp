@@ -343,9 +343,19 @@ test('the decision-letter link closes a submission out, paying done work and rem
 	const rows = closeOut.getByTestId('close-out-assignment');
 	await expect(rows).toHaveCount(2);
 
-	// Everyone is paid by default; say the reviewer's work was not done.
+	// Nobody is paid by default: closing waits until each person has a choice.
+	await expect(page.getByTestId('close-out')).toBeDisabled();
+	await expect(closeOut.getByTestId('close-out-undecided')).toBeVisible();
+
+	// Say the reviewer's work was not done; the other still has no answer.
 	const reviewerRow = rows.filter({ hasText: ASSIGNED_REVIEWER_NAME });
 	await reviewerRow.getByTestId('close-out-remove').check();
+	await expect(page.getByTestId('close-out')).toBeDisabled();
+
+	// The other's work was done.
+	await rows.filter({ hasNotText: ASSIGNED_REVIEWER_NAME }).getByTestId('close-out-pay').check();
+	await expect(page.getByTestId('close-out')).toBeEnabled();
+	await expect(closeOut.getByTestId('close-out-undecided')).toHaveCount(0);
 
 	await page.getByTestId('close-out').click();
 	await page.getByTestId('close-out').click();

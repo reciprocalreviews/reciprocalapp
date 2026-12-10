@@ -11,6 +11,7 @@
 	let {
 		commitments,
 		venues,
+		giftVenues,
 		admins,
 		balances,
 		transactions,
@@ -90,7 +91,7 @@
 		{minting}
 		{pending}
 		{outgoingPending}
-		{venues}
+		{giftVenues}
 		{tasks}
 		{approvals}
 		{compensating}
