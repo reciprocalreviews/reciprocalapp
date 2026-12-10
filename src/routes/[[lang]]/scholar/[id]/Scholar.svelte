@@ -64,7 +64,7 @@
 		currencies,
 		pending,
 		outgoingPending,
-		venues,
+		giftVenues,
 		tasks,
 		approvals,
 		compensating,
@@ -92,7 +92,8 @@
 		minting: CurrencyRow[] | null;
 		pending: TransactionRow[] | null;
 		outgoingPending: TransactionRow[] | null;
-		venues: VenueRow[] | null;
+		/** The venues that take a currency this scholar holds, for the gift form. */
+		giftVenues: VenueRow[] | null;
 		tasks: ScholarTask[] | null;
 		approvals: (AssignmentRow & { scholars: ScholarRow; submissions: SubmissionRow })[] | null;
 		compensating: (AssignmentRow & { scholars: ScholarRow; submissions: SubmissionRow })[] | null;
@@ -365,7 +366,7 @@
 						purpose={locale().page.scholar.card.gift.purpose}
 						success={locale().page.scholar.card.gift.success}
 						{currencies}
-						venues={(venues ?? []).filter((venue) => venue.inactive === null)}
+						venues={(giftVenues ?? []).filter((venue) => venue.inactive === null)}
 						transfer={(
 							currency: CurrencyID,
 							kind: 'venue' | 'scholar',

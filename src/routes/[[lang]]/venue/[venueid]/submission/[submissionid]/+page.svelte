@@ -300,13 +300,21 @@
 
 	/** The editor's choice for each outstanding assignment when closing out. Local state, not
 	 * derived from the page data, because every write and realtime tick refetches that data
-	 * and would reset the choices mid-decision. Pay by default: most work assigned was done.
-	 * Strings, because that is what a radio group binds; closeOutChoice reads them. */
+	 * and would reset the choices mid-decision. Strings, because that is what a radio group
+	 * binds; closeOutChoice reads them.
+	 *
+	 * No default. Paying by default let a hurried close pay a reviewer whose review was not
+	 * done, which nothing but the reviewer's goodwill could undo; asking about each person
+	 * costs a click apiece. */
 	let closeOutChoices: Record<AssignmentID, string> = $state({});
 
-	function closeOutChoice(id: AssignmentID): 'pay' | 'remove' {
-		return closeOutChoices[id] === 'remove' ? 'remove' : 'pay';
+	function closeOutChoice(id: AssignmentID): 'pay' | 'remove' | undefined {
+		const choice = closeOutChoices[id];
+		return choice === 'pay' || choice === 'remove' ? choice : undefined;
 	}
+
+	/** Outstanding assignments the editor has not yet said were done or not. */
+	let undecided = $derived(completionBlockers.filter((a) => closeOutChoice(a.id) === undefined));
 
 	/** What the editors are paid on closing: every approved, uncompleted top-role assignment. */
 	let editorPayout = $derived(
@@ -323,12 +331,6 @@
 				.filter((a) => closeOutChoice(a.id) === 'pay')
 				.reduce((sum, a) => sum + amountFor(a.role), 0)
 	);
-
-	// Give each newly outstanding assignment its default, leaving choices already made alone.
-	$effect(() => {
-		for (const blocker of completionBlockers)
-			if (closeOutChoices[blocker.id] === undefined) closeOutChoices[blocker.id] = 'pay';
-	});
 
 	/** Arrived by the decision-letter link, which asks for the close-out. */
 	const closeRequested = page.url.searchParams.has('close');
@@ -782,6 +784,11 @@
 							</li>
 						{/each}
 					</ul>
+					{#if undecided.length > 0}
+						<p data-testid="close-out-undecided">
+							<Text path={(l) => l.page.submission.closeOut.undecided} />
+						</p>
+					{/if}
 					{#if !venue.payment_free}
 						<p class="close-out-sums">
 							<Text path={(l) => l.page.submission.closeOut.editors} />: <Tokens
@@ -795,6 +802,7 @@
 						<Button
 							strings={(l) => l.page.submission.button.closeOut}
 							testid="close-out"
+							active={undecided.length === 0}
 							action={async () =>
 								noteCompletion(
 									await handle(

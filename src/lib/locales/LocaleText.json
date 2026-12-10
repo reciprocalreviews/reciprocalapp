@@ -5655,11 +5655,16 @@
                     "total": {
                       "description": "The whole amount the close pays from the venue's reserve.",
                       "type": "string"
+                    },
+                    "undecided": {
+                      "description": "Shown while some outstanding assignment has neither choice; closing waits for one.",
+                      "type": "string"
                     }
                   },
                   "required": [
                     "pay",
                     "remove",
+                    "undecided",
                     "paid",
                     "editors",
                     "total"

@@ -983,6 +983,9 @@ export default abstract class CRUD {
 	abstract getVenues(): Promise<ReadResult<VenueRow[] | null>>;
 	abstract getVenuesByIDs(ids: VenueID[]): Promise<ReadResult<VenueRow[] | null>>;
 	abstract getCurrencyVenues(currency: CurrencyID): Promise<ReadResult<VenueRow[] | null>>;
+	/** The venues that take any of these currencies: where a scholar holding them could
+	 * give them. */
+	abstract getVenuesByCurrencies(currencies: CurrencyID[]): Promise<ReadResult<VenueRow[] | null>>;
 	abstract getScholarAdminVenues(
 		scholar: ScholarID
 	): Promise<ReadResult<Pick<VenueRow, 'id' | 'title' | 'slug'>[] | null>>;

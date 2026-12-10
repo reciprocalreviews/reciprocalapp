@@ -485,3 +485,52 @@ test('a signed-in reader passes through the login page without stopping', async 
 	expect(new URL(page.url()).pathname).toBe(path);
 	await logout(page);
 });
+
+// A scholar can be assigned, and paid, at a venue they never volunteered for. The gift form
+// listed only the venues they volunteer at, so such a scholar asked to give tokens back had
+// nowhere to give them. It lists the venues that take a currency they hold.
+test('a scholar who volunteers nowhere can gift tokens back to the venue', async ({
+	page,
+	context
+}) => {
+	// Earlier tests can sign this scholar up somewhere; set those rows aside so they volunteer
+	// nowhere, as the reviewer who prompted this did, and put them back afterwards.
+	sql(
+		`drop table if exists public.e2e_gift_back_volunteers; create table public.e2e_gift_back_volunteers as select * from public.volunteers where scholarid = '${AUTHOR2_ID}'; delete from public.volunteers where scholarid = '${AUTHOR2_ID}';`
+	);
+	const purpose = `e2e gift back ${Date.now()}`;
+
+	try {
+		await login(AUTHOR2_EMAIL, page, context);
+		await page.goto(`/scholar/${AUTHOR2_ID}`);
+		await page.waitForLoadState('networkidle');
+
+		const giftCard = page.getByTestId('scholar-gift-card');
+		await giftCard.waitFor();
+		await giftCard.click();
+		await page.getByRole('radio', { name: 'Venue' }).check();
+
+		const venue = page.getByTestId('gift-venue');
+		await expect(venue.locator('option', { hasText: SEED.venueTitle })).toHaveCount(1);
+		await venue.selectOption({ label: SEED.venueTitle });
+
+		await page.getByTestId('gift-amount').fill('1');
+		await page.getByTestId('gift-purpose').fill(purpose);
+		await page.getByTestId('gift-consent').click();
+		await page.getByTestId('gift-submit').click();
+
+		await expect
+			.poll(() =>
+				sql(
+					`select count(*) from public.transactions where from_scholar = '${AUTHOR2_ID}' and to_venue = '${SEED.venue}' and currency = '${CURRENCY_ID}' and purpose = '${purpose}';`
+				)
+			)
+			.toBe('1');
+
+		await logout(page);
+	} finally {
+		sql(
+			`insert into public.volunteers select * from public.e2e_gift_back_volunteers; drop table public.e2e_gift_back_volunteers;`
+		);
+	}
+});

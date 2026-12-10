@@ -55,6 +55,10 @@
 
 	const locale = getLocaleContext();
 
+	/** Whether the chosen venue takes the chosen currency. The list narrows to those once a
+	 * currency is chosen, but a venue chosen first stays chosen when the currency changes. */
+	let venueTakesCurrency = $derived(venues.some((v) => v.id === venue && v.currency === currency));
+
 	let total = $derived(
 		balances === null ? 0 : Object.values(balances).reduce((sum, n) => sum + n, 0)
 	);
@@ -87,12 +91,17 @@
 				testid="gift-recipient"
 			/>
 		{:else}
+			<!-- Once a currency is chosen, only the venues that take it: a gift of one currency
+			     to a venue that runs on another cannot go through. -->
 			<Options
 				bind:value={venue}
-				options={venues.map((venue) => ({
-					label: venue.title,
-					value: venue.id
-				}))}
+				testid="gift-venue"
+				options={venues
+					.filter((v) => currency === undefined || v.currency === currency)
+					.map((venue) => ({
+						label: venue.title,
+						value: venue.id
+					}))}
 				strings={(l) => l.view.gift.options.venue}
 			/>
 		{/if}
@@ -130,7 +139,7 @@
 			active={currency !== undefined &&
 				giftConsent &&
 				((kind === 'scholar' && (validEmail(giftRecipient) || ORCIDRegex.test(giftRecipient))) ||
-					(kind === 'venue' && venue !== undefined))}
+					(kind === 'venue' && venueTakesCurrency))}
 			action={async () => {
 				if (currency === undefined) return;
 				const recipient = kind === 'venue' ? venue : giftRecipient;

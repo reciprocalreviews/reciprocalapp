@@ -51,7 +51,13 @@ export const load: PageLoad = async ({ parent, params }) => {
 
 	// Get the currencies that the tokens use
 	const currencyIDs = Object.keys(balances);
-	const { data: currencies } = await db.getCurrenciesByIDs(currencyIDs);
+	// The venues the scholar could give those tokens to: every venue that takes one of the
+	// currencies. Not the venues they volunteer at: a scholar can be assigned, and paid, at a
+	// venue they never volunteered for, and then had nowhere to give the tokens back.
+	const [{ data: currencies }, { data: giftVenues }] = await Promise.all([
+		db.getCurrenciesByIDs(currencyIDs),
+		db.getVenuesByCurrencies(currencyIDs)
+	]);
 
 	// Get the scholar's most recent transactions.
 	const { data: transactions } = await db.getScholarTransactionCount(scholarID);
@@ -111,6 +117,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 	return {
 		commitments: volunteers,
 		venues,
+		giftVenues,
 		admins: admins,
 		balances,
 		transactions: transactions,
