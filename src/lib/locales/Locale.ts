@@ -732,6 +732,10 @@ export type LocaleText = {
 				/** Shown instead of noSubmissions to a visitor who isn't signed in: they see none because they aren't, not because there are none. */
 				logIn: string;
 				noneFiltered: string;
+				/** A search, which covers active and done submissions, matched none of them. */
+				noneMatch: string;
+				/** The list is reloading after a mode switch, or fetching done submissions for a search. */
+				loading: string;
 				/** Done mode, when the venue has no done submissions visible to the viewer. */
 				noneDone: string;
 				/** No scholar matched the email or ORCID typed into the batch form. */
@@ -758,6 +762,10 @@ export type LocaleText = {
 			mode: {
 				active: string;
 				done: string;
+			};
+			/** Beside the mode choice while the search box has text: a search ignores it. */
+			note: {
+				searchesAll: string;
 			};
 			button: {
 				batchFind: ButtonText;

@@ -6481,6 +6481,10 @@
                       "description": "Before the reasons some submissions were not assigned an editor.",
                       "type": "string"
                     },
+                    "loading": {
+                      "description": "The list is reloading after a mode switch, or fetching done submissions for a search.",
+                      "type": "string"
+                    },
                     "logIn": {
                       "description": "Shown instead of noSubmissions to a visitor who isn't signed in: they see none because they aren't, not because there are none.",
                       "type": "string"
@@ -6493,6 +6497,10 @@
                       "type": "string"
                     },
                     "noneFiltered": {
+                      "type": "string"
+                    },
+                    "noneMatch": {
+                      "description": "A search, which covers active and done submissions, matched none of them.",
                       "type": "string"
                     },
                     "notLoaded": {
@@ -6508,6 +6516,8 @@
                     "noSubmissions",
                     "logIn",
                     "noneFiltered",
+                    "noneMatch",
+                    "loading",
                     "noneDone",
                     "scholarNotFound",
                     "batchReady",
@@ -6672,6 +6682,19 @@
                   ],
                   "type": "object"
                 },
+                "note": {
+                  "additionalProperties": false,
+                  "description": "Beside the mode choice while the search box has text: a search ignores it.",
+                  "properties": {
+                    "searchesAll": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "searchesAll"
+                  ],
+                  "type": "object"
+                },
                 "options": {
                   "additionalProperties": false,
                   "properties": {
@@ -6793,6 +6816,7 @@
                 "options",
                 "checkbox",
                 "mode",
+                "note",
                 "button",
                 "headers",
                 "field",

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
+	import { untrack } from 'svelte';
 	import Action from '#lib/components/Action.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
@@ -52,7 +53,9 @@
 		venue,
 		/** Whether the list shows done submissions rather than active ones */
 		done,
-		/** The venue's submissions in the chosen state, active or done */
+		/** Whether the load read both states for a search, ignoring `done` */
+		searching,
+		/** The venue's submissions in the chosen state, active or done, or both when searching */
 		submissions,
 		/** All volunteers for this venue (if an editor) and all accepted, active volunteers for everyone else */
 		volunteering,
@@ -91,6 +94,16 @@
 	const scholarName = $derived(
 		new Map((scholars ?? []).map((s) => [s.id, (s.name ?? '').toLowerCase()]))
 	);
+
+	/** The scholars the load already named, so each link in the table can render without
+	 * a lookup of its own. That was a request per author and assignee on every render. */
+	const scholarsById = $derived(new Map((scholars ?? []).map((s) => [s.id, s])));
+
+	/** A scholar the load named, for a link to render directly, or the bare id to look up. */
+	function named(id: ScholarID) {
+		const scholar = scholarsById.get(id);
+		return scholar !== undefined && scholar.name !== null && scholar.name !== '' ? scholar : id;
+	}
 
 	/** Role lookup so we can honor `role.anonymous_authors` when deciding
 	 * whether to include author names in the search blob. */
@@ -226,6 +239,37 @@
 		else url.searchParams.delete('done');
 		goto(url, { replace: true, reset: false });
 	}
+
+	/** Whether the search box has anything in it. A search covers active and done
+	 * submissions alike, so the load has to read both; the mode only picks the list
+	 * when nothing is being searched for. */
+	const hasSearch = $derived(filter.trim() !== '');
+
+	/** Ask the load for both states when a search starts, and for one again when it is
+	 * cleared. Only the change between empty and not reloads: the search itself runs
+	 * here, on every keystroke, over what was loaded. */
+	$effect(() => {
+		if (hasSearch === searching) return;
+		const url = new URL(untrack(() => page.url.href));
+		if (hasSearch) url.searchParams.set('search', '');
+		else {
+			url.searchParams.delete('search');
+			// A `?filter=` or decision-letter link counts as a search in the load, so
+			// clearing the box has to drop those too.
+			url.searchParams.delete('filter');
+			url.searchParams.delete('close');
+		}
+		goto(url, { replace: true, reset: false });
+	});
+
+	/** True while this list's own data is reloading: after a mode switch, or while the
+	 * rest of a search's submissions arrive. The rows on screen until then belong to the
+	 * previous choice, and showing them under the new one is how a done submission once
+	 * looked absent from the done list. */
+	const loading = $derived(
+		hasSearch !== searching ||
+			(navigating.to !== null && navigating.to.url.pathname === page.url.pathname)
+	);
 	const locale = getLocaleContext();
 
 	/** The submissions-list view logic — search matching, the author-visibility
@@ -480,15 +524,22 @@
 			<Radio
 				bind:group={mode}
 				value="active"
+				active={!hasSearch}
 				label={(l) => l.page.submissions.mode.active}
 				testid="submissions-mode-active"
 			/>
 			<Radio
 				bind:group={mode}
 				value="done"
+				active={!hasSearch}
 				label={(l) => l.page.submissions.mode.done}
 				testid="submissions-mode-done"
 			/>
+			{#if hasSearch}
+				<span class="note" data-testid="submissions-searches-all">
+					<Text path={(l) => l.page.submissions.note.searchesAll} />
+				</span>
+			{/if}
 		</div>
 
 		<TextField
@@ -613,7 +664,10 @@
 			</Form>
 		{/if}
 
-		{#if submissions === null}
+		{#if loading}
+			<Feedback testid="submissions-loading" text={(l) => l.page.submissions.feedback.loading}
+			></Feedback>
+		{:else if submissions === null}
 			<Feedback error text={(l) => l.page.submissions.feedback.notLoaded}></Feedback>
 		{:else if submissions.length === 0}
 			<!-- Signed out, every venue looks empty, so say what would change that. -->
@@ -628,7 +682,12 @@
 		{:else}
 			{@const sorted = view.sortedAndFiltered(submissions)}
 			{#if sorted.length === 0}
-				<Feedback text={(l) => l.page.submissions.feedback.noneFiltered}></Feedback>
+				<Feedback
+					text={(l) =>
+						searching
+							? l.page.submissions.feedback.noneMatch
+							: l.page.submissions.feedback.noneFiltered}
+				></Feedback>
 			{:else}
 				<!-- Show a full-width table of all submissions, metadata about each, and bidding buttons if the current scholar is a volunteer. -->
 				<Table full>
@@ -748,7 +807,7 @@
 							{/if}
 							<td class:highlight={view.matches(submission.title)}>
 								<Column>
-									<SubmissionPreview {submission} />
+									<SubmissionPreview {submission} venueSlug={venuePath(venue)} />
 									{#if uid && conflicts !== null && !conflicts.some((c) => c.scholarid === uid && c.submissionid === submission.id) && !submission.authors.includes(uid) && assignments !== null && !assignments.some((a) => a.submission === submission.id && a.scholar === uid)}
 										<Button
 											strings={(l) => l.page.submissions.button.declareConflict}
@@ -766,7 +825,7 @@
 								{#if view.canSeeAuthors(submission)}
 									{#each submission.authors as authorID, i}
 										{#if i > 0},
-										{/if}<ScholarLink id={authorID} />
+										{/if}<ScholarLink id={named(authorID)} />
 									{/each}
 								{:else}
 									<!-- Deliberately withheld, which is a different fact from the
@@ -907,7 +966,7 @@
 												<!-- Approver? Show the people assigned. -->
 												{#each approvedAssignments as assignment}
 													{#if assignment.scholar === uid}{locale().page.submissions.cell
-															.you}{:else}<ScholarLink id={assignment.scholar} />{/if}
+															.you}{:else}<ScholarLink id={named(assignment.scholar)} />{/if}
 												{:else}
 													<span><strong>0</strong> {locale().page.submissions.cell.assigned}</span>
 												{/each}
@@ -1081,6 +1140,12 @@
 		flex-direction: row;
 		flex-wrap: wrap;
 		gap: var(--spacing);
+	}
+
+	.note {
+		font-size: var(--small-font-size);
+		color: var(--inactive-color);
+		align-self: center;
 	}
 
 	.budgets {

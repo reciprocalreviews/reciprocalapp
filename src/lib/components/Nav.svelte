@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { loginHref } from '#lib/auth/next.js';
 	import Banners from '#lib/components/Banners.svelte';
 	import Text from '#lib/locales/Text.svelte';
@@ -24,6 +24,11 @@
 	let auth = getAuth();
 
 	let pending = $derived(getPendingActions());
+
+	/** Whether a page is on its way. A navigation waits for its page's reads before
+	 * anything changes on screen, so without this a slow connection looked like a click
+	 * that did nothing. */
+	let loading = $derived(navigating.to !== null);
 
 	/** Whether the reader is already on the page the mark links to. */
 	let home = $derived(page.url.pathname === '/');
@@ -145,8 +150,8 @@
 		     layout and can be told to stand aside. -->
 		<div class="slack" aria-hidden="true"></div>
 		<div class="authenticated">
-			{#if pending > 0}
-				<div class="feedback">
+			{#if pending > 0 || loading}
+				<div class="feedback" data-testid="activity">
 					{#if pending > 1}{pending}{/if}
 					<Dots></Dots>
 				</div>
