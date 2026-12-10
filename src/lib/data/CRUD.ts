@@ -31,6 +31,7 @@ import {
 	type VenueRow,
 	type SubmissionID,
 	type SubmissionRow,
+	type SubmissionStatus,
 	type TransactionID,
 	type SubmissionTypeID,
 	type SubmissionType,
@@ -1079,12 +1080,14 @@ export default abstract class CRUD {
 		transactions: Pick<TransactionRow, 'currency'>[]
 	): Promise<ReadResult<CurrencyRow[] | null>>;
 
-	/** The venue's submissions in one state: done, or still being reviewed. The
-	 * submissions list shows one at a time, so the active list a bidder reads does
-	 * not grow with the venue's history. */
+	/** The venue's submissions in one state, done or still being reviewed, or in both
+	 * when `status` is null. The submissions list shows one state at a time, so the
+	 * active list a bidder reads does not grow with the venue's history; only a search
+	 * reads both, since a search for a manuscript should not depend on knowing whether
+	 * it is finished. */
 	abstract getVenueSubmissions(
 		venue: VenueID,
-		done: boolean
+		status: SubmissionStatus | null
 	): Promise<ReadResult<SubmissionRow[] | null>>;
 	abstract getScholarSubmissions(scholar: ScholarID): Promise<ReadResult<SubmissionRow[] | null>>;
 	abstract getSubmission(id: SubmissionID): Promise<ReadResult<SubmissionRow | null>>;

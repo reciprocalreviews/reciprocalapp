@@ -2,6 +2,19 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.6.5 - 2026-12-10
+
+### Changed
+
+- **Opening a venue's submissions list, or a submission from it, is much faster on slow connections.** A submission used to wait on eighteen reads in a row, and the list fetched each scholar named in it separately.
+- The dots at the right of the header now animate while a page is loading, not only while a change is being saved.
+
+### Fixed
+
+- **Searching the submissions list now finds done submissions as well as active ones.** Before, a done submission searched for from the default Active list simply didn't appear.
+- Switching the submissions list between Active and Done now says it is loading, instead of leaving the previous list's rows on screen until the new ones arrive.
+- At venues with more than 1,000 assignments, the submissions list no longer leaves some assigned reviewers out of its role columns and name search.
+
 ## 0.6.4 - 2026-12-06
 
 ### Changed

@@ -221,25 +221,25 @@ test('editor filters submissions by author name, reviewer name, title, and exter
 	// Query expected counts from the DB rather than hard-coding them, because
 	// earlier tests in the full suite may have created additional submissions
 	// (e.g. submission.end.ts creates one authored by author1). Reviewer counts
-	// are likewise computed live. Active submissions only: that is the list's
-	// default mode, and the done ones are in the other.
+	// are likewise computed live. Active and done alike: a search covers both,
+	// whichever mode the list is in.
 	const AUTHOR_ID = SEED.scholars.author1.id;
 	const BOTH_ID = SEED.scholars.r1.id;
 	const REVIEWER_ID = SEED.scholars.r4.id;
 	const authoredCount = Number(
 		sql(
-			`select count(*) from public.submissions where venue = '${VENUE_ID}' and status = 'reviewing' and '${AUTHOR_ID}' = any(authors);`
+			`select count(*) from public.submissions where venue = '${VENUE_ID}' and '${AUTHOR_ID}' = any(authors);`
 		)
 	);
 	// Matches submissions where r1 is author OR a visible assignee.
 	const bothMatchCount = Number(
 		sql(
-			`select count(distinct s.id) from public.submissions s left join public.assignments a on a.submission = s.id and a.scholar = '${BOTH_ID}' where s.venue = '${VENUE_ID}' and s.status = 'reviewing' and ('${BOTH_ID}' = any(s.authors) or a.id is not null);`
+			`select count(distinct s.id) from public.submissions s left join public.assignments a on a.submission = s.id and a.scholar = '${BOTH_ID}' where s.venue = '${VENUE_ID}' and ('${BOTH_ID}' = any(s.authors) or a.id is not null);`
 		)
 	);
 	const reviewerMatchCount = Number(
 		sql(
-			`select count(distinct s.id) from public.submissions s left join public.assignments a on a.submission = s.id and a.scholar = '${REVIEWER_ID}' where s.venue = '${VENUE_ID}' and s.status = 'reviewing' and ('${REVIEWER_ID}' = any(s.authors) or a.id is not null);`
+			`select count(distinct s.id) from public.submissions s left join public.assignments a on a.submission = s.id and a.scholar = '${REVIEWER_ID}' where s.venue = '${VENUE_ID}' and ('${REVIEWER_ID}' = any(s.authors) or a.id is not null);`
 		)
 	);
 
@@ -381,6 +381,22 @@ test('the list shows active submissions by default and done ones in Done mode', 
 	await page.getByTestId('submissions-mode-active').check();
 	await expect(rows.filter({ hasText: DONE_TITLE })).toHaveCount(0);
 	await expect(page).not.toHaveURL(/[?&]done/);
+
+	// A search covers both states, from the default list: a done submission searched for
+	// there was simply absent. The mode choice steps aside while the box has text.
+	const filter = page.getByTestId('submissions-filter');
+	await filter.fill('Citation Cartels');
+	await page.waitForURL(/[?&]search/);
+	await expect(rows.filter({ hasText: DONE_TITLE })).toHaveCount(1);
+	await expect(page.getByTestId('submissions-searches-all')).toBeVisible();
+	await expect(page.getByTestId('submissions-mode-done')).toBeDisabled();
+
+	// Clearing the search returns to the active list alone.
+	await filter.fill('');
+	await expect(page).not.toHaveURL(/[?&]search/);
+	await expect(rows.filter({ hasText: activeTitle }).first()).toBeVisible();
+	await expect(rows.filter({ hasText: DONE_TITLE })).toHaveCount(0);
+	await expect(page.getByTestId('submissions-mode-done')).toBeEnabled();
 
 	await logout(page);
 });

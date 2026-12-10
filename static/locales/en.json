@@ -787,6 +787,8 @@
 				"noSubmissions": "This venue has no active submissions (or none visible to you).",
 				"logIn": "[Log in](/login) to see the submissions you can review or bid on.",
 				"noneFiltered": "All submissions filtered.",
+				"noneMatch": "No active or done submissions match.",
+				"loading": "Loading submissions…",
 				"noneDone": "No submissions are done yet (or none visible to you).",
 				"scholarNotFound": "No scholar found with that email or ORCID.",
 				"batchReady": "Found them. Use the assign buttons in that role's column below.",
@@ -808,6 +810,9 @@
 			"mode": {
 				"active": "Active",
 				"done": "Done"
+			},
+			"note": {
+				"searchesAll": "Searching active and done submissions"
 			},
 			"button": {
 				"batchFind": {

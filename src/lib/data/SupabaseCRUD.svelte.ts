@@ -35,6 +35,7 @@ import type {
 	PublicORCIDProfile,
 	SubmissionID,
 	SubmissionRow,
+	SubmissionStatus,
 	SubmissionType,
 	SubmissionTypeID,
 	SupporterID,
@@ -439,6 +440,8 @@ export default class SupabaseCRUD extends CRUD {
 
 	/** A set of reactive scholar record states, indexed by ID */
 	private readonly scholars: Map<ScholarID, Scholar> = new Map();
+	/** Scholar reads still waiting on the server, so concurrent lookups share one. */
+	private readonly scholarLookups: Map<ScholarID, Promise<Scholar | null>> = new Map();
 
 	/** The locale for error messages */
 	private readonly locale: Locale;
@@ -745,13 +748,23 @@ export default class SupabaseCRUD extends CRUD {
 		const scholar = this.scholars.get(scholarID);
 		if (scholar) return scholar;
 
-		const { data, error } = await this.client
-			.from('scholars')
-			.select()
-			.eq('id', scholarID)
-			.single();
-		if (error) return null;
-		return this.registerScholar(data);
+		// One request per scholar however many links ask at once. A list renders a link per
+		// author and assignee, and before the first answer came back each of them sent its
+		// own request, which on a slow connection queued the next page's reads behind them.
+		const inFlight = this.scholarLookups.get(scholarID);
+		if (inFlight) return inFlight;
+
+		const lookup = (async () => {
+			const { data, error } = await this.client
+				.from('scholars')
+				.select()
+				.eq('id', scholarID)
+				.single();
+			this.scholarLookups.delete(scholarID);
+			return error ? null : this.registerScholar(data);
+		})();
+		this.scholarLookups.set(scholarID, lookup);
+		return lookup;
 	}
 
 	async convertORCIDsToScholars(
@@ -1376,19 +1389,14 @@ export default class SupabaseCRUD extends CRUD {
 
 	async getVenueSubmissions(
 		venue: VenueID,
-		done: boolean
+		status: SubmissionStatus | null
 	): Promise<ReadResult<SubmissionRow[] | null>> {
 		// Paged: a venue's done submissions only accumulate, and an unpaged read
 		// would silently stop at max_rows.
-		return this.allRows('LoadSubmission', (from, to) =>
-			this.client
-				.from('submissions')
-				.select('*')
-				.eq('venue', venue)
-				.eq('status', done ? 'done' : 'reviewing')
-				.order('id')
-				.range(from, to)
-		);
+		return this.allRows('LoadSubmission', (from, to) => {
+			const query = this.client.from('submissions').select('*').eq('venue', venue);
+			return (status === null ? query : query.eq('status', status)).order('id').range(from, to);
+		});
 	}
 
 	/** Enough of every submission in the venue to recognize one by its manuscript
@@ -1559,9 +1567,10 @@ export default class SupabaseCRUD extends CRUD {
 	}
 
 	async getVenueAssignments(venue: VenueID): Promise<ReadResult<AssignmentRow[] | null>> {
-		return this.rows(
-			'LoadAssignment',
-			this.client.from('assignments').select('*').eq('venue', venue)
+		// Paged: a venue's assignments accumulate with every submission, and an unpaged
+		// read silently stopped at max_rows, leaving reviewers off the submissions list.
+		return this.allRows('LoadAssignment', (from, to) =>
+			this.client.from('assignments').select('*').eq('venue', venue).order('id').range(from, to)
 		);
 	}
 

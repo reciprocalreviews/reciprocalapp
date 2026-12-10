@@ -29,59 +29,52 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 	// and every read below keyed on it, doesn't grow with the venue's history.
 	const done = url.searchParams.has('done');
 
-	// Get the venue's submissions in that state.
-	const { data: submissions } = await db.getVenueSubmissions(venueid, done);
+	// A search covers both states: someone looking for a manuscript shouldn't have to know
+	// whether it is finished, and a done one searched for from the default list was simply
+	// absent. The page sets `?search` while its search box has text; a `?filter=` link and the
+	// decision-letter fallback above arrive with text already in it.
+	const searching =
+		url.searchParams.has('search') ||
+		(url.searchParams.get('filter') ?? '').trim() !== '' ||
+		(close ?? '').trim() !== '';
 
 	const admin = venue !== null && uid !== null && venue.admins.includes(uid);
 
-	// Get all roles.
-	const { data: roles } =
-		// Missing data? Return nothing.
-		uid === null ? { data: [] } : await db.getVenueRoles(venueid);
+	// Reads that depend on nothing else here run together: run one after another, they made
+	// switching between active and done slow enough to look broken.
+	const [
+		{ data: submissions },
+		{ data: roles },
+		{ data: assignments },
+		{ data: submissionEditors },
+		{ data: conflicts },
+		{ data: submissionTypes },
+		{ data: preferenceLevels },
+		{ data: unmatchedCount }
+	] = await Promise.all([
+		// The venue's submissions in the chosen state, or both when searching.
+		db.getVenueSubmissions(venueid, searching ? null : done ? 'done' : 'reviewing'),
+		// All roles; missing data? Return nothing.
+		uid === null ? { data: [] } : db.getVenueRoles(venueid),
+		// All selectable assignments for the venue, according to the RLS policy.
+		uid === null ? { data: [] } : db.getVenueAssignments(venueid),
+		// Which submissions already have an editor. A boolean per submission rather than a
+		// read of `assignments`: the venue's editors can see its submissions but none of its
+		// assignments, so the list would otherwise call every submission unclaimed for exactly
+		// the people the flag is for.
+		uid === null ? { data: [] } : db.getVenueSubmissionEditors(venueid),
+		// All conflicts for the current user.
+		uid === null ? { data: [] } : db.getScholarConflicts(uid),
+		// The submission types for the venue.
+		db.getVenueSubmissionTypes(venueid),
+		// The venue's preference levels (may be empty).
+		db.getVenuePreferenceLevels(venueid),
+		// How many assignments from imports this viewer could match, for the notice that links
+		// to the page listing them. RLS counts only the rows the viewer could approve.
+		uid === null ? { data: 0 } : db.countUnmatchedAssignments(venueid)
+	]);
 
 	const roleids = roles?.map((role) => role.id) ?? [];
-
-	// Admin? Get all the volunteers. Non-admin? Get all commitments that are active, approved, and a role for this venue.
-	const { data: volunteering } =
-		uid === null
-			? { data: [] }
-			: admin
-				? await db.getVolunteersByRoles(roleids)
-				: await db.getScholarActiveVolunteering(uid, roleids);
-
-	// The viewer's bid budget in each biddable role they volunteer for, keyed by role.
-	const bidRoles = (roles ?? []).filter(
-		(role) =>
-			role.biddable &&
-			(volunteering ?? []).some(
-				(v) => v.roleid === role.id && v.scholarid === uid && v.active && v.accepted === 'accepted'
-			)
-	);
-	const bidBudgets = Object.fromEntries(
-		await Promise.all(
-			bidRoles.map(async (role) => [role.id, (await db.getBidBudget(role.id)).data] as const)
-		)
-	);
-
-	// Get all selectable assignments for the venue, according to the RLS policy.
-	const { data: assignments } = uid === null ? { data: [] } : await db.getVenueAssignments(venueid);
-
-	// Which submissions already have an editor. A boolean per submission rather than a
-	// read of `assignments`: the venue's editors can see its submissions but none of its
-	// assignments, so the list would otherwise call every submission unclaimed for exactly
-	// the people the flag is for.
-	const { data: submissionEditors } =
-		uid === null ? { data: [] } : await db.getVenueSubmissionEditors(venueid);
-
-	// The submissions' charges. Only the id and status, to preserve confidentiality: the
-	// status is what says whether a charge was paid.
-	const { data: transactions } =
-		submissions === null
-			? { data: null }
-			: await db.getSubmissionCharges(submissions.map((submission) => submission.id));
-
-	// Find all conflicts for the current user.
-	const { data: conflicts } = uid === null ? { data: [] } : await db.getScholarConflicts(uid);
 
 	// Fetch names of scholars referenced as authors or assigned reviewers so
 	// the submissions filter can match against them. Assignment rows are
@@ -94,8 +87,43 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 			...(assignments ?? []).map((a) => a.scholar)
 		])
 	];
-	const { data: scholars } =
-		scholarIDs.length === 0 ? { data: [] } : await db.getScholarNames(scholarIDs);
+
+	// Whoever may assign editors in bulk needs the venue's editors, and who that is depends on
+	// the volunteering read below. Asked for alongside it rather than after, whenever the
+	// viewer might turn out to be one, and dropped if they don't: the venue's editors are
+	// readable to everyone signed in, so this shows nothing the answer wouldn't.
+	const mightAssignEditors = !done && uid !== null;
+
+	const [
+		{ data: volunteering },
+		{ data: transactions },
+		{ data: scholars },
+		{ data: venueEditors }
+	] = await Promise.all([
+		// Admin? Get all the volunteers. Non-admin? Get all commitments that are active,
+		// approved, and a role for this venue.
+		uid === null
+			? { data: [] }
+			: admin
+				? db.getVolunteersByRoles(roleids)
+				: db.getScholarActiveVolunteering(uid, roleids),
+		// The submissions' charges. Only the id and status, to preserve confidentiality: the
+		// status is what says whether a charge was paid.
+		submissions === null
+			? { data: null }
+			: db.getSubmissionCharges(submissions.map((submission) => submission.id)),
+		scholarIDs.length === 0 ? { data: [] } : db.getScholarNames(scholarIDs),
+		mightAssignEditors ? db.getVenueEditors(venueid) : { data: [] }
+	]);
+
+	// The viewer's bid budget in each biddable role they volunteer for, keyed by role.
+	const bidRoles = (roles ?? []).filter(
+		(role) =>
+			role.biddable &&
+			(volunteering ?? []).some(
+				(v) => v.roleid === role.id && v.scholarid === uid && v.active && v.accepted === 'accepted'
+			)
+	);
 
 	// Whoever may assign editors in bulk -- the venue's admins and editors, while the list
 	// shows active submissions -- gets the venue's editors and their conflicts, so each
@@ -111,25 +139,21 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 					v.accepted === 'accepted' &&
 					(roles ?? []).some((r) => r.id === v.roleid && r.priority === 0)
 			));
-	const { data: editors } = assignsEditors ? await db.getVenueEditors(venueid) : { data: [] };
-	const { data: editorConflicts } = assignsEditors
-		? await db.getConflictsOf((editors ?? []).map((editor) => editor.id))
-		: { data: [] };
 
-	// Find all of the submissions types for the venue.
-	const { data: submissionTypes } = await db.getVenueSubmissionTypes(venueid);
+	const editors = assignsEditors ? venueEditors : [];
 
-	// Get the venue's preference levels (may be empty).
-	const { data: preferenceLevels } = await db.getVenuePreferenceLevels(venueid);
-
-	// How many assignments from imports this viewer could match, for the notice that links
-	// to the page listing them. RLS counts only the rows the viewer could approve.
-	const { data: unmatchedCount } =
-		uid === null ? { data: 0 } : await db.countUnmatchedAssignments(venueid);
+	const [budgets, { data: editorConflicts }] = await Promise.all([
+		Promise.all(
+			bidRoles.map(async (role) => [role.id, (await db.getBidBudget(role.id)).data] as const)
+		),
+		assignsEditors ? db.getConflictsOf((editors ?? []).map((editor) => editor.id)) : { data: [] }
+	]);
+	const bidBudgets = Object.fromEntries(budgets);
 
 	return {
 		venue,
 		done,
+		searching,
 		submissions,
 		unmatchedCount,
 		volunteering,
