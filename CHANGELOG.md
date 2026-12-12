@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.6.7 - 2026-12-12
+
+### Changed
+
+- The venue page's token count now reads "tokens in the venue's reserve", so it isn't mistaken for the reader's own balance.
+
 ## 0.6.6 - 2026-12-10
 
 ### Changed
