@@ -56,6 +56,14 @@ export type SubmissionsViewContext = {
 	filter: string;
 	/** When true, show only submissions still waiting for an editor. */
 	needsEditorOnly: boolean;
+	/** Manuscript IDs pasted from the venue's reviewing system, or null for no list. With
+	 * `idListMode` 'only' the list shows just these; with 'except', everything else. */
+	idList: ReadonlySet<string> | null;
+	idListMode: 'only' | 'except';
+	/** Only submissions in this state, or null for both. A search reads both states; a
+	 * list of IDs to leave out keeps to the state the list shows, so "all except the ones
+	 * still open there" means those still under review here. */
+	statusOnly: 'reviewing' | 'done' | null;
 	/** Sort state, in precedence order: the LAST column listed is dominant,
 	 * because each pass is applied in turn over a stable sort. */
 	sortOrder: SortColumn[];
@@ -221,6 +229,25 @@ export function submissionsView(context: SubmissionsViewContext) {
 		return !context.submissionsWithEditor.has(sub.id);
 	}
 
+	/** Whether this submission passes the pasted ID list. An ID the viewer may not see is
+	 * never matched, as in matchesFilter: otherwise pasting guesses and watching which rows
+	 * survive would confirm them. Under 'only' such a row is hidden, under 'except' kept. */
+	function inIDList(sub: ViewSubmission): boolean {
+		if (context.idList === null) return true;
+		const listed = canSeeExternalID(sub) && context.idList.has(sub.externalid);
+		return context.idListMode === 'only' ? listed : !listed;
+	}
+
+	/** The pasted IDs that match no submission here whose ID the viewer may see, so a
+	 * mistyped or partial paste shows itself rather than quietly listing everything. */
+	function unmatchedIDs(submissions: ViewSubmission[]): string[] {
+		if (context.idList === null) return [];
+		const here = new Set(
+			submissions.filter((sub) => canSeeExternalID(sub)).map((sub) => sub.externalid)
+		);
+		return [...context.idList].filter((id) => !here.has(id));
+	}
+
 	/** Ascending comparators. Direction is applied by the caller rather than by
 	 * reversing the array: `reverse()` after a stable sort also reverses the ties
 	 * the PREVIOUS pass established, so the default newest-first list was
@@ -247,12 +274,14 @@ export function submissionsView(context: SubmissionsViewContext) {
 		}
 	}
 
-	/** Sort and filter submissions: the search term, the needs-editor filter, and
-	 * the viewer's conflicts, then the active sort. */
+	/** Sort and filter submissions: the search term, the needs-editor filter, the pasted
+	 * ID list, and the viewer's conflicts, then the active sort. */
 	function sortedAndFiltered<T extends ViewSubmission>(submissions: T[]): T[] {
 		const subs = submissions
 			.filter((sub) => trimmedFilter === '' || matchesFilter(sub))
 			.filter((sub) => !context.needsEditorOnly || needsEditor(sub))
+			.filter((sub) => inIDList(sub))
+			.filter((sub) => context.statusOnly === null || sub.status === context.statusOnly)
 			.filter(
 				(sub) =>
 					context.conflicts !== null && !context.conflicts.some((c) => c.submissionid === sub.id)
@@ -275,6 +304,8 @@ export function submissionsView(context: SubmissionsViewContext) {
 		matchesFilter,
 		paymentStatus,
 		needsEditor,
+		inIDList,
+		unmatchedIDs,
 		sortedAndFiltered
 	};
 }

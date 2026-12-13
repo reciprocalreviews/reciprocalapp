@@ -849,7 +849,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "_backfill_shortfall_mints":
+            "_authorize_bulk_submissions":
+{ Args: { "_venue": string }; Returns: string
+                           },
+"_backfill_shortfall_mints":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "_bid_limit":
@@ -864,6 +867,9 @@ isOneToOne: false
                            },
 "_enroll_volunteer":
 { Args: { "_caller": string,"_volunteer": string }; Returns: undefined
+                           },
+"_finish_submission":
+{ Args: { "_closer": string,"_mint_purpose_template": string,"_payment_purpose_template": string,"_submission_id": string }; Returns: Json
                            },
 "_move_tokens":
 { Args: { "_amount": number,"_currency": string,"_from_scholar": string,"_from_venue": string,"_mint_creator"?: string,"_mint_purpose"?: string,"_mint_shortfall"?: boolean,"_shortfall_message"?: string,"_to_scholar": string,"_to_venue": string }; Returns: (string)[]
@@ -946,6 +952,9 @@ isOneToOne: false
 "close_submission":
 { Args: { "_mint_purpose_template": string,"_pay": (string)[],"_payment_purpose_template": string,"_remove": (string)[],"_submission_id": string }; Returns: Json
                            },
+"close_submissions":
+{ Args: { "_mint_purpose_template": string,"_pay_editors": boolean,"_payment_purpose_template": string,"_submissions": (string)[],"_venue": string }; Returns: Json
+                           },
 "complete_assignment":
 { Args: { "_assignment_id": string,"_mint_purpose_template": string,"_payment_purpose_template": string }; Returns: Json
                            },
@@ -1023,6 +1032,9 @@ isOneToOne: false
                            },
 "decline_venue_proposal":
 { Args: { "_proposal_id": string }; Returns: number
+                           },
+"delete_submissions":
+{ Args: { "_submissions": (string)[],"_venue": string }; Returns: Json
                            },
 "ensure_scholar":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1165,6 +1177,9 @@ isOneToOne: false
                            },
 "set_submission_open_for_bidding":
 { Args: { "_open": boolean,"_submission": string }; Returns: undefined
+                           },
+"set_submissions_open_for_bidding":
+{ Args: { "_open": boolean,"_submissions": (string)[],"_venue": string }; Returns: Json
                            },
 "site_origin":
 { Args: Record<PropertyKey, never>; Returns: string

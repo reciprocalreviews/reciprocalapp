@@ -441,6 +441,9 @@
               "description": "RR013: stepping down is an act another steward performs.",
               "type": "string"
             },
+            "CloseSubmissions": {
+              "type": "string"
+            },
             "CompensationAlreadyPaid": {
               "type": "string"
             },
@@ -532,6 +535,9 @@
               "type": "string"
             },
             "DeleteSubmissionType": {
+              "type": "string"
+            },
+            "DeleteSubmissions": {
               "type": "string"
             },
             "DemoteSteward": {
@@ -817,6 +823,9 @@
             "SelfDealingApproval": {
               "type": "string"
             },
+            "SetSubmissionsOpenForBidding": {
+              "type": "string"
+            },
             "SubmissionNotAuthor": {
               "description": "RR009: the caller is neither a listed author nor a venue admin.",
               "type": "string"
@@ -1074,6 +1083,9 @@
             "LoadUnmatchedAssignments",
             "MatchAssignments",
             "AssignFromList",
+            "CloseSubmissions",
+            "SetSubmissionsOpenForBidding",
+            "DeleteSubmissions",
             "MatchAssignmentsNotVolunteer",
             "DismissUnmatchedAssignment",
             "CompleteAssignmentNotFound",
@@ -6329,25 +6341,297 @@
                   ],
                   "type": "object"
                 },
+                "bulk": {
+                  "additionalProperties": false,
+                  "description": "Selecting submissions and acting on them all at once: admins and editors may do anything here, approvers may assign in the roles they approve.",
+                  "properties": {
+                    "action": {
+                      "additionalProperties": false,
+                      "description": "The choices, by action.",
+                      "properties": {
+                        "assignEditors": {
+                          "type": "string"
+                        },
+                        "assignRole": {
+                          "type": "string"
+                        },
+                        "closeBidding": {
+                          "type": "string"
+                        },
+                        "closePayEditors": {
+                          "type": "string"
+                        },
+                        "closePayNobody": {
+                          "type": "string"
+                        },
+                        "delete": {
+                          "type": "string"
+                        },
+                        "openBidding": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "assignEditors",
+                        "assignRole",
+                        "closePayEditors",
+                        "closePayNobody",
+                        "closeBidding",
+                        "openBidding",
+                        "delete"
+                      ],
+                      "type": "object"
+                    },
+                    "assignEditorsNote": {
+                      "description": "The editor-assigning action's instructions, about choosing in each row. Takes `{role}`.",
+                      "type": "string"
+                    },
+                    "button": {
+                      "additionalProperties": false,
+                      "description": "The button for each action. Each takes `{count}`; the assigning ones also take `{role}`.",
+                      "properties": {
+                        "assignEditors": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        },
+                        "assignRole": {
+                          "$ref": "#/definitions/ConfirmButtonText",
+                          "description": "Seating someone else: asks whether they agreed."
+                        },
+                        "assignRoleOverCap": {
+                          "$ref": "#/definitions/ConfirmButtonText",
+                          "description": "Seating someone at their cap."
+                        },
+                        "assignRoleSelf": {
+                          "$ref": "#/definitions/ButtonText",
+                          "description": "Seating yourself: nothing to confirm."
+                        },
+                        "closeBidding": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        },
+                        "closePayEditors": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        },
+                        "closePayNobody": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        },
+                        "delete": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        },
+                        "openBidding": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        }
+                      },
+                      "required": [
+                        "assignEditors",
+                        "assignRole",
+                        "assignRoleSelf",
+                        "assignRoleOverCap",
+                        "closePayEditors",
+                        "closePayNobody",
+                        "closeBidding",
+                        "openBidding",
+                        "delete"
+                      ],
+                      "type": "object"
+                    },
+                    "feedback": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "insufficient": {
+                          "description": "A close the reserve could not cover. Takes `{shortfall}`.",
+                          "type": "string"
+                        },
+                        "skipped": {
+                          "description": "Before the submissions an action left alone, with why.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "skipped",
+                        "insufficient"
+                      ],
+                      "type": "object"
+                    },
+                    "hint": {
+                      "description": "Above the table while nothing is selected.",
+                      "type": "string"
+                    },
+                    "options": {
+                      "$ref": "#/definitions/OptionsText"
+                    },
+                    "result": {
+                      "additionalProperties": false,
+                      "description": "What an action did. Each `{ids}` is a list of manuscript IDs.",
+                      "properties": {
+                        "biddingClosed": {
+                          "description": "Takes `{ids}`.",
+                          "type": "string"
+                        },
+                        "biddingOpened": {
+                          "description": "Takes `{ids}`.",
+                          "type": "string"
+                        },
+                        "closedNoEditors": {
+                          "description": "Closed paying editors, but none was seated. Takes `{ids}`.",
+                          "type": "string"
+                        },
+                        "closedPaid": {
+                          "description": "Closed, with editors paid. Takes `{ids}`, `{tokens}`.",
+                          "type": "string"
+                        },
+                        "closedUnpaid": {
+                          "description": "Closed, paying no one. Takes `{ids}`.",
+                          "type": "string"
+                        },
+                        "deleted": {
+                          "description": "Takes `{ids}`.",
+                          "type": "string"
+                        },
+                        "editorsAssigned": {
+                          "description": "Takes `{role}`, `{ids}`.",
+                          "type": "string"
+                        },
+                        "more": {
+                          "description": "After the first IDs of a long list. Takes `{count}`.",
+                          "type": "string"
+                        },
+                        "none": {
+                          "description": "Nothing selected could be changed.",
+                          "type": "string"
+                        },
+                        "removed": {
+                          "description": "Unpaid assignments a close removed. Takes `{count}`.",
+                          "type": "string"
+                        },
+                        "removedOne": {
+                          "description": "The same, for one.",
+                          "type": "string"
+                        },
+                        "roleAssigned": {
+                          "description": "Takes `{name}`, `{role}`, `{ids}`.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "closedPaid",
+                        "closedNoEditors",
+                        "closedUnpaid",
+                        "removed",
+                        "removedOne",
+                        "biddingClosed",
+                        "biddingOpened",
+                        "deleted",
+                        "editorsAssigned",
+                        "roleAssigned",
+                        "none",
+                        "more"
+                      ],
+                      "type": "object"
+                    },
+                    "selectAll": {
+                      "description": "Screen-reader label of the header checkbox.",
+                      "type": "string"
+                    },
+                    "selectRow": {
+                      "description": "Screen-reader label of a row's checkbox. Takes `{id}`.",
+                      "type": "string"
+                    },
+                    "selected": {
+                      "description": "Above the actions. Takes `{count}`.",
+                      "type": "string"
+                    },
+                    "skip": {
+                      "additionalProperties": false,
+                      "description": "Why the page itself left a selected submission alone.",
+                      "properties": {
+                        "already": {
+                          "type": "string"
+                        },
+                        "hasEditor": {
+                          "description": "Takes `{role}`.",
+                          "type": "string"
+                        },
+                        "noPick": {
+                          "description": "Takes `{role}`.",
+                          "type": "string"
+                        },
+                        "notYours": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hasEditor",
+                        "noPick",
+                        "notYours",
+                        "already"
+                      ],
+                      "type": "object"
+                    },
+                    "verdict": {
+                      "additionalProperties": false,
+                      "description": "Why a submission was or was not acted on, by verdict.",
+                      "properties": {
+                        "charged": {
+                          "type": "string"
+                        },
+                        "closed": {
+                          "type": "string"
+                        },
+                        "deleted": {
+                          "type": "string"
+                        },
+                        "done": {
+                          "type": "string"
+                        },
+                        "missing": {
+                          "type": "string"
+                        },
+                        "paid": {
+                          "type": "string"
+                        },
+                        "recused": {
+                          "type": "string"
+                        },
+                        "unpriced": {
+                          "type": "string"
+                        },
+                        "updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "missing",
+                        "recused",
+                        "done",
+                        "unpriced",
+                        "closed",
+                        "updated",
+                        "charged",
+                        "paid",
+                        "deleted"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "hint",
+                    "selectAll",
+                    "selectRow",
+                    "selected",
+                    "options",
+                    "action",
+                    "button",
+                    "assignEditorsNote",
+                    "result",
+                    "skip",
+                    "feedback",
+                    "verdict"
+                  ],
+                  "type": "object"
+                },
                 "button": {
                   "additionalProperties": false,
                   "properties": {
-                    "assignEditors": {
-                      "$ref": "#/definitions/ConfirmButtonText",
-                      "description": "Assign every chosen editor at once. Takes `{count}` and `{role}`. Confirmed, because it assigns work to other people across many submissions."
-                    },
-                    "batchAssign": {
-                      "$ref": "#/definitions/ConfirmButtonText",
-                      "description": "Confirms the scholar agreed before seating them."
-                    },
-                    "batchAssignOverCap": {
-                      "$ref": "#/definitions/ConfirmButtonText",
-                      "description": "`batchAssign` when the scholar is at their papers cap."
-                    },
-                    "batchAssignSelf": {
-                      "$ref": "#/definitions/ButtonText",
-                      "description": "`batchAssign` without the confirmation, for seating oneself."
-                    },
                     "batchFind": {
                       "$ref": "#/definitions/ButtonText"
                     },
@@ -6391,9 +6675,6 @@
                   },
                   "required": [
                     "batchFind",
-                    "batchAssign",
-                    "batchAssignSelf",
-                    "batchAssignOverCap",
                     "sortPaymentFirst",
                     "sortPaymentLast",
                     "sortTitleAsc",
@@ -6405,8 +6686,7 @@
                     "declareConflict",
                     "bid",
                     "unbid",
-                    "claimEditor",
-                    "assignEditors"
+                    "claimEditor"
                   ],
                   "type": "object"
                 },
@@ -6478,14 +6758,6 @@
                       "description": "A scholar and role are resolved; per-row assign buttons are live.",
                       "type": "string"
                     },
-                    "editorsAssigned": {
-                      "description": "After assigning editors in bulk: `{count}` submissions now have a `{role}`.",
-                      "type": "string"
-                    },
-                    "editorsSkipped": {
-                      "description": "Before the reasons some submissions were not assigned an editor.",
-                      "type": "string"
-                    },
                     "loading": {
                       "description": "The list is reloading after a mode switch, or fetching done submissions for a search.",
                       "type": "string"
@@ -6525,9 +6797,7 @@
                     "loading",
                     "noneDone",
                     "scholarNotFound",
-                    "batchReady",
-                    "editorsAssigned",
-                    "editorsSkipped"
+                    "batchReady"
                   ],
                   "type": "object"
                 },
@@ -6738,6 +7008,35 @@
                   ],
                   "type": "object"
                 },
+                "search": {
+                  "additionalProperties": false,
+                  "description": "Under the search box when it holds a pasted list of manuscript IDs.",
+                  "properties": {
+                    "except": {
+                      "description": "Show everything but the pasted IDs, in the state chosen above: with the reviewing system's open list, what is left was decided there.",
+                      "type": "string"
+                    },
+                    "list": {
+                      "description": "How the box was read. Takes `{count}`, the IDs pasted, and `{found}`, how many match a submission here.",
+                      "type": "string"
+                    },
+                    "notFound": {
+                      "description": "The IDs matching nothing here. Takes `{count}` and `{ids}`.",
+                      "type": "string"
+                    },
+                    "only": {
+                      "description": "Show only the pasted IDs, active or done.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "list",
+                    "notFound",
+                    "only",
+                    "except"
+                  ],
+                  "type": "object"
+                },
                 "status": {
                   "additionalProperties": false,
                   "properties": {
@@ -6779,14 +7078,6 @@
                 "tip": {
                   "additionalProperties": false,
                   "properties": {
-                    "assignEditors": {
-                      "description": "Explains choosing editors for many submissions at once. Takes `{role}`, the venue's name for its editor role.",
-                      "type": "string"
-                    },
-                    "batchAssign": {
-                      "description": "Explains the batch assignment form above the submissions table.",
-                      "type": "string"
-                    },
                     "bid": {
                       "description": "The bidding prompt, once for every biddable role the viewer can see: bid on what you are most qualified to evaluate.",
                       "type": "string"
@@ -6803,9 +7094,7 @@
                   "required": [
                     "bid",
                     "bidBudget",
-                    "bidBudgetNote",
-                    "batchAssign",
-                    "assignEditors"
+                    "bidBudgetNote"
                   ],
                   "type": "object"
                 },
@@ -6826,7 +7115,9 @@
                 "headers",
                 "field",
                 "status",
-                "action"
+                "action",
+                "search",
+                "bulk"
               ],
               "type": "object"
             },
@@ -9363,11 +9654,16 @@
                     },
                     "mint": {
                       "type": "string"
+                    },
+                    "mintBatch": {
+                      "description": "A bulk close's one mint. Takes `{amount}`, `{count}` and `{shortfall}`.",
+                      "type": "string"
                     }
                   },
                   "required": [
                     "compensation",
-                    "mint"
+                    "mint",
+                    "mintBatch"
                   ],
                   "type": "object"
                 },

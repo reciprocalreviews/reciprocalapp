@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.6.8 - 2026-12-12
+
+### Added
+
+- **Editors and admins can now select submissions on the venue's list and act on them all at once**: assign editors or someone in a role, close them out (paying editors or no one), open or close bidding, or delete those nothing was charged or paid on, with each result naming the manuscripts it changed. The search box also takes a pasted list of manuscript IDs, showing only those or all except those, so pasting the reviewing system's open manuscripts finds what was decided there but never closed here.
+
 ## 0.6.7 - 2026-12-12
 
 ### Changed

@@ -700,11 +700,6 @@ export type LocaleText = {
 				bidBudget: string;
 				/** Follows the budget: what counts toward it, and how to move a bid. */
 				bidBudgetNote: string;
-				/** Explains the batch assignment form above the submissions table. */
-				batchAssign: string;
-				/** Explains choosing editors for many submissions at once. Takes `{role}`, the
-				 * venue's name for its editor role. */
-				assignEditors: string;
 			};
 			cell: {
 				you: string;
@@ -740,12 +735,8 @@ export type LocaleText = {
 				noneDone: string;
 				/** No scholar matched the email or ORCID typed into the batch form. */
 				scholarNotFound: string;
-				/** A scholar and role are resolved; per-row assign buttons are live. */
+				/** A scholar and role are resolved; the selection bar can assign them. */
 				batchReady: string;
-				/** After assigning editors in bulk: `{count}` submissions now have a `{role}`. */
-				editorsAssigned: string;
-				/** Before the reasons some submissions were not assigned an editor. */
-				editorsSkipped: string;
 			};
 			options: {
 				batchRole: OptionsText;
@@ -769,12 +760,6 @@ export type LocaleText = {
 			};
 			button: {
 				batchFind: ButtonText;
-				/** Confirms the scholar agreed before seating them. */
-				batchAssign: ConfirmButtonText;
-				/** `batchAssign` without the confirmation, for seating oneself. */
-				batchAssignSelf: ButtonText;
-				/** `batchAssign` when the scholar is at their papers cap. */
-				batchAssignOverCap: ConfirmButtonText;
 				sortPaymentFirst: ButtonText;
 				sortPaymentLast: ButtonText;
 				sortTitleAsc: ButtonText;
@@ -788,9 +773,6 @@ export type LocaleText = {
 				unbid: ButtonText;
 				/** Take on a submission nobody is editing yet. */
 				claimEditor: ButtonText;
-				/** Assign every chosen editor at once. Takes `{count}` and `{role}`. Confirmed,
-				 * because it assigns work to other people across many submissions. */
-				assignEditors: ConfirmButtonText;
 			};
 			headers: {
 				payment: string;
@@ -843,6 +825,117 @@ export type LocaleText = {
 				checkPayments: string;
 				/** Admins and editors: seat people on existing submissions from a pasted list. */
 				assignList: string;
+			};
+			/** Narrowing the list to (or away from) manuscript IDs pasted from the venue's
+			 * reviewing system. */
+			/** Under the search box when it holds a pasted list of manuscript IDs. */
+			search: {
+				/** How the box was read. Takes `{count}`, the IDs pasted, and `{found}`, how many
+				 * match a submission here. */
+				list: string;
+				/** The IDs matching nothing here. Takes `{count}` and `{ids}`. */
+				notFound: string;
+				/** Show only the pasted IDs, active or done. */
+				only: string;
+				/** Show everything but the pasted IDs, in the state chosen above: with the reviewing
+				 * system's open list, what is left was decided there. */
+				except: string;
+			};
+			/** Selecting submissions and acting on them all at once: admins and editors may do
+			 * anything here, approvers may assign in the roles they approve. */
+			bulk: {
+				/** Above the table while nothing is selected. */
+				hint: string;
+				/** Screen-reader label of the header checkbox. */
+				selectAll: string;
+				/** Screen-reader label of a row's checkbox. Takes `{id}`. */
+				selectRow: string;
+				/** Above the actions. Takes `{count}`. */
+				selected: string;
+				options: OptionsText;
+				/** The choices, by action. */
+				action: {
+					assignEditors: string;
+					assignRole: string;
+					closePayEditors: string;
+					closePayNobody: string;
+					closeBidding: string;
+					openBidding: string;
+					delete: string;
+				};
+				/** The button for each action. Each takes `{count}`; the assigning ones also take
+				 * `{role}`. */
+				button: {
+					assignEditors: ConfirmButtonText;
+					/** Seating someone else: asks whether they agreed. */
+					assignRole: ConfirmButtonText;
+					/** Seating yourself: nothing to confirm. */
+					assignRoleSelf: ButtonText;
+					/** Seating someone at their cap. */
+					assignRoleOverCap: ConfirmButtonText;
+					closePayEditors: ConfirmButtonText;
+					closePayNobody: ConfirmButtonText;
+					closeBidding: ConfirmButtonText;
+					openBidding: ConfirmButtonText;
+					delete: ConfirmButtonText;
+				};
+				/** The editor-assigning action's instructions, about choosing in each row.
+				 * Takes `{role}`. */
+				assignEditorsNote: string;
+				/** What an action did. Each `{ids}` is a list of manuscript IDs. */
+				result: {
+					/** Closed, with editors paid. Takes `{ids}`, `{tokens}`. */
+					closedPaid: string;
+					/** Closed paying editors, but none was seated. Takes `{ids}`. */
+					closedNoEditors: string;
+					/** Closed, paying no one. Takes `{ids}`. */
+					closedUnpaid: string;
+					/** Unpaid assignments a close removed. Takes `{count}`. */
+					removed: string;
+					/** The same, for one. */
+					removedOne: string;
+					/** Takes `{ids}`. */
+					biddingClosed: string;
+					/** Takes `{ids}`. */
+					biddingOpened: string;
+					/** Takes `{ids}`. */
+					deleted: string;
+					/** Takes `{role}`, `{ids}`. */
+					editorsAssigned: string;
+					/** Takes `{name}`, `{role}`, `{ids}`. */
+					roleAssigned: string;
+					/** Nothing selected could be changed. */
+					none: string;
+					/** After the first IDs of a long list. Takes `{count}`. */
+					more: string;
+				};
+				/** Why the page itself left a selected submission alone. */
+				skip: {
+					/** Takes `{role}`. */
+					hasEditor: string;
+					/** Takes `{role}`. */
+					noPick: string;
+					notYours: string;
+					already: string;
+				};
+				feedback: {
+					/** Before the submissions an action left alone, with why. */
+					skipped: string;
+					/** A close the reserve could not cover. Takes `{shortfall}`. */
+					insufficient: string;
+				};
+				/** Why a submission was or was not acted on, by verdict. */
+				verdict: {
+					missing: string;
+					recused: string;
+					done: string;
+					unpriced: string;
+					closed: string;
+					updated: string;
+					charged: string;
+					paid: string;
+					deleted: string;
+				};
 			};
 		};
 		/** The admin page that takes a list of manuscript IDs from the venue's reviewing
@@ -2218,6 +2311,8 @@ export type LocaleText = {
 			purposeTemplate: {
 				compensation: string;
 				mint: string;
+				/** A bulk close's one mint. Takes `{amount}`, `{count}` and `{shortfall}`. */
+				mintBatch: string;
 			};
 			cell: {
 				minted: string;
@@ -2732,6 +2827,9 @@ export type LocaleText = {
 		LoadUnmatchedAssignments: string;
 		MatchAssignments: string;
 		AssignFromList: string;
+		CloseSubmissions: string;
+		SetSubmissionsOpenForBidding: string;
+		DeleteSubmissions: string;
 		MatchAssignmentsNotVolunteer: string;
 		DismissUnmatchedAssignment: string;
 		CompleteAssignmentNotFound: string;

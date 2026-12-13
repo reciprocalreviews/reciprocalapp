@@ -363,6 +363,39 @@ export type MarkSubmissionDoneOutcome =
 	| { status: 'blocked'; blockers: SubmissionBlocker[] }
 	| { status: 'insufficient'; shortfall: number; total_amount: number };
 
+/** What a bulk action said about one submission. See public.close_submissions,
+ * public.set_submissions_open_for_bidding and public.delete_submissions for each. */
+export type BulkSubmissionVerdict =
+	| 'missing'
+	| 'recused'
+	| 'done'
+	| 'unpriced'
+	| 'closed'
+	| 'updated'
+	| 'charged'
+	| 'paid'
+	| 'deleted';
+
+export type BulkSubmissionRow = {
+	submission: SubmissionID;
+	/** Null when the submission is not at the venue. */
+	externalid: string | null;
+	verdict: BulkSubmissionVerdict;
+};
+
+/** The outcome of a bulk close: every row's verdict, or, when the reserve could not cover
+ * the editors' pay, the shortfall and nothing closed. */
+export type CloseSubmissionsOutcome =
+	| {
+			status: 'completed';
+			rows: BulkSubmissionRow[];
+			/** How many payouts were made, and how many tokens they came to. */
+			paid: { people: number; tokens: number };
+			/** How many unpaid seats were removed; each person was told. */
+			removed: number;
+	  }
+	| { status: 'insufficient'; shortfall: number; total_amount: number; rows: BulkSubmissionRow[] };
+
 /** This abstract class defines an interface for database access. It's useful for defining mocks as well as enables us to change databases if necessary. */
 export default abstract class CRUD {
 	/** Insert a new submission in the database and return a list of transaction ids that paid for it. */
@@ -435,6 +468,32 @@ export default abstract class CRUD {
 		remove: AssignmentID[],
 		closer: ScholarID
 	): Promise<Result<MarkSubmissionDoneOutcome>>;
+
+	/** Close many submissions out at once, for a venue's admins and top-role holders,
+	 * seated or not. Every approved, unpaid non-editor seat is removed; with `payEditors`
+	 * the editor seats are paid as markSubmissionDone pays them, otherwise they are removed
+	 * too and nobody is paid. A short reserve closes nothing and proposes one mint for the
+	 * batch. Everyone paid or removed, and each paper's authors, are told, as a single
+	 * close-out tells them. */
+	abstract closeSubmissions(
+		venue: VenueID,
+		submissions: SubmissionID[],
+		payEditors: boolean,
+		closer: ScholarID
+	): Promise<Result<CloseSubmissionsOutcome>>;
+
+	/** Open or close bidding on many submissions under review. Admins and top-role holders. */
+	abstract setSubmissionsOpenForBidding(
+		venue: VenueID,
+		submissions: SubmissionID[],
+		open: boolean
+	): Promise<Result<BulkSubmissionRow[]>>;
+
+	/** Delete submissions nothing has been charged or paid on. Admins and top-role holders. */
+	abstract deleteSubmissions(
+		venue: VenueID,
+		submissions: SubmissionID[]
+	): Promise<Result<BulkSubmissionRow[]>>;
 
 	/** Check whether the given scholars have enough tokens for the given payments,
 	 * denominated in the given currency. True if so, and a per-scholar can/cannot
