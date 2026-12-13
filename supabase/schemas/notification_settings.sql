@@ -282,7 +282,6 @@ insert into
 	public.notification_preferences (key, default_on)
 values
 	('AvailabilityReminder', true),
-	('VolunteerDigest', true),
 	('CallForVolunteers', true),
 	('CompensationChanged', true),
 	('CompensationRequested', true),
@@ -294,6 +293,7 @@ values
 	('ProposalSupported', true),
 	('SubmissionClaimed', true),
 	('SubmissionDone', true),
+	('SubmissionIDChanged', true),
 	('SubmissionsNeedEditors', true),
 	('SubmissionsReady', true),
 	('ThanksPendingReview', true),
@@ -306,6 +306,7 @@ values
 	('UnmatchedNameJoined', true),
 	('VenueApproved', true),
 	('VenueDeactivated', true),
+	('VolunteerDigest', true),
 	('VolunteerPaused', false)
 on conflict (key) do update
 set
@@ -315,7 +316,6 @@ insert into
 	public.optional_emails (event, preference)
 values
 	('AvailabilityReminder', 'AvailabilityReminder'),
-	('VolunteerDigest', 'VolunteerDigest'),
 	('CallForVolunteers', 'CallForVolunteers'),
 	('CompensationChanged', 'CompensationChanged'),
 	('CompensationPending', 'CompensationRequested'),
@@ -342,6 +342,7 @@ values
 		'SubmissionEditorConflicted',
 		'SubmissionsNeedEditors'
 	),
+	('SubmissionIDChanged', 'SubmissionIDChanged'),
 	('SubmissionNeedsEditor', 'SubmissionsNeedEditors'),
 	(
 		'SubmissionsNeedEditors',
@@ -359,6 +360,7 @@ values
 	('VenueApproved', 'VenueApproved'),
 	('VenueDeactivated', 'VenueDeactivated'),
 	('VenueReactivated', 'VenueDeactivated'),
+	('VolunteerDigest', 'VolunteerDigest'),
 	('VolunteerPaused', 'VolunteerPaused'),
 	('VolunteerResumed', 'VolunteerPaused')
 on conflict (event) do update
@@ -369,7 +371,6 @@ delete from public.optional_emails
 where
 	event not in (
 		'AvailabilityReminder',
-		'VolunteerDigest',
 		'CallForVolunteers',
 		'CompensationChanged',
 		'CompensationPending',
@@ -387,6 +388,7 @@ where
 		'SubmissionClaimed',
 		'SubmissionDone',
 		'SubmissionEditorConflicted',
+		'SubmissionIDChanged',
 		'SubmissionNeedsEditor',
 		'SubmissionsNeedEditors',
 		'SubmissionsReady',
@@ -401,6 +403,7 @@ where
 		'VenueApproved',
 		'VenueDeactivated',
 		'VenueReactivated',
+		'VolunteerDigest',
 		'VolunteerPaused',
 		'VolunteerResumed'
 	);
@@ -409,7 +412,6 @@ delete from public.notification_preferences
 where
 	key not in (
 		'AvailabilityReminder',
-		'VolunteerDigest',
 		'CallForVolunteers',
 		'CompensationChanged',
 		'CompensationRequested',
@@ -421,6 +423,7 @@ where
 		'ProposalSupported',
 		'SubmissionClaimed',
 		'SubmissionDone',
+		'SubmissionIDChanged',
 		'SubmissionsNeedEditors',
 		'SubmissionsReady',
 		'ThanksPendingReview',
@@ -433,5 +436,6 @@ where
 		'UnmatchedNameJoined',
 		'VenueApproved',
 		'VenueDeactivated',
+		'VolunteerDigest',
 		'VolunteerPaused'
 	);

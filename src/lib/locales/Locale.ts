@@ -1124,6 +1124,8 @@ export type LocaleText = {
 				assignments: string;
 				expertise: string;
 				note: string;
+				/** The section where authors and the editor correct the manuscript IDs. */
+				manuscript: string;
 			};
 			feedback: {
 				notLoaded: string;
@@ -1214,6 +1216,8 @@ export type LocaleText = {
 				declineClaim: ButtonText;
 			};
 			field: {
+				externalID: NotedTextFieldText;
+				previousID: NotedTextFieldText;
 				newAssignment: TextFieldText & { invalid: string };
 				declineReason: TextFieldText & { invalid: string };
 				note: TextFieldText;
@@ -1733,6 +1737,7 @@ export type LocaleText = {
 					ProposalSupported: string;
 					SubmissionClaimed: string;
 					SubmissionDone: string;
+					SubmissionIDChanged: string;
 					SubmissionsNeedEditors: string;
 					SubmissionsReady: string;
 					ThanksPendingReview: string;
@@ -2869,6 +2874,10 @@ export type LocaleText = {
 		UpdateSubmissionTitle: string;
 		UpdateSubmissionOffersClosed: string;
 		UpdateSubmissionNote: string;
+		UpdateSubmissionExternalID: string;
+		UpdateSubmissionPrevious: string;
+		DuplicateExternalID: string;
+		SubmissionLocked: string;
 		MarkSubmissionDoneRPC: string;
 		ApproveAssignment: string;
 		CreateAssignment: string;

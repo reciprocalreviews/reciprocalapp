@@ -439,6 +439,20 @@ export default abstract class CRUD {
 	abstract updateSubmissionTitle(submissionID: SubmissionID, title: string | null): Promise<Result>;
 
 	abstract updateSubmissionNote(submissionID: SubmissionID, note: string | null): Promise<Result>;
+	/** Correct a submission's manuscript ID, trimmed. One another submission at the venue
+	 * already has is refused. */
+	abstract updateSubmissionExternalID(
+		submissionID: SubmissionID,
+		externalID: string
+	): Promise<Result>;
+	/** Correct a submission's previous manuscript ID, blank for none. When it names a
+	 * submission at the same venue, that submission becomes its on-platform predecessor;
+	 * otherwise any earlier link is cleared, so it never outlives a corrected ID. */
+	abstract updateSubmissionPrevious(
+		submissionID: SubmissionID,
+		venue: VenueID,
+		previousID: string
+	): Promise<Result>;
 
 	/** Close or reopen volunteering for a submission that is still under review. Authorized for
 	 * anyone who may approve volunteers for the submission: a venue admin, its editor, or the

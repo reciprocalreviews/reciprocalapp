@@ -328,7 +328,8 @@ test('a file that is entirely already imported cannot be submitted', async ({ pa
 	await page.getByTestId('import-row-0-skipped-link').click();
 	await page.waitForURL(/\/submission\/[0-9a-f-]{36}$/);
 	await expect(page.getByTestId('page-header')).toContainText('Only one');
-	await expect(page.getByText(external)).toBeVisible();
+	// The ID is in the page's details, and again in the editor's Manuscript IDs section.
+	await expect(page.getByText(external, { exact: true }).first()).toBeVisible();
 
 	await logout(page);
 });
