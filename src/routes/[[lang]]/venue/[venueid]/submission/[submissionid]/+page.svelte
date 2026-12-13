@@ -994,7 +994,12 @@
 		<!-- Assigning here only records the work for compensation. Approvers kept assuming it
 		     was the whole job, so whoever can assign here is reminded, above every control that
 		     does it, to assign the person in the venue's own reviewing system too. -->
-		{#if rolesScholarCanApprove.length > 0 && venue !== null}
+		{#if rolesScholarCanApprove.length > 0 && done}
+			<!-- The review is over, so "also assign them in the reviewing system" no longer
+			     applies. What can still happen is paying someone whose work was missed when the
+			     submission was closed, in one step: pay_missed_work. -->
+			<Feedback testid="missed-work" text={(l) => l.page.submission.feedback.missedWork} />
+		{:else if rolesScholarCanApprove.length > 0 && venue !== null}
 			<Feedback
 				testid="compensation-only"
 				text={(l) =>
@@ -1008,16 +1013,19 @@
 		<!-- If the authenticated scholar can approve any role on this submission, permit them to create new assignments. -->
 		{#if rolesScholarCanApprove.length > 0}
 			<Form>
-				<Tip><Text path={(l) => l.page.submission.tip.newAssignment} /></Tip>
+				{#if !done}<Tip><Text path={(l) => l.page.submission.tip.newAssignment} /></Tip>{/if}
 				<Options
 					strings={(l) => l.page.submission.options.assignmentRole}
 					bind:value={newAssignmentRole}
 					testid="new-assignment-role"
 					options={[
-						...(isAdmin ? roles : rolesScholarCanApprove).map((role) => ({
-							label: role.name,
-							value: role.id
-						}))
+						...(isAdmin ? roles : rolesScholarCanApprove)
+							// Editors are paid by marking a submission done, not afterwards.
+							.filter((role) => !done || role.priority > 0)
+							.map((role) => ({
+								label: role.name,
+								value: role.id
+							}))
 					]}
 				/>
 				<ScholarField
@@ -1047,7 +1055,9 @@
 						</div>
 					{/if}
 				{/if}
-				{#if newAssignmentLoad === 'not-volunteer'}
+				<!-- How loaded someone is matters when asking them to take on work, not when paying
+				     for work they already did. -->
+				{#if done}{:else if newAssignmentLoad === 'not-volunteer'}
 					<Feedback testid="new-assignment-load" text={(l) => l.view.load.notVolunteer} />
 				{:else if newAssignmentLoad !== undefined}
 					<div data-testid="new-assignment-load">
@@ -1065,65 +1075,101 @@
 						/>
 					{/if}
 				{/if}
-				<Button
-					testid="new-assignment"
-					strings={newAssignmentSearch.id !== undefined && newAssignmentSearch.id === scholar?.id
-						? (l) => l.page.submission.button.createAssignmentSelf
-						: newAssignmentLoad !== undefined &&
-							  newAssignmentLoad !== 'not-volunteer' &&
-							  atCap(newAssignmentLoad)
-							? (l) => l.page.submission.button.createAssignmentOverCap
-							: (l) => l.page.submission.button.createAssignment}
-					active={!newAssignmentSubmitting &&
-						newAssignmentRole !== undefined &&
-						newAssignmentSearch.id !== undefined}
-					action={async () => {
-						newAssignmentSubmitting = true;
-						const role = roles.find((role) => role.id === newAssignmentRole);
+				{#if done}
+					<Row>
+						<Button
+							testid="pay-missed-work"
+							strings={venue.payment_free
+								? (l) => l.page.submission.button.recordMissedWork
+								: (l) => l.page.submission.button.payMissedWork}
+							active={!newAssignmentSubmitting &&
+								newAssignmentRole !== undefined &&
+								newAssignmentSearch.id !== undefined}
+							action={async () => {
+								const roleID = newAssignmentRole;
+								const scholarID = newAssignmentSearch.id;
+								if (roleID === undefined || scholarID === undefined) return undefined;
+								newAssignmentSubmitting = true;
+								return handle(db().payMissedWork(submission.id, roleID, scholarID)).then(() => {
+									newAssignmentRole = undefined;
+									newAssignmentScholar = '';
+									newAssignmentSearch.reset();
+									newAssignmentError = undefined;
+									newAssignmentSubmitting = false;
+								});
+							}}
+						>
+							{#if venue.payment_free}
+								<Text path={(l) => l.page.submission.button.recordMissedWork.label} />
+							{:else}
+								<Text path={(l) => l.page.submission.button.payMissedWork.label} />
+							{/if}
+						</Button>
+						{#if !venue.payment_free && newAssignmentRole !== undefined}<Tokens
+								amount={amountFor(newAssignmentRole)}
+							/>{/if}
+					</Row>
+				{:else}
+					<Button
+						testid="new-assignment"
+						strings={newAssignmentSearch.id !== undefined && newAssignmentSearch.id === scholar?.id
+							? (l) => l.page.submission.button.createAssignmentSelf
+							: newAssignmentLoad !== undefined &&
+								  newAssignmentLoad !== 'not-volunteer' &&
+								  atCap(newAssignmentLoad)
+								? (l) => l.page.submission.button.createAssignmentOverCap
+								: (l) => l.page.submission.button.createAssignment}
+						active={!newAssignmentSubmitting &&
+							newAssignmentRole !== undefined &&
+							newAssignmentSearch.id !== undefined}
+						action={async () => {
+							newAssignmentSubmitting = true;
+							const role = roles.find((role) => role.id === newAssignmentRole);
 
-						// Already resolved, on blur. The button cannot be pressed until it is,
-						// so this is a narrowing rather than a lookup.
-						const scholarID = newAssignmentSearch.id;
+							// Already resolved, on blur. The button cannot be pressed until it is,
+							// so this is a narrowing rather than a lookup.
+							const scholarID = newAssignmentSearch.id;
 
-						if (role === undefined) {
-							newAssignmentError = (l) => l.page.submission.feedback.invalidRole;
-							newAssignmentSubmitting = false;
-							return undefined;
-						} else if (scholarID === undefined) {
-							newAssignmentError = (l) => l.page.submission.feedback.scholarNotFound;
-							newAssignmentSubmitting = false;
-							return undefined;
-						} else if (
-							assignments.some((v) => v.scholar === scholarID && v.role === newAssignmentRole)
-						) {
-							newAssignmentError = (l) => l.page.submission.feedback.alreadyAssigned;
-							newAssignmentSubmitting = false;
-							return undefined;
-						}
+							if (role === undefined) {
+								newAssignmentError = (l) => l.page.submission.feedback.invalidRole;
+								newAssignmentSubmitting = false;
+								return undefined;
+							} else if (scholarID === undefined) {
+								newAssignmentError = (l) => l.page.submission.feedback.scholarNotFound;
+								newAssignmentSubmitting = false;
+								return undefined;
+							} else if (
+								assignments.some((v) => v.scholar === scholarID && v.role === newAssignmentRole)
+							) {
+								newAssignmentError = (l) => l.page.submission.feedback.alreadyAssigned;
+								newAssignmentSubmitting = false;
+								return undefined;
+							}
 
-						return handle(
-							db().createAssignment(
-								submission.id,
-								scholarID,
-								role.id,
-								false,
-								true,
-								null,
-								scholar?.id ?? null
-							)
-						).then(() => {
-							newAssignmentRole = undefined;
-							newAssignmentScholar = '';
-							// Otherwise the field clears but stays resolved to the scholar just
-							// added, leaving the Add button live over an empty box.
-							newAssignmentSearch.reset();
-							newAssignmentError = undefined;
-							newAssignmentSubmitting = false;
-						});
-					}}
-				>
-					+ assignee
-				</Button>
+							return handle(
+								db().createAssignment(
+									submission.id,
+									scholarID,
+									role.id,
+									false,
+									true,
+									null,
+									scholar?.id ?? null
+								)
+							).then(() => {
+								newAssignmentRole = undefined;
+								newAssignmentScholar = '';
+								// Otherwise the field clears but stays resolved to the scholar just
+								// added, leaving the Add button live over an empty box.
+								newAssignmentSearch.reset();
+								newAssignmentError = undefined;
+								newAssignmentSubmitting = false;
+							});
+						}}
+					>
+						+ assignee
+					</Button>
+				{/if}
 				{#if newAssignmentSearch.notFound}
 					<!-- ScholarMatches shows "no matches" only for an empty NAME search; a
 					     well-formed iD or address that matches nobody renders as nothing at

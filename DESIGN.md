@@ -577,6 +577,7 @@ If the `Venue` is set to be public:
 
 The purpose of a submission page is to allow assigned reviewers and authors to see information about the submission. This page will not have any major functionality, unless future versions of RR also support reviewing activity itself. In those future versions, this would be the route where scholars access the submission draft and submit reviews and meta reviews, and discuss the submission to come to a recommendation.
 
+- [x] _`editor`_: Once a submission is done, its approvers can still **pay someone whose work was missed** when it was closed: choose the role and the scholar, and the work is recorded and paid for in one confirmed step. Submissions get closed before a reviewer was added, and paying them afterwards used to mean the review-time path, which told them they had been assigned and still needed a separate Complete. Editor roles aren't offered, since editors are paid when the submission is marked done.
 - [x] _`author`_: While a submission is under review, **correct its details**: the manuscript ID, the previous manuscript ID (which links the earlier submission when it was paid for here too), the title, expertise and the note. A scholar found their original manuscript ID only after paying, by which point the field was gone. Once the submission is done only its editor can change these, since payments and compensation are settled against them. The venue never changes, and the submission type, which set the price paid, is the editor's alone.
 
 It should also support assignment decisions:

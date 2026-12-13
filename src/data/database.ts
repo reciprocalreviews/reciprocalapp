@@ -1110,6 +1110,9 @@ isOneToOne: false
 "orcid_mirror_health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"pay_missed_work":
+{ Args: { "_mint_purpose_template": string,"_payment_purpose_template": string,"_role": string,"_scholar": string,"_submission": string }; Returns: Json
+                           },
 "pending_email_verification":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

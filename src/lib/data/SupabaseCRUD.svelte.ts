@@ -4029,7 +4029,31 @@ export default class SupabaseCRUD extends CRUD {
 			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint
 		});
 		if (error) return this.error('CompleteAssignmentRPC', error);
+		return this.afterCompensation(data);
+	}
 
+	async payMissedWork(submission: SubmissionID, role: RoleID, scholar: ScholarID): Promise<Result> {
+		// Recording the work and paying for it are one RPC, which ends in complete_assignment,
+		// so it answers in the same shape. No assignment email: the work is already done.
+		const { data, error } = await this.client.rpc('pay_missed_work', {
+			_submission: submission,
+			_role: role,
+			_scholar: scholar,
+			_payment_purpose_template: this.locale.view.transactions.purposeTemplate.compensation,
+			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint
+		});
+		if (error)
+			return rpcError(this, error, 'PayMissedWork', {
+				RR021: 'CompensationAlreadyPaid',
+				RR023: 'CompensationEditorRole',
+				RR033: 'PayMissedWorkNotAllowed'
+			});
+		return this.afterCompensation(data);
+	}
+
+	/** What follows a compensation attempt: on a shortfall, tell the minters about the mint
+	 * the RPC proposed; on payment, tell the scholar. */
+	private async afterCompensation(data: unknown): Promise<Result> {
 		// Supabase types JSONB-returning RPCs as `Json`, so we narrow at the
 		// boundary with runtime-checked type predicates. That gives us a
 		// typed `data` without a TypeScript cast (no `as` keyword), and it

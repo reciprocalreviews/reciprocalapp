@@ -1242,9 +1242,20 @@
 				"needsEditor": "No one is serving as {role} on this submission yet. Until someone does, only venue admins can approve or pay for work on it, and it can’t be marked done.",
 				"unmatched": "Unmatched from import: {list}. Once each person joins and accepts the role, match them to their assignments here.",
 				"compensationOnly": "**Assigning here is only for compensation.** Also assign them in {venue}'s reviewing system, so they can get the manuscript and submit their review.",
-				"compensationOnlyLinked": "**Assigning here is only for compensation.** Also assign them in [{venue}'s reviewing system]({system}), so they can get the manuscript and submit their review."
+				"compensationOnlyLinked": "**Assigning here is only for compensation.** Also assign them in [{venue}'s reviewing system]({system}), so they can get the manuscript and submit their review.",
+				"missedWork": "**This submission is done.** If someone's work on it was never recorded, you can still pay them: choose the role they did it in and find them. Their work is recorded as done and paid for in one step."
 			},
 			"button": {
+				"payMissedWork": {
+					"tip": "Record that this scholar did this work, and pay them for it",
+					"label": "Record their work and pay them",
+					"warn": "Pay them; this can't be undone"
+				},
+				"recordMissedWork": {
+					"tip": "Record that this scholar did this work",
+					"label": "Record their work",
+					"warn": "Record it; this can't be undone"
+				},
 				"createAssignment": {
 					"tip": "Create a new assignment for this scholar and role, once they have agreed",
 					"label": "+ assignee",
@@ -3062,6 +3073,8 @@
 		"CompleteAssignmentVenueNotFound": "Unable to find this assignment's venue",
 		"CompleteAssignmentInsufficientTokens": "The venue doesn't have enough tokens to pay this compensation. A proposed mint transaction has been recorded and the venue's minter has been notified.",
 		"CompleteAssignmentRPC": "Unable to complete this assignment.",
+		"PayMissedWork": "Unable to record and pay for this work.",
+		"PayMissedWorkNotAllowed": "This work can't be paid for here: the submission must be done, and the scholar can't be one of its authors or have a conflict with it.",
 		"DeleteAssignment": "Unable to delete this assignment",
 		"DeclineOffer": "Unable to decline this offer",
 		"OfferNotPending": "This offer has already been answered.",

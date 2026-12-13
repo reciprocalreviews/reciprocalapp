@@ -969,6 +969,14 @@ export default abstract class CRUD {
 	/** Create a new assignment record */
 	abstract completeAssignment(id: AssignmentID, completer: ScholarID): Promise<Result>;
 
+	/** On a done submission, record that a scholar did work in a role and pay them for it, in
+	 * one step. For work that was missed when the submission was closed. */
+	abstract payMissedWork(
+		submission: SubmissionID,
+		role: RoleID,
+		scholar: ScholarID
+	): Promise<Result>;
+
 	abstract deleteAssignment(assignment: AssignmentID): Promise<Result>;
 
 	/** Queue a template email to the given scholars. Recipients are resolved server-side
