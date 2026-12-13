@@ -753,7 +753,9 @@ begin
 	-- only a name, and the prompts that used to follow joining were left blank by most.
 	-- Whoever seats or invites someone else cannot answer for them; those volunteers are
 	-- asked on the venue page instead. RR031.
-	if _caller = _scholarid and _accepted
+	-- Staff seating themselves through the add-to-role tools pass no answers; like anyone
+	-- seated by someone else, they are asked on the venue page.
+	if _caller = _scholarid and _accepted and not public.can_staff_role(_roleid)
 		and (coalesce(btrim(_expertise), '') = '' or coalesce(_papers, 0) < 1) then
 		raise exception 'Say what you can evaluate and how many assignments you will take at a time'
 			using errcode = 'RR031';

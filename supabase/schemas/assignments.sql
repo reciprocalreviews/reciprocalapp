@@ -1640,7 +1640,9 @@ begin
         raise exception 'Authentication required';
     end if;
 
-    select * into _assignment from public.assignments where id = _assignment_id;
+    -- Locked, so a double click or a close racing a Complete pays once: the second call
+    -- waits, then finds it completed.
+    select * into _assignment from public.assignments where id = _assignment_id for update;
     if not found then
         raise exception 'Assignment not found';
     end if;
@@ -1800,7 +1802,9 @@ begin
 		raise exception 'Authentication required';
 	end if;
 
-	select * into _s from public.submissions where id = _submission;
+	-- Locked, so two calls for the same missed work (a double click) run one after the
+	-- other and the second finds the first's paid seat instead of inserting another.
+	select * into _s from public.submissions where id = _submission for update;
 	if not found then
 		raise exception 'Submission not found';
 	end if;
@@ -1881,7 +1885,7 @@ execute on function public.pay_missed_work (uuid, uuid, uuid, text, text) to aut
 -- time, so that holders paid separately agree on who got it and the shares always add up to
 -- the amount. It is sized at payment time, so a holder paid before a co-holder was seated
 -- was paid in full; the submission page warns about that.
-create or replace function public._assignment_pay (_assignment uuid) returns integer language plpgsql security definer stable
+create or replace function public._assignment_pay_excluding (_assignment uuid, _excluded uuid[]) returns integer language plpgsql security definer stable
 set
 	search_path to '' as $$
 declare
@@ -1910,7 +1914,8 @@ begin
 		count(*) filter (where h.id <= _a.id)::integer
 	into _n, _rank
 	from public.assignments h
-	where h.submission = _a.submission and h.role = _a.role and (h.approved or h.id = _a.id);
+	where h.submission = _a.submission and h.role = _a.role and (h.approved or h.id = _a.id)
+		and not (h.id = any(coalesce(_excluded, '{}')));
 
 	if _n <= 1 then
 		return _amount;
@@ -1918,6 +1923,24 @@ begin
 
 	return _amount / _n + case when _rank <= _amount % _n then 1 else 0 end;
 end;
+$$;
+
+alter function public._assignment_pay_excluding (uuid, uuid[]) OWNER to "postgres";
+
+-- What an assignment would pay once the seats in `_excluded` are gone. close_submission sizes
+-- its reserve check with it, because it removes those seats before paying, and in a role whose
+-- holders share pay a removed seat no longer takes a share.
+revoke
+execute on function public._assignment_pay_excluding (uuid, uuid[])
+from
+	public,
+	anon,
+	authenticated;
+
+create or replace function public._assignment_pay (_assignment uuid) returns integer language sql security definer stable
+set
+	search_path to '' as $$
+	select public._assignment_pay_excluding(_assignment, '{}');
 $$;
 
 alter function public._assignment_pay (uuid) OWNER to "postgres";

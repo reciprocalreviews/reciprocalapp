@@ -34,7 +34,12 @@ test('a dead session on an authenticated page redirects to login', async ({ page
 
 	// Revisiting an authenticated page now bounces to login (the layout guard in
 	// src/routes/+layout.ts), instead of rendering an authenticated page whose writes fail.
-	await page.goto(`/scholar/${R3.id}`);
+	// The redirect can land before the page finishes loading, and Playwright reports a
+	// navigation superseded that way as ERR_ABORTED even though it is the redirect under test
+	// (the same race src/routes/login.ts absorbs). Only that error is tolerated.
+	await page.goto(`/scholar/${R3.id}`).catch((error: unknown) => {
+		if (!(error instanceof Error && error.message.includes('ERR_ABORTED'))) throw error;
+	});
 	await page.waitForURL(/\/login(\?|$)/);
 });
 

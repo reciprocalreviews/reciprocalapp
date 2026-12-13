@@ -949,11 +949,11 @@ export default abstract class CRUD {
 		assignments: AssignmentID[]
 	): Promise<ReadResult<Map<AssignmentID, string> | null>>;
 
+	/** Seat a scholar in a role on a submission. Offers are placed only through placeOffer. */
 	abstract createAssignment(
 		submission: SubmissionID,
 		scholar: ScholarID,
 		role: RoleID,
-		offer: boolean,
 		approved?: boolean,
 		preferenceid?: PreferenceLevelID | null,
 		approver?: ScholarID | null

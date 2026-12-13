@@ -5843,6 +5843,10 @@
                     "notLoaded": {
                       "type": "string"
                     },
+                    "payRange": {
+                      "description": "What paying someone new in a sharing role pays when a coin toss decides it; {min}, {max}.",
+                      "type": "string"
+                    },
                     "refunded": {
                       "description": "After refunding and removing this submission.",
                       "type": "string"
@@ -5890,7 +5894,8 @@
                     "missedWork",
                     "splitPaid",
                     "refunded",
-                    "sharedBy"
+                    "sharedBy",
+                    "payRange"
                   ],
                   "type": "object"
                 },

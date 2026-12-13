@@ -196,21 +196,25 @@ select throws_ok(
 	'an author cannot change the author list (trigger raises)'
 );
 
--- A priority-0 assigned scholar may change the author list.
+-- Not even its editor may rewrite the author list, payments or transactions: only definer
+-- functions write them. An editor who could rewrite `transactions` could point a refund at
+-- someone else's payment.
 select tests.authenticate_as(:'prio0');
-select lives_ok(
+select throws_ok(
 	$$ update public.submissions
 	   set authors = array[ $$ || quote_literal(:'author') || $$, $$ || quote_literal(:'outsider') || $$ ]::uuid[],
 	       payments = array[0, 0],
 	       transactions = array['00000000-0000-0000-0000-000000000000'::uuid, '00000000-0000-0000-0000-000000000000'::uuid]
 	   where id = $$ || quote_literal(:'sub_main'),
-	'a priority-0 assigned scholar can change the author list'
+	'42501',
+	null,
+	'a priority-0 assigned scholar cannot change the author list'
 );
 select tests.clear_authentication();
-select is(
+select isnt(
 	(select cardinality(authors) from public.submissions where id = :'sub_main'),
 	2,
-	'the priority-0 author-list edit took effect'
+	'the author list is unchanged'
 );
 
 -- offers_closed is not in the column grant: no direct write, by an author or even

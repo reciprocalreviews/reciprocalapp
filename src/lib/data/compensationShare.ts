@@ -39,3 +39,28 @@ export function shareOf(
 	const rank = ranked.findIndex((h) => h.id === assignment) + 1;
 	return Math.floor(amount / n) + (rank <= amount % n ? 1 : 0);
 }
+
+/** What paying `scholar` for missed work in `role` would pay them, before the payment exists.
+ * `pay_missed_work` reuses their approved, unpaid seat in the role if they have one, so that
+ * seat's share is exact. Otherwise they join the role's holders, and whether they win a
+ * leftover token is a coin toss on an id not yet drawn: `min` and `max` differ by one when
+ * the amount does not divide evenly. */
+export function newShare(
+	amount: number,
+	shares: boolean,
+	holders: (Holder & { scholar: string; completed: boolean })[],
+	role: string,
+	scholar: string | undefined
+): { min: number; max: number } {
+	const seat = holders.find(
+		(h) => h.role === role && h.scholar === scholar && h.approved && !h.completed
+	);
+	if (seat !== undefined) {
+		const pay = shareOf(amount, shares, holders, seat.id);
+		return { min: pay, max: pay };
+	}
+	if (!shares) return { min: amount, max: amount };
+	const n = holders.filter((h) => h.role === role && h.approved).length + 1;
+	const min = Math.floor(amount / n);
+	return { min, max: amount % n === 0 ? min : min + 1 };
+}

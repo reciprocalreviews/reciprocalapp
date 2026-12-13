@@ -91,7 +91,10 @@ grant all on table public.submissions to "service_role";
 -- offers_closed is left out too: set_submission_open_to_volunteers writes it. `venue`
 -- is left out because a submission never moves: its payments were made in that venue's
 -- currency, and its assignments are that venue's. `note` is in, because the note is
--- the authors' and editor's to keep.
+-- the authors' and editor's to keep. `authors`, `payments` and `transactions` are left
+-- out: only create_submission and the other definer functions write them, and a client
+-- that could rewrite `transactions` could point refund_submissions at someone else's
+-- payment.
 revoke
 update on public.submissions
 from
@@ -103,9 +106,6 @@ update (
 	previousid,
 	previous,
 	submission_type,
-	authors,
-	payments,
-	transactions,
 	title,
 	expertise,
 	note
@@ -801,7 +801,9 @@ declare
     _token_ids uuid[];
     _txn_id uuid;
 begin
-    select * into _submission from public.submissions where id = _submission_id;
+    -- Locked, so two closes racing each other (a bulk close and the editor's Mark done)
+    -- run one after the other and the second finds it done instead of paying again.
+    select * into _submission from public.submissions where id = _submission_id for update;
     if not found then
         raise exception 'Submission not found';
     end if;
@@ -991,7 +993,9 @@ begin
         raise exception 'Authentication required';
     end if;
 
-    select * into _submission from public.submissions where id = _submission_id;
+    -- Locked, so two closes racing each other (a bulk close and the editor's Mark done)
+    -- run one after the other and the second finds it done instead of paying again.
+    select * into _submission from public.submissions where id = _submission_id for update;
     if not found then
         raise exception 'Submission not found';
     end if;
@@ -1114,7 +1118,9 @@ begin
         raise exception 'Authentication required';
     end if;
 
-    select * into _submission from public.submissions where id = _submission_id;
+    -- Locked, so two closes racing each other (a bulk close and the editor's Mark done)
+    -- run one after the other and the second finds it done instead of paying again.
+    select * into _submission from public.submissions where id = _submission_id for update;
     if not found then
         raise exception 'Submission not found';
     end if;
@@ -1163,8 +1169,10 @@ begin
 
     -- Everything this close pays: the assignments being paid, then the editors. _pay is a
     -- subset of the outstanding assignments, so every id in it is on this submission.
-    select coalesce(sum(public._assignment_pay(a.id)), 0),
-        coalesce(bool_or(public._assignment_pay(a.id) is null), false)
+    -- Sized as if the seats being removed were already gone, since they are removed before
+    -- anyone is paid: in a role whose holders share pay, a removed seat takes no share.
+    select coalesce(sum(public._assignment_pay_excluding(a.id, _remove_ids)), 0),
+        coalesce(bool_or(public._assignment_pay_excluding(a.id, _remove_ids) is null), false)
     into _total_amount, _unpriced
     from public.assignments a
     join public.roles r on r.id = a.role
@@ -1687,6 +1695,7 @@ begin
 					select t.currency, sum(t.amount) as owed
 					from public.transactions t
 					where t.id = any(_s.transactions) and t.status = 'approved' and t.to_venue = _venue
+						and t.from_scholar = any(_s.authors)
 					group by t.currency
 				) o
 				where o.owed > (
@@ -1701,66 +1710,76 @@ begin
 					replace(_purpose_template, '{title}', coalesce(nullif(btrim(_s.title), ''), _s.externalid)),
 					'{id}', _s.externalid
 				);
-				-- Who to tell, and how much each got back.
-				_refunded := '{}'::jsonb;
+				-- Each submission settles in a subtransaction of its own. The check above counts
+				-- the reserve's tokens, but _move_tokens skips tokens another payment has locked,
+				-- so it can still come up short (RR003); then only this submission is undone and
+				-- marked short, and the rest of the batch carries on.
+				begin
+					-- Who to tell, and how much each got back.
+					_refunded := '{}'::jsonb;
 
-				for _t in
-					select * from public.transactions t
-					where t.id = any(_s.transactions) and t.status <> 'declined' and t.from_scholar is not null
-					order by t.created_at
-				loop
-					if _t.status = 'approved' and _t.to_venue = _venue and _t.amount > 0 then
-						_txn_id := gen_random_uuid();
-						perform set_config('app.txn', _txn_id::text, true);
-						_token_ids := public._move_tokens(
-							_t.currency, null, _venue, _t.from_scholar, null,
-							_t.amount, 'The venue''s reserve cannot cover this refund'
-						);
-						insert into public.transactions (
-							id, creator, from_scholar, from_venue, to_scholar, to_venue,
-							tokens, currency, purpose, status
-						) values (
-							_txn_id, _caller, null, _venue, _t.from_scholar, null,
-							_token_ids, _t.currency, _purpose, 'approved'
-						);
-						perform set_config('app.txn', '', true);
-						_refunded := jsonb_set(
-							_refunded, array[_t.from_scholar::text],
-							to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0) + _t.amount)
-						);
-					elsif _t.status = 'proposed' then
-						update public.transactions
-						set status = 'declined', decliner = _caller,
-							decline_reason = 'The submission was withdrawn and its payments returned.'
-						where id = _t.id;
-						_refunded := jsonb_set(
-							_refunded, array[_t.from_scholar::text],
-							to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0))
-						);
-					end if;
-				end loop;
+					for _t in
+						select * from public.transactions t
+						-- Only an author's own payment to this venue is returned.
+						where t.id = any(_s.transactions) and t.status <> 'declined' and t.from_scholar = any(_s.authors)
+						order by t.created_at
+					loop
+						if _t.status = 'approved' and _t.to_venue = _venue and _t.amount > 0 then
+							_txn_id := gen_random_uuid();
+							perform set_config('app.txn', _txn_id::text, true);
+							_token_ids := public._move_tokens(
+								_t.currency, null, _venue, _t.from_scholar, null,
+								_t.amount, 'The venue''s reserve cannot cover this refund'
+							);
+							insert into public.transactions (
+								id, creator, from_scholar, from_venue, to_scholar, to_venue,
+								tokens, currency, purpose, status
+							) values (
+								_txn_id, _caller, null, _venue, _t.from_scholar, null,
+								_token_ids, _t.currency, _purpose, 'approved'
+							);
+							perform set_config('app.txn', '', true);
+							_refunded := jsonb_set(
+								_refunded, array[_t.from_scholar::text],
+								to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0) + _t.amount)
+							);
+						elsif _t.status = 'proposed' then
+							update public.transactions
+							set status = 'declined', decliner = _caller,
+								decline_reason = 'The submission was withdrawn and its payments returned.'
+							where id = _t.id;
+							_refunded := jsonb_set(
+								_refunded, array[_t.from_scholar::text],
+								to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0))
+							);
+						end if;
+					end loop;
 
-				-- Money moved, or a charge they were asked to approve vanished: always told.
-				insert into public.emails (event, scholar, sender, venue, email, args)
-				select
-					'SubmissionRefunded',
-					sc.id,
-					null,
-					_venue,
-					sc.email,
-					jsonb_build_array(
-						coalesce(nullif(btrim(_s.title), ''), 'a submission'),
-						_s.externalid,
-						r.value,
-						_path
-					)
-				from jsonb_each_text(_refunded) r
-				join public.scholars sc on sc.id = r.key::uuid
-				where sc.email is not null;
+					-- Money moved, or a charge they were asked to approve vanished: always told.
+					insert into public.emails (event, scholar, sender, venue, email, args)
+					select
+						'SubmissionRefunded',
+						sc.id,
+						null,
+						_venue,
+						sc.email,
+						jsonb_build_array(
+							coalesce(nullif(btrim(_s.title), ''), 'a submission'),
+							_s.externalid,
+							r.value,
+							_path
+						)
+					from jsonb_each_text(_refunded) r
+					join public.scholars sc on sc.id = r.key::uuid
+					where sc.email is not null;
 
-				delete from public.conflicts where submissionid = _id;
-				delete from public.submissions where id = _id;
-				_verdict := 'refunded';
+					delete from public.conflicts where submissionid = _id;
+					delete from public.submissions where id = _id;
+					_verdict := 'refunded';
+				exception when sqlstate 'RR003' then
+					perform set_config('app.txn', '', true);
+					_verdict := 'short';
+				end;
 			end if;
 		end if;
 
