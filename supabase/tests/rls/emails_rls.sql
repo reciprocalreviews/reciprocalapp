@@ -202,9 +202,9 @@ select hasnt_function(
 	'the venue-blind four-argument queue_email is gone'
 );
 
--- A message that names its own reply path keeps it: a call for bids replies to its author.
+-- A message that names its own reply path keeps it: a call for volunteers replies to its author.
 insert into public.emails (event, scholar, sender, venue, email, reply_to, subject, message)
-values ('CallForBids', :'recipient', :'sender', :'ven', 'email_recipient@test.local',
+values ('CallForVolunteers', :'recipient', :'sender', :'ven', 'email_recipient@test.local',
         'email_sender@test.local', 'S', 'M')
 returning id as ownreply \gset
 select is(

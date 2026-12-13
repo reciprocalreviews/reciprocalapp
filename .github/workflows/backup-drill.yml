@@ -149,7 +149,7 @@ jobs:
         # The suite at HEAD expects every migration on HEAD, and the backup only
         # has the ones production had applied when it was taken. A migration that
         # deploys between the backup and the drill would otherwise fail the drill
-        # on version skew (2026-10-01: bid_notice_recipients, deployed two hours
+        # on version skew (2026-10-01: offer_notice_recipients, deployed two hours
         # after the backup). See supabase/dr/test-ref.sh.
         id: tests
         run: |

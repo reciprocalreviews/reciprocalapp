@@ -51,7 +51,7 @@ test('a request reports who was told, not a second generic confirmation', async 
 		// it used to appear as well, which was the same news twice and the less useful telling.
 		// One person: the associate editor who approves reviewers on this submission. The
 		// venue's admin, who is also its editor, is not told -- the request is the AE's to
-		// answer, as a new bid is. The recipients are worked out by request_compensation.
+		// answer, as a new offer is. The recipients are worked out by request_compensation.
 		await expect(banners).toHaveCount(1);
 		for (const text of await banners.allInnerTexts()) expect(text).toContain('was emailed');
 		expect((await banners.allInnerTexts()).join(' | ')).not.toContain('Compensation request sent.');
@@ -156,11 +156,11 @@ test('a reviewer claims work on a submission nobody seated them on, and an admin
 		await expect(page.getByTestId('claim')).toBeVisible();
 		await expect(page.getByTestId('pay-claim')).toBeVisible();
 
-		await page.getByTestId('decline-bid').click();
+		await page.getByTestId('decline-offer').click();
 		// None of the venue's reasons fits, so the approver writes their own.
 		await page.getByTestId('decline-reason-own').check();
-		await page.getByTestId('decline-bid-reason').fill(REASON);
-		await page.getByTestId('decline-bid-confirm').click();
+		await page.getByTestId('decline-offer-reason').fill(REASON);
+		await page.getByTestId('decline-offer-confirm').click();
 		await expect.poll(claimState).toBe(`false|${REASON}`);
 		await expect
 			.poll(() =>

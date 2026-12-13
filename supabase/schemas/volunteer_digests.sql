@@ -1,16 +1,16 @@
 --------------------------------------
--- The weekly "open for bidding" digest
+-- The weekly "open to volunteers" digest
 --
--- Bidding only works if volunteers come and look, and nothing told them to: a volunteer who
--- forgot, or never knew new submissions had arrived, simply never bid. So every Monday the
--- `bidding-digest-weekly` cron asks the `remind` function to email each available volunteer
--- the submissions still open for bidding in the roles they volunteer for (see the
--- BiddingDigest template in supabase/functions/_shared/templates.ts).
+-- Volunteering only works if volunteers come and look, and nothing told them to: a volunteer who
+-- forgot, or never knew new submissions had arrived, simply never volunteer. So every Monday the
+-- `volunteer-digest-weekly` cron asks the `remind` function to email each available volunteer
+-- the submissions still open to volunteers in the roles they volunteer for (see the
+-- VolunteerDigest template in supabase/functions/_shared/templates.ts).
 --
 -- Who is told about what, and in what order, is decided here, in SQL, where authorship,
 -- conflicts, assignments and rankings can be worked out as sets for every volunteer at once.
--- The `remind` function formats and queues what bidding_digest_candidates returns, and the
--- BiddingDigest template renders it at send time.
+-- The `remind` function formats and queues what volunteer_digest_candidates returns, and the
+-- VolunteerDigest template renders it at send time.
 --------------------------------------
 -- Schema
 --
@@ -30,38 +30,38 @@
 --
 -- Not columns on public.scholars, which is world-readable: when a scholar was last emailed is
 -- nobody else's business.
-create table if not exists public.bidding_digests (
+create table if not exists public.volunteer_digests (
 	scholar uuid not null,
 	sent_at timestamp with time zone,
-	fingerprint text constraint bidding_digests_fingerprint_check check (fingerprint~'^[0-9a-f]{64}$'),
+	fingerprint text constraint volunteer_digests_fingerprint_check check (fingerprint~'^[0-9a-f]{64}$'),
 	checked_at timestamp with time zone,
-	constraint bidding_digests_sent_check check ((sent_at is null)=(fingerprint is null))
+	constraint volunteer_digests_sent_check check ((sent_at is null)=(fingerprint is null))
 );
 
-alter table public.bidding_digests OWNER to "postgres";
+alter table public.volunteer_digests OWNER to "postgres";
 
-alter table only public.bidding_digests
-add constraint "bidding_digests_pkey" primary key ("scholar");
+alter table only public.volunteer_digests
+add constraint "volunteer_digests_pkey" primary key ("scholar");
 
 -- Left in place by erasure, which anonymises the scholar row rather than deleting it: the row
--- holds an id, a time and a hash of submission ids, which says no more than the BiddingDigest
+-- holds an id, a time and a hash of submission ids, which says no more than the VolunteerDigest
 -- row erasure already keeps in public.emails (its event and time). Erasure also sets
 -- `available` false, so no further digest is sent.
-alter table only public.bidding_digests
-add constraint "bidding_digests_scholar_fkey" foreign KEY ("scholar") references public.scholars ("id") on delete cascade;
+alter table only public.volunteer_digests
+add constraint "volunteer_digests_scholar_fkey" foreign KEY ("scholar") references public.scholars ("id") on delete cascade;
 
 --------------------------------------
 -- SECURITY
 -- Service role only. RLS with no policies, and the table privileges revoked outright as
 -- well, so nothing signed in can read when anyone was last emailed.
-alter table public.bidding_digests ENABLE row LEVEL SECURITY;
+alter table public.volunteer_digests ENABLE row LEVEL SECURITY;
 
-revoke all on table public.bidding_digests
+revoke all on table public.volunteer_digests
 from
 	anon,
 	authenticated;
 
-grant all on table public.bidding_digests to "service_role";
+grant all on table public.volunteer_digests to "service_role";
 
 --------------------------------------
 -- FUNCTIONS
@@ -70,7 +70,7 @@ grant all on table public.bidding_digests to "service_role";
 -- dropped -- each with its position, the spelling as written, and the case-folded key it is
 -- matched on. The SQL twin of expertiseTags in supabase/functions/_shared/expertise.ts,
 -- which the volunteers roster uses for its chips, so a keyword the email says matched is a
--- chip on that page; supabase/tests/rpc/bidding_digest.sql holds the two to the same cases.
+-- chip on that page; supabase/tests/rpc/volunteer_digest.sql holds the two to the same cases.
 -- In `private`, which the API does not expose: it is a helper, not an endpoint.
 create or replace function private.expertise_keys (_expertise text) returns table (ord bigint, label text, key text) language sql immutable
 set
@@ -85,19 +85,19 @@ $$;
 
 alter function private.expertise_keys (text) OWNER to "postgres";
 
--- private.holds_unbiddable_role: whether the scholar holds an accepted role at the venue that
--- takes no bids, paused or not. Such a person already has a job there -- an Associate Editor
--- who also volunteers to review -- and reviews when asked rather than by bidding, so neither
--- the Monday digest nor a call for bids asks them to bid at that venue. Paused still counts:
+-- private.holds_role_without_offers: whether the scholar holds an accepted role at the venue that
+-- takes no offers, paused or not. Such a person already has a job there -- an Associate Editor
+-- who also volunteers to review -- and reviews when asked rather than by volunteering, so neither
+-- the Monday digest nor a call for volunteers asks them to volunteer at that venue. Paused still counts:
 -- a paused Associate Editor is still the venue's Associate Editor. A pending invitation does
 -- not: it is not a role until it is accepted. Judged per venue, so their volunteering
 -- elsewhere is unaffected.
 --
 -- Plain SQL and not SECURITY DEFINER, so the digest's set-based query can inline it; its
--- callers are all SECURITY DEFINER already. Here rather than beside queue_call_for_bids in
+-- callers are all SECURITY DEFINER already. Here rather than beside queue_call_for_volunteers in
 -- volunteers.sql, its other caller, because the `private` schema is created in emails.sql,
 -- after volunteers.sql loads; plpgsql bodies resolve names only when they run.
-create or replace function private.holds_unbiddable_role (_scholar uuid, _venue uuid) returns boolean language sql stable
+create or replace function private.holds_role_without_offers (_scholar uuid, _venue uuid) returns boolean language sql stable
 set
 	search_path='' as $$
 	select exists (
@@ -106,27 +106,27 @@ set
 		join public.roles r on r.id = v.roleid
 		where v.scholarid = _scholar
 			and r.venueid = _venue
-			and not r.biddable
+			and not r.takes_offers
 			and v.accepted = 'accepted'
 	);
 $$;
 
-alter function private.holds_unbiddable_role (uuid, uuid) OWNER to "postgres";
+alter function private.holds_role_without_offers (uuid, uuid) OWNER to "postgres";
 
 revoke
-execute on function private.holds_unbiddable_role (uuid, uuid)
+execute on function private.holds_role_without_offers (uuid, uuid)
 from
 	public,
 	anon,
 	authenticated;
 
--- private.bidding_digest_recipients: the scholars due a look this week -- available, with a
--- verified address, volunteering for at least one biddable role at a venue where they hold no
--- role that takes no bids (see private.holds_unbiddable_role), not silenced, and neither sent
+-- private.volunteer_digest_recipients: the scholars due a look this week -- available, with a
+-- verified address, volunteering for at least one role that takes offers at a venue where they hold no
+-- role that takes no offers (see private.holds_role_without_offers), not silenced, and neither sent
 -- a digest nor found to have nothing new within _min_interval. Shared by
--- bidding_digest_candidates, which works through them, and report_bidding_digest_backlog, which
+-- volunteer_digest_candidates, which works through them, and report_volunteer_digest_backlog, which
 -- counts whoever is left, so the two cannot disagree about who was owed one.
-create or replace function private.bidding_digest_recipients (_min_interval interval) returns table (
+create or replace function private.volunteer_digest_recipients (_min_interval interval) returns table (
 	id uuid,
 	last text,
 	sent_at timestamp with time zone
@@ -135,23 +135,23 @@ set
 	search_path='' as $$
 	select s.id, d.fingerprint, d.sent_at
 	from public.scholars s
-	left join public.bidding_digests d on d.scholar = s.id
+	left join public.volunteer_digests d on d.scholar = s.id
 	where s.available
 		and s.email is not null
 		and coalesce(greatest(d.sent_at, d.checked_at), '-infinity') <= now() - _min_interval
 		and exists (
 			select 1
 			from public.volunteers v
-			join public.roles r on r.id = v.roleid and r.biddable
+			join public.roles r on r.id = v.roleid and r.takes_offers
 			where v.scholarid = s.id and v.active and v.accepted = 'accepted'
-				and not private.holds_unbiddable_role (s.id, r.venueid)
+				and not private.holds_role_without_offers (s.id, r.venueid)
 		)
-		and public.notification_allowed(s.id, 'BiddingDigest');
+		and public.notification_allowed(s.id, 'VolunteerDigest');
 $$;
 
-alter function private.bidding_digest_recipients (interval) OWNER to "postgres";
+alter function private.volunteer_digest_recipients (interval) OWNER to "postgres";
 
--- bidding_digest_candidates: each scholar's digest, ready to send, a page of scholars at a time.
+-- volunteer_digest_candidates: each scholar's digest, ready to send, a page of scholars at a time.
 --
 -- Everything the email needs is decided here, where it can be done as sets: who may be told
 -- about what, how each list is ranked, which items make the cap, how many are left over, and
@@ -161,19 +161,19 @@ alter function private.bidding_digest_recipients (interval) OWNER to "postgres";
 -- -- past what an edge function's 2 s of CPU and 256 MB can parse, let alone rank.
 --
 -- A candidate needs all of:
---   - the volunteer is active and has accepted the role, and the role is biddable;
+--   - the volunteer is active and has accepted the role, and the role takes offers;
 --   - the venue is not switched off, the submission is still under review, and its editor
---     has not closed bidding on it;
+--     has not closed volunteering for it;
 --   - the role still wants people: fewer approved assignments than desired_assignments.
---     Pending bids do not count, as on the submissions page;
+--     Pending offers do not count, as on the submissions page;
 --   - the scholar says they are available, has a verified address, and has not silenced
---     BiddingDigest;
+--     VolunteerDigest;
 --   - the scholar is not an author, has not declared a conflict, and has no assignment of any
---     kind on the submission -- a bid already placed, or a seat in another role. Someone
+--     kind on the submission -- an offer already placed, or a seat in another role. Someone
 --     already editing a paper should not be invited to review it;
---   - the scholar holds no accepted role at the venue that takes no bids, paused or not. An
+--   - the scholar holds no accepted role at the venue that takes no offers, paused or not. An
 --     Associate Editor who also volunteers to review has a job there already, and reviews
---     when asked rather than by bidding;
+--     when asked rather than by volunteering;
 --   - the scholar was not sent a digest, or found to have nothing new, within _min_interval.
 --     The weekly cadence is the cron's schedule; this stops Monday's later runs repeating
 --     anyone an earlier run reached.
@@ -190,15 +190,15 @@ alter function private.bidding_digest_recipients (interval) OWNER to "postgres";
 --
 -- A page is the _limit scholars who have waited longest -- never sent one first, then the
 -- longest since their last -- and every one of them gets a row, so a short page means the end.
--- There is no offset or cursor: the caller stamps everyone it reaches (queue_bidding_digest
--- for a sent digest, mark_bidding_digests_checked for nothing to send), which drops them out of
+-- There is no offset or cursor: the caller stamps everyone it reaches (queue_volunteer_digest
+-- for a sent digest, mark_volunteer_digests_checked for nothing to send), which drops them out of
 -- the set, so the next call returns the next people waiting. Longest-waiting first is what
 -- makes a Monday too big to finish fair: whoever it did not reach is first in line next week,
 -- rather than the same scholars missing out every week.
 --
 -- SECURITY DEFINER over authorship and conflicts, which are private, so it is the service
 -- role's alone.
-create or replace function public.bidding_digest_candidates (
+create or replace function public.volunteer_digest_candidates (
 	_limit integer default 200,
 	_cap integer default 7,
 	_min_interval interval default '6 days'
@@ -212,7 +212,7 @@ set
 	search_path='' as $$
 	with recipients as materialized (
 		select r.id, r.last, r.sent_at
-		from private.bidding_digest_recipients (_min_interval) r
+		from private.volunteer_digest_recipients (_min_interval) r
 		order by r.sent_at nulls first, r.id
 		limit _limit
 	),
@@ -237,8 +237,8 @@ set
 		from public.roles r
 		join public.venues ve on ve.id = r.venueid and ve.inactive is null
 		join public.submissions sub on sub.venue = ve.id and sub.status = 'reviewing'
-			and not sub.bidding_closed
-		where r.biddable
+			and not sub.offers_closed
+		where r.takes_offers
 	),
 	candidates as (
 		select
@@ -260,7 +260,7 @@ set
 			) k
 		) m on true
 		where o.missing > 0
-			and not private.holds_unbiddable_role (rc.id, o.venue)
+			and not private.holds_role_without_offers (rc.id, o.venue)
 			and not coalesce(rc.id = any (o.authors), false)
 			and not exists (
 				select 1 from public.conflicts c where c.submissionid = o.submission and c.scholarid = rc.id
@@ -325,25 +325,25 @@ set
 	order by rc.sent_at nulls first, rc.id;
 $$;
 
-alter function public.bidding_digest_candidates (integer, integer, interval) OWNER to "postgres";
+alter function public.volunteer_digest_candidates (integer, integer, interval) OWNER to "postgres";
 
 -- Explicitly revoked, not merely un-granted: Supabase's default privileges hand anon and
 -- authenticated EXECUTE on every function created in `public`. See 20260831000000 and
 -- supabase/tests/rls/definer_grants.sql check 5.
 revoke
-execute on function public.bidding_digest_candidates (integer, integer, interval)
+execute on function public.volunteer_digest_candidates (integer, integer, interval)
 from
 	public,
 	anon,
 	authenticated;
 
 grant
-execute on function public.bidding_digest_candidates (integer, integer, interval) to service_role;
+execute on function public.volunteer_digest_candidates (integer, integer, interval) to service_role;
 
--- queue_bidding_digest: send one scholar their digest, unless it would repeat the last one.
+-- queue_volunteer_digest: send one scholar their digest, unless it would repeat the last one.
 --
 -- Takes the rendered arguments and the fingerprint from the `remind` function, which built
--- them from bidding_digest_candidates. Like queue_reminder_email it accepts no address, no
+-- them from volunteer_digest_candidates. Like queue_reminder_email it accepts no address, no
 -- subject and no body: the recipient is resolved from the scholar id and re-checked for an
 -- address, availability and the preference, and the body is rendered from the template at
 -- send time.
@@ -353,7 +353,7 @@ execute on function public.bidding_digest_candidates (integer, integer, interval
 -- is stamped: a scholar who had nothing to receive it at has not been sent this list.
 --
 -- Returns the number of emails queued, 0 or 1.
-create or replace function public.queue_bidding_digest (
+create or replace function public.queue_volunteer_digest (
 	_scholar uuid,
 	_args text[],
 	_fingerprint text,
@@ -362,31 +362,31 @@ create or replace function public.queue_bidding_digest (
 set
 	search_path='' as $$
 declare
-	_last public.bidding_digests;
+	_last public.volunteer_digests;
 	_count integer;
 begin
 	if _fingerprint is null or _fingerprint !~ '^[0-9a-f]{64}$' then
 		raise exception 'A SHA-256 fingerprint is required';
 	end if;
 
-	perform pg_advisory_xact_lock(hashtextextended('bidding_digest:' || _scholar::text, 0));
+	perform pg_advisory_xact_lock(hashtextextended('volunteer_digest:' || _scholar::text, 0));
 
-	select * into _last from public.bidding_digests where scholar = _scholar;
+	select * into _last from public.volunteer_digests where scholar = _scholar;
 	if found and (_last.sent_at > now() - _min_interval or _last.fingerprint = _fingerprint) then
 		return 0;
 	end if;
 
 	insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
-	select 'BiddingDigest', s.id, null, null, s.email, null, null, to_jsonb(_args)
+	select 'VolunteerDigest', s.id, null, null, s.email, null, null, to_jsonb(_args)
 	from public.scholars s
 	where s.id = _scholar
 		and s.email is not null
 		and s.available
-		and public.notification_allowed(s.id, 'BiddingDigest');
+		and public.notification_allowed(s.id, 'VolunteerDigest');
 	get diagnostics _count = row_count;
 
 	if _count > 0 then
-		insert into public.bidding_digests (scholar, sent_at, fingerprint)
+		insert into public.volunteer_digests (scholar, sent_at, fingerprint)
 		values (_scholar, now(), _fingerprint)
 		on conflict (scholar) do update
 		set sent_at = excluded.sent_at, fingerprint = excluded.fingerprint;
@@ -396,30 +396,30 @@ begin
 end;
 $$;
 
-alter function public.queue_bidding_digest (uuid, text[], text, interval) OWNER to "postgres";
+alter function public.queue_volunteer_digest (uuid, text[], text, interval) OWNER to "postgres";
 
 -- Service role only, for the same reason as queue_reminder_email: open, it would let anyone
 -- signed in mail any scholar a list of their choosing.
 revoke
-execute on function public.queue_bidding_digest (uuid, text[], text, interval)
+execute on function public.queue_volunteer_digest (uuid, text[], text, interval)
 from
 	public,
 	anon,
 	authenticated;
 
 grant
-execute on function public.queue_bidding_digest (uuid, text[], text, interval) to service_role;
+execute on function public.queue_volunteer_digest (uuid, text[], text, interval) to service_role;
 
--- mark_bidding_digests_checked: record that the Monday job reached these scholars and had
+-- mark_volunteer_digests_checked: record that the Monday job reached these scholars and had
 -- nothing to send them, so its later runs that day move on. One call per page rather than one
 -- per scholar. Returns how many rows were stamped.
-create or replace function public.mark_bidding_digests_checked (_scholars uuid[]) returns integer language plpgsql security definer
+create or replace function public.mark_volunteer_digests_checked (_scholars uuid[]) returns integer language plpgsql security definer
 set
 	search_path='' as $$
 declare
 	_count integer;
 begin
-	insert into public.bidding_digests (scholar, checked_at)
+	insert into public.volunteer_digests (scholar, checked_at)
 	select distinct u.id, now()
 	from unnest(_scholars) as u (id)
 	join public.scholars s on s.id = u.id
@@ -430,19 +430,19 @@ begin
 end;
 $$;
 
-alter function public.mark_bidding_digests_checked (uuid[]) OWNER to "postgres";
+alter function public.mark_volunteer_digests_checked (uuid[]) OWNER to "postgres";
 
 revoke
-execute on function public.mark_bidding_digests_checked (uuid[])
+execute on function public.mark_volunteer_digests_checked (uuid[])
 from
 	public,
 	anon,
 	authenticated;
 
 grant
-execute on function public.mark_bidding_digests_checked (uuid[]) to service_role;
+execute on function public.mark_volunteer_digests_checked (uuid[]) to service_role;
 
--- report_bidding_digest_backlog: after Monday's last run, tell the stewards if anyone due a
+-- report_volunteer_digest_backlog: after Monday's last run, tell the stewards if anyone due a
 -- digest was not reached.
 --
 -- The Monday job paces itself under Resend's rate limit and runs every five minutes from 12:00
@@ -453,18 +453,18 @@ execute on function public.mark_bidding_digests_checked (uuid[]) to service_role
 --
 -- Inserted directly into the steward inbox, as reconcile_ledger does: there is no caller to
 -- resolve, and the alias always resolves. Returns the count, 0 when everyone was reached.
-create or replace function public.report_bidding_digest_backlog (_min_interval interval default '6 days') returns integer language plpgsql security definer
+create or replace function public.report_volunteer_digest_backlog (_min_interval interval default '6 days') returns integer language plpgsql security definer
 set
 	search_path='' as $$
 declare
 	_left integer;
 begin
-	select count(*) into _left from private.bidding_digest_recipients (_min_interval);
+	select count(*) into _left from private.volunteer_digest_recipients (_min_interval);
 	if _left > 0 then
-		raise warning 'bidding digest: % volunteer(s) due a digest were not reached', _left;
+		raise warning 'volunteering digest: % volunteer(s) due a digest were not reached', _left;
 		insert into public.emails (event, email, scholar, args)
 		values (
-			'BiddingDigestBacklog',
+			'VolunteerDigestBacklog',
 			public.steward_inbox(),
 			null,
 			jsonb_build_array(to_char(now() at time zone 'utc', 'YYYY-MM-DD'), _left::text)
@@ -474,14 +474,14 @@ begin
 end;
 $$;
 
-alter function public.report_bidding_digest_backlog (interval) OWNER to "postgres";
+alter function public.report_volunteer_digest_backlog (interval) OWNER to "postgres";
 
 revoke
-execute on function public.report_bidding_digest_backlog (interval)
+execute on function public.report_volunteer_digest_backlog (interval)
 from
 	public,
 	anon,
 	authenticated;
 
 grant
-execute on function public.report_bidding_digest_backlog (interval) to service_role;
+execute on function public.report_volunteer_digest_backlog (interval) to service_role;

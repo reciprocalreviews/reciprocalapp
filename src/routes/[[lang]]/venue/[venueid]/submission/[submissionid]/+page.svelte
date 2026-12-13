@@ -52,7 +52,7 @@
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
 	import {
 		sortAssignees as sortAssigneesBy,
-		sortBids as sortBidsBy
+		sortOffers as sortOffersBy
 	} from '#lib/data/sortAssignees.js';
 	import Scholar from '#lib/data/Scholar.svelte.js';
 	import type LocaleText from '#lib/locales/Locale.js';
@@ -146,14 +146,14 @@
 		return assigneeEmails.find((s) => s.id === scholarID)?.email ?? null;
 	}
 
-	/** The lookups the assignee/bid sorts need. Declared once so both call sites
+	/** The lookups the assignee/offer sorts need. Declared once so both call sites
 	 * agree; the ordering rules themselves live in $lib/data/sortAssignees. */
 	const assigneeContext = $derived({
 		getBalance,
 		nameOf
 	});
 
-	/** The bid whose decline form is open, the venue reason chosen for it (a reason's id, or
+	/** The offer whose decline form is open, the venue reason chosen for it (a reason's id, or
 	 * OWN_REASON), and, under OWN_REASON, the reason being written. Local state rather than
 	 * anything derived from load data, so a realtime refetch mid-sentence does not wipe what
 	 * the approver has typed. */
@@ -194,12 +194,12 @@
 		return sortAssigneesBy(items, assigneeContext);
 	}
 
-	function sortBids<T extends { scholar: string; preferenceid: string | null }>(items: T[]): T[] {
-		return sortBidsBy(items, { ...assigneeContext, preferenceLevels });
+	function sortOffers<T extends { scholar: string; preferenceid: string | null }>(items: T[]): T[] {
+		return sortOffersBy(items, { ...assigneeContext, preferenceLevels });
 	}
 
 	type Request = {
-		bid: boolean;
+		offer: boolean;
 		approved: boolean;
 		completed: boolean;
 		compensation_requested_at: string | null;
@@ -211,9 +211,9 @@
 		return !a.approved && !a.completed && a.compensation_requested_at !== null;
 	}
 
-	/** Something an approver is being asked to answer: a pending bid or a claim. */
+	/** Something an approver is being asked to answer: a pending offer or a claim. */
 	function isRequest(a: Request): boolean {
-		return (a.bid && !a.approved) || isClaim(a);
+		return (a.offer && !a.approved) || isClaim(a);
 	}
 
 	function preferenceLabelFor(preferenceid: string | null): string | undefined {
@@ -398,9 +398,9 @@
 			: []
 	);
 
-	/** Whether the scholar may answer bids here — approve or decline them in some biddable
-	 * role — which is also who may open and close the submission's bidding. */
-	let canAnswerBids = $derived(rolesScholarCanApprove.some((r) => r.biddable));
+	/** Whether the scholar may answer offers here — approve or decline them in some takes_offers
+	 * role — which is also who may open and close the submission's volunteering. */
+	let canAnswerOffers = $derived(rolesScholarCanApprove.some((r) => r.takes_offers));
 
 	let scholarAssignmentRoles = $derived(
 		scholarAssignments !== undefined && roles !== null
@@ -516,7 +516,7 @@
 	}
 
 	// A map, built once, rather than a linear scan per lookup. getBalance is the
-	// body of the sortAssignees/sortBids comparators, so a `.find()` here made
+	// body of the sortAssignees/sortOffers comparators, so a `.find()` here made
 	// ordering a candidate list O(n^2 log n) — and on a venue whose roster is the
 	// whole community, that list is the whole community. Its neighbours
 	// Loads indexes its counts the same way; this one was the exception.
@@ -532,14 +532,14 @@
 	 * the page does not render a column of confident zeroes for everyone else; it
 	 * matches the server rather than replacing it.
 	 *
-	 * canViewSubmission admits authors and fellow bidders to this page, and they are
+	 * canViewSubmission admits authors and fellow volunteers to this page, and they are
 	 * deliberately NOT in the audience: seeing who reviews your manuscript is not the
 	 * same as seeing what they are paid. */
 	let canSeeBalances = $derived(rolesScholarCanApprove.length > 0);
 
 	function getBalance(scholar: ScholarID) {
 		// Withheld, not merely hidden. Removing the column alone would leave the ROW
-		// ORDER as a balance oracle, because sortAssignees/sortBids sort ascending by
+		// ORDER as a balance oracle, because sortAssignees/sortOffers sort ascending by
 		// this value. Returning a constant makes the comparator fall through to
 		// family name — which is exactly what that injection point is for.
 		if (!canSeeBalances) return 0;
@@ -556,10 +556,10 @@
 {/snippet}
 
 <!--
-	An assignee or bidder, with the address and ORCID iD approvers need to ask them about a
-	bid or invite them in a venue's own reviewing system. Anyone else sees only the name:
+	An assignee or volunteer, with the address and ORCID iD approvers need to ask them about a
+	offer or invite them in a venue's own reviewing system. Anyone else sees only the name:
 	`undefined` keeps ScholarPreview from rendering either. The address waits on acceptance
-	for a row that is not a bid, as it always has; the iD is public on the profile anyway.
+	for a row that is not an offer, as it always has; the iD is public on the profile anyway.
 	The ORCID affiliation and works line shows to anyone who sees the row, as it always has.
 -->
 {#snippet assignee(scholarID: string, contact: boolean, withEmail = true)}
@@ -647,11 +647,11 @@
 				<Status neutral label={(l) => l.page.submission.status.done} />
 			{:else}
 				<Status label={(l) => l.page.submission.status.reviewing} />
-				{#if submission.bidding_closed}
+				{#if submission.offers_closed}
 					<Status
 						neutral
-						label={(l) => l.page.submission.status.biddingClosed}
-						testid="submission-bidding-closed-status"
+						label={(l) => l.page.submission.status.offersClosed}
+						testid="submission-offers-closed-status"
 					/>
 				{/if}
 			{/if}
@@ -661,19 +661,19 @@
 		     mark-done flow: the button compensates every editor on this submission and flips
 		     the status to done in one atomic action, and reopening is forbidden. It stays
 		     inactive until every non-editor assignment is compensated; the alert below says
-		     what is left. Anyone who may answer bids here may open or close bidding.
+		     what is left. Anyone who may answer offers here may open or close it to volunteers.
 		     Unchecking closes it while the submission stays under review, e.g. when every
-		     seat has a reviewer but some haven't registered yet. Bidders then no longer see
+		     seat has a reviewer but some haven't registered yet. Volunteers then no longer see
 		     the submission at all. -->
 		{#snippet actions()}
-			{#if canAnswerBids && !done}
-				<!-- An inactive venue may close bidding but not reopen it (#42). -->
+			{#if canAnswerOffers && !done}
+				<!-- An inactive venue may close it to volunteers but not reopen it (#42). -->
 				<Checkbox
-					on={!submission.bidding_closed}
-					active={venue?.inactive === null || !submission.bidding_closed}
-					change={(on) => db().updateSubmissionBiddingClosed(submission.id, !on)}
-					label={(l) => l.page.submission.checkbox.openForBidding}
-					testid="submission-open-for-bidding"
+					on={!submission.offers_closed}
+					active={venue?.inactive === null || !submission.offers_closed}
+					change={(on) => db().updateSubmissionOffersClosed(submission.id, !on)}
+					label={(l) => l.page.submission.checkbox.openToVolunteers}
+					testid="submission-open-to-volunteers"
 				/>
 			{/if}
 			<!-- With work still uncompensated, closing happens in the alert below instead, where
@@ -896,7 +896,7 @@
 		<Subheader icon={EditLabel} text={(l) => l.page.submission.header.expertise}></Subheader>
 		<!-- Editors as well as authors, because an imported submission has no authors
 		     at all and this was therefore editable by nobody — while expertise is
-		     exactly what reviewers read when deciding what to bid on. Not admins:
+		     exactly what reviewers read when deciding what to volunteer for. Not admins:
 		     the update policy admits the seated priority-0 editor and the authors,
 		     so offering an admin the control would show them one the database
 		     refuses. -->
@@ -1086,19 +1086,19 @@
 
 			<!-- Sort roles by priority -->
 			{#each roles.toSorted((a, b) => a.priority - b.priority) as role}
-				<!-- An assignment is "assigned" if it's anything other than a pending bid or
-				     claim: directly admin-assigned (bid=false), or a bid that's been approved
-				     (bid=true, approved=true). Approving a bid only flips `approved`;
-				     `bid` stays true, so we can't filter on `!bid` alone. -->
+				<!-- An assignment is "assigned" if it's anything other than a pending offer or
+				     claim: directly admin-assigned (offer=false), or an offer that's been approved
+				     (offer=true, approved=true). Approving an offer only flips `approved`;
+				     `offer` stays true, so we can't filter on `!offer` alone. -->
 				{@const assigned = sortAssignees(
 					assignments.filter((a) => role.id === a.role && !isRequest(a))
 				)}
-				<!-- Pending bids and claims match this role and are neither approved nor declined.
+				<!-- Pending offers and claims match this role and are neither approved nor declined.
 				     A claim is a compensation request with no approved assignment behind it, filed
 				     on a submission nobody could seat its claimant on. Declined ones are listed
 				     apart: they have been answered, so they are not asking for anything, but an
 				     approver may still change their mind. -->
-				{@const bidded = sortBids(
+				{@const volunteered = sortOffers(
 					assignments.filter((a) => role.id === a.role && isRequest(a) && a.declined_at === null)
 				)}
 				{@const declined = assignments.filter(
@@ -1179,16 +1179,16 @@
 						</td>
 					</tr>
 				{:else}
-					{#if bidded.length === 0 && (declined.length === 0 || !isApprover)}
+					{#if volunteered.length === 0 && (declined.length === 0 || !isApprover)}
 						<tr><td>{role.name}</td><td colspan="5">{EmptyLabel}</td></tr>
 					{/if}
 				{/each}
 
-				<!-- Is the current scholar an approver of this role? The bids so they can be approved. -->
-				{#if bidded.length > 0 && isApprover}
-					{#each bidded as assignment}
+				<!-- Is the current scholar an approver of this role? The offers so they can be approved. -->
+				{#if volunteered.length > 0 && isApprover}
+					{#each volunteered as assignment}
 						{@const volunteer = getVolunteer(role.id, assignment.scholar)}
-						{@const bidLabel = preferenceLabelFor(assignment.preferenceid)}
+						{@const offerLabel = preferenceLabelFor(assignment.preferenceid)}
 						{@const overCap = atCap(loadOf(assignment.scholar, role.id))}
 						<tr>
 							<td>{role.name}</td>
@@ -1202,10 +1202,10 @@
 											label={(l) => l.page.submission.status.claim}
 										/>
 									{:else}
-										<Status good={false} label={(l) => l.page.submission.status.bidder} />
+										<Status good={false} label={(l) => l.page.submission.status.volunteer} />
 									{/if}
-									{#if bidLabel !== undefined}
-										<em data-testid="bid-preference-label">{bidLabel}</em>
+									{#if offerLabel !== undefined}
+										<em data-testid="offer-preference-label">{offerLabel}</em>
 									{/if}
 								</div>
 							</td>
@@ -1225,30 +1225,30 @@
 											action={() => handle(db().completeAssignment(assignment.id, scholar.id))}
 										/>
 										<Button
-											testid="decline-bid"
+											testid="decline-offer"
 											strings={(l) => l.page.submission.button.declineClaim}
 											active={decliningID !== assignment.id}
 											action={() => openDecline(assignment.id)}
 										/>
-									{:else if assignment.bid}
+									{:else if assignment.offer}
 										<Button
 											strings={overCap
 												? (l) => l.page.submission.button.approveAnyway
-												: (l) => l.page.submission.button.approveBid}
+												: (l) => l.page.submission.button.approveOffer}
 											action={() => {
 												if (!scholar) return null;
 												return handle(db().approveAssignment(assignment, true, role, scholar.id));
 											}}
 										/>
 										<Button
-											testid="decline-bid"
-											strings={(l) => l.page.submission.button.declineBid}
+											testid="decline-offer"
+											strings={(l) => l.page.submission.button.declineOffer}
 											active={decliningID !== assignment.id}
 											action={() => openDecline(assignment.id)}
 										/>
 									{/if}
 								</Row>
-								{#if !isClaim(assignment) && assignment.bid}
+								{#if !isClaim(assignment) && assignment.offer}
 									{@render assignNote()}
 								{/if}
 							</td>
@@ -1261,7 +1261,7 @@
 											text={(l) =>
 												isClaim(assignment)
 													? l.page.submission.declineClaimPrompt
-													: l.page.submission.declineBidPrompt}
+													: l.page.submission.declineOfferPrompt}
 										/>
 										{#if (declineReasons ?? []).length > 0}
 											<div class="decline-choices" role="radiogroup" data-testid="decline-reasons">
@@ -1289,7 +1289,7 @@
 												<TextField
 													bind:text={declineReason}
 													strings={(l) => l.page.submission.field.declineReason}
-													testid="decline-bid-reason"
+													testid="decline-offer-reason"
 													inline={false}
 													stretch
 													valid={validDeclineReason}
@@ -1297,7 +1297,7 @@
 											</div>
 										{/if}
 										<Button
-											testid="decline-bid-confirm"
+											testid="decline-offer-confirm"
 											strings={(l) =>
 												isClaim(assignment)
 													? l.page.submission.button.confirmDeclineClaim
@@ -1305,7 +1305,7 @@
 											active={declineReady}
 											action={async () => {
 												const result = await handle(
-													db().declineBid(
+													db().declineOffer(
 														assignment,
 														writingOwnReason || chosenDeclineReason === null
 															? declineReason
@@ -1328,12 +1328,12 @@
 					{/each}
 				{/if}
 
-				<!-- Declined bids, for approvers: who declined and why, so a second approver does
-				     not answer the same bid again, and a way to assign the bidder after all. -->
+				<!-- Declined offers, for approvers: who declined and why, so a second approver does
+				     not answer the same offer again, and a way to assign the volunteer after all. -->
 				{#if declined.length > 0 && isApprover}
 					{#each declined as assignment}
 						{@const volunteer = getVolunteer(role.id, assignment.scholar)}
-						<tr class="declined" data-testid="declined-bid">
+						<tr class="declined" data-testid="declined-offer">
 							<td>{role.name}</td>
 							<td class="unapproved">
 								<div class="scholar-cell">
@@ -1358,7 +1358,7 @@
 										/>
 									{:else}
 										<Button
-											testid="approve-declined-bid"
+											testid="approve-declined-offer"
 											strings={(l) => l.page.submission.button.approveDeclined}
 											action={() =>
 												handle(db().approveAssignment(assignment, true, role, scholar.id))}
@@ -1372,7 +1372,7 @@
 						</tr>
 						<!-- The reason gets a row of its own, spanning the table, so a long
 						     explanation doesn't widen the Scholar column and reflow every row. -->
-						<tr class="declined-reason-row" data-testid="declined-bid-reason">
+						<tr class="declined-reason-row" data-testid="declined-offer-reason">
 							<td></td>
 							<td colspan={canSeeBalances ? 5 : 4}>
 								<div class="decline-explanation">

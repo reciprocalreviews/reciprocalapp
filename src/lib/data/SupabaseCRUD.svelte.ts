@@ -62,8 +62,8 @@ import CRUD, {
 	type AssignmentLoad,
 	type CompletedCount,
 	type VolunteerJournals,
-	type BidBudget,
-	type CallForBidsStatus,
+	type OfferBudget,
+	type CallForVolunteersStatus,
 	type Charge,
 	type ChargeCoverage,
 	type EnsureScholarOutcome,
@@ -353,7 +353,7 @@ function assignmentsForApprovalQuery(client: SupabaseClient<Database>, roleIDs: 
 			.select('*, scholars!assignments_scholar_fkey(*), submissions(*)')
 			.in('role', roleIDs)
 			.eq('approved', false)
-			// A declined bid has been answered, so it is not waiting on the approver.
+			// A declined offer has been answered, so it is not waiting on the approver.
 			.is('declined_at', null)
 	);
 }
@@ -1607,9 +1607,9 @@ export default class SupabaseCRUD extends CRUD {
 		);
 	}
 
-	async getBidBudget(role: RoleID): Promise<ReadResult<BidBudget | null>> {
-		const { data, error } = await this.client.rpc('my_bid_budget', { _role: role });
-		return { data: data?.[0] ?? null, ...(error ? this.error('LoadBidBudget', error) : {}) };
+	async getOfferBudget(role: RoleID): Promise<ReadResult<OfferBudget | null>> {
+		const { data, error } = await this.client.rpc('my_offer_budget', { _role: role });
+		return { data: data?.[0] ?? null, ...(error ? this.error('LoadOfferBudget', error) : {}) };
 	}
 
 	async getVenueSubmissionEditors(
@@ -2226,8 +2226,8 @@ export default class SupabaseCRUD extends CRUD {
 		return this.updateRole(id, { invited: on }, 'UpdateRoleInvited');
 	}
 
-	async editRoleBidding(id: RoleID, biddable: boolean) {
-		return this.updateRole(id, { biddable }, 'EditRoleBidding');
+	async editRoleTakesOffers(id: RoleID, takes_offers: boolean) {
+		return this.updateRole(id, { takes_offers }, 'EditRoleTakesOffers');
 	}
 
 	async editRoleAnonymousAuthors(id: RoleID, anonymous: boolean): Promise<Result> {
@@ -2242,8 +2242,8 @@ export default class SupabaseCRUD extends CRUD {
 		);
 	}
 
-	async editRoleMaxBids(id: RoleID, max: number | null): Promise<Result> {
-		return this.updateRole(id, { max_bids: max }, 'EditRoleBidLimit');
+	async editRoleMaxOffers(id: RoleID, max: number | null): Promise<Result> {
+		return this.updateRole(id, { max_offers: max }, 'EditRoleOfferLimit');
 	}
 
 	async editRoleVolunteerVisibility(id: RoleID, visibility: VolunteerVisibility): Promise<Result> {
@@ -2748,15 +2748,12 @@ export default class SupabaseCRUD extends CRUD {
 		return this.updateSubmission(submissionID, { note }, 'UpdateSubmissionNote');
 	}
 
-	async updateSubmissionBiddingClosed(
-		submissionID: SubmissionID,
-		closed: boolean
-	): Promise<Result> {
-		const { error } = await this.client.rpc('set_submission_open_for_bidding', {
+	async updateSubmissionOffersClosed(submissionID: SubmissionID, closed: boolean): Promise<Result> {
+		const { error } = await this.client.rpc('set_submission_open_to_volunteers', {
 			_submission: submissionID,
 			_open: !closed
 		});
-		return this.errorOrEmpty('UpdateSubmissionBiddingClosed', error);
+		return this.errorOrEmpty('UpdateSubmissionOffersClosed', error);
 	}
 
 	markSubmissionDone(submissionID: SubmissionID): Promise<Result<MarkSubmissionDoneOutcome>> {
@@ -3027,19 +3024,19 @@ export default class SupabaseCRUD extends CRUD {
 		};
 	}
 
-	async setSubmissionsOpenForBidding(
+	async setSubmissionsOpenToVolunteers(
 		venue: VenueID,
 		submissions: SubmissionID[],
 		open: boolean
 	): Promise<Result<BulkSubmissionRow[]>> {
-		const { data, error } = await this.client.rpc('set_submissions_open_for_bidding', {
+		const { data, error } = await this.client.rpc('set_submissions_open_to_volunteers', {
 			_venue: venue,
 			_submissions: submissions,
 			_open: open
 		});
-		if (error) return this.error('SetSubmissionsOpenForBidding', error);
+		if (error) return this.error('SetSubmissionsOpenToVolunteers', error);
 		const rows = parseBulkRows(data);
-		return rows === null ? this.error('SetSubmissionsOpenForBidding') : { data: rows };
+		return rows === null ? this.error('SetSubmissionsOpenToVolunteers') : { data: rows };
 	}
 
 	async deleteSubmissions(
@@ -3697,7 +3694,7 @@ export default class SupabaseCRUD extends CRUD {
 		submission: SubmissionID,
 		scholar: ScholarID,
 		roleid: RoleID,
-		bid: boolean,
+		offer: boolean,
 		approved: boolean = false,
 		preferenceid: PreferenceLevelID | null = null,
 		approver: ScholarID | null = null
@@ -3716,31 +3713,31 @@ export default class SupabaseCRUD extends CRUD {
 			submission,
 			scholar,
 			role: roleid,
-			bid,
+			offer,
 			venue: role.venueid,
 			approved,
 			preferenceid
 		});
 		if (error)
 			return rpcError(this, error, 'CreateAssignment', {
-				RR025: 'BidLimitReached',
-				RR026: 'BidNotAllowed'
+				RR025: 'OfferLimitReached',
+				RR026: 'OfferNotAllowed'
 			});
 
-		// A bid is a request rather than an assignment, so it notifies the people who can answer
-		// it rather than the person who made it. Without this an editor found out a bid had
+		// An offer is a request rather than an assignment, so it notifies the people who can answer
+		// it rather than the person who made it. Without this an editor found out an offer had
 		// arrived by opening the submission. Who that is — the holder of the approving role on
 		// this submission, and no one if none is seated — is resolved server-side, since the
-		// bidder cannot see the approvers' assignments.
-		if (bid) {
+		// volunteer cannot see the approvers' assignments.
+		if (offer) {
 			const [{ data: venue }, { data: recipients }] = await Promise.all([
 				this.client.from('venues').select('id, slug').eq('id', role.venueid).single(),
-				this.client.rpc('bid_notice_recipients', { _submission: submission, _role: roleid })
+				this.client.rpc('offer_notice_recipients', { _submission: submission, _role: roleid })
 			]);
 			if (venue !== null && recipients !== null && recipients.length > 0)
 				await this.emailScholars(
 					recipients,
-					'NewBid',
+					'NewOffer',
 					[await this.submissionTitle(submission), role.name, venuePath(venue), submission],
 					venue.id
 				);
@@ -3838,30 +3835,30 @@ export default class SupabaseCRUD extends CRUD {
 		return { data: undefined, notified };
 	}
 
-	async declineBid(
+	async declineOffer(
 		assignment: AssignmentRow,
 		reason: DeclineReasonRow | string,
 		role: RoleRow,
 		decliner: ScholarID
 	): Promise<Result> {
-		// The RPC authorizes (the same rule as approving), checks the bid is still pending,
+		// The RPC authorizes (the same rule as approving), checks the offer is still pending,
 		// and records who declined and why. The email is sent here, as approveAssignment's is,
-		// from the reason the RPC stored rather than what was sent, so the bidder reads
+		// from the reason the RPC stored rather than what was sent, so the volunteer reads
 		// exactly what the approvers see.
 		const { data: declined, error } = await this.client.rpc(
-			'decline_bid',
+			'decline_offer',
 			typeof reason === 'string'
 				? { _assignment: assignment.id, _reason: reason }
 				: { _assignment: assignment.id, _reason: '', _reason_id: reason.id }
 		);
-		if (error) return rpcError(this, error, 'DeclineBid', { RR017: 'BidNotPending' });
+		if (error) return rpcError(this, error, 'DeclineOffer', { RR017: 'OfferNotPending' });
 		const storedReason = stringField(declined, 'reason') ?? '';
 
 		const scholar = await this.getScholar(decliner);
 		if (scholar === null) return { data: undefined };
-		// A claim (a compensation request with no bid behind it) is declined the same way,
-		// but the news is about a request for payment, not a bid.
-		const template = assignment.bid ? 'BidDeclined' : 'ClaimDeclined';
+		// A claim (a compensation request with no offer behind it) is declined the same way,
+		// but the news is about a request for payment, not an offer.
+		const template = assignment.offer ? 'OfferDeclined' : 'ClaimDeclined';
 		const { notified } = await this.emailScholars(
 			[assignment.scholar],
 			template,
@@ -4695,9 +4692,9 @@ export default class SupabaseCRUD extends CRUD {
 	}
 
 	/**
-	 * Write a call for bids to the volunteers of one biddable role.
+	 * Write a call for volunteers to the volunteers of one role that takes offers.
 	 *
-	 * The note never becomes a body. It is passed as one argument to `queue_call_for_bids`,
+	 * The note never becomes a body. It is passed as one argument to `queue_call_for_volunteers`,
 	 * which builds the rest of the template's arguments server-side and leaves subject and
 	 * message null, so the registry renders the mail at send time exactly as it does for
 	 * every other notice — escaping the note and defanging any URL scheme in it.
@@ -4707,8 +4704,8 @@ export default class SupabaseCRUD extends CRUD {
 	 * anyone unverified, silenced, paused, or the sender themselves is skipped. Reporting
 	 * the role's count instead would have the banner claim more than was sent.
 	 */
-	async callForBids(role: RoleID, note: string): Promise<Result> {
-		const { data, error } = await this.client.rpc('queue_call_for_bids', {
+	async callForVolunteers(role: RoleID, note: string): Promise<Result> {
+		const { data, error } = await this.client.rpc('queue_call_for_volunteers', {
 			_role: role,
 			_note: note
 		});
@@ -4717,7 +4714,7 @@ export default class SupabaseCRUD extends CRUD {
 			// than the generic one. The hint is set by the RPC, the way
 			// request_email_verification marks its cooldown.
 			return this.error(
-				error.hint === 'unverified' ? 'CallForBidsUnverified' : 'CallForBids',
+				error.hint === 'unverified' ? 'CallForVolunteersUnverified' : 'CallForVolunteers',
 				error
 			);
 
@@ -4727,7 +4724,7 @@ export default class SupabaseCRUD extends CRUD {
 			recipients?: { name?: string; email: string }[];
 			venue?: string;
 		};
-		const { subject } = renderEmail('CallForBids', [result.venue ?? '']);
+		const { subject } = renderEmail('CallForVolunteers', [result.venue ?? '']);
 		const recipients = result.recipients ?? [];
 		const notificationTemplate = this.locale.notification.emailed;
 		const manyTemplate = this.locale.notification.emailedMany;
@@ -4737,10 +4734,10 @@ export default class SupabaseCRUD extends CRUD {
 				message: notificationTemplate
 					.replace('{recipient}', recipient.name?.trim() ? recipient.name : recipient.email)
 					.replace('{subject}', subject),
-				// The batch this whole mechanism exists for: a biddable role routinely holds more
+				// The batch this whole mechanism exists for: a role that takes offers routinely holds more
 				// volunteers than Resend will take on a single send, and every one of them was
 				// getting a banner of their own.
-				group: 'CallForBids',
+				group: 'CallForVolunteers',
 				collapsed: manyTemplate
 					.replace('{recipient}', recipient.name?.trim() ? recipient.name : recipient.email)
 					.replace('{subject}', subject)
@@ -4748,10 +4745,10 @@ export default class SupabaseCRUD extends CRUD {
 		};
 	}
 
-	async getCallForBidsStatus(role: RoleID): Promise<Result<CallForBidsStatus>> {
-		const { data, error } = await this.client.rpc('call_for_bids_status', { _role: role });
-		if (error) return this.error('CallForBidsStatus', error);
-		return { data: data as unknown as CallForBidsStatus };
+	async getCallForVolunteersStatus(role: RoleID): Promise<Result<CallForVolunteersStatus>> {
+		const { data, error } = await this.client.rpc('call_for_volunteers_status', { _role: role });
+		if (error) return this.error('CallForVolunteersStatus', error);
+		return { data: data as unknown as CallForVolunteersStatus };
 	}
 
 	async declareConflict(

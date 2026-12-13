@@ -51,29 +51,33 @@ describe('collapseNotifications', () => {
 	test('renders the producer plural, naming one and counting the rest', () => {
 		// 307 recipients read as one name and 306 others — off by one here would overcount every
 		// batch in the app, and the count is the only thing left saying how many were reached.
-		const banners = collapseNotifications(emails('CallForBids', 307));
-		expect(banners).toEqual([{ message: 'Scholar 1 and 306 others were emailed "CallForBids"' }]);
+		const banners = collapseNotifications(emails('CallForVolunteers', 307));
+		expect(banners).toEqual([
+			{ message: 'Scholar 1 and 306 others were emailed "CallForVolunteers"' }
+		]);
 	});
 
 	test('leaves no {count} placeholder behind', () => {
-		const banners = collapseNotifications(emails('CallForBids', 10));
+		const banners = collapseNotifications(emails('CallForVolunteers', 10));
 		expect(banners[0].message).not.toContain('{count}');
 	});
 
 	test('does not set others when the producer wrote a plural', () => {
 		// The plural already states the number, so a banner carrying both would say it twice.
-		expect(collapseNotifications(emails('CallForBids', 50))[0].others).toBeUndefined();
+		expect(collapseNotifications(emails('CallForVolunteers', 50))[0].others).toBeUndefined();
 	});
 
 	test('falls back to counting when the producer wrote no plural', () => {
 		// Worse prose, but still true. Showing the first message alone would speak for 49 people
 		// without mentioning them.
-		const banners = collapseNotifications(unworded('CallForBids', 50));
-		expect(banners).toEqual([{ message: 'Scholar 1 was emailed "CallForBids"', others: 49 }]);
+		const banners = collapseNotifications(unworded('CallForVolunteers', 50));
+		expect(banners).toEqual([{ message: 'Scholar 1 was emailed "CallForVolunteers"', others: 49 }]);
 	});
 
 	test('names the first notification of a collapsed group', () => {
-		expect(collapseNotifications(emails('CallForBids', 10))[0].message).toContain('Scholar 1');
+		expect(collapseNotifications(emails('CallForVolunteers', 10))[0].message).toContain(
+			'Scholar 1'
+		);
 	});
 
 	test('keeps distinct groups distinct', () => {
@@ -89,17 +93,17 @@ describe('collapseNotifications', () => {
 	});
 
 	test('collapses a large group while leaving a small one expanded', () => {
-		const notified = [...emails('CallForBids', 50), ...emails('SubmissionsNeedEditors', 2)];
+		const notified = [...emails('CallForVolunteers', 50), ...emails('SubmissionsNeedEditors', 2)];
 		expect(collapseNotifications(notified)).toHaveLength(1 + 2);
 	});
 
 	test('places a collapsed group where its first notification was', () => {
 		// The banners should read in the order the action produced them, so a collapsed group
 		// cannot drift to the end of the list.
-		const notified = [{ message: 'first' }, ...emails('CallForBids', 5), { message: 'last' }];
+		const notified = [{ message: 'first' }, ...emails('CallForVolunteers', 5), { message: 'last' }];
 		expect(collapseNotifications(notified).map((b) => b.message)).toEqual([
 			'first',
-			'Scholar 1 and 4 others were emailed "CallForBids"',
+			'Scholar 1 and 4 others were emailed "CallForVolunteers"',
 			'last'
 		]);
 	});
@@ -122,7 +126,7 @@ describe('collapseNotifications', () => {
 		// Most handle() call sites pass no success string, so these notifications are the only
 		// evidence the action did anything. Collapsing to nothing would look like a dead click.
 		for (const count of [1, GROUP_MAX, GROUP_MAX + 1, 300])
-			expect(collapseNotifications(emails('CallForBids', count)).length).toBeGreaterThan(0);
+			expect(collapseNotifications(emails('CallForVolunteers', count)).length).toBeGreaterThan(0);
 	});
 
 	test('honours a caller-supplied maximum', () => {

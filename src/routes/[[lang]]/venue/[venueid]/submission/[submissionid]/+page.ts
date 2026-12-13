@@ -33,9 +33,9 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: submissionEditors },
 		// The submission types, in case it needs changing.
 		{ data: submissionTypes },
-		// The venue's preference levels (may be empty), for rendering bid labels.
+		// The venue's preference levels (may be empty), for rendering offer labels.
 		{ data: preferenceLevels },
-		// The reasons an approver may choose from when declining a bid or claim.
+		// The reasons an approver may choose from when declining an offer or claim.
 		{ data: declineReasons }
 	] = await Promise.all([
 		db.getSubmission(submissionid),
@@ -91,7 +91,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		// The volunteer records of those assigned, to render their expertise.
 		assignments === null ? { data: null } : db.getVolunteersByRoles(assignments.map((a) => a.role)),
 		// The viewer's OWN accepted volunteer records among this venue's roles. Needed by
-		// canViewSubmission's bidder branch: an accepted volunteer on any biddable role may
+		// canViewSubmission's volunteer branch: an accepted volunteer on any role that takes offers may
 		// read every submission in the venue, whether or not they are assigned to this one.
 		// `volunteers` cannot answer this — it covers only the roles with assignments here.
 		scholar === null || roles === null || roles.length === 0
@@ -104,8 +104,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		// under each name. Same round trip: the profile travels as a PostgREST embed, and a
 		// scholar RR has not read comes back with a null one.
 		assignmentScholarIDs.length === 0 ? { data: [] } : db.getScholarCards(assignmentScholarIDs),
-		// Contact addresses of everyone with an assignment here, accepted or still bidding, so
-		// an approver can ask a bidder about their bid before accepting it and invite an
+		// Contact addresses of everyone with an assignment here, accepted or still volunteering, so
+		// an approver can ask a volunteer about their offer before accepting it and invite an
 		// accepted one in a venue's own reviewing system. The page shows them only to approvers.
 		assignmentScholarIDs.length === 0 ? { data: [] } : db.getScholarEmails(assignmentScholarIDs),
 		// How busy each candidate already is: their active assignments per role here, and in

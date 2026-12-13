@@ -28,10 +28,10 @@ describe('safeNext', () => {
 
 describe('loginHref', () => {
 	test('comes back to the page it was offered on', () => {
-		const href = loginHref(new URL('https://reciprocal.reviews/venue/v/submission/s?tab=1#bids'));
-		expect(href).toBe(`/login?next=${encodeURIComponent('/venue/v/submission/s?tab=1#bids')}`);
+		const href = loginHref(new URL('https://reciprocal.reviews/venue/v/submission/s?tab=1#offers'));
+		expect(href).toBe(`/login?next=${encodeURIComponent('/venue/v/submission/s?tab=1#offers')}`);
 		expect(safeNext(new URL(href, 'https://x.invalid').searchParams.get('next'))).toBe(
-			'/venue/v/submission/s?tab=1#bids'
+			'/venue/v/submission/s?tab=1#offers'
 		);
 	});
 	test('accepts a bare path', () => {

@@ -19,7 +19,7 @@ import { sql } from './test-utils';
  *
  * 2. Reset the database to the seed state. Unlike CI — which spins up a fresh, freshly-
  *    seeded Supabase instance for every run — the local stack persists data between runs.
- *    Mutations a test makes (spent tokens, accepted reviewer bids, edited submission
+ *    Mutations a test makes (spent tokens, accepted reviewer offers, edited submission
  *    costs, approved venue proposals, …) therefore accumulate across runs and eventually
  *    break tests that assume the seed values. Re-applying the seed restores the invariant
  *    every test relies on, so `npm run test:end` is reliable no matter how many times it

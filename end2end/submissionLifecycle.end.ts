@@ -174,15 +174,15 @@ test('scholar declares a conflict on a submission and it disappears from their s
 	const declarerID = sql(
 		`select id from public.scholars where email = '${CONFLICT_DECLARER_EMAIL}';`
 	);
-	// Reset state: clear prior conflicts and put the submission's Reviewer bids
-	// back to bid-not-approved so the submission is visible in the bidding
+	// Reset state: clear prior conflicts and put the submission's Reviewer offers
+	// back to volunteer-not-approved so the submission is visible in the volunteering
 	// list (reviewerAssignment.end.ts may have approved them earlier in the
-	// shared-DB suite, which would hide the submission from new bidders).
+	// shared-DB suite, which would hide the submission from new volunteers).
 	sql(
 		`delete from public.conflicts where scholarid = '${declarerID}' and submissionid = '${SUBMISSION_ID}';`
 	);
 	sql(
-		`update public.assignments set approved = false, bid = true where submission = '${SUBMISSION_ID}' and role = '${REVIEWER_ROLE_ID}' and scholar in (select id from public.scholars where email in ('r4@uni.edu', 'r5@uni.edu'));`
+		`update public.assignments set approved = false, offer = true where submission = '${SUBMISSION_ID}' and role = '${REVIEWER_ROLE_ID}' and scholar in (select id from public.scholars where email in ('r4@uni.edu', 'r5@uni.edu'));`
 	);
 
 	await login(CONFLICT_DECLARER_EMAIL, page, context);
@@ -411,31 +411,31 @@ test('reviewer-anonymity flag actually hides assignees from authors', async ({ p
 	sql(`update public.venues set anonymous_assignments = true where id = '${VENUE_ID}';`);
 });
 
-test('approver-role hierarchy: AE approves a Reviewer bid; a non-approver does not see the approve button', async ({
+test('approver-role hierarchy: AE approves a Reviewer offer; a non-approver does not see the approve button', async ({
 	page,
 	context
 }) => {
-	// Ensure there's at least one unapproved Reviewer bid on the seed
-	// submission. Reset to bid=true, approved=false so the test is repeatable.
+	// Ensure there's at least one unapproved Reviewer volunteer for the seed
+	// submission. Reset to volunteer=true, approved=false so the test is repeatable.
 	sql(
-		`update public.assignments set approved = false, bid = true where submission = '${SUBMISSION_ID}' and role = '${REVIEWER_ROLE_ID}' and bid = true;`
+		`update public.assignments set approved = false, offer = true where submission = '${SUBMISSION_ID}' and role = '${REVIEWER_ROLE_ID}' and offer = true;`
 	);
 
 	// Negative case first: log in as a Reviewer (r2). r2 has the Reviewer
 	// role but is NOT the approver of the Reviewer role (the AE is). r2 also
-	// isn't a venue admin. So r2 should not see the bid-approve button.
+	// isn't a venue admin. So r2 should not see the offer-approve button.
 	await login('r2@uni.edu', page, context);
 	await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 	await expect(
 		page.getByRole('button', {
-			name: 'Accept this bid for compensation. Also assign them in your reviewing system.'
+			name: 'Accept this offer for compensation. Also assign them in your reviewing system.'
 		})
 	).toHaveCount(0);
 
 	// Positive case: log in as the AE (the approver of the Reviewer role,
 	// holding their own approved AE assignment on this submission, which is
-	// itself an invite-only role per the seed). The bid-approve button is
-	// present, and clicking it flips the bid's approved=true.
+	// itself an invite-only role per the seed). The offer-approve button is
+	// present, and clicking it flips the offer's approved=true.
 	await context.clearCookies();
 	await login('ae@uni.edu', page, context);
 	await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
@@ -449,7 +449,7 @@ test('approver-role hierarchy: AE approves a Reviewer bid; a non-approver does n
 
 	const approveButton = page
 		.getByRole('button', {
-			name: 'Accept this bid for compensation. Also assign them in your reviewing system.'
+			name: 'Accept this offer for compensation. Also assign them in your reviewing system.'
 		})
 		.first();
 	await expect(approveButton).toBeVisible();

@@ -135,7 +135,7 @@ test('an editor who declares a conflict hands the submission to the other editor
 	const externalID = `STEP-DOWN-${Date.now()}`;
 	const submission = editorlessSubmission(externalID);
 	sql(
-		`insert into public.assignments (venue, submission, scholar, role, bid, approved) values ('${VENUE_ID}', '${submission}', '${EDITOR.id}', '${editorRole()}', false, true);`
+		`insert into public.assignments (venue, submission, scholar, role, offer, approved) values ('${VENUE_ID}', '${submission}', '${EDITOR.id}', '${editorRole()}', false, true);`
 	);
 	try {
 		await login(EDITOR.email, page, context);

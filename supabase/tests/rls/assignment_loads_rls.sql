@@ -4,7 +4,7 @@
 -- It is SECURITY DEFINER because the assignments SELECT policy shows an associate editor
 -- only the submissions they handle, which made a busy reviewer look free. Under test:
 --   * an associate editor's counts include submissions the policy hides from them
---   * pending bids, unapproved and completed assignments do not count
+--   * pending offers, unapproved and completed assignments do not count
 --   * other venues are one total per scholar, without editor seats
 --   * a venue admin and an accepted associate editor get counts; an invited one, a
 --     reviewer, an author and anon get nothing
@@ -49,7 +49,7 @@ select tests.create_assignment(:'other', :'o1', :'busy', :'o_reviewer');
 select tests.create_assignment(:'other', :'o2', :'busy', :'o_editor');
 
 -- ae1 handles s1 and s2; ae2 handles s3. busy reviews all three, and has a completed
--- review on s4, a pending bid on s5 and an unapproved assignment on s6.
+-- review on s4, a pending volunteer for s5 and an unapproved assignment on s6.
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s1 \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s2 \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s3 \gset
@@ -76,7 +76,7 @@ select is(
 select results_eq(
 	format('select role, count from public.assignment_loads(%L, array[%L]::uuid[]) where role is not null', :'ven', :'busy'),
 	format('values (%L::uuid, 3)', :'reviewer'),
-	'assignment_loads gives ae1 all three active reviews, not bids, unapproved or completed ones'
+	'assignment_loads gives ae1 all three active reviews, not offers, unapproved or completed ones'
 );
 select results_eq(
 	format('select count from public.assignment_loads(%L, array[%L]::uuid[]) where role is null', :'ven', :'busy'),

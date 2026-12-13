@@ -23,7 +23,7 @@ export const load: PageLoad = async ({ parent }) => {
 	const { data: volunteerCounts } = await db.getVenueVolunteerCounts(venueid);
 
 	// Whether the viewer may see volunteers' addresses: those who assign others need to
-	// reach a volunteer who has not bid. Accepted records rather than active ones, since
+	// reach a volunteer who has not volunteer. Accepted records rather than active ones, since
 	// an editor who has paused taking new work still handles the papers they have.
 	const { data: viewerVolunteering } =
 		scholar === null || roles === null || roles.length === 0

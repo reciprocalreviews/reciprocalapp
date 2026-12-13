@@ -544,7 +544,7 @@ test("only those who assign others see volunteers' emails, on the page and in th
 	context
 }) => {
 	// The AE approves Reviewers without administering the venue, and needs to reach a
-	// reviewer who has not bid on anything.
+	// reviewer who has not volunteer for anything.
 	await login(SEED.scholars.ae.email, page, context);
 	await page.goto(`/venue/${VENUE_PATH}/volunteers`);
 	await showEveryone(page);

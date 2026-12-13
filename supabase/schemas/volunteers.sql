@@ -201,7 +201,7 @@ begin
 				-- Your own record. Load-bearing well beyond courtesy: the submissions
 				-- SELECT policy and the assignments INSERT policy each read
 				-- public.volunteers inline, so both are gated by this policy. Each
-				-- filters to auth.uid(), so this branch is what keeps bidding and
+				-- filters to auth.uid(), so this branch is what keeps volunteering and
 				-- editor-claiming working at a role that publishes nobody.
 				v.scholarid = (select auth.uid())
 				-- An invitation is vetting nobody can award themselves, so holding an
@@ -210,7 +210,7 @@ begin
 				-- The venue's editors are its public face rather than its grift
 				-- surface. Also load-bearing: emailEditorsOf resolves the editor
 				-- mailing list by reading this table with the CALLER's session, and
-				-- its callers include authors, bidders and reviewers.
+				-- its callers include authors, volunteers and reviewers.
 				or r.priority = 0
 				-- The default, and true of every role until an admin opts out. Tested
 				-- before the subquery branches below so the common case never runs one.
@@ -1121,18 +1121,18 @@ grant
 execute on function public.remove_volunteer (uuid) to authenticated;
 
 --------------------------------------
--- queue_call_for_bids: a venue's editor writes to the volunteers of one biddable role,
--- asking them to come and bid.
+-- queue_call_for_volunteers: a venue's editor writes to the volunteers of one role that takes offers,
+-- asking them to come and volunteer.
 --
 -- This is the only mail RR sends that a person composes rather than an event triggers.
 -- Everything else in the registry fires on something having already happened; nothing said
--- "we are short of bids and would like you to look", so a program chair's only recourse was
+-- "we are short of offers and would like you to look", so a program chair's only recourse was
 -- to export the volunteer list and mail it from outside RR -- losing the opt-out, the mail
 -- log, the delivery tracking and the data download in one step.
 --
 -- It does NOT break the rule that a caller may not author a body. `_note` becomes ONE
 -- template argument: the subject, the attribution, the "why you got this" line and the link
--- are owned by the CallForBids template and rendered at send time, and renderEmail escapes
+-- are owned by the CallForVolunteers template and rendered at send time, and renderEmail escapes
 -- the argument and defangs any URL scheme in it. So a caller chooses what one paragraph says
 -- and nothing else -- not the subject, not the recipients, not a link. That is a stricter
 -- contract than queue_thanks_emails, the only other template a person writes into, which
@@ -1147,14 +1147,14 @@ execute on function public.remove_volunteer (uuid) to authenticated;
 -- reached rather than who was asked for -- a volunteer with no verified address, or one who
 -- has silenced this notice, is skipped here and must not be counted in the banner. The title
 -- rides along so the interface can label those banners without a second lookup.
-create or replace function public.queue_call_for_bids (_role uuid, _note text) returns jsonb language plpgsql security definer
+create or replace function public.queue_call_for_volunteers (_role uuid, _note text) returns jsonb language plpgsql security definer
 set
 	search_path=public,
 	pg_temp as $function$
 declare
 	_caller uuid;
 	_venueid uuid;
-	_biddable boolean;
+	_takes_offers boolean;
 	_role_name text;
 	_venue_title text;
 	_venue_path text;
@@ -1168,16 +1168,16 @@ begin
 		raise exception 'Authentication required';
 	end if;
 
-	-- The role, its venue, and whether bidding is even possible for it. A call for bids sent
-	-- to a role the submissions page will not show bid buttons to is a message nobody can act
+	-- The role, its venue, and whether volunteering is even possible for it. A call for volunteers sent
+	-- to a role the submissions page will not show offer buttons to is a message nobody can act
 	-- on, so it is refused here rather than merely hidden in the interface.
-	select r.venueid, r.biddable, r.name into _venueid, _biddable, _role_name
+	select r.venueid, r.takes_offers, r.name into _venueid, _takes_offers, _role_name
 	from public.roles r where r.id = _role;
 	if _venueid is null then
 		raise exception 'Role not found';
 	end if;
-	if not _biddable then
-		raise exception 'Bidding is not enabled for this role';
+	if not _takes_offers then
+		raise exception 'Volunteering is not enabled for this role';
 	end if;
 
 	-- Who may ask. The same union that vets thank-you notes: the venue's admins run it, and
@@ -1188,7 +1188,7 @@ begin
 		raise exception 'You are not authorized to write to this venue''s volunteers';
 	end if;
 
-	-- An inactive venue asks nobody to bid (#42): there is nothing they could bid on.
+	-- An inactive venue asks nobody to volunteer (#42): there is nothing they could volunteer for.
 	if public.isVenueInactive(_venueid) then
 		raise exception 'This venue is inactive' using errcode = 'RR028';
 	end if;
@@ -1196,10 +1196,10 @@ begin
 	-- The note. Bounded like a thank-you note, and for the same reason: it is one paragraph of
 	-- somebody's prose inside branded mail, not a newsletter.
 	if _note is null or char_length(btrim(_note)) = 0 then
-		raise exception 'A call for bids cannot be empty';
+		raise exception 'A call for volunteers cannot be empty';
 	end if;
 	if char_length(_note) > 1000 then
-		raise exception 'A call for bids must be at most 1000 characters';
+		raise exception 'A call for volunteers must be at most 1000 characters';
 	end if;
 
 	-- The sender must have a verified contact address, because Reply-To is resolved to it
@@ -1211,7 +1211,7 @@ begin
 	into _sender_name, _sender_email
 	from public.scholars s where s.id = _caller;
 	if _sender_email is null then
-		raise exception 'A call for bids replies to you, so it needs a verified contact address'
+		raise exception 'A call for volunteers replies to you, so it needs a verified contact address'
 			using hint = 'unverified';
 	end if;
 
@@ -1236,15 +1236,15 @@ begin
 
 	-- N private copies, never one cc'd thread. NewVolunteer uses cc because a welcome should
 	-- converge into one conversation; the opposite is true here -- these recipients are
-	-- reviewers who must not learn each other's addresses, and a biddable role routinely holds
+	-- reviewers who must not learn each other's addresses, and a role that takes offers routinely holds
 	-- more than the 50 addresses Resend accepts on a single send.
 	--
 	-- Skipped: anyone who has stopped volunteering (they said not now), anyone not accepted,
 	-- anyone without a verified address, anyone who silenced this notice, anyone who holds a
-	-- role at the venue that takes no bids (private.holds_unbiddable_role), and the sender.
+	-- role at the venue that takes no offers (private.holds_role_without_offers), and the sender.
 	insert into public.emails (event, scholar, sender, venue, email, reply_to, subject, message, args)
 	select
-		'CallForBids', s.id, _caller, _venueid, s.email, _sender_email,
+		'CallForVolunteers', s.id, _caller, _venueid, s.email, _sender_email,
 		-- Null so the body is rendered at send time from the registry, which is the invariant
 		-- that keeps prose out of the API.
 		null, null,
@@ -1266,8 +1266,8 @@ begin
 		and v.accepted = 'accepted'
 		and s.id <> _caller
 		and s.email is not null
-		and not private.holds_unbiddable_role (s.id, _venueid)
-		and public.notification_allowed(s.id, 'CallForBids');
+		and not private.holds_role_without_offers (s.id, _venueid)
+		and public.notification_allowed(s.id, 'CallForVolunteers');
 
 	-- The same predicate, because this is what the caller is told it sent.
 	select coalesce(jsonb_agg(jsonb_build_object('name', s.name, 'email', s.email)), '[]'::jsonb)
@@ -1279,8 +1279,8 @@ begin
 		and v.accepted = 'accepted'
 		and s.id <> _caller
 		and s.email is not null
-		and not private.holds_unbiddable_role (s.id, _venueid)
-		and public.notification_allowed(s.id, 'CallForBids');
+		and not private.holds_role_without_offers (s.id, _venueid)
+		and public.notification_allowed(s.id, 'CallForVolunteers');
 
 	-- The venue title travels back so the interface can render the subject for its "emailed X
 	-- about Y" banners without looking it up again and risking a different answer. The mail
@@ -1292,22 +1292,22 @@ begin
 end;
 $function$;
 
-alter function public.queue_call_for_bids (uuid, text) OWNER to "postgres";
+alter function public.queue_call_for_volunteers (uuid, text) OWNER to "postgres";
 
 -- The revoke travels WITH the create or replace, in the same migration: Supabase's default
 -- privileges re-grant EXECUTE to anon on every function creation, so a revoke left in an
 -- earlier migration is undone by this one.
 revoke
-execute on function public.queue_call_for_bids (uuid, text)
+execute on function public.queue_call_for_volunteers (uuid, text)
 from
 	public,
 	anon;
 
 grant
-execute on function public.queue_call_for_bids (uuid, text) to authenticated;
+execute on function public.queue_call_for_volunteers (uuid, text) to authenticated;
 
 --------------------------------------
--- call_for_bids_status: what the compose form needs to know before anything is sent.
+-- call_for_volunteers_status: what the compose form needs to know before anything is sent.
 --
 -- Two things, neither of which the client can work out for itself:
 --
@@ -1325,7 +1325,7 @@ execute on function public.queue_call_for_bids (uuid, text) to authenticated;
 -- disclose every notice and address at the venue to a much larger group to answer one
 -- question. Scoped like pending_email_verification(), which returns the caller's own row and
 -- nothing else.
-create or replace function public.call_for_bids_status (_role uuid) returns jsonb language plpgsql security definer
+create or replace function public.call_for_volunteers_status (_role uuid) returns jsonb language plpgsql security definer
 set
 	search_path=public,
 	pg_temp as $function$
@@ -1345,7 +1345,7 @@ begin
 	end if;
 
 	if not (public.isAdmin(_venueid) or public.isPriorityZero(_venueid)) then
-		raise exception 'You are not authorized to read this venue''s call for bids';
+		raise exception 'You are not authorized to read this venue''s call for volunteers';
 	end if;
 
 	select count(*) into _eligible
@@ -1356,8 +1356,8 @@ begin
 		and v.accepted = 'accepted'
 		and s.id <> (select auth.uid())
 		and s.email is not null
-		and not private.holds_unbiddable_role (s.id, _venueid)
-		and public.notification_allowed(s.id, 'CallForBids');
+		and not private.holds_role_without_offers (s.id, _venueid)
+		and public.notification_allowed(s.id, 'CallForVolunteers');
 
 	-- Venue-wide rather than per-role: a scholar often volunteers for several of a venue's
 	-- roles, so "has this venue asked recently" is the question an editor is actually holding,
@@ -1366,7 +1366,7 @@ begin
 	into _last_sent, _last_sender
 	from public.emails e
 	left join public.scholars s on s.id = e.sender
-	where e.event = 'CallForBids' and e.venue = _venueid
+	where e.event = 'CallForVolunteers' and e.venue = _venueid
 	order by e.time_sent desc
 	limit 1;
 
@@ -1378,16 +1378,16 @@ begin
 end;
 $function$;
 
-alter function public.call_for_bids_status (uuid) OWNER to "postgres";
+alter function public.call_for_volunteers_status (uuid) OWNER to "postgres";
 
 revoke
-execute on function public.call_for_bids_status (uuid)
+execute on function public.call_for_volunteers_status (uuid)
 from
 	public,
 	anon;
 
 grant
-execute on function public.call_for_bids_status (uuid) to authenticated;
+execute on function public.call_for_volunteers_status (uuid) to authenticated;
 
 alter publication supabase_realtime
 add table volunteers;

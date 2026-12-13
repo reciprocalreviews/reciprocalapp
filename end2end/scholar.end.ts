@@ -418,7 +418,7 @@ test('the settings link in an optional email lands on its control after signing 
 	page
 }) => {
 	// Every optional email's footer links here, through /login, because the controls only
-	// render on a scholar's own profile while signed in. The weekly bidding digest is on by
+	// render on a scholar's own profile while signed in. The weekly volunteering digest is on by
 	// default and lives in the reviewing group.
 	sql(`delete from public.notification_settings where scholar = '${R2_ID}';`);
 
@@ -429,7 +429,7 @@ test('the settings link in an optional email lands on its control after signing 
 	await page.waitForURL((url) => url.pathname === `/scholar/${R2_ID}`);
 	expect(new URL(page.url()).hash).toBe('#notifications-reviewing');
 
-	const checkbox = page.getByTestId('notify-BiddingDigest');
+	const checkbox = page.getByTestId('notify-VolunteerDigest');
 	await checkbox.waitFor();
 	await expect(checkbox).toBeChecked();
 	await expect(page.locator('#notifications-reviewing')).toBeInViewport();
@@ -438,7 +438,7 @@ test('the settings link in an optional email lands on its control after signing 
 	await expect
 		.poll(() =>
 			sql(
-				`select enabled from public.notification_settings where scholar = '${R2_ID}' and event = 'BiddingDigest';`
+				`select enabled from public.notification_settings where scholar = '${R2_ID}' and event = 'VolunteerDigest';`
 			)
 		)
 		.toBe('f');

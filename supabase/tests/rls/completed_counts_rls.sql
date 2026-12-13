@@ -34,7 +34,7 @@ select tests.create_volunteer(:'ae2', :'ae', 'invited');
 select tests.create_volunteer(:'done', :'reviewer', 'accepted');
 
 -- done has finished two reviews and one associate editorship here, has one review in
--- progress, and one pending bid.
+-- progress, and one pending offer.
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s1 \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s2 \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s3 \gset
@@ -59,7 +59,7 @@ select tests.authenticate_as(:'admin');
 select results_eq(
 	format('select count from public.completed_counts(%L, array[%L]::uuid[])', :'ven', :'done'),
 	$$ values (3) $$,
-	'a venue admin gets completed work in every role here, not in-progress work, bids or other venues'
+	'a venue admin gets completed work in every role here, not in-progress work, offers or other venues'
 );
 select is_empty(
 	format('select * from public.completed_counts(%L, array[%L]::uuid[])', :'ven', :'author'),

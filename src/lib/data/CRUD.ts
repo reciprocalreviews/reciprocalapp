@@ -97,7 +97,7 @@ export type Notification = {
 	message: string;
 	/** Entries sharing a key are one piece of news. When more than a few arrive at once, the
 	 * feedback layer posts one banner for the group and counts the rest rather than one banner
-	 * each — a call for bids to a three-hundred-volunteer role is one thing that happened, not
+	 * each — a call for volunteers to a three-hundred-volunteer role is one thing that happened, not
 	 * three hundred. Absent means the entry always stands alone, so a producer that has not
 	 * thought about batching behaves exactly as it did before. See
 	 * [notifications.ts](./notifications.ts). */
@@ -159,7 +159,7 @@ export type PendingEmailVerification =
 			delivery: 'queued' | 'sent' | 'failed' | 'unknown' | null;
 	  };
 
-/** What the call-for-bids form knows before it sends anything.
+/** What the call-for-volunteers form knows before it sends anything.
  *
  * `eligible` is how many volunteers would actually receive the message — the same predicate
  * the fan-out uses, which the client cannot reproduce because it cannot see who has a
@@ -169,16 +169,16 @@ export type PendingEmailVerification =
  * `last_sent` / `last_sender` answer "has a colleague already done this?". There is
  * deliberately no rate limit — an editor decides when their community needs asking — so these
  * inform that judgment rather than gating it. Null when the venue has never asked. */
-export type CallForBidsStatus = {
+export type CallForVolunteersStatus = {
 	eligible: number;
 	last_sent: string | null;
 	last_sender: string | null;
 };
 
-/** The caller's bid budget for a role: how many of their bids are on submissions still
- * under review, and how many they may have. `bid_limit` is null when the role has no
- * budget. See public._bid_limit. */
-export type BidBudget = { used: number; bid_limit: number | null };
+/** The caller's offer limit for a role: how many of their offers are on submissions still
+ * under review, and how many they may have. `offer_limit` is null when the role has no
+ * budget. See public._offer_limit. */
+export type OfferBudget = { used: number; offer_limit: number | null };
 
 /** One row of public.assignment_loads: how many approved, uncompleted assignments a
  * scholar has in a role at a venue, or, when `role` is null, in every other venue
@@ -364,7 +364,7 @@ export type MarkSubmissionDoneOutcome =
 	| { status: 'insufficient'; shortfall: number; total_amount: number };
 
 /** What a bulk action said about one submission. See public.close_submissions,
- * public.set_submissions_open_for_bidding and public.delete_submissions for each. */
+ * public.set_submissions_open_to_volunteers and public.delete_submissions for each. */
 export type BulkSubmissionVerdict =
 	| 'missing'
 	| 'recused'
@@ -436,11 +436,11 @@ export default abstract class CRUD {
 
 	abstract updateSubmissionNote(submissionID: SubmissionID, note: string | null): Promise<Result>;
 
-	/** Close or reopen bidding on a submission that is still under review. Authorized for
-	 * anyone who may approve bids on the submission: a venue admin, its editor, or the
-	 * holder of a bid-approving role seated on it. Existing bids are untouched; closing
+	/** Close or reopen volunteering for a submission that is still under review. Authorized for
+	 * anyone who may approve volunteers for the submission: a venue admin, its editor, or the
+	 * holder of an offer-approving role seated on it. Existing offers are untouched; closing
 	 * only blocks new ones. */
-	abstract updateSubmissionBiddingClosed(
+	abstract updateSubmissionOffersClosed(
 		submissionID: SubmissionID,
 		closed: boolean
 	): Promise<Result>;
@@ -482,8 +482,8 @@ export default abstract class CRUD {
 		closer: ScholarID
 	): Promise<Result<CloseSubmissionsOutcome>>;
 
-	/** Open or close bidding on many submissions under review. Admins and top-role holders. */
-	abstract setSubmissionsOpenForBidding(
+	/** Open or close it to volunteers on many submissions under review. Admins and top-role holders. */
+	abstract setSubmissionsOpenToVolunteers(
 		venue: VenueID,
 		submissions: SubmissionID[],
 		open: boolean
@@ -690,12 +690,12 @@ export default abstract class CRUD {
 	abstract editRoleName(id: RoleID, name: string): Promise<Result>;
 	abstract editRoleDescription(id: RoleID, description: string): Promise<Result>;
 	abstract editRoleInvited(id: RoleID, on: boolean): Promise<Result>;
-	abstract editRoleBidding(id: RoleID, bidding: boolean): Promise<Result>;
+	abstract editRoleTakesOffers(id: RoleID, volunteering: boolean): Promise<Result>;
 	abstract editRoleAnonymousAuthors(id: RoleID, anonymous: boolean): Promise<Result>;
 	abstract editRoleApprover(id: RoleID, approver: RoleID | null): Promise<Result>;
 	abstract editRoleDesiredAssignments(id: RoleID, desired: number): Promise<Result>;
-	/** The most submissions each volunteer may bid on in this role, or null for no limit. */
-	abstract editRoleMaxBids(id: RoleID, max: number | null): Promise<Result>;
+	/** The most submissions each volunteer may volunteer for in this role, or null for no limit. */
+	abstract editRoleMaxOffers(id: RoleID, max: number | null): Promise<Result>;
 	/** Who may see this role's volunteers. Inert while the role is invite-only or at
 	 * priority 0 — see the volunteers SELECT policy for why those are exempt. */
 	abstract editRoleVolunteerVisibility(
@@ -871,18 +871,18 @@ export default abstract class CRUD {
 		approver: ScholarID
 	): Promise<Result>;
 
-	/** Decline a pending bid, with the explanation the bidder is owed. Declining is optional --
-	 * an approver may leave a bid unanswered -- but a decline is never silent: the reason is
-	 * required, stored on the bid, and emailed to the bidder along with who declined. The
+	/** Decline a pending offer, with the explanation the volunteer is owed. Declining is optional --
+	 * an approver may leave an offer unanswered -- but a decline is never silent: the reason is
+	 * required, stored on the offer, and emailed to the volunteer along with who declined. The
 	 * reason is one of the venue's decline reasons or the approver's own words. */
-	abstract declineBid(
+	abstract declineOffer(
 		assignment: AssignmentRow,
 		reason: DeclineReasonRow | string,
 		role: RoleRow,
 		decliner: ScholarID
 	): Promise<Result>;
 
-	/** Create a new assignment record. `preferenceid` is meaningful only on bids
+	/** Create a new assignment record. `preferenceid` is meaningful only on offers
 	 * and only when the venue has defined preference levels. */
 	/** Create an assignment. When `approved` is true and `approver` is someone other than the
 	 * assignee, the assignee is emailed the same notice approveAssignment sends — being seated
@@ -891,13 +891,13 @@ export default abstract class CRUD {
 		submission: SubmissionID,
 		scholar: ScholarID,
 		role: RoleID,
-		bid: boolean,
+		offer: boolean,
 		approved?: boolean,
 		preferenceid?: PreferenceLevelID | null,
 		approver?: ScholarID | null
 	): Promise<Result>;
 
-	/** Update the bidder's preference level on an existing bid assignment. */
+	/** Update the volunteer's preference level on an existing offer assignment. */
 	abstract updateAssignmentPreference(
 		id: AssignmentID,
 		preferenceid: PreferenceLevelID | null
@@ -932,11 +932,11 @@ export default abstract class CRUD {
 		venue?: VenueID | null
 	): Promise<Result>;
 
-	/** Write a short personal note to the volunteers of one biddable role, asking them to
-	 * come and bid.
+	/** Write a short personal note to the volunteers of one role that takes offers, asking them to
+	 * come and volunteer.
 	 *
 	 * The note is the only prose a caller ever supplies to the mail pipeline, and it arrives
-	 * as one bounded template ARGUMENT rather than a body: `queue_call_for_bids` owns the
+	 * as one bounded template ARGUMENT rather than a body: `queue_call_for_volunteers` owns the
 	 * subject, the attribution, the "why you got this" line and the link, and the registry
 	 * escapes the note and defangs any URL scheme in it at send time.
 	 *
@@ -944,13 +944,13 @@ export default abstract class CRUD {
 	 * its admins or hold its priority-0 role — because a caller who supplies prose cannot be
 	 * given `queue_email`'s benefit of the doubt. Recipients are resolved server-side and
 	 * never named by the caller. */
-	abstract callForBids(role: RoleID, note: string): Promise<Result>;
+	abstract callForVolunteers(role: RoleID, note: string): Promise<Result>;
 
-	/** What the call-for-bids form needs before anything is sent: how many people would
+	/** What the call-for-volunteers form needs before anything is sent: how many people would
 	 * actually receive it, and when the venue last asked. Both need privileges the client
 	 * lacks — the count depends on verified-address and opt-out state, and the mail log is
 	 * readable by venue admins alone. */
-	abstract getCallForBidsStatus(role: RoleID): Promise<Result<CallForBidsStatus>>;
+	abstract getCallForVolunteersStatus(role: RoleID): Promise<Result<CallForVolunteersStatus>>;
 
 	/** Add a conflict */
 	abstract declareConflict(
@@ -1001,7 +1001,7 @@ export default abstract class CRUD {
 		ids: ScholarID[]
 	): Promise<ReadResult<Pick<ScholarRow, 'id' | 'name'>[] | null>>;
 	/** Verified contact addresses, null where a scholar has none. For approvers who must
-	 * reach an accepted bidder outside RR, e.g. to invite them in a venue's own system. */
+	 * reach an accepted volunteer outside RR, e.g. to invite them in a venue's own system. */
 	abstract getScholarEmails(
 		ids: ScholarID[]
 	): Promise<ReadResult<Pick<ScholarRow, 'id' | 'email'>[] | null>>;
@@ -1144,7 +1144,7 @@ export default abstract class CRUD {
 
 	/** The venue's submissions in one state, done or still being reviewed, or in both
 	 * when `status` is null. The submissions list shows one state at a time, so the
-	 * active list a bidder reads does not grow with the venue's history; only a search
+	 * active list a volunteer reads does not grow with the venue's history; only a search
 	 * reads both, since a search for a manuscript should not depend on knowing whether
 	 * it is finished. */
 	abstract getVenueSubmissions(
@@ -1235,7 +1235,7 @@ export default abstract class CRUD {
 	): Promise<ReadResult<VolunteerRow[] | null>>;
 	/** A scholar's ACCEPTED volunteer records among the given roles, regardless of
 	 * whether they are currently active. Distinct from getScholarActiveVolunteering
-	 * on purpose: the submissions SELECT policy's bidder branch tests `accepted`
+	 * on purpose: the submissions SELECT policy's volunteer branch tests `accepted`
 	 * only, so a check that mirrors that policy must not also require `active`. */
 	abstract getScholarAcceptedVolunteering(
 		scholar: ScholarID,
@@ -1243,8 +1243,8 @@ export default abstract class CRUD {
 	): Promise<ReadResult<VolunteerRow[] | null>>;
 
 	abstract getVenueAssignments(venue: VenueID): Promise<ReadResult<AssignmentRow[] | null>>;
-	/** The signed-in scholar's own bid budget for a role. */
-	abstract getBidBudget(role: RoleID): Promise<ReadResult<BidBudget | null>>;
+	/** The signed-in scholar's own offer limit for a role. */
+	abstract getOfferBudget(role: RoleID): Promise<ReadResult<OfferBudget | null>>;
 	/** Which of a venue's submissions already have someone in its editor role. A boolean
 	 * per submission rather than the assignment rows themselves, because the venue's
 	 * editors can see its submissions but not its assignments. */

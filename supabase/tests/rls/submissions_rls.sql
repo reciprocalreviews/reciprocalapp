@@ -1,8 +1,8 @@
 -- RLS tests for public.submissions.
 --
 -- Authorization model under test:
---   SELECT  authors, accepted volunteers on a biddable role at the venue (only
---           while it is open for bidding, unless they hold an assignment on it), and
+--   SELECT  authors, accepted volunteers on a role that takes offers at the venue (only
+--           while it is open to volunteers, unless they hold an assignment on it), and
 --           scholars with an approved assignment to the submission. Approving a
 --           role does NOT by itself confer sight of the submissions that role is
 --           assigned to -- the approver must be seated on the submission.
@@ -15,9 +15,9 @@
 --   AUTHOR-LIST LOCK  the enforce_submission_author_edits trigger forbids any
 --           non-priority-0 actor (e.g. an author) from changing
 --           authors/payments/transactions; a priority-0 assigned scholar may.
---   BIDDING  bidding_closed is out of the column grant, so no client may write it
---           directly, not even the editor; set_submission_open_for_bidding does
---           (see rpc/submission_open_for_bidding.sql).
+--   VOLUNTEERING  offers_closed is out of the column grant, so no client may write it
+--           directly, not even the editor; set_submission_open_to_volunteers does
+--           (see rpc/submission_open_to_volunteers.sql).
 
 \ir ../_helpers/helpers.sql.inc
 
@@ -28,7 +28,7 @@ select plan(28);
 -- ---- Fixtures (owner context) -------------------------------------------------
 select tests.clear_authentication();
 select tests.create_scholar('sub_author@test.local')   as author    \gset
-select tests.create_scholar('sub_bidder@test.local')   as bidder    \gset
+select tests.create_scholar('sub_offerer@test.local')   as volunteer    \gset
 select tests.create_scholar('sub_assigned@test.local') as assigned  \gset
 select tests.create_scholar('sub_prio0@test.local')    as prio0     \gset
 select tests.create_scholar('sub_admin@test.local')    as admin     \gset
@@ -41,9 +41,9 @@ select tests.create_currency(array[:'minter']::uuid[])                  as cur \
 select tests.create_venue(:'cur', array[:'admin']::uuid[])              as ven \gset
 select tests.create_submission_type(:'ven')                            as styp \gset
 
--- A biddable role at the venue + an accepted volunteer on it.
-select tests.create_role(:'ven', 1, null, true, false)                  as biddable_role \gset
-select tests.create_volunteer(:'bidder', :'biddable_role', 'accepted')  as biddable_vol  \gset
+-- A role that takes offers at the venue + an accepted volunteer on it.
+select tests.create_role(:'ven', 1, null, true, false)                  as takes_offers_role \gset
+select tests.create_volunteer(:'volunteer', :'takes_offers_role', 'accepted')  as takes_offers_vol  \gset
 
 -- A non-priority-0 role used for the plain "assigned scholar" SELECT case.
 select tests.create_role(:'ven', 2, null, false, false)                 as review_role \gset
@@ -57,7 +57,7 @@ select tests.create_role(:'ven', 0, null, false, false)                 as edito
 select tests.create_role(:'ven', 3, null, false, false)                 as ae_role    \gset
 select tests.create_role(:'ven', 4, :'ae_role', false, false)           as child_role \gset
 
--- Two volunteers on the approving role. Neither volunteers on the biddable role,
+-- Two volunteers on the approving role. Neither volunteers on the role that takes offers,
 -- which would grant venue-wide sight on its own.
 select tests.create_scholar('sub_unseated_ae@test.local')               as unseated_ae \gset
 select tests.create_scholar('sub_child@test.local')                     as child_holder \gset
@@ -84,7 +84,7 @@ select tests.create_assignment(:'ven', :'sub_main', :'seated_ae', :'ae_role', tr
 select policies_are(
 	'public', 'submissions',
 	array[
-		'admins, authors, assigned, and bidders can view submissions',
+		'admins, authors, assigned, and volunteers can view submissions',
 		'anyone can create submissions, admins and editors for imports',
 		'authors and editors can update submissions',
 		'submissions cannot be deleted'
@@ -98,10 +98,10 @@ select isnt_empty(
 	'an author can see their own submission'
 );
 
-select tests.authenticate_as(:'bidder');
+select tests.authenticate_as(:'volunteer');
 select isnt_empty(
 	$$ select 1 from public.submissions where id = $$ || quote_literal(:'sub_main'),
-	'an accepted volunteer on a biddable role at the venue can see the submission'
+	'an accepted volunteer on a role that takes offers at the venue can see the submission'
 );
 
 select tests.authenticate_as(:'assigned');
@@ -213,55 +213,55 @@ select is(
 	'the priority-0 author-list edit took effect'
 );
 
--- bidding_closed is not in the column grant: no direct write, by an author or even
+-- offers_closed is not in the column grant: no direct write, by an author or even
 -- the editor. The RPC is the only client path.
 select tests.authenticate_as(:'author');
 select throws_ok(
-	$$ update public.submissions set bidding_closed = true where id = $$ || quote_literal(:'sub_main'),
+	$$ update public.submissions set offers_closed = true where id = $$ || quote_literal(:'sub_main'),
 	'42501',
 	null,
-	'an author cannot write bidding_closed directly'
+	'an author cannot write offers_closed directly'
 );
 
 select tests.authenticate_as(:'prio0');
 select throws_ok(
-	$$ update public.submissions set bidding_closed = true where id = $$ || quote_literal(:'sub_main'),
+	$$ update public.submissions set offers_closed = true where id = $$ || quote_literal(:'sub_main'),
 	'42501',
 	null,
-	'nor can the editor: bidding_closed is written only by the RPC'
+	'nor can the editor: offers_closed is written only by the RPC'
 );
 
 -- Close it as the owner for the visibility cases below.
 select tests.clear_authentication();
-update public.submissions set bidding_closed = true where id = :'sub_main';
+update public.submissions set offers_closed = true where id = :'sub_main';
 select is(
-	(select bidding_closed from public.submissions where id = :'sub_main'),
+	(select offers_closed from public.submissions where id = :'sub_main'),
 	true,
-	'closing bidding took effect'
+	'closing volunteering took effect'
 );
 
--- ---- SELECT once bidding is closed ---------------------------------------------
--- A bidder with no assignment on it no longer sees it...
-select tests.authenticate_as(:'bidder');
+-- ---- SELECT once it is closed to volunteers ---------------------------------------------
+-- A volunteer with no assignment on it no longer sees it...
+select tests.authenticate_as(:'volunteer');
 select is_empty(
 	$$ select 1 from public.submissions where id = $$ || quote_literal(:'sub_main'),
-	'a volunteer on a biddable role cannot see a submission closed to bidding'
+	'a volunteer on a role that takes offers cannot see a submission closed to volunteering'
 );
 
 -- ...while a scholar seated on it still does.
 select tests.authenticate_as(:'assigned');
 select isnt_empty(
 	$$ select 1 from public.submissions where id = $$ || quote_literal(:'sub_main'),
-	'a seated scholar still sees a submission closed to bidding'
+	'a seated scholar still sees a submission closed to volunteering'
 );
 
--- A bidder whose bid is still pending keeps sight of the submission it is on.
+-- A volunteer whose offer is still pending keeps sight of the submission it is on.
 select tests.clear_authentication();
-select tests.create_assignment(:'ven', :'sub_main', :'bidder', :'biddable_role', false, true) as asn_bid \gset
-select tests.authenticate_as(:'bidder');
+select tests.create_assignment(:'ven', :'sub_main', :'volunteer', :'takes_offers_role', false, true) as asn_offer \gset
+select tests.authenticate_as(:'volunteer');
 select isnt_empty(
 	$$ select 1 from public.submissions where id = $$ || quote_literal(:'sub_main'),
-	'a bidder with a pending bid still sees a submission closed to bidding'
+	'a volunteer with a pending offer still sees a submission closed to volunteering'
 );
 
 -- ---- INSERT -------------------------------------------------------------------

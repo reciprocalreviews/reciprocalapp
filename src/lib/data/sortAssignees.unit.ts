@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { sortAssignees, sortBids, type AssigneeContext } from './sortAssignees';
+import { sortAssignees, sortOffers, type AssigneeContext } from './sortAssignees';
 
 const NAMES: Record<string, string> = {
 	alice: 'Alice Adams',
@@ -62,14 +62,14 @@ const LEVELS = [
 	{ id: 'third', rank: 3 }
 ];
 
-describe('sortBids', () => {
+describe('sortOffers', () => {
 	test('orders by preference rank, most preferred first', () => {
 		const rows = [
 			{ scholar: 'alice', preferenceid: 'third' },
 			{ scholar: 'bob', preferenceid: 'first' },
 			{ scholar: 'cara', preferenceid: 'second' }
 		];
-		expect(ids(sortBids(rows, { ...context({}), preferenceLevels: LEVELS }))).toEqual([
+		expect(ids(sortOffers(rows, { ...context({}), preferenceLevels: LEVELS }))).toEqual([
 			'bob',
 			'cara',
 			'alice'
@@ -81,7 +81,7 @@ describe('sortBids', () => {
 			{ scholar: 'alice', preferenceid: null },
 			{ scholar: 'bob', preferenceid: 'second' }
 		];
-		expect(ids(sortBids(rows, { ...context({}), preferenceLevels: LEVELS }))).toEqual([
+		expect(ids(sortOffers(rows, { ...context({}), preferenceLevels: LEVELS }))).toEqual([
 			'bob',
 			'alice'
 		]);
@@ -92,7 +92,7 @@ describe('sortBids', () => {
 			{ scholar: 'alice', preferenceid: 'deleted-level' },
 			{ scholar: 'bob', preferenceid: 'first' }
 		];
-		expect(ids(sortBids(rows, { ...context({}), preferenceLevels: LEVELS }))).toEqual([
+		expect(ids(sortOffers(rows, { ...context({}), preferenceLevels: LEVELS }))).toEqual([
 			'bob',
 			'alice'
 		]);
@@ -106,7 +106,7 @@ describe('sortBids', () => {
 		];
 		expect(
 			ids(
-				sortBids(rows, {
+				sortOffers(rows, {
 					...context({ alice: 1, bob: 9, cara: 9 }),
 					preferenceLevels: LEVELS
 				})
@@ -114,10 +114,10 @@ describe('sortBids', () => {
 		).toEqual(['alice', 'bob', 'cara']);
 	});
 
-	// Both bids carry Infinity, and Infinity - Infinity is NaN. The old
+	// Both offers carry Infinity, and Infinity - Infinity is NaN. The old
 	// comparator returned that NaN, so the balance and name tiebreakers were
 	// skipped and the order was whatever the sort happened to leave behind.
-	test('still applies the tiebreakers when NO bid has a preference', () => {
+	test('still applies the tiebreakers when NO offer has a preference', () => {
 		const rows = [
 			{ scholar: 'cara', preferenceid: null },
 			{ scholar: 'alice', preferenceid: null },
@@ -125,7 +125,7 @@ describe('sortBids', () => {
 		];
 		expect(
 			ids(
-				sortBids(rows, {
+				sortOffers(rows, {
 					...context({ alice: 1, bob: 9, cara: 5 }),
 					preferenceLevels: LEVELS
 				})
@@ -134,15 +134,15 @@ describe('sortBids', () => {
 	});
 
 	// The same case as it actually arises: a venue that never configured
-	// preference levels, so every bid's preferenceid is null and the list is empty.
-	test('orders bids in a venue with no preference levels configured', () => {
+	// preference levels, so every offer's preferenceid is null and the list is empty.
+	test('orders offers in a venue with no preference levels configured', () => {
 		const rows = [
 			{ scholar: 'cara', preferenceid: null },
 			{ scholar: 'bob', preferenceid: null },
 			{ scholar: 'alice', preferenceid: null }
 		];
 		expect(
-			ids(sortBids(rows, { ...context({ alice: 4, bob: 4, cara: 4 }), preferenceLevels: [] }))
+			ids(sortOffers(rows, { ...context({ alice: 4, bob: 4, cara: 4 }), preferenceLevels: [] }))
 		).toEqual(['alice', 'bob', 'cara']);
 	});
 
@@ -152,7 +152,7 @@ describe('sortBids', () => {
 			{ scholar: 'alice', preferenceid: null }
 		];
 		expect(
-			ids(sortBids(rows, { ...context({ alice: 1, bob: 1 }), preferenceLevels: null }))
+			ids(sortOffers(rows, { ...context({ alice: 1, bob: 1 }), preferenceLevels: null }))
 		).toEqual(['alice', 'bob']);
 	});
 
@@ -161,7 +161,7 @@ describe('sortBids', () => {
 			{ scholar: 'alice', preferenceid: 'third' },
 			{ scholar: 'bob', preferenceid: 'first' }
 		];
-		sortBids(rows, { ...context({}), preferenceLevels: LEVELS });
+		sortOffers(rows, { ...context({}), preferenceLevels: LEVELS });
 		expect(ids(rows)).toEqual(['alice', 'bob']);
 	});
 });

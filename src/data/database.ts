@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "assignments": {
                   Row: {
-                    "approved": boolean,"bid": boolean,"compensation_requested_at": string | null,"completed": boolean,"created_at": string,"decline_reason": string | null,"decline_reason_id": string | null,"declined_at": string | null,"declined_by": string | null,"id": string,"preferenceid": string | null,"role": string,"scholar": string,"submission": string,"venue": string
+                    "approved": boolean,"compensation_requested_at": string | null,"completed": boolean,"created_at": string,"decline_reason": string | null,"decline_reason_id": string | null,"declined_at": string | null,"declined_by": string | null,"id": string,"offer": boolean,"preferenceid": string | null,"role": string,"scholar": string,"submission": string,"venue": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved"?: boolean,"bid"?: boolean,"compensation_requested_at"?: string | null,"completed"?: boolean,"created_at"?: string,"decline_reason"?: string | null,"decline_reason_id"?: string | null,"declined_at"?: string | null,"declined_by"?: string | null,"id"?: string,"preferenceid"?: string | null,"role": string,"scholar": string,"submission": string,"venue": string
+                    "approved"?: boolean,"compensation_requested_at"?: string | null,"completed"?: boolean,"created_at"?: string,"decline_reason"?: string | null,"decline_reason_id"?: string | null,"declined_at"?: string | null,"declined_by"?: string | null,"id"?: string,"offer"?: boolean,"preferenceid"?: string | null,"role": string,"scholar": string,"submission": string,"venue": string
                   }
                   Update: {
-                    "approved"?: boolean,"bid"?: boolean,"compensation_requested_at"?: string | null,"completed"?: boolean,"created_at"?: string,"decline_reason"?: string | null,"decline_reason_id"?: string | null,"declined_at"?: string | null,"declined_by"?: string | null,"id"?: string,"preferenceid"?: string | null,"role"?: string,"scholar"?: string,"submission"?: string,"venue"?: string
+                    "approved"?: boolean,"compensation_requested_at"?: string | null,"completed"?: boolean,"created_at"?: string,"decline_reason"?: string | null,"decline_reason_id"?: string | null,"declined_at"?: string | null,"declined_by"?: string | null,"id"?: string,"offer"?: boolean,"preferenceid"?: string | null,"role"?: string,"scholar"?: string,"submission"?: string,"venue"?: string
                   }
                   Relationships: [
                     {
@@ -92,26 +92,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     
-                  ]
-                },"bidding_digests": {
-                  Row: {
-                    "checked_at": string | null,"fingerprint": string | null,"scholar": string,"sent_at": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "checked_at"?: string | null,"fingerprint"?: string | null,"scholar": string,"sent_at"?: string | null
-                  }
-                  Update: {
-                    "checked_at"?: string | null,"fingerprint"?: string | null,"scholar"?: string,"sent_at"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "bidding_digests_scholar_fkey"
-      columns: ["scholar"]
-isOneToOne: true
-      referencedRelation: "scholars"
-      referencedColumns: ["id"]
-    }
                   ]
                 },"compensation": {
                   Row: {
@@ -465,14 +445,14 @@ isOneToOne: false
                   ]
                 },"roles": {
                   Row: {
-                    "anonymous_authors": boolean,"approver": string | null,"biddable": boolean,"description": string,"desired_assignments": number,"id": string,"invited": boolean,"max_bids": number | null,"name": string,"priority": number,"venueid": string,"volunteer_visibility": Database["public"]['Enums']["volunteer_visibility"]
+                    "anonymous_authors": boolean,"approver": string | null,"description": string,"desired_assignments": number,"id": string,"invited": boolean,"max_offers": number | null,"name": string,"priority": number,"takes_offers": boolean,"venueid": string,"volunteer_visibility": Database["public"]['Enums']["volunteer_visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymous_authors"?: boolean,"approver"?: string | null,"biddable"?: boolean,"description"?: string,"desired_assignments"?: number,"id"?: string,"invited": boolean,"max_bids"?: number | null,"name"?: string,"priority"?: number,"venueid": string,"volunteer_visibility"?: Database["public"]['Enums']["volunteer_visibility"]
+                    "anonymous_authors"?: boolean,"approver"?: string | null,"description"?: string,"desired_assignments"?: number,"id"?: string,"invited": boolean,"max_offers"?: number | null,"name"?: string,"priority"?: number,"takes_offers"?: boolean,"venueid": string,"volunteer_visibility"?: Database["public"]['Enums']["volunteer_visibility"]
                   }
                   Update: {
-                    "anonymous_authors"?: boolean,"approver"?: string | null,"biddable"?: boolean,"description"?: string,"desired_assignments"?: number,"id"?: string,"invited"?: boolean,"max_bids"?: number | null,"name"?: string,"priority"?: number,"venueid"?: string,"volunteer_visibility"?: Database["public"]['Enums']["volunteer_visibility"]
+                    "anonymous_authors"?: boolean,"approver"?: string | null,"description"?: string,"desired_assignments"?: number,"id"?: string,"invited"?: boolean,"max_offers"?: number | null,"name"?: string,"priority"?: number,"takes_offers"?: boolean,"venueid"?: string,"volunteer_visibility"?: Database["public"]['Enums']["volunteer_visibility"]
                   }
                   Relationships: [
                     {
@@ -531,14 +511,14 @@ isOneToOne: false
                   ]
                 },"submissions": {
                   Row: {
-                    "authors": (string)[],"bidding_closed": boolean,"completed_at": string | null,"created_at": string,"expertise": string | null,"externalid": string,"id": string,"imported": boolean,"note": string | null,"payments": (number)[],"previous": string | null,"previousid": string | null,"status": Database["public"]['Enums']["submission_status"],"submission_type": string,"title": string,"transactions": (string)[],"venue": string
+                    "authors": (string)[],"completed_at": string | null,"created_at": string,"expertise": string | null,"externalid": string,"id": string,"imported": boolean,"note": string | null,"offers_closed": boolean,"payments": (number)[],"previous": string | null,"previousid": string | null,"status": Database["public"]['Enums']["submission_status"],"submission_type": string,"title": string,"transactions": (string)[],"venue": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "authors": (string)[],"bidding_closed"?: boolean,"completed_at"?: string | null,"created_at"?: string,"expertise"?: string | null,"externalid": string,"id"?: string,"imported"?: boolean,"note"?: string | null,"payments": (number)[],"previous"?: string | null,"previousid"?: string | null,"status"?: Database["public"]['Enums']["submission_status"],"submission_type": string,"title"?: string,"transactions": (string)[],"venue": string
+                    "authors": (string)[],"completed_at"?: string | null,"created_at"?: string,"expertise"?: string | null,"externalid": string,"id"?: string,"imported"?: boolean,"note"?: string | null,"offers_closed"?: boolean,"payments": (number)[],"previous"?: string | null,"previousid"?: string | null,"status"?: Database["public"]['Enums']["submission_status"],"submission_type": string,"title"?: string,"transactions": (string)[],"venue": string
                   }
                   Update: {
-                    "authors"?: (string)[],"bidding_closed"?: boolean,"completed_at"?: string | null,"created_at"?: string,"expertise"?: string | null,"externalid"?: string,"id"?: string,"imported"?: boolean,"note"?: string | null,"payments"?: (number)[],"previous"?: string | null,"previousid"?: string | null,"status"?: Database["public"]['Enums']["submission_status"],"submission_type"?: string,"title"?: string,"transactions"?: (string)[],"venue"?: string
+                    "authors"?: (string)[],"completed_at"?: string | null,"created_at"?: string,"expertise"?: string | null,"externalid"?: string,"id"?: string,"imported"?: boolean,"note"?: string | null,"offers_closed"?: boolean,"payments"?: (number)[],"previous"?: string | null,"previousid"?: string | null,"status"?: Database["public"]['Enums']["submission_status"],"submission_type"?: string,"title"?: string,"transactions"?: (string)[],"venue"?: string
                   }
                   Relationships: [
                     {
@@ -817,6 +797,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"volunteer_digests": {
+                  Row: {
+                    "checked_at": string | null,"fingerprint": string | null,"scholar": string,"sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_at"?: string | null,"fingerprint"?: string | null,"scholar": string,"sent_at"?: string | null
+                  }
+                  Update: {
+                    "checked_at"?: string | null,"fingerprint"?: string | null,"scholar"?: string,"sent_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "volunteer_digests_scholar_fkey"
+      columns: ["scholar"]
+isOneToOne: true
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"volunteers": {
                   Row: {
                     "accepted": Database["public"]['Enums']["invited"],"active": boolean,"created_at": string,"expertise": string,"id": string,"papers": number | null,"roleid": string,"scholarid": string
@@ -855,11 +855,6 @@ isOneToOne: false
 "_backfill_shortfall_mints":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"_bid_limit":
-{ Args: { "_role": string,"_scholar": string }; Returns: {
-              "bid_limit": number,"used": number
-            }[]
-                           },
 "_choose_editor":
 { Args: { "_authors": (string)[],"_submission": string,"_venue": string }; Returns: {
               "role": string,"scholar": string
@@ -879,6 +874,11 @@ isOneToOne: false
                            },
 "_notify_unmatched_name_joined":
 { Args: { "_scholar": string }; Returns: number
+                           },
+"_offer_limit":
+{ Args: { "_role": string,"_scholar": string }; Returns: {
+              "offer_limit": number,"used": number
+            }[]
                            },
 "_welcome_volunteer":
 { Args: { "_reason": string,"_roleid": string,"_scholar": string,"_welcomer": string }; Returns: number
@@ -917,18 +917,10 @@ isOneToOne: false
 "backfill_orcid_profiles":
 { Args: { "_limit"?: number }; Returns: number
                            },
-"bid_notice_recipients":
-{ Args: { "_role": string,"_submission": string }; Returns: string[]
-                           },
-"bidding_digest_candidates":
-{ Args: { "_cap"?: number,"_limit"?: number,"_min_interval"?: string }; Returns: {
-              "digest": Json,"fingerprint": string,"scholar": string,"total": number
-            }[]
-                           },
 "bulk_import_submissions":
 { Args: { "_import_note": string,"_submissions": Json,"_venueid": string }; Returns: Json
                            },
-"call_for_bids_status":
+"call_for_volunteers_status":
 { Args: { "_role": string }; Returns: Json
                            },
 "can_approve_assignment":
@@ -972,14 +964,14 @@ isOneToOne: false
 { Args: { "_description"?: string,"_name": string,"_venue": string }; Returns: {
               "anonymous_authors": boolean,
 "approver": string | null,
-"biddable": boolean,
 "description": string,
 "desired_assignments": number,
 "id": string,
 "invited": boolean,
-"max_bids": number | null,
+"max_offers": number | null,
 "name": string,
 "priority": number,
+"takes_offers": boolean,
 "venueid": string,
 "volunteer_visibility": Database["public"]['Enums']["volunteer_visibility"]
             }
@@ -1024,7 +1016,7 @@ isOneToOne: false
               "charged_90d": number,"owed": number,"paid_out_90d": number,"path": string,"pending_mint_tokens": number,"pending_mints": number,"reserve": number,"title": string,"venue": string
             }[]
                            },
-"decline_bid":
+"decline_offer":
 { Args: { "_assignment": string,"_reason": string,"_reason_id"?: string }; Returns: Json
                            },
 "decline_thanks":
@@ -1072,11 +1064,11 @@ isOneToOne: false
 "isvenueinactive":
 { Args: { "_venueid": string }; Returns: boolean
                            },
-"mark_bidding_digests_checked":
-{ Args: { "_scholars": (string)[] }; Returns: number
-                           },
 "mark_submission_done":
 { Args: { "_mint_purpose_template": string,"_payment_purpose_template": string,"_submission_id": string }; Returns: Json
+                           },
+"mark_volunteer_digests_checked":
+{ Args: { "_scholars": (string)[] }; Returns: number
                            },
 "match_assignments":
 { Args: { "_name": string,"_role": string,"_scholar": string,"_venue": string }; Returns: Json
@@ -1084,13 +1076,16 @@ isOneToOne: false
 "mint_tokens":
 { Args: { "_amount": number,"_currency": string,"_purpose": string,"_to_venue": string }; Returns: Json
                            },
-"my_bid_budget":
+"my_offer_budget":
 { Args: { "_role": string }; Returns: {
-              "bid_limit": number,"used": number
+              "offer_limit": number,"used": number
             }[]
                            },
 "notification_allowed":
 { Args: { "_event": string,"_scholar": string }; Returns: boolean
+                           },
+"offer_notice_recipients":
+{ Args: { "_role": string,"_submission": string }; Returns: string[]
                            },
 "orcid_mirror_health":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1104,10 +1099,7 @@ isOneToOne: false
 "propose_thanks":
 { Args: { "_message": string,"_submission": string }; Returns: Json
                            },
-"queue_bidding_digest":
-{ Args: { "_args": (string)[],"_fingerprint": string,"_min_interval"?: string,"_scholar": string }; Returns: number
-                           },
-"queue_call_for_bids":
+"queue_call_for_volunteers":
 { Args: { "_note": string,"_role": string }; Returns: Json
                            },
 "queue_currency_digest":
@@ -1125,6 +1117,9 @@ isOneToOne: false
 "queue_thanks_emails":
 { Args: { "_audience": string,"_thanks_id": string }; Returns: number
                            },
+"queue_volunteer_digest":
+{ Args: { "_args": (string)[],"_fingerprint": string,"_min_interval"?: string,"_scholar": string }; Returns: number
+                           },
 "reconcile_email_delivery":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1137,7 +1132,7 @@ isOneToOne: false
 "replay_audit_log":
 { Args: { "_dry_run"?: boolean,"_from_seq"?: number }; Returns: Json
                            },
-"report_bidding_digest_backlog":
+"report_volunteer_digest_backlog":
 { Args: { "_min_interval"?: string }; Returns: number
                            },
 "request_compensation":
@@ -1175,10 +1170,10 @@ isOneToOne: false
 "set_steward":
 { Args: { "_scholar": string,"_steward": boolean }; Returns: Json
                            },
-"set_submission_open_for_bidding":
+"set_submission_open_to_volunteers":
 { Args: { "_open": boolean,"_submission": string }; Returns: undefined
                            },
-"set_submissions_open_for_bidding":
+"set_submissions_open_to_volunteers":
 { Args: { "_open": boolean,"_submissions": (string)[],"_venue": string }; Returns: Json
                            },
 "site_origin":
@@ -1187,15 +1182,15 @@ isOneToOne: false
 "steward_inbox":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
-"submission_bidding_closed":
-{ Args: { "_submission": string }; Returns: boolean
-                           },
 "submission_charges":
 { Args: { "_submissions": (string)[] }; Returns: {
               "id": string,"status": Database["public"]['Enums']["transaction_status"]
             }[]
                            },
 "submission_has_editor":
+{ Args: { "_submission": string }; Returns: boolean
+                           },
+"submission_offers_closed":
 { Args: { "_submission": string }; Returns: boolean
                            },
 "tokens_as_of":
@@ -1226,6 +1221,11 @@ isOneToOne: false
                            },
 "verify_email":
 { Args: { "_token": string }; Returns: Json
+                           },
+"volunteer_digest_candidates":
+{ Args: { "_cap"?: number,"_limit"?: number,"_min_interval"?: string }; Returns: {
+              "digest": Json,"fingerprint": string,"scholar": string,"total": number
+            }[]
                            }
           }
           Enums: {

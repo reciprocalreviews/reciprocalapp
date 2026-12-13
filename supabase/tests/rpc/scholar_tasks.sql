@@ -67,7 +67,7 @@ select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s_
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s_working \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s_requested \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s_ready \gset
-select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s_bidonly \gset
+select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s_offeronly \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s_conflict \gset
 
 -- The editor is seated on all six, exactly as create_submission would seat them.
@@ -75,7 +75,7 @@ select tests.create_assignment(:'ven', :'s_unstaffed', :'editor', :'editor_role'
 select tests.create_assignment(:'ven', :'s_working',   :'editor', :'editor_role') as a_ed2 \gset
 select tests.create_assignment(:'ven', :'s_requested', :'editor', :'editor_role') as a_ed3 \gset
 select tests.create_assignment(:'ven', :'s_ready',     :'editor', :'editor_role') as a_ed4 \gset
-select tests.create_assignment(:'ven', :'s_bidonly',   :'editor', :'editor_role') as a_ed5 \gset
+select tests.create_assignment(:'ven', :'s_offeronly',   :'editor', :'editor_role') as a_ed5 \gset
 select tests.create_assignment(:'ven', :'s_conflict',  :'editor', :'editor_role') as a_ed6 \gset
 
 -- s_unstaffed: nobody else seated at all.
@@ -86,8 +86,8 @@ select tests.create_assignment(:'ven', :'s_requested', :'reviewer', :'reviewer_r
 update public.assignments set compensation_requested_at = now() where id = :'a_rev_req';
 -- s_ready: the reviewer has been compensated, so the submission can be marked done.
 select tests.create_assignment(:'ven', :'s_ready', :'reviewer', :'reviewer_role', true, false, true) as a_rev_done \gset
--- s_bidonly: an unapproved bid, which is not a seat.
-select tests.create_assignment(:'ven', :'s_bidonly', :'reviewer', :'reviewer_role', false, true) as a_rev_bid \gset
+-- s_offeronly: an unapproved offer, which is not a seat.
+select tests.create_assignment(:'ven', :'s_offeronly', :'reviewer', :'reviewer_role', false, true) as a_rev_offer \gset
 -- s_conflict: a reviewer is working, AND the editor has declared a conflict.
 select tests.create_assignment(:'ven', :'s_conflict', :'reviewer', :'reviewer_role') as a_rev_conf \gset
 insert into public.conflicts (submissionid, scholarid, reason) values (:'s_conflict', :'editor', 'test');
@@ -135,11 +135,11 @@ select is(
 	'... labelled with the venue role name, not a fixed "Review"'
 );
 
--- 7. A bid is not a seat: review cannot start until the editor approves someone.
+-- 7. An offer is not a seat: review cannot start until the editor approves someone.
 select is(
-	(select state from public.scholar_tasks() where submission = :'s_bidonly'),
+	(select state from public.scholar_tasks() where submission = :'s_offeronly'),
 	'unstaffed',
-	'an unapproved bid does not staff a submission'
+	'an unapproved offer does not staff a submission'
 );
 
 -- 8. SECURITY DEFINER, pinned. Conflicted, the editor cannot select the sibling
@@ -211,10 +211,10 @@ select is_empty(
 	'a compensated assignment is not a task'
 );
 
--- 16. An unapproved bid is not work yet.
+-- 16. An unapproved offer is not work yet.
 select is_empty(
-	format($$select 1 from public.scholar_tasks() where submission = %L$$, :'s_bidonly'),
-	'an unapproved bid is not a task'
+	format($$select 1 from public.scholar_tasks() where submission = %L$$, :'s_offeronly'),
+	'an unapproved offer is not a task'
 );
 
 -- 17. The reviewer approves on nothing.

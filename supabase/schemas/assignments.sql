@@ -2,24 +2,24 @@
 -- Schema
 -- Individuals who could be assigned to review a particular paper
 create table if not exists public.assignments (
-	-- The unique ID of the bid
+	-- The unique ID of the offer
 	id uuid default gen_random_uuid() not null,
 	-- The venue to which this assignment corresponds
 	venue uuid not null,
-	-- The submission bid on
+	-- The submission the offer is for
 	submission uuid not null,
-	-- The scholar who bid
+	-- The scholar who made the offer
 	scholar uuid not null,
-	-- The role for which the bid occurred
+	-- The role the offer is for
 	role uuid not null,
-	-- True if a bid by the reviewer.
-	bid boolean default false not null,
+	-- True if an offer by the reviewer.
+	offer boolean default false not null,
 	-- True if the assignment has been approved
 	approved boolean default false not null,
 	-- True if the assignment has been completed
 	completed boolean default false not null,
-	-- The bidder's chosen preference level for this submission. Only meaningful
-	-- when bid=true and the venue has defined preference levels; null otherwise.
+	-- The volunteer's chosen preference level for this submission. Only meaningful
+	-- when offer=true and the venue has defined preference levels; null otherwise.
 	preferenceid uuid,
 	-- Timestamp when the assignment was created
 	created_at timestamp with time zone default timezone ('utc'::text, now()) not null,
@@ -28,24 +28,24 @@ create table if not exists public.assignments (
 	-- still in progress, so the daily remind function can nag approvers about
 	-- the former without nagging them about the latter. Written by
 	-- public.request_compensation, which also creates the row when the scholar has
-	-- none: an unapproved, non-bid row carrying this stamp is a CLAIM, work done for
+	-- none: an unapproved, non-offer row carrying this stamp is a CLAIM, work done for
 	-- a submission nobody on the platform seated them on (typically an imported one
 	-- whose editor has not joined yet), waiting for an approver to approve and pay it
-	-- in one step (complete_assignment) or decline it (decline_bid).
+	-- in one step (complete_assignment) or decline it (decline_offer).
 	compensation_requested_at timestamp with time zone default null,
-	-- When an approver declined this bid or claim (null unless declined). A bid has three states:
-	-- pending (bid, not approved, not declined), approved, and declined. Declining is a
-	-- courtesy an approver may extend -- a bid sets no expectation of a reply, so leaving it
+	-- When an approver declined this offer or claim (null unless declined). An offer has three states:
+	-- pending (offer, not approved, not declined), approved, and declined. Declining is a
+	-- courtesy an approver may extend -- an offer sets no expectation of a reply, so leaving it
 	-- alone is always allowed -- but a decline is an explicit signal to a person, so it is
-	-- never silent: decline_reason is required and is sent to the bidder. Written only by
-	-- public.decline_bid, and cleared when an approver approves the bid after all.
+	-- never silent: decline_reason is required and is sent to the volunteer. Written only by
+	-- public.decline_offer, and cleared when an approver approves the offer after all.
 	declined_at timestamp with time zone default null,
 	-- Who declined it. Nulled if that scholar is erased; the decline itself stands.
 	declined_by uuid default null,
-	-- The approver's explanation, sent to the bidder. Required whenever declined_at is set.
+	-- The approver's explanation, sent to the volunteer. Required whenever declined_at is set.
 	-- When the approver chose one of the venue's decline_reasons, this is a copy of its text
 	-- as it read then, so editing or deleting the reason later never rewrites what the
-	-- bidder was told.
+	-- volunteer was told.
 	decline_reason text default null,
 	-- Which of the venue's decline_reasons was chosen, if any; null when the approver wrote
 	-- their own, or when the reason has since been deleted. What makes declines countable.
@@ -59,11 +59,11 @@ create table if not exists public.assignments (
 		decline_reason is null
 		or char_length(btrim(decline_reason)) between 1 and 1000
 	),
-	constraint assignments_decline_only_bids_check check (
+	constraint assignments_decline_only_offers_check check (
 		declined_at is null
 		or (
 			(
-				bid
+				offer
 				or compensation_requested_at is not null
 			)
 			and not approved
@@ -152,24 +152,24 @@ from
 grant
 execute on function public.can_approve_assignment (uuid, uuid) to authenticated;
 
--- Who is told that a bid arrived: the people who will answer it, not everyone who
--- edits the venue. Mailing every admin and priority-0 volunteer about every bid buried
+-- Who is told that an offer arrived: the people who will answer it, not everyone who
+-- edits the venue. Mailing every admin and priority-0 volunteer about every offer buried
 -- the people who could act on it in mail about submissions they had nothing to do with.
 --
--- Only whoever holds the bid-on role's approving role on this submission -- the
--- approver branch of can_approve_assignment above -- minus the bidder and anyone
+-- Only whoever holds the offered-for role's approving role on this submission -- the
+-- approver branch of can_approve_assignment above -- minus the volunteer and anyone
 -- conflicted on the submission. There is deliberately no fallback. It used to fall to the
 -- submission's priority-0 editor and then the venue's admins, which mailed an
--- editor-in-chief seated on every submission about every bid on a submission that had no
--- associate editor yet. With nobody to tell, nobody is told: the bid waits in the
+-- editor-in-chief seated on every submission about every volunteer for a submission that had no
+-- associate editor yet. With nobody to tell, nobody is told: the offer waits in the
 -- submission's pending count for whoever seats an approver, and a role with no approver
--- configured sends no bid mail at all.
+-- configured sends no offer mail at all.
 --
--- SECURITY DEFINER because the bidder cannot see the approvers' assignments, and gated
--- on the caller having bid for this role on this submission, so it cannot be used to
+-- SECURITY DEFINER because the volunteer cannot see the approvers' assignments, and gated
+-- on the caller having offered for this role on this submission, so it cannot be used to
 -- learn who reviews or edits a submission one has no part in. plpgsql rather than sql so
 -- the body is not resolved at creation: public.conflicts is declared after this file.
-create or replace function public.bid_notice_recipients (_submission uuid, _role uuid) returns setof uuid language plpgsql security definer STABLE
+create or replace function public.offer_notice_recipients (_submission uuid, _role uuid) returns setof uuid language plpgsql security definer STABLE
 set
 	search_path to '' as $$
 begin
@@ -191,24 +191,24 @@ begin
 		from public.assignments b
 		where b.submission = _submission
 		  and b.role = _role
-		  and b.bid
+		  and b.offer
 		  and b.scholar = (select auth.uid())
 	  );
 end;
 $$;
 
-alter function public.bid_notice_recipients (uuid, uuid) OWNER to "postgres";
+alter function public.offer_notice_recipients (uuid, uuid) OWNER to "postgres";
 
 -- Explicitly revoked, not merely un-granted: Supabase's ALTER DEFAULT PRIVILEGES hands anon
 -- EXECUTE on every function created in `public` at creation time.
 revoke
-execute on function public.bid_notice_recipients (uuid, uuid)
+execute on function public.offer_notice_recipients (uuid, uuid)
 from
 	public,
 	anon;
 
 grant
-execute on function public.bid_notice_recipients (uuid, uuid) to authenticated;
+execute on function public.offer_notice_recipients (uuid, uuid) to authenticated;
 
 -- The second rule in this family, and deliberately not the same question as the one
 -- above: "may I take this submission?", not "may I approve it for someone else?".
@@ -357,46 +357,46 @@ from
 grant
 execute on function public.submission_charges (uuid[]) to authenticated;
 
--- Whether the submission's editor has closed bidding on it.
+-- Whether the submission's editor has closed volunteering for it.
 --
 -- The assignments INSERT policy needs this, and cannot read public.submissions itself:
 -- the submissions SELECT policy reads public.assignments, so the policy would recurse.
 -- SECURITY DEFINER, so it sees past both. It discloses one bit, about a submission whose
 -- id the caller already holds.
-create or replace function public.submission_bidding_closed (_submission uuid) returns boolean language sql security definer stable
+create or replace function public.submission_offers_closed (_submission uuid) returns boolean language sql security definer stable
 set
 	"search_path" to '' as $$
 	select coalesce(
-		(select s.bidding_closed from public.submissions s where s.id = _submission),
+		(select s.offers_closed from public.submissions s where s.id = _submission),
 		false
 	);
 $$;
 
-alter function public.submission_bidding_closed (uuid) OWNER to "postgres";
+alter function public.submission_offers_closed (uuid) OWNER to "postgres";
 
 -- The INSERT policy is granted to authenticated only, so anon needs no EXECUTE.
 revoke
-execute on function public.submission_bidding_closed (uuid)
+execute on function public.submission_offers_closed (uuid)
 from
 	public,
 	anon;
 
 grant
-execute on function public.submission_bidding_closed (uuid) to authenticated;
+execute on function public.submission_offers_closed (uuid) to authenticated;
 
--- Open or close bidding on a submission that is still under review.
+-- Open or close it to volunteers on a submission that is still under review.
 --
--- Whoever may answer bids on the submission may do this: whoever passes
--- can_approve_assignment for some biddable role at its venue -- a venue admin, the
--- submission's priority-0 editor, or the holder of a bid-approving role seated on it,
+-- Whoever may answer volunteers for the submission may do this: whoever passes
+-- can_approve_assignment for some role that takes offers at its venue -- a venue admin, the
+-- submission's priority-0 editor, or the holder of an offer-approving role seated on it,
 -- such as its Associate Editor. The flag is the submission's, so closing it closes
--- bidding in every role.
+-- volunteering in every role.
 --
 -- An RPC rather than a column grant because the submissions UPDATE policy admits
 -- authors and editors only, and widening it to approvers would hand them the title,
--- type and expertise as well. bidding_closed is therefore left out of the column grant,
+-- type and expertise as well. offers_closed is therefore left out of the column grant,
 -- like status, and this is the only client path that writes it.
-create or replace function public.set_submission_open_for_bidding (_submission uuid, _open boolean) returns void language plpgsql security definer
+create or replace function public.set_submission_open_to_volunteers (_submission uuid, _open boolean) returns void language plpgsql security definer
 set
 	"search_path" to '' as $$
 begin
@@ -409,27 +409,27 @@ begin
 		from public.submissions s
 		join public.roles r on r.venueid = s.venue
 		where s.id = _submission
-			and r.biddable
+			and r.takes_offers
 			and public.can_approve_assignment(_submission, r.id)
 	) then
-		raise exception 'Only someone who may answer bids on this submission may open or close its bidding'
+		raise exception 'Only someone who may answer volunteers for this submission may open or close its volunteering'
 			using errcode = '42501';
 	end if;
 
-	update public.submissions set bidding_closed = not _open where id = _submission;
+	update public.submissions set offers_closed = not _open where id = _submission;
 end;
 $$;
 
-alter function public.set_submission_open_for_bidding (uuid, boolean) OWNER to "postgres";
+alter function public.set_submission_open_to_volunteers (uuid, boolean) OWNER to "postgres";
 
 revoke
-execute on function public.set_submission_open_for_bidding (uuid, boolean)
+execute on function public.set_submission_open_to_volunteers (uuid, boolean)
 from
 	public,
 	anon;
 
 grant
-execute on function public.set_submission_open_for_bidding (uuid, boolean) to authenticated;
+execute on function public.set_submission_open_to_volunteers (uuid, boolean) to authenticated;
 
 -- The list form, and the one the application actually calls. SECURITY INVOKER, so the
 -- scan of public.submissions runs under the caller's own policy: a caller gets exactly
@@ -776,7 +776,7 @@ grant all on FUNCTION public.isAuthor (_submissionid uuid) to "service_role";
 alter table public.assignments enable row level security;
 
 -- We declare the select policy for submissions after the assigments table is created.
-create policy "admins, authors, assigned, and bidders can view submissions" on "public"."submissions" as permissive for
+create policy "admins, authors, assigned, and volunteers can view submissions" on "public"."submissions" as permissive for
 select
 	to anon,
 	authenticated using (
@@ -788,7 +788,7 @@ select
 			)=any (authors)
 		)
 		or (
-			-- An accepted volunteer on a biddable role, deciding what to bid on...
+			-- An accepted volunteer on a role that takes offers, deciding what to volunteer for...
 			exists (
 				select
 					volunteers.id
@@ -808,15 +808,15 @@ select
 								public.roles
 							where
 								roles.venueid=submissions.venue
-								and roles.biddable=true
+								and roles.takes_offers=true
 						)
 					)
 			)
-			-- ...but only while the submission is open for bidding, unless the bidder
-			-- already has an assignment on it (a pending bid, say), which should not
+			-- ...but only while the submission is open to volunteers, unless the volunteer
+			-- already has an assignment on it (a pending offer, say), which should not
 			-- point at a submission they can no longer open.
 			and (
-				not submissions.bidding_closed
+				not submissions.offers_closed
 				or exists (
 					select
 						assignments.id
@@ -919,8 +919,8 @@ select
 			)
 			-- Open review: when the venue is not anonymous, the submission's
 			-- authors may see who is assigned (unless they are conflicted). Only
-			-- who is ASSIGNED: a pending or declined bid is a conversation between
-			-- the bidder and the approvers, and a declined one carries the
+			-- who is ASSIGNED: a pending or declined offer is a conversation between
+			-- the volunteer and the approvers, and a declined one carries the
 			-- approver's reasons for turning a reviewer down.
 			or (
 				approved
@@ -952,9 +952,9 @@ for update
 		)
 	);
 
--- A declined bid cannot be deleted by its bidder. The decline stands as the record of
--- the approver's answer, and deleting it would also let the bidder bid again as if it
--- had never been answered. An approver reverses a decline by approving the bid.
+-- A declined offer cannot be deleted by its volunteer. The decline stands as the record of
+-- the approver's answer, and deleting it would also let the volunteer offer again as if it
+-- had never been answered. An approver reverses a decline by approving the offer.
 create policy "assignees can delete assignments" on "public"."assignments" for delete to authenticated using (
 	(
 		scholar=(
@@ -979,9 +979,9 @@ with
 			-- themselves. The approver seated here may still seat anyone in the roles
 			-- they approve, including themselves.
 			public.can_approve_assignment (submission, role)
-			-- If the venue permits bidding and the volunteer has the role for which this assignment is being created.
+			-- If the venue permits volunteering and the volunteer has the role for which this assignment is being created.
 			or (
-				bid
+				offer
 				and (
 					exists (
 						select
@@ -1001,8 +1001,8 @@ with
 							)
 					)
 				)
-				-- The editor may close bidding on a submission that is still under review.
-				and not public.submission_bidding_closed (submission)
+				-- The editor may close it to volunteers on a submission that is still under review.
+				and not public.submission_offers_closed (submission)
 			)
 			-- An editor of the venue claiming a submission nobody is editing yet. See
 			-- public.can_claim_editor_role above for why this branch has to exist and
@@ -1013,7 +1013,7 @@ with
 					select
 						auth.uid () as "uid"
 				)
-				and not bid
+				and not offer
 				and not completed
 				and public.can_claim_editor_role (submission, role)
 			)
@@ -1055,10 +1055,10 @@ before update on public.submissions for each row
 execute function public.enforce_submission_author_edits ();
 
 -- The UPDATE policy above admits the assignee's own row with no limit on columns, because
--- RLS cannot be column-specific -- which let an assignee approve their own bid, complete
+-- RLS cannot be column-specific -- which let an assignee approve their own offer, complete
 -- their own assignment, or move it to another role or submission. So, per column:
 --
---   * scholar, role, submission, venue and bid never change after insert. An assignment is
+--   * scholar, role, submission, venue and offer never change after insert. An assignment is
 --     about one person in one role on one paper; a different one is a different row.
 --   * approved, completed and the decline columns are the approver's to set, under the
 --     same rule as everything else an approver does: public.can_approve_assignment. An
@@ -1066,12 +1066,12 @@ execute function public.enforce_submission_author_edits ();
 --   * preferenceid and compensation_requested_at are the assignee's own, and are the only
 --     columns the app writes on its own row.
 --
--- Approving a declined bid clears the decline: it is how an approver changes their mind,
--- and the decline-only-bids check would otherwise refuse the approval.
+-- Approving a declined offer clears the decline: it is how an approver changes their mind,
+-- and the decline-only-offers check would otherwise refuse the approval.
 --
 -- SECURITY INVOKER and gated on current_user = 'authenticated' on purpose. The SECURITY
 -- DEFINER RPCs that write this table (complete_assignment, mark_submission_done,
--- decline_bid) run as postgres and authorize the caller themselves; this guards the one
+-- decline_offer) run as postgres and authorize the caller themselves; this guards the one
 -- path that has no other check, a client writing the row directly.
 create or replace function public.enforce_assignment_updates () RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
 set
@@ -1088,9 +1088,9 @@ begin
 		return new;
 	end if;
 
-	if (new.scholar, new.role, new.submission, new.venue, new.bid)
-		is distinct from (old.scholar, old.role, old.submission, old.venue, old.bid) then
-		raise exception 'An assignment''s scholar, role, submission and bid cannot be changed'
+	if (new.scholar, new.role, new.submission, new.venue, new.offer)
+		is distinct from (old.scholar, old.role, old.submission, old.venue, old.offer) then
+		raise exception 'An assignment''s scholar, role, submission and offer cannot be changed'
 			using errcode = 'RR018';
 	end if;
 
@@ -1119,21 +1119,21 @@ create or replace trigger enforce_assignment_updates
 before update on public.assignments for each row
 execute function public.enforce_assignment_updates ();
 
--- _bid_limit: a volunteer's bid budget for a role, and how much of it is used.
+-- _offer_limit: a volunteer's offer limit for a role, and how much of it is used.
 --
--- Some volunteers bid on every submission at a venue, which no one has the expertise
--- for and which mails the role's approvers once per bid. So each volunteer has a
--- budget per role. Every bid counts against it -- pending, approved or declined --
--- while its submission is under review: a declined bid cannot be withdrawn, and
--- counting it is what stops bidding, being declined and bidding again elsewhere. A
--- submission marked done gives its bids back.
+-- Some volunteers offer to review every submission at a venue, which no one has the expertise
+-- for and which mails the role's approvers once per offer. So each volunteer has a
+-- budget per role. Every offer counts against it -- pending, approved or declined --
+-- while its submission is under review: a declined offer cannot be withdrawn, and
+-- counting it is what stops volunteering, being declined and volunteering again elsewhere. A
+-- submission marked done gives its offers back.
 --
--- The limit is the role's max_bids, a fixed number, so that volunteers bid on the
+-- The limit is the role's max_offers, a fixed number, so that volunteers offer to review the
 -- submissions they are most qualified to review. Null when the role has no limit.
 --
 -- Owner-only: it answers for any scholar. Clients read their own through
--- public.my_bid_budget; public.enforce_bid_rules reads it as the owner.
-create or replace function public._bid_limit (_role uuid, _scholar uuid) returns table (used integer, bid_limit integer) language sql security definer stable
+-- public.my_offer_budget; public.enforce_offer_rules reads it as the owner.
+create or replace function public._offer_limit (_role uuid, _scholar uuid) returns table (used integer, offer_limit integer) language sql security definer stable
 set
 	"search_path" to '' as $$
 	select
@@ -1141,65 +1141,65 @@ set
 			select count(*)::integer
 			from public.assignments a
 			join public.submissions s on s.id = a.submission
-			where a.role = r.id and a.scholar = _scholar and a.bid and s.status = 'reviewing'
+			where a.role = r.id and a.scholar = _scholar and a.offer and s.status = 'reviewing'
 		),
-		r.max_bids
+		r.max_offers
 	from public.roles r
 	where r.id = _role;
 $$;
 
-alter function public._bid_limit (uuid, uuid) OWNER to "postgres";
+alter function public._offer_limit (uuid, uuid) OWNER to "postgres";
 
 revoke
-execute on function public._bid_limit (uuid, uuid)
+execute on function public._offer_limit (uuid, uuid)
 from
 	public,
 	anon,
 	authenticated;
 
--- my_bid_budget: the caller's own bid budget for a role, for the submissions page.
-create or replace function public.my_bid_budget (_role uuid) returns table (used integer, bid_limit integer) language sql security definer stable
+-- my_offer_budget: the caller's own offer limit for a role, for the submissions page.
+create or replace function public.my_offer_budget (_role uuid) returns table (used integer, offer_limit integer) language sql security definer stable
 set
 	"search_path" to '' as $$
-	select b.used, b.bid_limit from public._bid_limit(_role, (select auth.uid())) b;
+	select b.used, b.offer_limit from public._offer_limit(_role, (select auth.uid())) b;
 $$;
 
-alter function public.my_bid_budget (uuid) OWNER to "postgres";
+alter function public.my_offer_budget (uuid) OWNER to "postgres";
 
 revoke
-execute on function public.my_bid_budget (uuid)
+execute on function public.my_offer_budget (uuid)
 from
 	public,
 	anon;
 
 grant
-execute on function public.my_bid_budget (uuid) to authenticated;
+execute on function public.my_offer_budget (uuid) to authenticated;
 
--- enforce_bid_rules: what a scholar may bid on, checked when the bid is placed.
+-- enforce_offer_rules: what a scholar may volunteer for, checked when the offer is placed.
 --
--- The INSERT policy checks only that the bidder volunteers for the role and that
--- bidding on the submission is open. The rest was the submissions page's to enforce,
--- so a direct API call could bid on a role that is not biddable, on a done
+-- The INSERT policy checks only that the volunteer holds the role and that
+-- volunteering for the submission is open. The rest was the submissions page's to enforce,
+-- so a direct API call could volunteer for a role that takes no offers, on a done
 -- submission, on a role that is already full, or twice. This refuses all of those
--- (RR026) and a bid past the bidder's budget (RR025).
+-- (RR026) and an offer past the volunteer's budget (RR025).
 --
 -- A trigger rather than a policy clause so that the client can say which rule
--- refused the bid, and rather than a unique index because it checks only new bids:
--- bids placed before these rules existed stay, as noise, and a scholar over budget
--- simply cannot bid again until they withdraw enough. The advisory lock serializes
--- one scholar's bids in one role, so two placed at once cannot both fit in the last
+-- refused the offer, and rather than a unique index because it checks only new offers:
+-- offers placed before these rules existed stay, as noise, and a scholar over budget
+-- simply cannot volunteer again until they withdraw enough. The advisory lock serializes
+-- one scholar's offers in one role, so two placed at once cannot both fit in the last
 -- slot.
 --
--- Only bids a scholar places for themselves: whoever may approve the assignment is
+-- Only offers a scholar places for themselves: whoever may approve the assignment is
 -- trusted to seat whom they like, and the service role is not checked.
-create or replace function public.enforce_bid_rules () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+create or replace function public.enforce_offer_rules () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 set
 	"search_path" to '' as $$
 declare
 	_role public.roles;
 	_budget record;
 begin
-	if not new.bid
+	if not new.offer
 		or new.scholar is distinct from (select auth.uid())
 		or public.can_approve_assignment(new.submission, new.role) then
 		return new;
@@ -1209,14 +1209,14 @@ begin
 
 	select * into _role from public.roles where id = new.role;
 
-	-- An inactive venue takes no new bids (#42). Approvers' own assignments returned above:
+	-- An inactive venue takes no new offers (#42). Approvers' own assignments returned above:
 	-- they staff work already in flight.
 	if public.isVenueInactive(_role.venueid) then
 		raise exception 'This venue is inactive' using errcode = 'RR028';
 	end if;
 
-	if not coalesce(_role.biddable, false) then
-		raise exception 'This role does not take bids' using errcode = 'RR026';
+	if not coalesce(_role.takes_offers, false) then
+		raise exception 'This role does not take offers' using errcode = 'RR026';
 	end if;
 
 	if not exists (
@@ -1229,7 +1229,7 @@ begin
 		select 1 from public.assignments
 		where submission = new.submission and role = new.role and scholar = new.scholar
 	) then
-		raise exception 'This scholar already has a bid or assignment in this role' using errcode = 'RR026';
+		raise exception 'This scholar already has an offer or assignment in this role' using errcode = 'RR026';
 	end if;
 
 	if (
@@ -1239,40 +1239,40 @@ begin
 		raise exception 'This role is already full on this submission' using errcode = 'RR026';
 	end if;
 
-	select * into _budget from public._bid_limit(new.role, new.scholar);
-	if _budget.bid_limit is not null and _budget.used >= _budget.bid_limit then
-		raise exception 'Bid limit reached' using errcode = 'RR025';
+	select * into _budget from public._offer_limit(new.role, new.scholar);
+	if _budget.offer_limit is not null and _budget.used >= _budget.offer_limit then
+		raise exception 'Offer limit reached' using errcode = 'RR025';
 	end if;
 
 	return new;
 end;
 $$;
 
-alter function public.enforce_bid_rules () OWNER to "postgres";
+alter function public.enforce_offer_rules () OWNER to "postgres";
 
 revoke
-execute on function public.enforce_bid_rules ()
+execute on function public.enforce_offer_rules ()
 from
 	public,
 	anon;
 
-create or replace trigger enforce_bid_rules
+create or replace trigger enforce_offer_rules
 before insert on public.assignments for each row
-execute function public.enforce_bid_rules ();
+execute function public.enforce_offer_rules ();
 
--- decline_bid: an approver answers a bid with no, and says why.
+-- decline_offer: an approver answers an offer with no, and says why.
 --
 -- The SECURITY DEFINER write path for the decline columns; enforce_assignment_updates
 -- above refuses them to direct client writes from anyone who cannot approve. Requires a
 -- reason because a decline is addressed to a person, and the reason is what makes it a
 -- principled answer rather than a door shut in someone's face. The reason is either one of
 -- the venue's decline_reasons (_reason_id) or the approver's own words (_reason), never
--- both. Returns what the client needs to send the BidDeclined notice, including exactly the
+-- both. Returns what the client needs to send the OfferDeclined notice, including exactly the
 -- reason that was stored.
 --
--- RR017 when the bid is no longer pending (approved, completed, or already declined),
--- which is the race two approvers answering the same bid would otherwise both win.
-create or replace function public.decline_bid (
+-- RR017 when the offer is no longer pending (approved, completed, or already declined),
+-- which is the race two approvers answering the same offer would otherwise both win.
+create or replace function public.decline_offer (
 	_assignment uuid,
 	_reason text,
 	_reason_id uuid default null
@@ -1291,19 +1291,19 @@ begin
 
 	select * into _a from public.assignments where id = _assignment for update;
 	if not found then
-		raise exception 'Bid not found';
+		raise exception 'Offer not found';
 	end if;
 
 	if not public.can_approve_assignment(_a.submission, _a.role)
 		or public.isConflicted(_a.submission) then
-		raise exception 'You are not authorized to decline this bid';
+		raise exception 'You are not authorized to decline this offer';
 	end if;
 
 	-- A pending claim (see compensation_requested_at) is answered the same way: it is
 	-- also somebody asking an approver for something, and a no needs a reason.
-	if not (_a.bid or _a.compensation_requested_at is not null)
+	if not (_a.offer or _a.compensation_requested_at is not null)
 		or _a.approved or _a.completed or _a.declined_at is not null then
-		raise exception 'This bid is no longer pending' using errcode = 'RR017';
+		raise exception 'This offer is no longer pending' using errcode = 'RR017';
 	end if;
 
 	_trimmed := btrim(coalesce(_reason, ''));
@@ -1318,7 +1318,7 @@ begin
 		end if;
 	else
 		if char_length(_trimmed) = 0 then
-			raise exception 'A declined bid needs an explanation for the bidder';
+			raise exception 'A declined offer needs an explanation for the volunteer';
 		end if;
 		if char_length(_trimmed) > 1000 then
 			raise exception 'An explanation must be at most 1000 characters';
@@ -1340,16 +1340,16 @@ begin
 end;
 $$;
 
-alter function public.decline_bid (uuid, text, uuid) OWNER to "postgres";
+alter function public.decline_offer (uuid, text, uuid) OWNER to "postgres";
 
 revoke
-execute on function public.decline_bid (uuid, text, uuid)
+execute on function public.decline_offer (uuid, text, uuid)
 from
 	public,
 	anon;
 
 grant
-execute on function public.decline_bid (uuid, text, uuid) to authenticated;
+execute on function public.decline_offer (uuid, text, uuid) to authenticated;
 
 -- request_compensation: a scholar says they finished work on a submission and asks to
 -- be paid for it.
@@ -1358,22 +1358,22 @@ execute on function public.decline_bid (uuid, text, uuid) to authenticated;
 -- system shows the scholar, and scoped to the venue, because manuscript IDs are only
 -- unique within one. SECURITY DEFINER because the scholar may not be able to see the
 -- submission at all: a backlog submission imported before its editor joined has nobody
--- on the platform who could have seated them, and reviewers in a role without bidding
+-- on the platform who could have seated them, and reviewers in a role without volunteering
 -- see nothing they are not assigned to.
 --
 -- With an assignment already in place, this only stamps compensation_requested_at.
--- Without one, it files a CLAIM: an unapproved, non-bid assignment stamped the same
+-- Without one, it files a CLAIM: an unapproved, non-offer assignment stamped the same
 -- way, which any approver may approve and pay in one step (complete_assignment) or
--- decline with a reason (decline_bid). Filing one requires being an accepted volunteer
+-- decline with a reason (decline_offer). Filing one requires being an accepted volunteer
 -- in the role -- active or not, since this is past work -- and not an author of the
 -- submission. A claim cannot be filed in a priority-0 role: an editor seat carries
 -- authority over the submission, and editors are paid by marking it done.
 --
 -- Returns the submission and who to tell: the scholar seated in the role's approving
--- role on the submission, as a new bid tells (bid_notice_recipients); failing that, its
+-- role on the submission, as a new offer tells (offer_notice_recipients); failing that, its
 -- priority-0 editors; failing that, the venue's admins. Each tier leaves out the
 -- requester and anyone conflicted before asking whether it is empty, so a conflicted
--- approver hands the request on rather than swallowing it. Unlike a bid, a request is
+-- approver hands the request on rather than swallowing it. Unlike an offer, a request is
 -- pay owed for finished work, so it falls back rather than reaching nobody. Also returns
 -- the submission's title, the role's name and the requester's name, for the email.
 -- Computed here because the requester cannot see the other assignments that answer it,
@@ -1454,7 +1454,7 @@ begin
 				using errcode = 'RR024';
 		end if;
 
-		insert into public.assignments (venue, submission, scholar, role, bid, approved, compensation_requested_at)
+		insert into public.assignments (venue, submission, scholar, role, offer, approved, compensation_requested_at)
 		values (_venue, _submission, _caller, _role, false, false, now());
 	end if;
 

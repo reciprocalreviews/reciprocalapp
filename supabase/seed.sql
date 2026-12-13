@@ -490,7 +490,7 @@ set
 	"email"='r3@uni.edu',
 	"available"='true',
 	"steward"='false',
-	"status"='Available, and glad to take the methods-heavy submissions nobody else bids on. Fair warning: I will ask to see your data.'
+	"status"='Available, and glad to take the methods-heavy submissions nobody else volunteers for. Fair warning: I will ask to see your data.'
 where
 	id='7ff8621a-cbe0-4789-bbee-f008d38c4ac9';
 
@@ -636,7 +636,7 @@ insert into
 		"name",
 		"description",
 		"invited",
-		"biddable",
+		"takes_offers",
 		"approver",
 		"priority",
 		"desired_assignments"
@@ -1311,7 +1311,7 @@ insert into
 		submission,
 		scholar,
 		role,
-		bid,
+		offer,
 		approved,
 		completed
 	)
@@ -1346,8 +1346,8 @@ values
 		true,
 		false
 	),
-	-- r4 (Manny Script) and r5 (Anne Notation) bid as Reviewer on TOK-2025-001,
-	-- giving ae@uni.edu (Associate Editor / approver of Reviewer) bids to act on.
+	-- r4 (Manny Script) and r5 (Anne Notation) offer as Reviewer on TOK-2025-001,
+	-- giving ae@uni.edu (Associate Editor / approver of Reviewer) offers to act on.
 	(
 		'fefed1e4-ad3a-11f0-9807-1f8d6e4b5c24',
 		'c60d7d0a-ad37-11f0-83e5-efb2eb8bdbd6',
@@ -1373,7 +1373,7 @@ values
 	--   1. ae@uni.edu is approved as the Associate Editor of TOK-2025-002, so
 	--      they have the approver gate for the Reviewer role on that submission.
 	--   2. r2 (Sue Pervisor) has an assignment shaped like one created by
-	--      `requestCompensation`: bid=false, approved=false, completed=false.
+	--      `requestCompensation`: offer=false, approved=false, completed=false.
 	--      This simulates the scenario where a reviewer reported completing
 	--      work in an external system and asked for compensation, and the AE
 	--      now has to approve the assignment before they can mark it complete
@@ -1442,8 +1442,8 @@ values
 	),
 	-- Pre-staged for manually testing the over-cap load indicator (#126).
 	-- Sai Entist (r3) is approved as Reviewer on TOK-2025-003 and ALSO has a
-	-- pending bid as Reviewer on TOK-2025-002. With papers cap = 1 (set
-	-- below), the bid row on TOK-2025-002 renders as "1 / 1" in over-cap red,
+	-- pending offer as Reviewer on TOK-2025-002. With papers cap = 1 (set
+	-- below), the offer row on TOK-2025-002 renders as "1 / 1" in over-cap red,
 	-- and approving it triggers the warn-style confirm.
 	(
 		'00000000-0000-0000-0000-000000000126',
@@ -1469,8 +1469,8 @@ values
 -- Cap r1 and r3 on the Reviewer role at 1 paper, so the load indicator on the
 -- submission detail page renders over-cap warnings against their existing
 -- approved assignments. r1 (2 active Reviewer assignments) reads "2 / 1" red
--- on TOK-2025-001 and TOK-2025-004; r3 (1 active + 1 bid) reads "1 / 1" red
--- on TOK-2025-002's bid row. See #126.
+-- on TOK-2025-001 and TOK-2025-004; r3 (1 active + 1 offer) reads "1 / 1" red
+-- on TOK-2025-002's offer row. See #126.
 update public.volunteers
 set
 	papers=1
@@ -2168,7 +2168,7 @@ set
 	"email"='l.revue@uni.edu',
 	"available"='true',
 	"steward"='false',
-	"status"='Happy to take review articles and meta-analyses, which I notice nobody bids on.'
+	"status"='Happy to take review articles and meta-analyses, which I notice nobody volunteers for.'
 where
 	id='f0000000-ad50-11f0-9000-000000000009';
 
@@ -2417,7 +2417,7 @@ values
 		],
 		'[
 			{"title":"Referee Fatigue in Small Fields","year":2025,"journal":"Transactions on Knowledge","doi":null,"url":null},
-			{"title":"What Editors Do When Nobody Bids","year":2022,"journal":"Journal of Editorial Practice","doi":null,"url":null}
+			{"title":"What Editors Do When Nobody Offers","year":2022,"journal":"Journal of Editorial Practice","doi":null,"url":null}
 		]'::jsonb,
 		19,
 		2014,
@@ -3258,7 +3258,7 @@ insert into
 		submission,
 		scholar,
 		role,
-		bid,
+		offer,
 		approved,
 		completed
 	)
@@ -3664,7 +3664,7 @@ values
 		false
 	);
 
--- The venue's bid vocabulary. The table was empty, which meant every bid in the
+-- The venue's offer vocabulary. The table was empty, which meant every offer in the
 -- seed was an undifferentiated "yes" and the preference column had nothing in
 -- it. end2end/preferences.end.ts clears these before it runs and restores them
 -- after, so seeding them costs that spec nothing.

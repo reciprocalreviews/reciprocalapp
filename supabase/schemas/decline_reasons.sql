@@ -1,7 +1,7 @@
 --------------------------------------
 -- Schema
 --
--- The reasons a venue offers its approvers when they decline a bid or claim. A decline is
+-- The reasons a venue offers its approvers when they decline an offer or claim. A decline is
 -- addressed to a person, and a free-text explanation written in a hurry can read more
 -- harshly than intended; a venue's own neutral wording keeps the answer consistent and
 -- makes declines countable. A venue with none requires approvers to write each one.

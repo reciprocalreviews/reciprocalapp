@@ -9,7 +9,7 @@
 	 * else: the name, linked to the profile for everything more, then the email address and
 	 * the ORCID iD, then the short affiliation and works count from RR's ORCID mirror, which
 	 * is what tells two people with one name apart. Used wherever someone choosing reviewers has to carry a person out of
-	 * RR — the bidding tables, the volunteer roster, the import pickers — so all of them
+	 * RR — the volunteering tables, the volunteer roster, the import pickers — so all of them
 	 * show the same things the same way. Callers pass data, never markup, so no page can
 	 * grow its own variant.
 	 *

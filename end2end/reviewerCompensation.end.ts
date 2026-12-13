@@ -23,7 +23,7 @@ test('AE compensates a reviewer and tokens transfer immediately', async ({ page,
 
 	// At least one approved-but-incomplete Reviewer assignment is present
 	// (r1 in the seed; possibly more after reviewerAssignment.end.ts
-	// approves additional bids). Click the first one — the RPC behavior is
+	// approves additional offers). Click the first one — the RPC behavior is
 	// identical regardless of which assignment we target.
 	const completeButton = page.getByTestId('complete-assignment').first();
 	await expect(completeButton).toBeVisible();
@@ -129,7 +129,7 @@ test('an assignee who never volunteered shows their real balance, not 0', async 
 	expect(balance).toBeGreaterThan(0);
 
 	const assignmentID = sql(
-		`insert into public.assignments (venue, submission, scholar, role, bid, approved, completed) values ('${VENUE_ID}', '${SUBMISSION_ID}', '${ASSIGNEE.id}', '${REVIEWER_ROLE_ID}', false, true, false) returning id;`
+		`insert into public.assignments (venue, submission, scholar, role, offer, approved, completed) values ('${VENUE_ID}', '${SUBMISSION_ID}', '${ASSIGNEE.id}', '${REVIEWER_ROLE_ID}', false, true, false) returning id;`
 	);
 	try {
 		await login(EDITOR.email, page, context);

@@ -1,13 +1,13 @@
 // Example digests for the unit tests and the email contact sheet (scripts/email-sheet.js), in
-// the shape public.bidding_digest_candidates returns. Not seed data and never loaded into a
+// the shape public.volunteer_digest_candidates returns. Not seed data and never loaded into a
 // database.
 
-import type { BiddingDigestPayload } from './templates';
+import type { VolunteerDigestPayload } from './templates';
 
-/** What bidding_digest_candidates returns for r2@uni.edu (Reese Urcher, "peer review, history
+/** What volunteer_digest_candidates returns for r2@uni.edu (Reese Urcher, "peer review, history
  * of science, testimony") against a freshly reset supabase/seed.sql, copied with a read-only
  * query. */
-export const ReeseDigest: BiddingDigestPayload = {
+export const ReeseDigest: VolunteerDigestPayload = {
 	groups: [
 		{
 			more: 0,
@@ -49,7 +49,7 @@ export const ReeseDigest: BiddingDigestPayload = {
 };
 
 /** Two venues, one past the cap. The first venue is invented. */
-export const TwoVenueDigest: BiddingDigestPayload = {
+export const TwoVenueDigest: VolunteerDigestPayload = {
 	groups: [
 		{
 			venue: 'Annals of Doubt',
@@ -92,7 +92,7 @@ export const TwoVenueDigest: BiddingDigestPayload = {
 };
 
 /** Scholar-supplied strings that must render inert: markup, a live-looking link, entities. */
-export const HostileDigest: BiddingDigestPayload = {
+export const HostileDigest: VolunteerDigestPayload = {
 	groups: [
 		{
 			venue: '<b>Bold</b> & Brave',
@@ -110,6 +110,6 @@ export const HostileDigest: BiddingDigestPayload = {
 };
 
 /** How many submissions a digest covers, for its subject line. */
-export function totalOf(digest: BiddingDigestPayload): number {
+export function totalOf(digest: VolunteerDigestPayload): number {
 	return digest.groups.reduce((sum, group) => sum + group.items.length + group.more, 0);
 }

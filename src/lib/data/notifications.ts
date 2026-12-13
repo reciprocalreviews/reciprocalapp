@@ -4,7 +4,7 @@ import type { Notification } from './CRUD';
  * How a batch of notifications becomes a readable number of banners.
  *
  * `handle()` used to post one banner per `notified` entry, which is right for the one or two
- * recipients most actions have and catastrophic for the ones that fan out: a call for bids to a
+ * recipients most actions have and catastrophic for the ones that fan out: a call for volunteers to a
  * three-hundred-volunteer role produced three hundred banners in the sticky header, each needing
  * its own click to dismiss, with the page content pushed below all of them.
  *

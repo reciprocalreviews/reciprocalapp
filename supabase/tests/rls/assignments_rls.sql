@@ -7,15 +7,15 @@
 --           approving role on it) may see it, and NEVER if that viewer is
 --           conflicted on the submission (isConflicted).
 --   INSERT  whoever may approve an assignment for this role on this submission
---           (can_approve_assignment, which covers venue admins); OR a bidder
---           (bid=true) who is an active, accepted volunteer on the assignment's
---           role, on a submission whose bidding is not closed; OR an editor
+--           (can_approve_assignment, which covers venue admins); OR a volunteer
+--           (offer=true) who is an active, accepted volunteer on the assignment's
+--           role, on a submission whose volunteering is not closed; OR an editor
 --           claiming an unclaimed submission.
 --   UPDATE  the assigned scholar, or whoever may approve it on this submission --
 --           and then per column (enforce_assignment_updates): the assignee may set
 --           only preferenceid and compensation_requested_at; approved, completed
 --           and the decline columns need can_approve_assignment; scholar, role,
---           submission, venue and bid never change.
+--           submission, venue and offer never change.
 --
 --   Volunteering in a role that approves another role is NOT enough on its own for
 --   any of these: the approver must be seated on the submission in question.
@@ -36,7 +36,7 @@ select tests.create_scholar('asg_admin@test.local') as admin \gset
 select tests.create_scholar('asg_assignee@test.local') as assignee \gset
 select tests.create_scholar('asg_approver@test.local') as approver \gset
 select tests.create_scholar('asg_conflicted@test.local') as conflicted \gset
-select tests.create_scholar('asg_bidder@test.local') as bidder \gset
+select tests.create_scholar('asg_offerer@test.local') as volunteer \gset
 select tests.create_scholar('asg_outsider@test.local') as outsider \gset
 
 select tests.create_currency(array[:'minter']::uuid[]) as cur \gset
@@ -44,7 +44,7 @@ select tests.create_venue(:'cur', array[:'admin']::uuid[]) as ven \gset
 
 -- Role hierarchy: roleapprover is the approver of rolechild. Assignments under
 -- test are made for rolechild, so the approver chain is anyone accepted on
--- roleapprover (and upward). rolechild is biddable so bidders can volunteer.
+-- roleapprover (and upward). rolechild takes offers so volunteers can volunteer.
 select tests.create_role(:'ven', 0, null, false, false) as roleapprover \gset
 select tests.create_role(:'ven', 1, :'roleapprover', true, false) as rolechild \gset
 
@@ -53,8 +53,8 @@ select tests.create_role(:'ven', 1, :'roleapprover', true, false) as rolechild \
 select tests.create_volunteer(:'approver', :'roleapprover', 'accepted') as v_approver \gset
 select tests.create_volunteer(:'conflicted', :'roleapprover', 'accepted') as v_conflicted \gset
 
--- The bidder is an active, accepted volunteer on rolechild itself.
-select tests.create_volunteer(:'bidder', :'rolechild', 'accepted') as v_bidder \gset
+-- The volunteer is an active, accepted volunteer on rolechild itself.
+select tests.create_volunteer(:'volunteer', :'rolechild', 'accepted') as v_offerer \gset
 
 -- An accepted volunteer on roleapprover who is seated on NOTHING. Volunteering in
 -- the approving role used to be the whole test, venue-wide; now it buys nothing
@@ -73,10 +73,10 @@ select tests.create_volunteer(:'child_seated', :'roleapprover', 'accepted') as v
 select tests.create_submission_type(:'ven') as stype \gset
 select tests.create_submission(:'ven', :'stype', array[:'outsider']::uuid[]) as sub \gset
 
--- A submission nobody holds rolechild on, for the bids below: public.enforce_bid_rules
--- refuses a second seat in a role and a bid on a role that is already full, and on
--- :sub the bidder is seated and rolechild is full.
-select tests.create_submission(:'ven', :'stype', array[:'outsider']::uuid[]) as bidsub \gset
+-- A submission nobody holds rolechild on, for the offers below: public.enforce_offer_rules
+-- refuses a second seat in a role and a volunteer for a role that is already full, and on
+-- :sub the volunteer is seated and rolechild is full.
+select tests.create_submission(:'ven', :'stype', array[:'outsider']::uuid[]) as offersub \gset
 
 -- The assignment under test: assignee assigned to rolechild on sub (approved).
 select tests.create_assignment(:'ven', :'sub', :'assignee', :'rolechild', true, false) as asg \gset
@@ -189,7 +189,7 @@ select tests.authenticate_as(:'approver');
 select lives_ok(
 	$$ insert into public.assignments (venue, submission, scholar, role)
 	   values ( $$ || quote_literal(:'ven') || $$, $$ || quote_literal(:'sub') || $$,
-	            $$ || quote_literal(:'bidder') || $$, $$ || quote_literal(:'rolechild') || $$ ) $$,
+	            $$ || quote_literal(:'volunteer') || $$, $$ || quote_literal(:'rolechild') || $$ ) $$,
 	'an approver assigned to the submission can create an assignment'
 );
 
@@ -216,30 +216,30 @@ select throws_ok(
 	'holding the child role on a submission does not let a venue-wide approver seat others there'
 );
 
--- Not while bidding on the submission is closed. (Set as the owner; who may set it is
--- tested in rpc/submission_open_for_bidding.sql.)
+-- Not while volunteering for the submission is closed. (Set as the owner; who may set it is
+-- tested in rpc/submission_open_to_volunteers.sql.)
 select tests.clear_authentication();
-update public.submissions set bidding_closed = true where id = :'bidsub';
-select tests.authenticate_as(:'bidder');
+update public.submissions set offers_closed = true where id = :'offersub';
+select tests.authenticate_as(:'volunteer');
 select throws_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid)
-	   values ( $$ || quote_literal(:'ven') || $$, $$ || quote_literal(:'bidsub') || $$,
-	            $$ || quote_literal(:'bidder') || $$, $$ || quote_literal(:'rolechild') || $$, true ) $$,
+	$$ insert into public.assignments (venue, submission, scholar, role, offer)
+	   values ( $$ || quote_literal(:'ven') || $$, $$ || quote_literal(:'offersub') || $$,
+	            $$ || quote_literal(:'volunteer') || $$, $$ || quote_literal(:'rolechild') || $$, true ) $$,
 	'42501',
 	null,
-	'a volunteer cannot bid on a submission whose bidding is closed'
+	'a volunteer cannot volunteer for a submission whose it is closed to volunteers'
 );
 select tests.clear_authentication();
-update public.submissions set bidding_closed = false where id = :'bidsub';
+update public.submissions set offers_closed = false where id = :'offersub';
 
--- Once bidding reopens, an active accepted volunteer on the role can create their
--- own bid (bid=true).
-select tests.authenticate_as(:'bidder');
+-- Once volunteering reopens, an active accepted volunteer on the role can create their
+-- own offer (offer=true).
+select tests.authenticate_as(:'volunteer');
 select lives_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid)
-	   values ( $$ || quote_literal(:'ven') || $$, $$ || quote_literal(:'bidsub') || $$,
-	            $$ || quote_literal(:'bidder') || $$, $$ || quote_literal(:'rolechild') || $$, true ) $$,
-	'an active accepted volunteer can create a bid on the role'
+	$$ insert into public.assignments (venue, submission, scholar, role, offer)
+	   values ( $$ || quote_literal(:'ven') || $$, $$ || quote_literal(:'offersub') || $$,
+	            $$ || quote_literal(:'volunteer') || $$, $$ || quote_literal(:'rolechild') || $$, true ) $$,
+	'an active accepted volunteer can create a volunteer for the role'
 );
 
 -- An unrelated scholar cannot create an assignment (no branch applies).
@@ -253,17 +253,17 @@ select throws_ok(
 	'an unrelated scholar cannot create an assignment'
 );
 
--- The bidder is an approver-chain member of nothing and is NOT assigned to the
--- submission, so the isRoleApproverVolunteer+isAssigned branch does not apply to a non-bid
--- insert: a non-bid insert by the bidder is denied.
-select tests.authenticate_as(:'bidder');
+-- The volunteer is an approver-chain member of nothing and is NOT assigned to the
+-- submission, so the isRoleApproverVolunteer+isAssigned branch does not apply to a non-offer
+-- insert: a non-offer insert by the volunteer is denied.
+select tests.authenticate_as(:'volunteer');
 select throws_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid)
+	$$ insert into public.assignments (venue, submission, scholar, role, offer)
 	   values ( $$ || quote_literal(:'ven') || $$, $$ || quote_literal(:'sub') || $$,
-	            $$ || quote_literal(:'bidder') || $$, $$ || quote_literal(:'rolechild') || $$, false ) $$,
+	            $$ || quote_literal(:'volunteer') || $$, $$ || quote_literal(:'rolechild') || $$, false ) $$,
 	'42501',
 	null,
-	'a volunteer cannot create a non-bid assignment for themselves'
+	'a volunteer cannot create a non-offer assignment for themselves'
 );
 
 -- ---- UPDATE -------------------------------------------------------------------
@@ -276,7 +276,7 @@ select lives_ok(
 
 -- But not the ones that are an approver's. The UPDATE policy admits the assignee's own
 -- row with no column limit, so before enforce_assignment_updates an assignee could mark
--- their own work complete, or approve their own bid.
+-- their own work complete, or approve their own offer.
 select throws_ok(
 	$$ update public.assignments set completed = true where id = $$ || quote_literal(:'asg'),
 	'RR018',
@@ -291,20 +291,20 @@ select throws_ok(
 	'the assigned scholar cannot move their assignment to another role'
 );
 
--- A bidder cannot approve their own bid.
+-- A volunteer cannot approve their own offer.
 select tests.clear_authentication();
-select tests.create_assignment(:'ven', :'sub', :'bidder', :'rolechild', false, true) as selfbid \gset
-select tests.authenticate_as(:'bidder');
+select tests.create_assignment(:'ven', :'sub', :'volunteer', :'rolechild', false, true) as selfoffer \gset
+select tests.authenticate_as(:'volunteer');
 select throws_ok(
-	$$ update public.assignments set approved = true where id = $$ || quote_literal(:'selfbid'),
+	$$ update public.assignments set approved = true where id = $$ || quote_literal(:'selfoffer'),
 	'RR018',
 	null,
-	'a bidder cannot approve their own bid'
+	'a volunteer cannot approve their own offer'
 );
 
 select lives_ok(
-	$$ update public.assignments set preferenceid = null where id = $$ || quote_literal(:'selfbid'),
-	'a bidder can still change their own bid preference'
+	$$ update public.assignments set preferenceid = null where id = $$ || quote_literal(:'selfoffer'),
+	'a volunteer can still change their own interest level'
 );
 
 -- Not even an approver may change who or what an assignment is about.

@@ -327,31 +327,31 @@ test('editor edits welcome amount, submission cost, and per-role compensation', 
 	);
 });
 
-test('editor toggles bidding off and back on for a role', async ({ page, context }) => {
+test('editor toggles volunteering off and back on for a role', async ({ page, context }) => {
 	await login(EDITOR_EMAIL, page, context);
 	await page.goto(`/venue/${VENUE_PATH}/settings`);
 	await page.waitForLoadState('networkidle');
 
 	// Expand the Reviewer role card and its inner admin-settings card so
-	// the biddable checkbox renders.
+	// the "takes offers" checkbox renders.
 	await page.getByTestId('role-Reviewer').click();
 	await page.getByTestId('role-settings-Reviewer').click();
 
 	const reviewerRoleID = sql(
 		`select id from public.roles where venueid = '${VENUE_ID}' and name = 'Reviewer';`
 	);
-	const biddable = page.getByTestId('role-biddable-Reviewer');
-	await expect(biddable).toBeVisible();
+	const takes_offers = page.getByTestId('role-takes-offers-Reviewer');
+	await expect(takes_offers).toBeVisible();
 
-	// Reviewer is biddable in the seed. Toggle off, verify, toggle back on.
-	await biddable.click();
+	// Reviewer takes offers in the seed. Toggle off, verify, toggle back on.
+	await takes_offers.click();
 	await expect
-		.poll(() => sql(`select biddable from public.roles where id = '${reviewerRoleID}';`))
+		.poll(() => sql(`select takes_offers from public.roles where id = '${reviewerRoleID}';`))
 		.toBe('f');
 
-	await biddable.click();
+	await takes_offers.click();
 	await expect
-		.poll(() => sql(`select biddable from public.roles where id = '${reviewerRoleID}';`))
+		.poll(() => sql(`select takes_offers from public.roles where id = '${reviewerRoleID}';`))
 		.toBe('t');
 });
 

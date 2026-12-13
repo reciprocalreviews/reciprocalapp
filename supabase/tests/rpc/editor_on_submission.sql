@@ -58,7 +58,7 @@ insert into public.tokens (currency, scholar) select :'cur', :'editor' from gene
 --------------------------------------------------------------------------------
 -- Seating on create_submission
 --------------------------------------------------------------------------------
--- One eligible editor: they are seated, approved and not as a bid.
+-- One eligible editor: they are seated, approved and not as an offer.
 select tests.authenticate_as(:'author');
 select lives_ok(
 	$$ select public.create_submission( $$ || quote_literal(:'ven') || $$, 'EOS-1', null, null, $$
@@ -82,10 +82,10 @@ select is(
 	'the seated assignment is approved, so the editor can act on it'
 );
 select is(
-	(select a.bid from public.assignments a
+	(select a.offer from public.assignments a
 	 join public.submissions s on s.id = a.submission where s.externalid = 'EOS-1'),
 	false,
-	'the seated assignment is not a bid'
+	'the seated assignment is not an offer'
 );
 
 -- Two eligible editors: nobody is seated. Picking one would be arbitrary, and seating
@@ -150,7 +150,7 @@ select is(
 
 -- Before claiming anything, an editor must be able to SEE the submission. Every other
 -- branch of the submissions SELECT policy needs a foothold on the row -- admin, author,
--- biddable-role volunteer, or an approved assignment -- and a venue editor who is not
+-- takes-offers-role volunteer, or an approved assignment -- and a venue editor who is not
 -- also an admin has none of them on a submission nobody is editing yet. Without this the
 -- claim below cannot even name its target.
 select tests.authenticate_as(:'editor');
@@ -162,7 +162,7 @@ select is(
 
 select tests.authenticate_as(:'editor');
 select lives_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid, approved)
+	$$ insert into public.assignments (venue, submission, scholar, role, offer, approved)
 	   values ( $$ || quote_literal(:'ven2') || $$,
 	            (select id from public.submissions where externalid = 'EOS-2'),
 	            $$ || quote_literal(:'editor') || $$, $$ || quote_literal(:'editor_role2') || $$,
@@ -176,7 +176,7 @@ select lives_ok(
 -- say "nobody is editing this".
 select tests.authenticate_as(:'editor2');
 select throws_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid, approved)
+	$$ insert into public.assignments (venue, submission, scholar, role, offer, approved)
 	   values ( $$ || quote_literal(:'ven2') || $$,
 	            (select id from public.submissions where externalid = 'EOS-2'),
 	            $$ || quote_literal(:'editor2') || $$, $$ || quote_literal(:'editor_role2') || $$,
@@ -188,7 +188,7 @@ select throws_ok(
 -- The branch seats the caller and nobody else.
 select tests.authenticate_as(:'editor');
 select throws_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid, approved)
+	$$ insert into public.assignments (venue, submission, scholar, role, offer, approved)
 	   values ( $$ || quote_literal(:'ven3') || $$,
 	            (select id from public.submissions where externalid = 'EOS-3'),
 	            $$ || quote_literal(:'editor2') || $$, $$ || quote_literal(:'editor_role3') || $$,
@@ -200,7 +200,7 @@ select throws_ok(
 -- ...and only someone who actually volunteers for the venue's editor role.
 select tests.authenticate_as(:'outsider');
 select throws_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid, approved)
+	$$ insert into public.assignments (venue, submission, scholar, role, offer, approved)
 	   values ( $$ || quote_literal(:'ven3') || $$,
 	            (select id from public.submissions where externalid = 'EOS-3'),
 	            $$ || quote_literal(:'outsider') || $$, $$ || quote_literal(:'editor_role3') || $$,
@@ -216,7 +216,7 @@ select tests.create_role(:'ven3', 1) as reviewer_role \gset
 select tests.create_volunteer(:'outsider', :'reviewer_role') as v4 \gset
 select tests.authenticate_as(:'outsider');
 select throws_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid, approved)
+	$$ insert into public.assignments (venue, submission, scholar, role, offer, approved)
 	   values ( $$ || quote_literal(:'ven3') || $$,
 	            (select id from public.submissions where externalid = 'EOS-3'),
 	            $$ || quote_literal(:'outsider') || $$, $$ || quote_literal(:'reviewer_role') || $$,

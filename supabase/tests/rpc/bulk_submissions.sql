@@ -1,5 +1,5 @@
 -- RPC tests for the submissions list's bulk actions: public.close_submissions,
--- public.set_submissions_open_for_bidding and public.delete_submissions.
+-- public.set_submissions_open_to_volunteers and public.delete_submissions.
 --
 -- What is under test:
 --   WHO      the venue's admins and top-role holders, seated on the submission or not;
@@ -8,7 +8,7 @@
 --            already done, editor seats with no compensation (unpriced, paying only).
 --   CLOSE    one reserve check for the batch: short, it proposes one mint and closes
 --            nothing. Paying editors removes outstanding non-editor seats and pays the
---            editor; paying no one removes every approved seat. Unapproved bids stay.
+--            editor; paying no one removes every approved seat. Unapproved offers stay.
 --   DELETE   refuses anything charged or paid; otherwise removes the row and its conflicts.
 --
 -- The send_on_email_insert trigger is disabled for this rolled-back test.
@@ -29,7 +29,7 @@ select tests.create_scholar('bs_admin@test.local')    as admin    \gset
 select tests.create_scholar('bs_chief@test.local')    as chief    \gset
 select tests.create_scholar('bs_editor@test.local')   as editor   \gset
 select tests.create_scholar('bs_reviewer@test.local') as reviewer \gset
-select tests.create_scholar('bs_bidder@test.local')   as bidder   \gset
+select tests.create_scholar('bs_offerer@test.local')   as volunteer   \gset
 select tests.create_scholar('bs_author@test.local')   as author   \gset
 select tests.create_scholar('bs_outsider@test.local') as outsider \gset
 
@@ -52,11 +52,11 @@ select tests.create_volunteer(:'reviewer', :'revrole');
 insert into public.compensation (submission_type, role, amount)
 values (:'stype', :'edrole', 2), (:'stype', :'revrole', 10);
 
--- seated: an editor, an outstanding reviewer, and an unapproved bid.
+-- seated: an editor, an outstanding reviewer, and an unapproved offer.
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as seated \gset
 select tests.create_assignment(:'ven', :'seated', :'editor', :'edrole') as seated_ed \gset
 select tests.create_assignment(:'ven', :'seated', :'reviewer', :'revrole') as seated_rev \gset
-select tests.create_assignment(:'ven', :'seated', :'bidder', :'revrole', false, true) as seated_bid \gset
+select tests.create_assignment(:'ven', :'seated', :'volunteer', :'revrole', false, true) as seated_offer \gset
 -- bare: nobody seated, as a backlog paper arrives.
 insert into public.submissions (venue, externalid, submission_type, authors, payments, transactions, imported)
 values (:'ven', 'BARE', :'stype', '{}', '{}', '{}', true) returning id as bare \gset
@@ -96,9 +96,9 @@ select throws_ok(
 	'a reviewer cannot'
 );
 select throws_ok(
-	format('select public.set_submissions_open_for_bidding(%L, array[%L]::uuid[], false)', :'ven', :'bare'),
+	format('select public.set_submissions_open_to_volunteers(%L, array[%L]::uuid[], false)', :'ven', :'bare'),
 	'Only venue admins and editors can act on submissions in bulk',
-	'a reviewer cannot close bidding in bulk'
+	'a reviewer cannot close it to volunteers in bulk'
 );
 
 -- ---- A short reserve closes nothing --------------------------------------------
@@ -161,8 +161,8 @@ select is(
 	'the editor''s payout is one approved transaction of 2'
 );
 select ok(
-	exists (select 1 from public.assignments where id = :'seated_bid' and not approved),
-	'the unapproved bid is left alone'
+	exists (select 1 from public.assignments where id = :'seated_offer' and not approved),
+	'the unapproved offer is left alone'
 );
 select is(
 	(select r->'removed'->0->>'scholar_id' from jsonb_array_elements((:'paid'::jsonb)->'rows') r where r->>'submission' = :'seated'),
@@ -204,18 +204,18 @@ select ok(
 );
 select is((select count(*)::int from public.transactions), :'txns_before'::int, 'nobody was paid');
 
--- ---- Bidding --------------------------------------------------------------------
+-- ---- Volunteering --------------------------------------------------------------------
 insert into public.submissions (venue, externalid, submission_type, authors, payments, transactions, imported)
 values (:'ven', 'OPEN1', :'stype', '{}', '{}', '{}', true) returning id as open1 \gset
 select tests.authenticate_as(:'chief');
 select is(
 	(select jsonb_object_agg(r->>'submission', r->>'verdict')
-		from jsonb_array_elements((public.set_submissions_open_for_bidding(:'ven', array[:'open1', :'bare']::uuid[], false))->'rows') r),
+		from jsonb_array_elements((public.set_submissions_open_to_volunteers(:'ven', array[:'open1', :'bare']::uuid[], false))->'rows') r),
 	jsonb_build_object(:'open1', 'updated', :'bare', 'done'),
-	'bidding closes on a paper under review; a done one is skipped'
+	'volunteering closes on a paper under review; a done one is skipped'
 );
 select tests.clear_authentication();
-select ok((select bidding_closed from public.submissions where id = :'open1'), 'bidding is closed');
+select ok((select offers_closed from public.submissions where id = :'open1'), 'it is closed to volunteers');
 
 -- ---- Delete -----------------------------------------------------------------------
 insert into public.submissions (venue, externalid, submission_type, authors, payments, transactions, imported)

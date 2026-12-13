@@ -191,7 +191,7 @@ export type LocaleText = {
 			choose: ButtonText;
 		};
 		/** A scholar's name, linked to their profile, with the email address and ORCID iD
-		 * someone needs to reach or invite them elsewhere. Shared by the bidding tables,
+		 * someone needs to reach or invite them elsewhere. Shared by the volunteering tables,
 		 * the volunteer roster, and the import pickers. */
 		scholarPreview: {
 			/** In place of an email the viewer may see but the scholar has not verified, so
@@ -692,30 +692,30 @@ export type LocaleText = {
 		submissions: {
 			title: string;
 			tip: {
-				/** The bidding prompt, once for every biddable role the viewer can see: bid on
+				/** The volunteering prompt, once for every role that takes offers the viewer can see: volunteer for
 				 * what you are most qualified to evaluate. */
-				bid: string;
-				/** One line per role with a bid limit, below the prompt: {role}, then {used} of
-				 * {limit} bids. */
-				bidBudget: string;
-				/** Follows the budget: what counts toward it, and how to move a bid. */
-				bidBudgetNote: string;
+				offer: string;
+				/** One line per role with an offer limit, below the prompt: {role}, then {used} of
+				 * {limit} offers. */
+				offerBudget: string;
+				/** Follows the budget: what counts toward it, and how to move an offer. */
+				offerBudgetNote: string;
 			};
 			cell: {
 				you: string;
 				assigned: string;
 				conflicted: string;
-				bids: string;
-				biddingClosed: string;
-				/** Shown in place of the bid buttons when the submission's editor has closed
-				 * bidding on it, whether or not seats remain. */
-				notOpenForBidding: string;
-				/** Shown to a bidder in place of the unbid button once an approver has declined
-				 * their bid; the approver's reason follows it. */
+				offers: string;
+				offersClosed: string;
+				/** Shown in place of the offer buttons when the submission's editor has closed
+				 * volunteering for it, whether or not seats remain. */
+				notOpenToVolunteers: string;
+				/** Shown to a volunteer in place of the withdraw button once an approver has declined
+				 * their offer; the approver's reason follows it. */
 				declined: string;
-				/** Shown in place of the bid buttons when the scholar has used their whole
-				 * bid budget for the role. */
-				bidLimitReached: string;
+				/** Shown in place of the offer buttons when the scholar has used their whole
+				 * offer limit for the role. */
+				offerLimitReached: string;
 				/** Hover text on the lock that stands in for an author list or a
 				 * manuscript ID withheld from a role that cannot see author
 				 * information. */
@@ -769,8 +769,8 @@ export type LocaleText = {
 				sortCreatedNewest: ButtonText;
 				sortCreatedOldest: ButtonText;
 				declareConflict: ButtonText;
-				bid: ButtonText;
-				unbid: ButtonText;
+				offer: ButtonText;
+				withdraw: ButtonText;
 				/** Take on a submission nobody is editing yet. */
 				claimEditor: ButtonText;
 			};
@@ -859,8 +859,8 @@ export type LocaleText = {
 					assignRole: string;
 					closePayEditors: string;
 					closePayNobody: string;
-					closeBidding: string;
-					openBidding: string;
+					closeToVolunteers: string;
+					openToVolunteers: string;
 					delete: string;
 				};
 				/** The button for each action. Each takes `{count}`; the assigning ones also take
@@ -875,8 +875,8 @@ export type LocaleText = {
 					assignRoleOverCap: ConfirmButtonText;
 					closePayEditors: ConfirmButtonText;
 					closePayNobody: ConfirmButtonText;
-					closeBidding: ConfirmButtonText;
-					openBidding: ConfirmButtonText;
+					closeToVolunteers: ConfirmButtonText;
+					openToVolunteers: ConfirmButtonText;
 					delete: ConfirmButtonText;
 				};
 				/** The editor-assigning action's instructions, about choosing in each row.
@@ -895,9 +895,9 @@ export type LocaleText = {
 					/** The same, for one. */
 					removedOne: string;
 					/** Takes `{ids}`. */
-					biddingClosed: string;
+					offersClosed: string;
 					/** Takes `{ids}`. */
-					biddingOpened: string;
+					openedToVolunteers: string;
 					/** Takes `{ids}`. */
 					deleted: string;
 					/** Takes `{role}`, `{ids}`. */
@@ -1098,15 +1098,15 @@ export type LocaleText = {
 				nonPaying: string;
 				anonymized: string;
 				you: string;
-				/** Precedes the approver who declined a bid, in the declined bid's row. */
+				/** Precedes the approver who declined an offer, in the declined offer's row. */
 				declinedBy: string;
 				/** Under the buttons of any row with an Assign button: assign in the venue's
 				 * reviewing system first, and only once the scholar has agreed. */
 				compensationOnly: string;
 			};
-			/** Above the reason field when declining a bid. Declining is optional, so this says
-			 * so, and that the reason goes to the bidder. */
-			declineBidPrompt: string;
+			/** Above the reason field when declining an offer. Declining is optional, so this says
+			 * so, and that the reason goes to the volunteer. */
+			declineOfferPrompt: string;
 			/** Above the reason field when declining a compensation claim. */
 			declineClaimPrompt: string;
 			/** The last choice beside the venue's decline reasons: none of them fits, so the
@@ -1168,16 +1168,16 @@ export type LocaleText = {
 				createAssignmentOverCap: ConfirmButtonText;
 				unassign: ConfirmButtonText;
 				complete: ConfirmButtonText;
-				/** Assigns an unapproved assignment the scholar did not bid for, so
+				/** Assigns an unapproved assignment the scholar did not volunteer for, so
 				 * it confirms they agreed. */
 				approve: ConfirmButtonText;
-				approveBid: ButtonText;
-				/** Confirm-style variant used in place of `approve` / `approveBid`
+				approveOffer: ButtonText;
+				/** Confirm-style variant used in place of `approve` / `approveOffer`
 				 * when assigning would push the scholar past their stated
 				 * paper-count cap. Button's built-in warn pattern turns this into
 				 * a two-click confirmation. */
 				approveAnyway: ConfirmButtonText;
-				/** `approveAnyway` for an assignment the scholar did not bid for:
+				/** `approveAnyway` for an assignment the scholar did not volunteer for:
 				 * one confirmation asks both questions. */
 				approveAnywayAgreed: ConfirmButtonText;
 				/** Editor button that compensates the editor(s) and marks the
@@ -1192,11 +1192,11 @@ export type LocaleText = {
 				closeOut: ConfirmButtonText;
 				/** Take on this submission as the venue's editor. */
 				claimEditor: ButtonText;
-				/** Opens the reason form for declining a pending bid. */
-				declineBid: ButtonText;
-				/** Sends the decline and its reason to the bidder. */
+				/** Opens the reason form for declining a pending offer. */
+				declineOffer: ButtonText;
+				/** Sends the decline and its reason to the volunteer. */
 				confirmDecline: ButtonText;
-				/** Approves a bid that was declined, reversing the decline. */
+				/** Approves an offer that was declined, reversing the decline. */
 				approveDeclined: ButtonText;
 				/** Sends the decline of a compensation claim and its reason to the claimant. */
 				confirmDeclineClaim: ButtonText;
@@ -1219,12 +1219,12 @@ export type LocaleText = {
 				completed: string;
 				assigned: string;
 				unassigned: string;
-				bidder: string;
+				volunteer: string;
 				/** Someone asking to be paid for work nobody seated them on. */
 				claim: string;
 				declined: string;
-				/** Beside the submission's status when its editor has closed bidding on it. */
-				biddingClosed: string;
+				/** Beside the submission's status when its editor has closed volunteering for it. */
+				offersClosed: string;
 			};
 			/** The editor's choice, per uncompensated assignment, when closing a submission. */
 			closeOut: {
@@ -1243,9 +1243,9 @@ export type LocaleText = {
 				total: string;
 			};
 			checkbox: {
-				/** Editor toggle, checked by default; unchecking closes bidding on a submission
-				 * still under review and hides it from bidders. */
-				openForBidding: string;
+				/** Editor toggle, checked by default; unchecking closes volunteering for a submission
+				 * still under review and hides it from volunteers. */
+				openToVolunteers: string;
 			};
 			options: {
 				submissionType: OptionsText;
@@ -1417,9 +1417,9 @@ export type LocaleText = {
 				compensation: string;
 				roles: string;
 				/** Explains what preference levels are for, and that leaving them
-				 * empty falls back to the plain Bid / Unbid pair. */
+				 * empty falls back to the plain Offer / Withdraw pair. */
 				preferenceLevels: string;
-				/** Explains decline reasons: what approvers do with them, that the bidder
+				/** Explains decline reasons: what approvers do with them, that the volunteer
 				 * reads the words, and that leaving none requires a written reason. */
 				declineReasons: string;
 				/** Explains the email-templates section (#113): pick the reviewing
@@ -1433,7 +1433,7 @@ export type LocaleText = {
 			card: {
 				/** How to set welcome/compensation without collapsing the economy. */
 				economics: CardText;
-				/** How reviewing is organized: anonymity model + bidding vs.
+				/** How reviewing is organized: anonymity model + volunteering vs.
 				 * central assignment and preference labels. */
 				anonymityAssignment: CardText;
 				/** How to decide what counts as a creditable review. */
@@ -1572,7 +1572,7 @@ export type LocaleText = {
 				 * worked example. */
 				economics: string;
 				/** Body of the Step 1 "anonymity & assignment" card (#65): the
-				 * anonymity model and bidding-vs-central-assignment tradeoffs. */
+				 * anonymity model and volunteering-vs-central-assignment tradeoffs. */
 				anonymityAssignment: string;
 				/** Body of the Step 1 "minters" card (#65): criteria for choosing
 				 * good minters. */
@@ -1627,7 +1627,7 @@ export type LocaleText = {
 					surplus: string;
 					even: string;
 				};
-				/** That "per paper" is role-wide, and also where bidding stops. */
+				/** That "per paper" is role-wide, and also where volunteering stops. */
 				countNote: string;
 				noRoles: string;
 				noTypes: string;
@@ -1715,14 +1715,14 @@ export type LocaleText = {
 				 * to me" — so they are fragments, not sentences, and start lowercase. */
 				label: {
 					AvailabilityReminder: string;
-					BiddingDigest: string;
-					CallForBids: string;
+					VolunteerDigest: string;
+					CallForVolunteers: string;
 					CompensationChanged: string;
 					CompensationRequested: string;
 					ConflictDeclared: string;
 					CurrencyDigest: string;
 					InviteAccepted: string;
-					NewBid: string;
+					NewOffer: string;
 					NewVolunteer: string;
 					ProposalSupported: string;
 					SubmissionClaimed: string;
@@ -2379,9 +2379,9 @@ export type LocaleText = {
 				 * hide a roster that was public a moment ago — the visibility setting stops
 				 * being inert. Shown only when that setting is not `all`. */
 				invitedHidesRoster: string;
-				/** Explains max bids under its setting: why to keep it small, what counts
-				 * toward it, and that a volunteer moves bids by withdrawing them. */
-				bidLimit: string;
+				/** Explains max offers under its setting: why to keep it small, what counts
+				 * toward it, and that a volunteer moves offers by withdrawing them. */
+				offerLimit: string;
 				/** Shown to admins on the first role in priority order. Priority zero is not
 				 * just presentation: it is what the database checks when deciding who may
 				 * approve assignments, edit an author list, and mark a submission done. */
@@ -2414,29 +2414,29 @@ export type LocaleText = {
 				invited: string;
 				/** Confirms people were added directly, without an invitation. */
 				added: string;
-				/** How many of the role's volunteers would actually receive a call for bids.
+				/** How many of the role's volunteers would actually receive a call for volunteers.
 				 * Not the same as the role's volunteer count, and deliberately so: someone
 				 * with no verified address, someone who has silenced the notice, and the
 				 * sender themselves are all excluded, and reporting the larger number would
 				 * promise more than the send delivers. Takes `{count}`. */
-				callForBidsRecipients: string;
+				callForVolunteersRecipients: string;
 				/** When the venue last asked, and who asked. Plain information, not a
 				 * warning: there is no rate limit, and this exists so two co-chairs do not
 				 * unknowingly send the same nudge an hour apart. Takes `{name}` and
 				 * `{when}`. */
-				callForBidsLast: string;
+				callForVolunteersLast: string;
 				/** Why the send is refused when the sender has verified no contact address. A
-				 * call for bids replies to its sender, so there is nowhere for an answer to
+				 * call for volunteers replies to its sender, so there is nowhere for an answer to
 				 * go. */
-				callForBidsUnverified: string;
+				callForVolunteersUnverified: string;
 				/** Shown in place of the form when nobody would receive it. */
-				callForBidsNobody: string;
+				callForVolunteersNobody: string;
 			};
 			button: {
 				createRole: ButtonText;
-				/** Sends the call for bids. A confirm button: the mail goes to everyone in
+				/** Sends the call for volunteers. A confirm button: the mail goes to everyone in
 				 * the role at once and cannot be recalled. */
-				callForBids: ConfirmButtonText;
+				callForVolunteers: ConfirmButtonText;
 				removeAdmin: ConfirmButtonText;
 				addAdmin: ButtonText;
 				priorityUp: ButtonText;
@@ -2473,12 +2473,12 @@ export type LocaleText = {
 				 * matches nobody is reported as a query that matched nobody, not as text
 				 * that should not have been typed. */
 				invite: TextFieldText;
-				/** The call for bids itself — the editor's own words, and the only prose
+				/** The call for volunteers itself — the editor's own words, and the only prose
 				 * anybody writes into RR's mail. The note explains the two things the
 				 * pipeline does to it that a writer would not expect: a link is rendered
 				 * inert, because branded mail must not carry a caller's URL, and the whole
 				 * note arrives as one paragraph. */
-				callForBids: NotedTextFieldText & { invalid: string };
+				callForVolunteers: NotedTextFieldText & { invalid: string };
 				roleName: TextFieldText;
 				roleDescription: TextFieldText;
 				compensationRationale: TextFieldText;
@@ -2505,15 +2505,15 @@ export type LocaleText = {
 				 * instead of inviting them. */
 				agreed: string;
 				anonymousAuthors: string;
-				biddable: string;
-				/** Whether the role caps how many submissions each volunteer may bid on. */
-				bidLimit: string;
+				takesOffers: string;
+				/** Whether the role caps how many submissions each volunteer may volunteer for. */
+				offerLimit: string;
 			};
 			slider: {
 				compensation: SliderText;
 				desiredAssignments: SliderText;
-				/** The most submissions each volunteer may bid on in the role. */
-				maxBids: SliderText;
+				/** The most submissions each volunteer may volunteer for in the role. */
+				maxOffers: SliderText;
 			};
 			options: {
 				approver: OptionsText;
@@ -2547,9 +2547,9 @@ export type LocaleText = {
 				roleOpen: string;
 				roleInvited: string;
 				volunteersCount: string;
-				/** Introduces the call-for-bids form: who it reaches and that it is the
+				/** Introduces the call-for-volunteers form: who it reaches and that it is the
 				 * editor's own words, not an automated notice. */
-				callForBids: string;
+				callForVolunteers: string;
 				invited: string;
 				declined: string;
 				volunteering: string;
@@ -2718,7 +2718,7 @@ export type LocaleText = {
 		 * until one is set, so seeing this means the page was stale. */
 		VenueNeedsWebAddress: string;
 		/** New work at an inactive venue (RR028): a submission, a self-signup, a resumed role,
-		 * a bid, a call for bids, or reopened bidding. Raised by the database whichever write
+		 * an offer, a call for volunteers, or reopened volunteering. Raised by the database whichever write
 		 * tried it, so it names the venue's state rather than the action. */
 		VenueInactive: string;
 		EditVenueAnonymousAssignments: string;
@@ -2726,7 +2726,7 @@ export type LocaleText = {
 		EditVenueWelcomeAmount: string;
 		EditVenuePaymentFree: string;
 		EditVenueTransactionReminderFrequency: string;
-		EditRoleBidding: string;
+		EditRoleTakesOffers: string;
 		EditRoleDesiredAssignments: string;
 		EditRoleAnonymousAuthors: string;
 		EditRoleVolunteerVisibility: string;
@@ -2813,7 +2813,7 @@ export type LocaleText = {
 		BulkImportSubmissions: string;
 		UpdateSubmissionExpertise: string;
 		UpdateSubmissionTitle: string;
-		UpdateSubmissionBiddingClosed: string;
+		UpdateSubmissionOffersClosed: string;
 		UpdateSubmissionNote: string;
 		MarkSubmissionDoneRPC: string;
 		ApproveAssignment: string;
@@ -2828,7 +2828,7 @@ export type LocaleText = {
 		MatchAssignments: string;
 		AssignFromList: string;
 		CloseSubmissions: string;
-		SetSubmissionsOpenForBidding: string;
+		SetSubmissionsOpenToVolunteers: string;
 		DeleteSubmissions: string;
 		MatchAssignmentsNotVolunteer: string;
 		DismissUnmatchedAssignment: string;
@@ -2838,15 +2838,15 @@ export type LocaleText = {
 		CompleteAssignmentInsufficientTokens: string;
 		CompleteAssignmentRPC: string;
 		DeleteAssignment: string;
-		DeclineBid: string;
-		BidNotPending: string;
-		/** A bid past the bidder's budget for the role (RR025). */
-		BidLimitReached: string;
-		/** A bid the submissions page does not offer: on a role that takes no bids, a
-		 * submission that is done, a role already full, or a second bid (RR026). */
-		BidNotAllowed: string;
-		EditRoleBidLimit: string;
-		LoadBidBudget: string;
+		DeclineOffer: string;
+		OfferNotPending: string;
+		/** An offer past the volunteer's budget for the role (RR025). */
+		OfferLimitReached: string;
+		/** An offer the submissions page does not offer: on a role that takes no offers, a
+		 * submission that is done, a role already full, or a second offer (RR026). */
+		OfferNotAllowed: string;
+		EditRoleOfferLimit: string;
+		LoadOfferBudget: string;
 		EmailScholar: string;
 		ApproveProposalNoSupporters: string;
 		DeclareConflict: string;
@@ -2879,11 +2879,11 @@ export type LocaleText = {
 		ApproveThanks: string;
 		DeclineThanks: string;
 		LoadThanks: string;
-		CallForBids: string;
-		/** The one call-for-bids failure a person can fix themselves, so it says what to do
+		CallForVolunteers: string;
+		/** The one call-for-volunteers failure a person can fix themselves, so it says what to do
 		 * rather than that something went wrong. */
-		CallForBidsUnverified: string;
-		CallForBidsStatus: string;
+		CallForVolunteersUnverified: string;
+		CallForVolunteersStatus: string;
 	};
 };
 

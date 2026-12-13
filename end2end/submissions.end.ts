@@ -6,165 +6,171 @@ const VENUE_ID = SEED.venue;
 const VENUE_PATH = SEED.venuePath;
 // The reviewer-only scholar `filters.uniqueReviewer` picks out: has a Reviewer
 // volunteer record and is neither author of nor approved-Reviewer on any seeded
-// submission, so they always have biddable papers in the submissions list.
-const BIDDER_EMAIL = SEED.scholars.r4.email;
-const BIDDER_ID = SEED.scholars.r4.id;
+// submission, so they always have takes_offers papers in the submissions list.
+const OFFERER_EMAIL = SEED.scholars.r4.email;
+const OFFERER_ID = SEED.scholars.r4.id;
 
-test('a reviewer can bid on a paper and then see an unbid button', async ({ page, context }) => {
-	// Reset state: drop any of that bidder's pending Reviewer bids so the page
-	// loads with no unbid buttons, and the post-click assertion is unambiguous.
+test('a reviewer can volunteer for a paper and then see an withdraw button', async ({
+	page,
+	context
+}) => {
+	// Reset state: drop any of that volunteer's pending Reviewer offers so the page
+	// loads with no withdraw buttons, and the post-click assertion is unambiguous.
 	sql(
-		`delete from public.assignments where scholar = '${BIDDER_ID}' and venue = '${VENUE_ID}' and bid = true and approved = false;`
+		`delete from public.assignments where scholar = '${OFFERER_ID}' and venue = '${VENUE_ID}' and offer = true and approved = false;`
 	);
 
 	try {
-		await login(BIDDER_EMAIL, page, context);
+		await login(OFFERER_EMAIL, page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submissions`);
 		await page.waitForLoadState('networkidle');
 
-		// No bids placed yet → no unbid buttons.
-		await expect(page.getByTestId(/^unbid-/)).toHaveCount(0);
+		// No offers placed yet → no withdraw buttons.
+		await expect(page.getByTestId(/^withdraw-/)).toHaveCount(0);
 
-		// Bid on the first paper that has a bid button.
-		const firstBidButton = page.getByTestId(/^bid-/).first();
-		await expect(firstBidButton, 'Expect a bid button to be visible').toBeVisible();
-		await firstBidButton.click();
+		// Volunteer for the first paper that has an offer button.
+		const firstOfferButton = page.getByTestId(/^offer-/).first();
+		await expect(firstOfferButton, 'Expect an offer button to be visible').toBeVisible();
+		await firstOfferButton.click();
 
-		// After bidding, an unbid button should appear.
+		// After volunteering, an withdraw button should appear.
 		await expect(
-			page.getByTestId(/^unbid-/).first(),
-			'Expect an unbid button to appear after bidding'
+			page.getByTestId(/^withdraw-/).first(),
+			'Expect an withdraw button to appear after volunteering'
 		).toBeVisible();
 
 		await logout(page);
 	} finally {
-		// Cleanup: drop the bid this test created so subsequent runs and other
+		// Cleanup: drop the offer this test created so subsequent runs and other
 		// tests aren't perturbed.
 		sql(
-			`delete from public.assignments where scholar = '${BIDDER_ID}' and venue = '${VENUE_ID}' and bid = true and approved = false;`
+			`delete from public.assignments where scholar = '${OFFERER_ID}' and venue = '${VENUE_ID}' and offer = true and approved = false;`
 		);
 	}
 });
 
-test('a reviewer at their bid limit withdraws a bid to bid elsewhere', async ({
+test('a reviewer at their offer limit withdraws an offer to volunteer elsewhere', async ({
 	page,
 	context
 }) => {
 	const ROLE_ID = SEED.roles.reviewer;
-	const dropBids = () =>
+	const dropOffers = () =>
 		sql(
-			`delete from public.assignments where scholar = '${BIDDER_ID}' and venue = '${VENUE_ID}' and bid = true and approved = false;`
+			`delete from public.assignments where scholar = '${OFFERER_ID}' and venue = '${VENUE_ID}' and offer = true and approved = false;`
 		);
-	dropBids();
-	// Other tests leave this scholar answered bids, so the limit is sized from what is
-	// there: one above the bids that remain.
+	dropOffers();
+	// Other tests leave this scholar answered offers, so the limit is sized from what is
+	// there: one above the offers that remain.
 	const used = Number(
 		sql(
-			`select count(*) from public.assignments a join public.submissions s on s.id = a.submission where a.scholar = '${BIDDER_ID}' and a.role = '${ROLE_ID}' and a.bid and s.status = 'reviewing';`
+			`select count(*) from public.assignments a join public.submissions s on s.id = a.submission where a.scholar = '${OFFERER_ID}' and a.role = '${ROLE_ID}' and a.offer and s.status = 'reviewing';`
 		)
 	);
-	const maxBids = sql(
-		`select coalesce(max_bids::text, 'null') from public.roles where id = '${ROLE_ID}';`
+	const maxOffers = sql(
+		`select coalesce(max_offers::text, 'null') from public.roles where id = '${ROLE_ID}';`
 	);
-	sql(`update public.roles set max_bids = ${used + 1} where id = '${ROLE_ID}';`);
+	sql(`update public.roles set max_offers = ${used + 1} where id = '${ROLE_ID}';`);
 	const budget = (n: number) => `${n} of ${used + 1}`;
 
 	try {
-		await login(BIDDER_EMAIL, page, context);
+		await login(OFFERER_EMAIL, page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submissions`);
 		await page.waitForLoadState('networkidle');
 		await expect(page.getByTestId('budget-Reviewer')).toContainText(budget(used));
 
 		await page
-			.getByTestId(/^bid-\d/)
+			.getByTestId(/^offer-\d/)
 			.first()
 			.click();
 		await expect(page.getByTestId('budget-Reviewer')).toContainText(budget(used + 1));
-		await expect(page.getByTestId(/^bid-\d/)).toHaveCount(0);
+		await expect(page.getByTestId(/^offer-\d/)).toHaveCount(0);
 		await expect(page.getByTestId(/^limit-reached-/).first()).toBeVisible();
 
 		await page
-			.getByTestId(/^unbid-/)
+			.getByTestId(/^withdraw-/)
 			.first()
 			.click();
 		await expect(page.getByTestId('budget-Reviewer')).toContainText(budget(used));
 		await expect(page.getByTestId(/^limit-reached-/)).toHaveCount(0);
-		await expect(page.getByTestId(/^bid-\d/).first()).toBeVisible();
+		await expect(page.getByTestId(/^offer-\d/).first()).toBeVisible();
 
 		await logout(page);
 	} finally {
-		sql(`update public.roles set max_bids = ${maxBids} where id = '${ROLE_ID}';`);
-		dropBids();
+		sql(`update public.roles set max_offers = ${maxOffers} where id = '${ROLE_ID}';`);
+		dropOffers();
 	}
 });
 
-test('a reviewer can withdraw a pending bid after bidding closes', async ({ page, context }) => {
+test('a reviewer can withdraw a pending offer after volunteering closes', async ({
+	page,
+	context
+}) => {
 	// TOK-2025-010, as in the test below: under review and one Reviewer seat short.
 	const SUBMISSION_ID = 'f0000002-ad50-11f0-9000-000000000010';
 	const TITLE = 'Retraction Notices as a Genre';
-	const dropBid = () =>
+	const dropOffer = () =>
 		sql(
-			`delete from public.assignments where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_ID}' and bid = true and approved = false;`
+			`delete from public.assignments where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_ID}' and offer = true and approved = false;`
 		);
-	dropBid();
+	dropOffer();
 	sql(
-		`insert into public.assignments (venue, submission, scholar, role, bid) values ('${VENUE_ID}', '${SUBMISSION_ID}', '${BIDDER_ID}', '${SEED.roles.reviewer}', true);`
+		`insert into public.assignments (venue, submission, scholar, role, offer) values ('${VENUE_ID}', '${SUBMISSION_ID}', '${OFFERER_ID}', '${SEED.roles.reviewer}', true);`
 	);
-	sql(`update public.submissions set bidding_closed = true where id = '${SUBMISSION_ID}';`);
+	sql(`update public.submissions set offers_closed = true where id = '${SUBMISSION_ID}';`);
 
 	try {
-		await login(BIDDER_EMAIL, page, context);
+		await login(OFFERER_EMAIL, page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submissions`);
 		await page.waitForLoadState('networkidle');
 		const row = page.locator('tr', { hasText: TITLE });
-		await expect(row.getByTestId(/^not-open-for-bidding-/)).toBeVisible();
-		await row.getByTestId(/^unbid-/).click();
+		await expect(row.getByTestId(/^not-open-to-volunteers-/)).toBeVisible();
+		await row.getByTestId(/^withdraw-/).click();
 		await expect
 			.poll(() =>
 				sql(
-					`select count(*) from public.assignments where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_ID}';`
+					`select count(*) from public.assignments where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_ID}';`
 				)
 			)
 			.toBe('0');
 		await logout(page);
 	} finally {
-		sql(`update public.submissions set bidding_closed = false where id = '${SUBMISSION_ID}';`);
-		dropBid();
+		sql(`update public.submissions set offers_closed = false where id = '${SUBMISSION_ID}';`);
+		dropOffer();
 	}
 });
 
-test('an editor closes bidding on a submission, and bidders no longer see it', async ({
+test('an editor closes volunteering for a submission, and volunteers no longer see it', async ({
 	page,
 	context
 }) => {
 	// TOK-2025-010: under review, edited by editor@uni.edu, and one Reviewer seat short, so
-	// the bidder would otherwise see bid buttons on it.
+	// the volunteer would otherwise see offer buttons on it.
 	const SUBMISSION_ID = 'f0000002-ad50-11f0-9000-000000000010';
 	const TITLE = 'Retraction Notices as a Genre';
 	const reopen = () =>
-		sql(`update public.submissions set bidding_closed = false where id = '${SUBMISSION_ID}';`);
+		sql(`update public.submissions set offers_closed = false where id = '${SUBMISSION_ID}';`);
 	reopen();
 
 	try {
 		await login('editor@uni.edu', page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 		await page.waitForLoadState('networkidle');
-		await expect(page.getByTestId('submission-bidding-closed-status')).toHaveCount(0);
-		const open = page.getByTestId('submission-open-for-bidding');
+		await expect(page.getByTestId('submission-offers-closed-status')).toHaveCount(0);
+		const open = page.getByTestId('submission-open-to-volunteers');
 		await expect(open).toBeChecked();
 		await open.click();
 		await expect(open).not.toBeChecked();
-		await expect(page.getByTestId('submission-bidding-closed-status')).toBeVisible();
-		expect(
-			sql(`select bidding_closed from public.submissions where id = '${SUBMISSION_ID}';`)
-		).toBe('t');
+		await expect(page.getByTestId('submission-offers-closed-status')).toBeVisible();
+		expect(sql(`select offers_closed from public.submissions where id = '${SUBMISSION_ID}';`)).toBe(
+			't'
+		);
 		await logout(page);
 
-		// The bidder, who holds no assignment on it, no longer sees it in the list...
-		await login(BIDDER_EMAIL, page, context);
+		// The volunteer, who holds no assignment on it, no longer sees it in the list...
+		await login(OFFERER_EMAIL, page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submissions`);
 		await page.waitForLoadState('networkidle');
-		await expect(page.getByTestId(/^bid-/).first()).toBeVisible();
+		await expect(page.getByTestId(/^offer-/).first()).toBeVisible();
 		await expect(page.locator('tr', { hasText: TITLE })).toHaveCount(0);
 		// ...nor can they open it.
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
@@ -176,29 +182,29 @@ test('an editor closes bidding on a submission, and bidders no longer see it', a
 	}
 });
 
-test("the submission's Associate Editor can open and close bidding; a seated reviewer cannot", async ({
+test("the submission's Associate Editor can open and close it to volunteers; a seated reviewer cannot", async ({
 	page,
 	context
 }) => {
-	// TOK-2025-010's Associate Editor approves its Reviewer bids, so may also close bidding.
+	// TOK-2025-010's Associate Editor approves its Reviewer offers, so may also close it to volunteers.
 	const SUBMISSION_ID = 'f0000002-ad50-11f0-9000-000000000010';
 	const closed = () =>
-		sql(`select bidding_closed from public.submissions where id = '${SUBMISSION_ID}';`);
+		sql(`select offers_closed from public.submissions where id = '${SUBMISSION_ID}';`);
 	const reopen = () =>
-		sql(`update public.submissions set bidding_closed = false where id = '${SUBMISSION_ID}';`);
+		sql(`update public.submissions set offers_closed = false where id = '${SUBMISSION_ID}';`);
 	reopen();
 
 	try {
 		await login('o.access@uni.edu', page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 		await page.waitForLoadState('networkidle');
-		const open = page.getByTestId('submission-open-for-bidding');
+		const open = page.getByTestId('submission-open-to-volunteers');
 		await expect(open).toBeChecked();
 		await open.click();
-		await expect(page.getByTestId('submission-bidding-closed-status')).toBeVisible();
+		await expect(page.getByTestId('submission-offers-closed-status')).toBeVisible();
 		await expect.poll(closed).toBe('t');
 		await open.click();
-		await expect(page.getByTestId('submission-bidding-closed-status')).toHaveCount(0);
+		await expect(page.getByTestId('submission-offers-closed-status')).toHaveCount(0);
 		await expect.poll(closed).toBe('f');
 		await logout(page);
 
@@ -207,7 +213,7 @@ test("the submission's Associate Editor can open and close bidding; a seated rev
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 		await page.waitForLoadState('networkidle');
 		await expect(page.getByText('Retraction Notices as a Genre').first()).toBeVisible();
-		await expect(page.getByTestId('submission-open-for-bidding')).toHaveCount(0);
+		await expect(page.getByTestId('submission-open-to-volunteers')).toHaveCount(0);
 		await logout(page);
 	} finally {
 		reopen();
@@ -259,7 +265,7 @@ test('editor filters submissions by author name, reviewer name, title, and exter
 	await filter.fill(SEED.filters.uniqueAuthor);
 	await expect.poll(async () => rows.count()).toBe(authoredCount);
 
-	// Filter by a reviewer-only name fragment — that scholar bids but authors
+	// Filter by a reviewer-only name fragment — that scholar offers but authors
 	// nothing. Proves the reviewer-match branch works.
 	await filter.fill(SEED.filters.uniqueReviewer);
 	await expect.poll(async () => rows.count()).toBe(reviewerMatchCount);
@@ -284,12 +290,12 @@ test('editor filters submissions by author name, reviewer name, title, and exter
 	await logout(page);
 });
 
-// The submissions list is where a bidder decides what to bid on, and at a venue
+// The submissions list is where a volunteer decides what to volunteer for, and at a venue
 // whose roles are anonymized it must not hand back the author identities it is
-// withholding. The seeded Reviewer role is biddable with anonymous_authors set,
-// and the bidder above is neither an author of nor an approved Reviewer on any
+// withholding. The seeded Reviewer role takes offers with anonymous_authors set,
+// and the volunteer above is neither an author of nor an approved Reviewer on any
 // seeded submission, so every row is anonymized from their seat.
-test('a bidder at an anonymized venue sees locks, not authors or manuscript IDs', async ({
+test('a volunteer at an anonymized venue sees locks, not authors or manuscript IDs', async ({
 	page,
 	context
 }) => {
@@ -310,7 +316,7 @@ test('a bidder at an anonymized venue sees locks, not authors or manuscript IDs'
 	);
 
 	try {
-		await login(BIDDER_EMAIL, page, context);
+		await login(OFFERER_EMAIL, page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submissions`);
 		await page.waitForLoadState('networkidle');
 
@@ -326,7 +332,7 @@ test('a bidder at an anonymized venue sees locks, not authors or manuscript IDs'
 		// No manuscript ID leaks into any row.
 		await expect(page.getByText(SEED.submissionIdPrefix, { exact: false })).toHaveCount(0);
 
-		// The title stays visible: it is what a bidder judges interest by, and
+		// The title stays visible: it is what a volunteer judges interest by, and
 		// what they recognize a conflict from.
 		await expect(page.getByText(TITLE_WORD, { exact: false }).first()).toBeVisible();
 

@@ -28,7 +28,7 @@
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
 	import AdminsCard from './AdminsCard.svelte';
-	import CallForBids from './CallForBids.svelte';
+	import CallForVolunteers from './CallForVolunteers.svelte';
 	import RoleInvite from './RoleInvite.svelte';
 	import RoleSettings from './RoleSettings.svelte';
 	import VolunteerStatus from './VolunteerStatus.svelte';
@@ -89,7 +89,7 @@
 		return canStaffRole(role, roles ?? [], scholar, mayInvite, volunteers ?? []);
 	}
 
-	/** Whether the viewer may ask a role's volunteers to bid: the venue's admins, and the
+	/** Whether the viewer may ask a role's volunteers to volunteer: the venue's admins, and the
 	 * holders of its priority-0 role — the same union that vets thank-you notes, and the one
 	 * `emailEditorsOf` already computes server-side.
 	 *
@@ -97,7 +97,7 @@
 	 * authority, and an editor who has paused their own volunteering is still the venue's
 	 * editor. (The recipient query filters `active`, because that is a question about mail.)
 	 *
-	 * An affordance, not authorization — queue_call_for_bids re-derives all of this and
+	 * An affordance, not authorization — queue_call_for_volunteers re-derives all of this and
 	 * refuses anyone else. */
 	let maySolicit = $derived(
 		isAdmin ||
@@ -283,10 +283,10 @@
 					/>
 				{/if}
 
-				<!-- Only on a biddable role at an active venue: a nudge to bid, sent to people the
-				     submissions page will not show bid buttons to, is a message nobody can act on. -->
-				{#if role.biddable && maySolicit && scholar && venue.inactive === null}
-					<CallForBids {role} />
+				<!-- Only on a role that takes offers at an active venue: a nudge to volunteer, sent to people the
+				     submissions page will not show offer buttons to, is a message nobody can act on. -->
+				{#if role.takes_offers && maySolicit && scholar && venue.inactive === null}
+					<CallForVolunteers {role} />
 				{/if}
 
 				{#if isAdmin}

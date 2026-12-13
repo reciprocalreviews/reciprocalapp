@@ -72,7 +72,7 @@ export const TAG_LIMIT = 12;
  * function rather than a method on the view, because the expertise column renders the same
  * tags with no filter or selection in play.
  *
- * Defined in ./expertise.ts. The weekly bidding digest matches on the same rule in SQL, and
+ * Defined in ./expertise.ts. The weekly volunteering digest matches on the same rule in SQL, and
  * the two are tested against the same cases, so a chip here is what that email calls a match. */
 export { expertiseTags };
 

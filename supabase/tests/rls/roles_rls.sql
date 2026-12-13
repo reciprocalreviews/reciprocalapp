@@ -59,7 +59,7 @@ select isnt_empty(
 -- A venue admin can create a role in their venue.
 select tests.authenticate_as(:'admin');
 select lives_ok(
-	$$ insert into public.roles (venueid, name, invited, biddable, priority)
+	$$ insert into public.roles (venueid, name, invited, takes_offers, priority)
 	   values ( $$ || quote_literal(:'ven') || $$, 'Reviewer', false, false, 0) $$,
 	'a venue admin can create a role in their venue'
 );
@@ -67,7 +67,7 @@ select lives_ok(
 -- A non-admin scholar cannot create a role (with check → throws 42501).
 select tests.authenticate_as(:'outsider');
 select throws_ok(
-	$$ insert into public.roles (venueid, name, invited, biddable, priority)
+	$$ insert into public.roles (venueid, name, invited, takes_offers, priority)
 	   values ( $$ || quote_literal(:'ven') || $$, 'Sneaky', false, false, 0) $$,
 	'42501',
 	null,
@@ -77,7 +77,7 @@ select throws_ok(
 -- An admin of a DIFFERENT venue cannot create a role in this venue.
 select tests.authenticate_as(:'otheradmin');
 select throws_ok(
-	$$ insert into public.roles (venueid, name, invited, biddable, priority)
+	$$ insert into public.roles (venueid, name, invited, takes_offers, priority)
 	   values ( $$ || quote_literal(:'ven') || $$, 'Cross-venue', false, false, 0) $$,
 	'42501',
 	null,
