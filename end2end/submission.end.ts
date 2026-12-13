@@ -70,6 +70,9 @@ test('author can create a two-author submission splitting the cost', async ({ pa
 	// other pages replaced this with an explicit content wait.)
 	await page.waitForLoadState('networkidle');
 
+	// The paper was already submitted to the venue's own system; this pays for its review.
+	await expect(page.getByRole('heading', { name: 'Pay for a submission' })).toBeVisible();
+
 	// Submit as a "Research Article" (cost 10, split 5+5 below).
 	await page
 		.getByRole('combobox', { name: 'submission type' })
@@ -85,6 +88,10 @@ test('author can create a two-author submission splitting the cost', async ({ pa
 	// In case there's a failure, scroll down so we have a screenshot.
 	await page.getByTestId('add-author').scrollIntoViewIfNeeded();
 
+	// A sole author pays the whole cost, so there is no slider to drag.
+	await expect(page.getByTestId('payment-fixed-0')).toHaveText('10 tokens');
+	await expect(page.getByTestId('payment-slider-0')).toHaveCount(0);
+
 	// Enter author1's ORCID and Tab out to trigger the blur-based lookup.
 	await page.getByTestId('author-orcid-0').fill(AUTHOR1_ORCID);
 	await page.getByTestId('author-orcid-0').blur();
@@ -99,6 +106,11 @@ test('author can create a two-author submission splitting the cost', async ({ pa
 	await page.getByTestId('author-orcid-1').scrollIntoViewIfNeeded();
 	await expect(page.getByTestId('scholar-found-1')).toBeVisible();
 
+	// With a co-author the split appears, the first author still paying it all.
+	await expect(page.getByTestId('payment-fixed-0')).toHaveCount(0);
+	await expect(page.getByTestId('payment-slider-0')).toHaveValue('10');
+	await expect(page.getByTestId('payment-slider-1')).toHaveValue('0');
+
 	// Set each author's payment to 5 tokens (total = 10 = submission cost).
 	await page.getByTestId('payment-slider-0').fill('5');
 	await page.getByTestId('payment-slider-1').fill('5');
@@ -106,7 +118,7 @@ test('author can create a two-author submission splitting the cost', async ({ pa
 	// Check that both authors can afford the payment. It should be enabled
 	await page.getByTestId('check-balances').click();
 	await expect(
-		page.locator('text=The authors have sufficient tokens to pay for this submission.')
+		page.locator('text=The paying authors have enough tokens for this submission.')
 	).toBeVisible();
 
 	// Submit and verify redirect to the new submission page. We need a more
@@ -168,11 +180,10 @@ test('author can link a resubmission to a prior submission and is charged the re
 	await page.getByTestId('author-orcid-0').fill(AUTHOR1_ORCID);
 	await page.getByTestId('author-orcid-0').blur();
 	await expect(page.getByTestId('scholar-found-0')).toBeVisible();
-	await page.getByTestId('payment-slider-0').fill('10');
 
 	await page.getByTestId('check-balances').click();
 	await expect(
-		page.locator('text=The authors have sufficient tokens to pay for this submission.')
+		page.locator('text=The paying authors have enough tokens for this submission.')
 	).toBeVisible();
 
 	const submitOriginal = page.getByTestId('submit-submission');
@@ -199,7 +210,7 @@ test('author can link a resubmission to a prior submission and is charged the re
 
 	const typePicker = page.getByRole('combobox', { name: 'submission type' });
 	await typePicker.selectOption({ label: 'Research Article' });
-	await expect(page.getByTestId('payment-slider-0')).toHaveAttribute('max', '10');
+	await expect(page.getByTestId('payment-fixed-0')).toHaveText('10 tokens');
 
 	// The picker lists the author's prior submissions to this venue. Select the
 	// one we just created (labeled "<external id> — <title>").
@@ -214,7 +225,7 @@ test('author can link a resubmission to a prior submission and is charged the re
 	await expect(previousIDField).toHaveValue(originalID);
 	await expect(previousIDField).toBeDisabled();
 	await expect(typePicker.locator('option:checked')).toHaveText('Research Article - Revision');
-	await expect(page.getByTestId('payment-slider-0')).toHaveAttribute('max', '4');
+	await expect(page.getByTestId('payment-fixed-0')).toHaveText('4 tokens');
 
 	const resubmissionID = `TOK-RESUB-${Date.now()}`;
 	await page.getByTestId('submission-title').fill('Resubmission Test Revised');
@@ -222,11 +233,10 @@ test('author can link a resubmission to a prior submission and is charged the re
 	await page.getByTestId('author-orcid-0').fill(AUTHOR1_ORCID);
 	await page.getByTestId('author-orcid-0').blur();
 	await expect(page.getByTestId('scholar-found-0')).toBeVisible();
-	await page.getByTestId('payment-slider-0').fill('4');
 
 	await page.getByTestId('check-balances').click();
 	await expect(
-		page.locator('text=The authors have sufficient tokens to pay for this submission.')
+		page.locator('text=The paying authors have enough tokens for this submission.')
 	).toBeVisible();
 
 	const submitResubmission = page.getByTestId('submit-submission');

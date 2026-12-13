@@ -524,7 +524,8 @@
 			}
 		},
 		"newSubmission": {
-			"title": "New submission",
+			"title": "Pay for a submission",
+			"titleFree": "Register a submission",
 			"header": {
 				"details": "Details",
 				"payment": "Authors and payment",
@@ -536,10 +537,10 @@
 			},
 			"feedback": {
 				"notLoaded": "Unable to load the venue and/or submission types for this page.",
-				"notLoggedIn": "[Log in](/login) to create a new submission.",
+				"notLoggedIn": "[Log in](/login) to pay for a submission.",
 				"duplicateScholars": "Authors must be unique.",
 				"incompletePayment": "{deficit} more tokens to add.",
-				"sufficientBalance": "The authors have sufficient tokens to pay for this submission.",
+				"sufficientBalance": "The paying authors have enough tokens for this submission.",
 				"onlyAuthors": "Only authors of a submission can create a submission."
 			},
 			"button": {
@@ -552,19 +553,23 @@
 					"label": "Add author"
 				},
 				"checkBalances": {
-					"tip": "Check if authors have enough tokens",
-					"label": "Check author balances"
+					"tip": "Check that each author paying tokens has enough; co-authors paying nothing aren't checked",
+					"label": "Check paying authors' balances"
 				},
 				"submit": {
-					"tip": "Create a new submission",
-					"label": "Create this submission"
+					"tip": "Record this submission and ask its paying authors to approve their charges",
+					"label": "Pay for this submission"
+				},
+				"submitFree": {
+					"tip": "Record this submission with its authors",
+					"label": "Register this submission"
 				}
 			},
 			"note": {
-				"payment": "List every co-author. Set the payment for each, with non-paying co-authors at 0. The total must equal the venue's submission cost.",
+				"payment": "If you're the only author, you pay the whole cost. With co-authors, split it among those paying; co-authors paying nothing stay at 0. The total must equal the submission cost.",
 				"authors": "List every co-author who has an account, even those not contributing — this lets editors and the platform identify conflicts of interest with potential reviewers. Co-authors without a Reciprocal Reviews account can't be listed; leave them off.",
 				"onBehalf": "You administer this venue, so you can record a submission on behalf of its authors. List the authors themselves, not yourself — the author list is what conflict of interest checks read. Each paying author will be emailed to approve their charge.",
-				"balance": "Verify the balance to enable submission.",
+				"balance": "Check the paying authors' balances to enable submission.",
 				"approve": "Each paying author will need to approve their payment. Non-paying co-authors don't owe anything, so no approval is needed from them.",
 				"earnTokens": "Short on tokens? [Volunteer to review for this venue]({venue}) to earn them — reviewing is how tokens enter the community."
 			},
@@ -602,7 +607,8 @@
 				"balanceCheck": "An error occurred while checking balances.",
 				"notFound": "These scholars were not found: {scholars}.",
 				"insufficentFunds": "These scholars do not have enough tokens: {short}."
-			}
+			},
+			"fixedPayment": "{cost} tokens"
 		},
 		"bulkImport": {
 			"title": "Import submissions",
@@ -3008,7 +3014,7 @@
 		"MissingRecipient": "The proposed transaction has no scholar recipient.",
 		"UndeletedTransaction": "The proposed transaction couldn't be deleted.",
 		"InvalidCharges": "The proposed transaction's charges are invalid.",
-		"NewSubmission": "Unable to create a new submission",
+		"NewSubmission": "Unable to record this submission",
 		"SubmissionNotAuthor": "Only a listed author or a venue admin can create a submission",
 		"UnknownVenue": "Unable to find venue",
 		"MissingSubmissionCharge": "Didn't receive enough charge amounts for the authors given",

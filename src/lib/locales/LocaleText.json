@@ -3538,13 +3538,18 @@
                     },
                     "submit": {
                       "$ref": "#/definitions/ButtonText"
+                    },
+                    "submitFree": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "The submit button in a payment-free venue."
                     }
                   },
                   "required": [
                     "removeAuthor",
                     "addAuthor",
                     "checkBalances",
-                    "submit"
+                    "submit",
+                    "submitFree"
                   ],
                   "type": "object"
                 },
@@ -3642,6 +3647,10 @@
                     "authorOrcid"
                   ],
                   "type": "object"
+                },
+                "fixedPayment": {
+                  "description": "A sole author's payment, which is the whole cost. Takes `{cost}`.",
+                  "type": "string"
                 },
                 "header": {
                   "additionalProperties": false,
@@ -3767,10 +3776,15 @@
                 },
                 "title": {
                   "type": "string"
+                },
+                "titleFree": {
+                  "description": "The title in a payment-free venue, where nobody pays.",
+                  "type": "string"
                 }
               },
               "required": [
                 "title",
+                "titleFree",
                 "header",
                 "paragraph",
                 "feedback",
@@ -3781,6 +3795,7 @@
                 "table",
                 "options",
                 "cost",
+                "fixedPayment",
                 "error"
               ],
               "type": "object"
