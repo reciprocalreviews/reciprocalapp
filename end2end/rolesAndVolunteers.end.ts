@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login, logout } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, sql, answerRole } from './test-utils';
 
 const VENUE_ID = SEED.venue;
 const VENUE_PATH = SEED.venuePath;
@@ -257,12 +257,11 @@ test('an invited scholar accepts the invitation from the role card', async ({ pa
 	await page.goto(`/venue/${VENUE_PATH}`);
 	await page.waitForLoadState('networkidle');
 
-	// Accept is a confirm button: first click enters confirm mode, second
-	// commits. Scope to the Editor card — earlier tests in this file may have
-	// left author2 with a pending invite on Associate Editor too.
-	const accept = page.getByTestId('role-Editor').getByTestId('volunteer-accept-invite');
-	await accept.click();
-	await accept.click();
+	// Accept opens the role's questions, which must be answered before it takes effect.
+	// Scope to the Editor card — earlier tests in this file may have left author2 with a
+	// pending invite on Associate Editor too.
+	await page.getByTestId('role-Editor').getByTestId('volunteer-accept-invite').click();
+	await answerRole(page);
 
 	// The volunteer row should now read accepted='accepted', active=true.
 	await expect
@@ -342,10 +341,15 @@ test('an invited scholar accepts the invitation from the task list on their prof
 	await page.goto(`/scholar/${inviteeID}`);
 	await page.waitForLoadState('networkidle');
 
-	// Accept is a confirm button: first click enters confirm mode, second commits.
-	const accept = editorInvitationRow(page).getByTestId(/^invitation-accept-\d+$/);
-	await accept.click();
-	await accept.click();
+	// Accept takes them to the venue, where the role's questions are answered before the
+	// invitation is accepted.
+	await editorInvitationRow(page)
+		.getByTestId(/^invitation-accept-\d+$/)
+		.click();
+	await page.waitForURL(/\/venue\//);
+	await page.waitForLoadState('networkidle');
+	await page.getByTestId('role-Editor').getByTestId('volunteer-accept-invite').click();
+	await answerRole(page);
 
 	await expect
 		.poll(() =>
@@ -357,6 +361,8 @@ test('an invited scholar accepts the invitation from the task list on their prof
 
 	// The page says so, the task is gone, and the welcome grant was minted exactly once.
 	await expect(page.getByTestId('feedback-success').first()).toBeVisible();
+	await page.goto(`/scholar/${inviteeID}`);
+	await page.waitForLoadState('networkidle');
 	await expect(editorInvitationRow(page)).toHaveCount(0);
 	await expect
 		.poll(() =>
@@ -438,6 +444,7 @@ test('volunteer stops and re-volunteers; welcome tokens are minted only once', a
 
 	// Volunteer for the (non-invite-only) Reviewer role.
 	await page.getByTestId('volunteer-for-role').click();
+	await answerRole(page);
 	await expect(page.getByTestId('volunteered-for-role')).toBeVisible();
 
 	// Welcome-token transaction count after first volunteer.
@@ -489,6 +496,7 @@ test('volunteering reports the actual welcome grant and updates the header balan
 	await expect(page.getByTestId('header-balance')).toContainText(String(before));
 
 	await page.getByTestId('volunteer-for-role').click();
+	await answerRole(page);
 
 	// The banner names the real amount, and says nothing about minter approval.
 	await expect(
@@ -746,6 +754,7 @@ test("volunteering tells the venue's top role on one thread that replies to the 
 		await page.goto(`/venue/${VENUE_PATH}`);
 		await page.waitForLoadState('networkidle');
 		await page.getByTestId('volunteer-for-role').click();
+		await answerRole(page);
 		await expect(page.getByTestId('volunteered-for-role')).toBeVisible();
 
 		await expect
@@ -765,6 +774,7 @@ test("volunteering tells the venue's top role on one thread that replies to the 
 		await page.reload();
 		await page.waitForLoadState('networkidle');
 		await page.getByTestId('volunteer-for-role').click();
+		await answerRole(page);
 		await expect(page.getByTestId('volunteered-for-role')).toBeVisible();
 
 		await expect.poll(latest).toBe(`${EDITOR_EMAIL} |  | ${FRESH_SCHOLAR_EMAIL}`);

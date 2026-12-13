@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login, logout } from '../src/routes/login';
+import { answerRole } from './test-utils';
 
 // These navigate by the venue's UUID rather than its web address, deliberately. Every
 // other suite uses the address; this one keeps the id form exercised, so the promise that
@@ -14,6 +15,7 @@ test('author1 can volunteer for the reviewer role', async ({ page, context }) =>
 	// Skip if author1 already volunteered from a prior test run; the assertion below still verifies state.
 	await expect(page.getByTestId('volunteer-for-role')).toBeEnabled();
 	await page.getByTestId('volunteer-for-role').click();
+	await answerRole(page);
 
 	// Expect to see a button to stop volunteering, indicating the volunteer action was successful.
 	await expect(

@@ -573,11 +573,14 @@ export const Emails = {
 		optional: true,
 		section: 'venues'
 	},
-	// $1 title, $2 the role volunteer for, $3 venue path, $4 submission id.
+	// $1 title, $2 the role volunteer for, $3 venue path, $4 submission id, $5 what the
+	// volunteer said they can evaluate on it, quoted so the approver can judge the offer
+	// without opening the page.
 	NewOffer: {
 		subject: 'A new offer to review "$1"',
 		paragraphs: [
-			'Someone offered to serve as $2 on "$1".',
+			'Someone offered to serve as $2 on "$1". Asked what they can evaluate on it, they wrote:',
+			'"$5"',
 			'You can approve or decline the offer from the submission.',
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
 		],
@@ -968,14 +971,18 @@ export const Emails = {
 	// needing an editor" and "remind me about submissions needing an editor" as separate
 	// checkboxes would be a worse settings page, not a more capable one.
 
-	// $1 is the scholar's own last status, $2 their id. Sent at most monthly, and only to
-	// someone whose status has gone stale -- see getStaleStatusReminder.
+	// $1 is the scholar's own last status, $2 their id, $3 their topics, $4 their methods, each
+	// "(none yet)" when blank. Sent at most monthly, and only to someone whose profile has gone
+	// stale -- see getStaleStatusReminder.
 	AvailabilityReminder: {
-		subject: 'Update your status',
+		subject: 'Update your reviewing profile',
 		paragraphs: [
-			"This is a friendly reminder to update your reviewing status on Reciprocal Reviews. Here's the last thing you wrote:",
-			'"$1"',
-			'<rr-button href="{origin}/scholar/$2">Update your status</rr-button>'
+			"This is a friendly reminder to keep your reviewing profile on Reciprocal Reviews current. Editors read it when choosing reviewers. Here's what it says now:",
+			'Topics you can evaluate: $3',
+			'Methods you can evaluate: $4',
+			'Status: $1',
+			'Are these still the topics and methods you can evaluate, and is your status up to date?',
+			'<rr-button href="{origin}/scholar/$2">Update your profile</rr-button>'
 		],
 		// The purest courtesy the platform sends: a periodic nudge about a field nobody is
 		// waiting on. It was also, before this, the only mail with no venue-level cadence to

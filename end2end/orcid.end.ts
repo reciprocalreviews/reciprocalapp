@@ -216,20 +216,17 @@ test('a record that lists something twice still leaves the page working', async 
 		//    because Svelte's production error text is a bare URL.
 		await expect(page.locator('body')).not.toHaveClass(/hydrating/);
 
-		// 2. The reported symptom, exactly. Accept is a confirm button, so a first click has
-		//    only to reach the confirm step: no network, no state, purely proof that the
-		//    handler is attached. Asserted on the ellipsis Button appends to any warning
-		//    button rather than on a locale string.
-		const accept = page.getByTestId('invitation-accept-0');
-		await expect(accept).toHaveText(/…$/);
-		await accept.click();
-		await expect(accept).not.toHaveText(/…$/);
-
-		// 3. And each entry shown ONCE. Survival and correctness are different claims, and
-		//    only this one fails if the lists are unkeyed but nothing deduplicates them.
+		// 2. Each entry shown ONCE. Survival and correctness are different claims, and only
+		//    this one fails if the lists are unkeyed but nothing deduplicates them.
 		const shown = await page.getByTestId('orcid-links').innerText();
 		expect(shown.match(/ResearcherID/g)).toHaveLength(1);
 		await expect(page.getByTestId('orcid-works').locator('li')).toHaveCount(2);
+
+		// 3. The reported symptom: an invitation's Accept did nothing. It now goes to the
+		//    venue, where the role's questions are answered, so a click that lands there is
+		//    proof the handler is attached.
+		await page.getByTestId('invitation-accept-0').click();
+		await expect(page).toHaveURL(/\/venue\/[^/]+(#roles)?$/);
 	} finally {
 		// Restored: the suite shares one seeded database, and this row is read by the
 		// volunteers roster and the assignment table too. Guarded, because a jsonb literal

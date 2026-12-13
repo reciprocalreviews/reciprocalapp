@@ -384,8 +384,7 @@ select is(
 select tests.authenticate_as(:'admin');
 select is(
 	(select (public.create_volunteer(
-		(select tests.create_scholar('rpc_welcomed@test.local')), :'open_role', true, true, null
-	) ->> 'welcome_granted')::int),
+		(select tests.create_scholar('rpc_welcomed@test.local')), :'open_role', true, true, 3, 'peer review') ->> 'welcome_granted')::int),
 	5,
 	'create_volunteer reports the granted amount on a first role'
 );
@@ -393,7 +392,7 @@ select is(
 -- A second role at the SAME venue grants nothing, and says so. (:open_role and
 -- :invite_role both belong to :ven, where alice was already welcomed.)
 select is(
-	(select (public.create_volunteer(:'alice', :'open_role', true, true, null)
+	(select (public.create_volunteer(:'alice', :'open_role', true, true, 3, 'peer review')
 		->> 'welcome_granted')::int),
 	0,
 	'create_volunteer reports zero for a second role at a venue that already welcomed the scholar'
@@ -409,8 +408,7 @@ select tests.create_role(:'free_ven', 1, null, false, false) as free_role \gset
 select tests.authenticate_as(:'free_admin');
 select is(
 	(select (public.create_volunteer(
-		(select tests.create_scholar('rpc_freescholar@test.local')), :'free_role', true, true, null
-	) ->> 'welcome_granted')::int),
+		(select tests.create_scholar('rpc_freescholar@test.local')), :'free_role', true, true, 3, 'peer review') ->> 'welcome_granted')::int),
 	0,
 	'create_volunteer reports zero for a payment-free venue'
 );
@@ -439,7 +437,7 @@ select throws_ok(
 select tests.authenticate_as(:'bob');
 select lives_ok(
 	$$ select public.create_volunteer( $$ || quote_literal(:'bob') || $$, $$
-		|| quote_literal(:'open_role') || $$, true, false, null ) $$,
+		|| quote_literal(:'open_role') || $$, true, false, 3, 'peer review') $$,
 	'a scholar can self-volunteer for an open role'
 );
 
@@ -460,7 +458,7 @@ select tests.create_role(:'ven2', 1, null, false, true) as invite_role2 \gset
 -- welcome her.
 select tests.authenticate_as(:'alice');
 select is(
-	(select (public.create_volunteer(:'alice', :'open_role2', true, true, null)
+	(select (public.create_volunteer(:'alice', :'open_role2', true, true, 3, 'peer review')
 		->> 'welcome_granted')::int),
 	5,
 	'create_volunteer grants a second venue''s welcome tokens to a scholar who volunteers elsewhere'
@@ -468,7 +466,7 @@ select is(
 
 -- ...and only once there, exactly as at the first venue.
 select is(
-	(select (public.create_volunteer(:'alice', :'open_role2b', true, true, null)
+	(select (public.create_volunteer(:'alice', :'open_role2b', true, true, 3, 'peer review')
 		->> 'welcome_granted')::int),
 	0,
 	'create_volunteer reports zero for a second role at the new venue'
@@ -485,7 +483,7 @@ select tests.create_volunteer(:'invitee', :'invite_role', 'invited') as invite \
 -- Unauthorized: another scholar cannot respond to someone else's invite.
 select tests.authenticate_as(:'outsider');
 select throws_ok(
-	$$ select public.accept_role_invite( $$ || quote_literal(:'invite') || $$, 'accepted' ) $$,
+	$$ select public.accept_role_invite( $$ || quote_literal(:'invite') || $$, 'accepted', 'peer review', 3) $$,
 	'P0001', null,
 	'a scholar cannot respond to another scholar''s invitation'
 );
@@ -493,7 +491,7 @@ select throws_ok(
 -- Happy: the invited scholar accepts.
 select tests.authenticate_as(:'invitee');
 select lives_ok(
-	$$ select public.accept_role_invite( $$ || quote_literal(:'invite') || $$, 'accepted' ) $$,
+	$$ select public.accept_role_invite( $$ || quote_literal(:'invite') || $$, 'accepted', 'peer review', 3) $$,
 	'the invited scholar can accept their invitation'
 );
 select tests.clear_authentication();
@@ -510,7 +508,7 @@ select tests.clear_authentication();
 select tests.create_volunteer(:'bob', :'invite_role2', 'invited') as invite2 \gset
 select tests.authenticate_as(:'bob');
 select is(
-	(select (public.accept_role_invite(:'invite2', 'accepted') ->> 'welcome_granted')::int),
+	(select (public.accept_role_invite(:'invite2', 'accepted', 'peer review', 3) ->> 'welcome_granted')::int),
 	5,
 	'accept_role_invite grants a second venue''s welcome tokens'
 );

@@ -97,6 +97,18 @@ create table if not exists public.venues (
 	constraint venues_transaction_reminder_frequency_days_check check (
 		transaction_reminder_frequency_days>=0
 		and transaction_reminder_frequency_days<=90
+	),
+	-- The venue's own wording of the question a scholar answers when volunteering for a role,
+	-- with {role} standing for the role's name. Null asks the default question, which lives in
+	-- the locale so it can be translated; a venue rewords it for its own field's vocabulary.
+	role_expertise_prompt text default null constraint venues_role_expertise_prompt_check check (
+		role_expertise_prompt is null
+		or char_length(btrim(role_expertise_prompt)) between 1 and 300
+	),
+	-- The same for the question a volunteer answers when offering to review a submission.
+	offer_expertise_prompt text default null constraint venues_offer_expertise_prompt_check check (
+		offer_expertise_prompt is null
+		or char_length(btrim(offer_expertise_prompt)) between 1 and 300
 	)
 );
 

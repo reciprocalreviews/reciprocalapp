@@ -51,11 +51,12 @@ select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s1
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s11 \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as s12 \gset
 
--- Place an offer as whoever is authenticated.
+-- Place an offer as whoever is authenticated, the one way an offer is made: through
+-- public.place_offer, with an answer. p_venue and p_scholar are kept so the calls below
+-- read as before; the offer is always the caller's own.
 create function tests.offer (p_venue uuid, p_submission uuid, p_scholar uuid, p_role uuid)
-returns void language sql as $$
-	insert into public.assignments (venue, submission, scholar, role, offer)
-	values (p_venue, p_submission, p_scholar, p_role, true);
+returns uuid language sql as $$
+	select public.place_offer(p_submission, p_role, 'peer review');
 $$;
 
 -- ---- Max offers ------------------------------------------------------------------
@@ -218,7 +219,10 @@ select throws_ok(
 -- ---- Approvers are exempt ------------------------------------------------------
 select tests.authenticate_as(:'admin');
 select lives_ok(
-	format('select tests.offer(%L, %L, %L, %L)', :'ven', :'s10', :'admin', :'no_offers'),
+	format(
+		'insert into public.assignments (venue, submission, scholar, role, offer) values (%L, %L, %L, %L, true)',
+		:'ven', :'s10', :'admin', :'no_offers'
+	),
 	'whoever may approve the assignment is not held to the offer rules'
 );
 

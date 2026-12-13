@@ -182,7 +182,7 @@ select tests.create_role(:'ven', 1) as rev \gset
 
 select tests.authenticate_as(:'vadmin');
 select lives_ok (
-	format($$ select public.create_volunteer(%L::uuid, %L::uuid, true, false, null) $$,
+	format($$ select public.create_volunteer(%L::uuid, %L::uuid, true, false, 3, 'peer review') $$,
 	       :'seated', :'rev'),
 	'14. an admin can seat a scholar in a role directly'
 );

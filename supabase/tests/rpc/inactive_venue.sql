@@ -75,7 +75,7 @@ select throws_ok (
 select tests.authenticate_as(:'stranger');
 
 select throws_ok (
-	format($$select public.create_volunteer(%L, %L, true, true, 0)$$, :'stranger', :'offerrole'),
+	format($$select public.create_volunteer(%L, %L, true, true, 3, 'peer review')$$, :'stranger', :'offerrole'),
 	'RR028', 'This venue is inactive',
 	'signing yourself up for a role is refused'
 );
@@ -91,11 +91,7 @@ select throws_ok (
 select tests.authenticate_as(:'reviewer');
 
 select throws_ok (
-	format(
-		$$insert into public.assignments (venue, submission, scholar, role, offer, approved)
-		values (%L, %L, %L, %L, true, false)$$,
-		:'ven', :'sub', :'reviewer', :'offerrole'
-	),
+	format('select public.place_offer(%L, %L, %L)', :'sub', :'offerrole', 'peer review'),
 	'RR028', 'This venue is inactive',
 	'an offer is refused'
 );
@@ -152,7 +148,7 @@ where scholarid = :'invitee' and roleid = :'offerrole' \gset
 select tests.authenticate_as(:'invitee');
 
 select lives_ok (
-	format($$select public.accept_role_invite(%L, 'accepted')$$, :'v_invitee'),
+	format($$select public.accept_role_invite(%L, 'accepted', 'peer review', 3)$$, :'v_invitee'),
 	'an invitee can still accept'
 );
 
@@ -171,7 +167,7 @@ update public.venues set inactive = null, slug = 'iv-test-venue' where id = :'ve
 select tests.authenticate_as(:'stranger');
 
 select lives_ok (
-	format($$select public.create_volunteer(%L, %L, true, true, 0)$$, :'stranger', :'offerrole'),
+	format($$select public.create_volunteer(%L, %L, true, true, 3, 'peer review')$$, :'stranger', :'offerrole'),
 	'once active, signing up works again'
 );
 

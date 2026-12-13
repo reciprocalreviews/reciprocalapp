@@ -526,7 +526,7 @@ describe('calls to action', () => {
 	it('renders a button with the origin and arguments in its link', () => {
 		const { message } = renderEmail(
 			'NewOffer',
-			['A title', 'Reviewer', 'knowledge', 'abc'],
+			['A title', 'Reviewer', 'knowledge', 'abc', 'peer review'],
 			'https://rr.test'
 		);
 		expect(message).toContain(
@@ -569,5 +569,31 @@ describe('buttons go through sign-in', () => {
 
 	it('agrees with the app about which pages are public', () => {
 		expect([...PUBLIC_PATHS].sort()).toEqual([...PUBLIC_PREFIXES].sort());
+	});
+});
+
+describe('reviewing profile reminder', () => {
+	it('quotes the status, topics and methods, and asks about expertise', () => {
+		const { subject, message } = renderEmail(
+			'AvailabilityReminder',
+			['On leave until May', 'abc', 'computing education', '(none yet)'],
+			'https://rr.test'
+		);
+		expect(subject).toBe('Update your reviewing profile');
+		expect(message).toContain('On leave until May');
+		expect(message).toContain('computing education');
+		expect(message).toContain('(none yet)');
+		expect(message).toContain('still the topics and methods you can evaluate');
+	});
+});
+
+describe('new offer notice', () => {
+	it('quotes what the volunteer said they can evaluate, escaped', () => {
+		const { message } = renderEmail(
+			'NewOffer',
+			['A title', 'Reviewer', 'knowledge', 'abc', 'qualitative <b>methods</b>'],
+			'https://rr.test'
+		);
+		expect(message).toContain('qualitative &lt;b&gt;methods&lt;/b&gt;');
 	});
 });

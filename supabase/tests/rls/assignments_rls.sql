@@ -25,7 +25,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(31);
 
 -- ---- Fixtures (owner context) -------------------------------------------------
 select tests.clear_authentication();
@@ -222,24 +222,29 @@ select tests.clear_authentication();
 update public.submissions set offers_closed = true where id = :'offersub';
 select tests.authenticate_as(:'volunteer');
 select throws_ok(
+	format('select public.place_offer(%L, %L, %L)', :'offersub', :'rolechild', 'peer review'),
+	'RR026',
+	null,
+	'a volunteer cannot offer to review a submission closed to volunteers'
+);
+select tests.clear_authentication();
+update public.submissions set offers_closed = false where id = :'offersub';
+
+-- Once it reopens, an active accepted volunteer on the role still cannot insert their own
+-- offer directly: an offer is made through place_offer, so it always carries the volunteer's
+-- answer about their expertise (rpc/place_offer.sql).
+select tests.authenticate_as(:'volunteer');
+select throws_ok(
 	$$ insert into public.assignments (venue, submission, scholar, role, offer)
 	   values ( $$ || quote_literal(:'ven') || $$, $$ || quote_literal(:'offersub') || $$,
 	            $$ || quote_literal(:'volunteer') || $$, $$ || quote_literal(:'rolechild') || $$, true ) $$,
 	'42501',
 	null,
-	'a volunteer cannot volunteer for a submission whose it is closed to volunteers'
+	'a volunteer cannot insert their own offer directly'
 );
-select tests.clear_authentication();
-update public.submissions set offers_closed = false where id = :'offersub';
-
--- Once volunteering reopens, an active accepted volunteer on the role can create their
--- own offer (offer=true).
-select tests.authenticate_as(:'volunteer');
 select lives_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, offer)
-	   values ( $$ || quote_literal(:'ven') || $$, $$ || quote_literal(:'offersub') || $$,
-	            $$ || quote_literal(:'volunteer') || $$, $$ || quote_literal(:'rolechild') || $$, true ) $$,
-	'an active accepted volunteer can create a volunteer for the role'
+	format('select public.place_offer(%L, %L, %L)', :'offersub', :'rolechild', 'peer review'),
+	'an active accepted volunteer offers through place_offer'
 );
 
 -- An unrelated scholar cannot create an assignment (no branch applies).

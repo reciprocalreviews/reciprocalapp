@@ -79,7 +79,7 @@ update public.volunteers set active = false where id = :'vp';
 -- ---- The notice --------------------------------------------------------------
 select tests.authenticate_as(:'newbie');
 select lives_ok(
-	format($$ select public.create_volunteer(%L::uuid, %L::uuid, true, true, null) $$, :'newbie', :'openrole'),
+	format($$ select public.create_volunteer(%L::uuid, %L::uuid, true, true, 3, 'peer review') $$, :'newbie', :'openrole'),
 	'a scholar can volunteer for an open role'
 );
 select tests.clear_authentication();
@@ -187,7 +187,7 @@ select tests.create_role(:'bven', 1, null, false, false) as bopen \gset
 select tests.create_volunteer(:'bhold', :'btop') as bv \gset
 
 select tests.authenticate_as(:'bnew');
-select public.create_volunteer(:'bnew'::uuid, :'bopen'::uuid, true, true, null);
+select public.create_volunteer(:'bnew'::uuid, :'bopen'::uuid, true, true, 3, 'peer review');
 select tests.clear_authentication();
 
 -- A single holder must leave cc NULL, not an empty array: `cc: []` is a malformed field to
@@ -200,7 +200,7 @@ select is(
 
 -- The holder volunteering for a second role at their own venue is their own news.
 select tests.authenticate_as(:'bhold');
-select public.create_volunteer(:'bhold'::uuid, :'bopen'::uuid, true, true, null);
+select public.create_volunteer(:'bhold'::uuid, :'bopen'::uuid, true, true, 3, 'peer review');
 select tests.clear_authentication();
 
 select is(
@@ -213,7 +213,7 @@ select is(
 select tests.create_scholar('nv_b_quiet@test.local') as bquiet \gset
 update public.scholars set email = null where id = :'bquiet';
 select tests.authenticate_as(:'bquiet');
-select public.create_volunteer(:'bquiet'::uuid, :'bopen'::uuid, true, true, null);
+select public.create_volunteer(:'bquiet'::uuid, :'bopen'::uuid, true, true, 3, 'peer review');
 select tests.clear_authentication();
 
 -- The notice still goes out: the news is what matters, and a scholar with no contact
@@ -229,7 +229,7 @@ select is(
 -- ---- The three ways this must stay silent ------------------------------------
 select tests.create_scholar('nv_added@test.local') as added \gset
 select tests.authenticate_as(:'admin');
-select public.create_volunteer(:'added'::uuid, :'openrole'::uuid, true, false, null);
+select public.create_volunteer(:'added'::uuid, :'openrole'::uuid, true, false, 3, 'peer review');
 select tests.clear_authentication();
 
 select is(
@@ -246,7 +246,7 @@ select public.create_volunteer(:'invitee'::uuid, :'shutrole'::uuid, false, false
 select tests.clear_authentication();
 select id as inviterow from public.volunteers where scholarid = :'invitee' and roleid = :'shutrole' \gset
 select tests.authenticate_as(:'invitee');
-select public.accept_role_invite(:'inviterow'::uuid, 'accepted');
+select public.accept_role_invite(:'inviterow'::uuid, 'accepted', 'peer review', 3);
 select tests.clear_authentication();
 
 select is(
@@ -258,7 +258,7 @@ select is(
 select tests.create_scholar('nv_intruder@test.local') as intruder \gset
 select tests.authenticate_as(:'intruder');
 select throws_ok(
-	format($$ select public.create_volunteer(%L::uuid, %L::uuid, true, true, null) $$, :'intruder', :'shutrole'),
+	format($$ select public.create_volunteer(%L::uuid, %L::uuid, true, true, 3, 'peer review') $$, :'intruder', :'shutrole'),
 	'You are not authorized to volunteer for this role',
 	'an invite-only role cannot be self-volunteered for, so nothing is announced'
 );
@@ -276,7 +276,7 @@ select tests.create_role(:'cven', 3, null, false, false) as copen \gset
 
 select tests.authenticate_as(:'cnew');
 select lives_ok(
-	format($$ select public.create_volunteer(%L::uuid, %L::uuid, true, true, null) $$, :'cnew', :'copen'),
+	format($$ select public.create_volunteer(%L::uuid, %L::uuid, true, true, 3, 'peer review') $$, :'cnew', :'copen'),
 	'a venue with no priority-0 role can still be volunteered for'
 );
 select tests.clear_authentication();

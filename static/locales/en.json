@@ -490,8 +490,8 @@
 				"active": "Active",
 				"name": "Name",
 				"expertise": "Expertise",
-				"papers": "Papers cap",
-				"assigned": "Assigned / cap"
+				"papers": "Max at a time",
+				"assigned": "Assigned / max"
 			},
 			"paragraph": {
 				"intro": "Search by name, email, or expertise, or narrow the list by the expertise keywords volunteers have listed. Volunteers who have stopped are listed last in each role.",
@@ -977,9 +977,9 @@
 						"label": "Assign me to {count}"
 					},
 					"assignRoleOverCap": {
-						"tip": "Assign the scholar you found to the selected submissions, over their cap",
+						"tip": "Assign the scholar you found to the selected submissions, past the most they said they would take at a time",
 						"label": "Assign to {count}",
-						"warn": "They are at their cap. Have they agreed to take on {count} more as {role}?"
+						"warn": "They are at the most they said they would take at a time. Have they agreed to take on {count} more as {role}?"
 					},
 					"closePayEditors": {
 						"tip": "Mark these submissions done, paying their editors and removing any other unpaid assignments",
@@ -1120,9 +1120,9 @@
 					"warn": "Everyone named agreed, assign {count}"
 				},
 				"assignOverCap": {
-					"tip": "Assign everyone on the ready lines, including someone past the papers cap they set",
+					"tip": "Assign everyone on the ready lines, including someone past the most they said they would take at a time",
 					"label": "Assign {count}",
-					"warn": "Over cap, everyone named agreed, assign {count}"
+					"warn": "Over their limit, everyone named agreed, assign {count}"
 				},
 				"another": {
 					"tip": "Clear this list to assign another",
@@ -1140,7 +1140,7 @@
 			"result": "Assigned {seated}, kept {kept} for matching later, skipped {skipped}. Each person assigned gets one email listing how many submissions they now have.",
 			"stale": "The list has changed since you checked it. Check it again before assigning.",
 			"unresolved": "Some names match more than one volunteer. Choose who each one means before checking.",
-			"overCap": "Past their cap: {used} active, plus {adding} from this list, of {cap}.",
+			"overCap": "Past their limit: {used} active, plus {adding} from this list, of the {cap} at a time they set.",
 			"heldBy": "Held by",
 			"local": {
 				"noID": "No manuscript ID on this line.",
@@ -1248,7 +1248,7 @@
 					"label": "+ assignee"
 				},
 				"createAssignmentOverCap": {
-					"tip": "Assign this scholar past the papers cap they set, once they have agreed to more",
+					"tip": "Assign this scholar past the most they said they would take at a time, once they have agreed to more",
 					"label": "+ assignee",
 					"warn": "Over cap, scholar agreed, assign"
 				},
@@ -1274,7 +1274,7 @@
 				"approveAnyway": {
 					"tip": "Assign this scholar despite the load warning",
 					"label": "Assign",
-					"warn": "Assign over cap?"
+					"warn": "Assign over their limit?"
 				},
 				"approveAnywayAgreed": {
 					"tip": "Assign for compensation despite the load warning. Also assign them in your reviewing system.",
@@ -1382,7 +1382,7 @@
 				"scholar": "Scholar",
 				"expertise": "Expertise",
 				"balance": "Current balance",
-				"load": "Assigned / cap",
+				"load": "Assigned / max",
 				"action": "Action"
 			},
 			"thanks": {
@@ -1872,7 +1872,7 @@
 					"community": "Proposals and thanks"
 				},
 				"label": {
-					"AvailabilityReminder": "my reviewing availability has gone stale",
+					"AvailabilityReminder": "my reviewing profile (topics, methods, availability) has gone stale",
 					"CompensationChanged": "the compensation changes for a role I volunteer for",
 					"CompensationRequested": "someone requests compensation for work I can approve",
 					"ConflictDeclared": "someone declares a conflict on a submission at one of my venues",
@@ -2324,13 +2324,13 @@
 	"view": {
 		"load": {
 			"underCap": "{used} / {cap}",
-			"atCap": "{used} / {cap}, at cap",
-			"overCap": "{used} / {cap}, over cap",
+			"atCap": "{used} / {cap}, at their limit",
+			"overCap": "{used} / {cap}, over their limit",
 			"noCap": "{used} assigned",
 			"otherRoles": "+{count} in other roles",
 			"elsewhere": "+{count} at other venues",
-			"warning": "**They already have {used} active assignments in this role, and set a cap of {cap}.** Ask before inviting them, and assign them only if they agree to more.",
-			"notVolunteer": "Not a volunteer for this role, so they have set no cap for it."
+			"warning": "**They already have {used} active assignments in this role, and said they would take at most {cap} at a time.** Ask before inviting them, and assign them only if they agree to more.",
+			"notVolunteer": "Not a volunteer for this role, so they have set no limit for it."
 		},
 		"gift": {
 			"noTokens": "You don't have any tokens to gift.",
@@ -2502,9 +2502,8 @@
 					"label": "Accept"
 				},
 				"acceptInvite": {
-					"tip": "Accept this invitation",
-					"label": "Accept",
-					"warn": "Accept this invitation?"
+					"tip": "Accept this invitation, after saying what you can review and how much",
+					"label": "Accept…"
 				},
 				"decline": {
 					"tip": "Decline this invitation",
@@ -2571,13 +2570,13 @@
 					"placeholder": "Why this amount?"
 				},
 				"expertise": {
-					"label": "share your expertise as phrases, separated by commas (public)",
-					"placeholder": "topic, area, method, theory, etc."
+					"label": "what you can evaluate here, as short phrases separated by commas (public)",
+					"placeholder": "e.g., K-12 computing education, qualitative interviews"
 				},
 				"papers": {
-					"label": "papers willing to review (optional cap)",
-					"placeholder": "e.g., 4",
-					"invalid": "Must be a whole number, or empty for no cap"
+					"label": "the most assignments you'll take on at a time",
+					"placeholder": "e.g., 3",
+					"invalid": "A whole number, 1 or more"
 				},
 				"callForVolunteers": {
 					"label": "your message",
@@ -2663,18 +2662,17 @@
 				"volunteering": "Thanks for volunteering for this role!",
 				"stopped": "You stopped volunteering for this role.",
 				"callForVolunteers": "Ask this role's volunteers for offers to review. This goes out as an email in your own words, from you — replies come back to your contact address, which they'll see, not to the stewards.",
-				"load": "You have **{used}** active assignments in this role, of the **{cap}** you are willing to review.",
-				"loadAtCap": "**You have {used} active assignments in this role, and set a cap of {cap}, so editors see you as full.**",
+				"load": "You have **{used}** active assignments in this role, of the **{cap}** you said you would take at a time.",
+				"loadAtCap": "**You have {used} active assignments in this role, the most you said you would take at a time, so editors see you as full.**",
 				"loadNoCap": "You have **{used}** active assignments in this role.",
-				"loadNote": "Editors see this count when choosing reviewers, but it only includes assignments recorded here. If you have accepted invitations in the venue's reviewing system that are not counted, lower your cap or stop volunteering for a while, so editors don't invite you past it."
+				"loadNote": "Editors see this count when choosing reviewers, but it only includes assignments recorded here. If you have accepted invitations in the venue's reviewing system that are not counted, lower the most you'll take at a time, or stop volunteering for a while, so editors don't invite you past it."
 			}
 		},
 		"tasks": {
 			"button": {
 				"accept": {
-					"tip": "Accept this invitation",
-					"label": "Accept",
-					"warn": "Accept this invitation?"
+					"tip": "Go to the venue to say what you can evaluate, then accept",
+					"label": "Accept…"
 				},
 				"decline": {
 					"tip": "Decline this invitation",
@@ -2724,6 +2722,85 @@
 		"expertise": {
 			"venue": "Told to this venue",
 			"orcid": "From ORCID"
+		},
+		"expertisePrompts": {
+			"role": {
+				"question": "Which topics and methods could you evaluate as {role} here? List short phrases, separated by commas.",
+				"expertise": {
+					"placeholder": "e.g., K-12 computing education, qualitative interviews, learning analytics",
+					"invalid": "Say what you could evaluate."
+				},
+				"papers": {
+					"label": "The most {role} assignments you'll take on at a time",
+					"placeholder": "e.g., 3",
+					"note": "Not a yearly total: how many you're willing to have under review here at once. Editors see it when choosing reviewers, and you can change it any time.",
+					"invalid": "A whole number, 1 or more."
+				},
+				"join": {
+					"tip": "Join this role with these answers",
+					"label": "Join as {role}"
+				},
+				"accept": {
+					"tip": "Accept the invitation with these answers",
+					"label": "Accept and join"
+				},
+				"cancel": {
+					"tip": "Don't join yet",
+					"label": "Cancel"
+				},
+				"nudge": {
+					"both": "Editors can't tell what you can review here or how much you can take on. Add what you can evaluate and the most assignments you'll take at a time.",
+					"expertise": "Editors can't tell what you can review here. Add what you can evaluate.",
+					"papers": "Editors can't tell how much you can take on here. Add the most assignments you'll take at a time."
+				}
+			},
+			"offer": {
+				"question": "What topical and/or methods expertise do you believe you can evaluate for this submission?",
+				"expertise": {
+					"placeholder": "e.g., the survey design and its statistics, though less so the learning theory",
+					"invalid": "Say what you can evaluate in this submission."
+				},
+				"submit": {
+					"tip": "Offer to review this submission as {role}",
+					"label": "Offer to review"
+				},
+				"cancel": {
+					"tip": "Don't offer yet",
+					"label": "Cancel"
+				},
+				"answer": "Can evaluate: {expertise}",
+				"none": "No answer recorded."
+			},
+			"venue": {
+				"header": "Expertise questions",
+				"tip": "Scholars answer these when they join a role and when they offer to review a submission, and editors read the answers when choosing reviewers. Reword them in your field's terms, or leave them blank to ask the defaults shown.",
+				"role": {
+					"label": "question when joining a role",
+					"placeholder": "Which topics and methods could you evaluate as {role} here? List short phrases, separated by commas.",
+					"note": "Write {role} where the role's name should go. Leave blank to ask the default."
+				},
+				"offer": {
+					"label": "question when offering to review a submission",
+					"placeholder": "What topical and/or methods expertise do you believe you can evaluate for this submission?",
+					"note": "Leave blank to ask the default."
+				},
+				"invalid": "Keep the question under 300 characters."
+			},
+			"profile": {
+				"topics": {
+					"label": "topics you can evaluate (public)",
+					"placeholder": "e.g., computing education, equity in STEM, teacher professional development"
+				},
+				"methods": {
+					"label": "methods you can evaluate (public)",
+					"placeholder": "e.g., qualitative interviews, design-based research, multilevel models"
+				},
+				"topicsHeader": "Topics",
+				"methodsHeader": "Methods",
+				"noTopics": "No topics given.",
+				"noMethods": "No methods given.",
+				"prompt": "Tell editors what you can review: describe the topics and the methods you can evaluate below. Both are public, and editors read them when choosing reviewers."
+			}
 		}
 	},
 	"component": {
@@ -2810,6 +2887,10 @@
 	},
 	"error": {
 		"UpdateScholarStatus": "Unable to update your status",
+		"UpdateScholarExpertise": "Unable to update your expertise",
+		"EditVenueExpertisePrompt": "Unable to update the venue's expertise question",
+		"GetOfferExpertise": "Unable to load what volunteers said they can evaluate",
+		"ExpertiseRequired": "Say what you can evaluate, and for a role, the most assignments you'll take at a time.",
 		"UpdateScholarName": "Unable to update your name",
 		"UpdateScholarEmail": "Unable to send a verification email",
 		"VerifyEmail": "Unable to verify your email",

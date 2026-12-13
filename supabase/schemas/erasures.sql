@@ -130,8 +130,16 @@ begin
 		-- Emptied rather than nulled: `status` is NOT NULL. It is free text the
 		-- scholar wrote about themselves and can name anyone, so it has to go.
 		status = '',
+		-- The same holds for what they said they can evaluate.
+		topics = '',
+		methods = '',
 		available = false
 	where id = _scholar;
+
+	-- What they wrote when offering to review: free text, like the status, about a paper.
+	-- The offers themselves stay, as the rest of their assignments do.
+	delete from public.offer_expertise e using public.assignments a
+	where e.assignment = a.id and a.scholar = _scholar;
 
 	-- The verification email itself. It is attributed to NOBODY — null scholar, null sender,
 	-- so that no branch of the emails SELECT policy matches it and the requester cannot read
@@ -321,6 +329,9 @@ begin
 		'volunteering', (select coalesce(jsonb_agg(to_jsonb(v)), '[]'::jsonb) from public.volunteers v where v.scholarid = _target),
 		'submissions', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from public.submissions x where _target = any (x.authors)),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
+		-- What they said they could evaluate when offering, kept apart from the assignment.
+		'offer_expertise', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)
+			from public.offer_expertise e join public.assignments a on a.id = e.assignment where a.scholar = _target),
 		'conflicts', (select coalesce(jsonb_agg(to_jsonb(c)), '[]'::jsonb) from public.conflicts c where c.scholarid = _target),
 		'supported_proposals', (select coalesce(jsonb_agg(to_jsonb(p)), '[]'::jsonb) from public.supporters p where p.scholarid = _target),
 		'thanks_written', (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.thanks t where t.author = _target),

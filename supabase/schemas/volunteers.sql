@@ -716,7 +716,8 @@ create or replace function public.create_volunteer (
 	_roleid uuid,
 	_accepted boolean,
 	_compensate boolean,
-	_papers integer
+	_papers integer,
+	_expertise text default null
 ) returns jsonb language plpgsql security definer
 set
 	search_path=public,
@@ -747,6 +748,17 @@ begin
 		raise exception 'You are not authorized to volunteer for this role';
 	end if;
 
+	-- A scholar joining a role themselves says what they can evaluate in it and how many
+	-- assignments they will take at a time. Without both, editors choosing reviewers know
+	-- only a name, and the prompts that used to follow joining were left blank by most.
+	-- Whoever seats or invites someone else cannot answer for them; those volunteers are
+	-- asked on the venue page instead. RR031.
+	if _caller = _scholarid and _accepted
+		and (coalesce(btrim(_expertise), '') = '' or coalesce(_papers, 0) < 1) then
+		raise exception 'Say what you can evaluate and how many assignments you will take at a time'
+			using errcode = 'RR031';
+	end if;
+
 	-- No duplicate volunteering for the same role. RR004 surfaces the specific
 	-- "already volunteered" message.
 	if exists (select 1 from public.volunteers where scholarid = _scholarid and roleid = _roleid) then
@@ -768,7 +780,7 @@ begin
 	values (
 		_scholarid, _roleid, _accepted,
 		case when _accepted then 'accepted'::public.invited else 'invited'::public.invited end,
-		'', _papers
+		coalesce(btrim(_expertise), ''), _papers
 	) returning id into _volunteer_id;
 
 	-- First role at this venue and compensation requested? Settle the welcome
@@ -832,12 +844,13 @@ end;
 $function$;
 
 revoke
-execute on function public.create_volunteer (uuid, uuid, boolean, boolean, integer)
+execute on function public.create_volunteer (uuid, uuid, boolean, boolean, integer, text)
 from
-	public;
+	public,
+	anon;
 
 grant
-execute on function public.create_volunteer (uuid, uuid, boolean, boolean, integer) to authenticated;
+execute on function public.create_volunteer (uuid, uuid, boolean, boolean, integer, text) to authenticated;
 
 --------------------------------------
 -- _enroll_volunteer: seat an existing volunteer record on the scholar's behalf. An
@@ -970,7 +983,12 @@ execute on function public.add_to_role (uuid, uuid[]) to authenticated;
 -- role at the role's venue, settle the welcome grant — atomically. SECURITY
 -- DEFINER, re-implementing the volunteers UPDATE policy (only the volunteering
 -- scholar).
-create or replace function public.accept_role_invite (_volunteer_id uuid, _response public.invited) returns jsonb language plpgsql security definer
+create or replace function public.accept_role_invite (
+	_volunteer_id uuid,
+	_response public.invited,
+	_expertise text default null,
+	_papers integer default null
+) returns jsonb language plpgsql security definer
 set
 	search_path=public,
 	pg_temp as $function$
@@ -1005,8 +1023,21 @@ begin
 	join public.roles r on r.id = v.roleid
 	where v.scholarid = _v.scholarid and r.venueid = _venueid;
 
-	-- Apply the response and (re)activate the record.
-	update public.volunteers set active = true, accepted = _response where id = _volunteer_id;
+	-- Accepting is joining, so it asks what joining asks (see create_volunteer, RR031).
+	if _response = 'accepted'
+		and (coalesce(btrim(_expertise), '') = '' or coalesce(_papers, 0) < 1) then
+		raise exception 'Say what you can evaluate and how many assignments you will take at a time'
+			using errcode = 'RR031';
+	end if;
+
+	-- Apply the response and (re)activate the record, keeping the answers given on accepting.
+	update public.volunteers
+	set
+		active = true,
+		accepted = _response,
+		expertise = case when _response = 'accepted' then btrim(_expertise) else expertise end,
+		papers = case when _response = 'accepted' then _papers else papers end
+	where id = _volunteer_id;
 
 	-- Accepting a first invitation at this venue earns its welcome grant,
 	-- recorded atomically.
@@ -1020,12 +1051,13 @@ end;
 $function$;
 
 revoke
-execute on function public.accept_role_invite (uuid, public.invited)
+execute on function public.accept_role_invite (uuid, public.invited, text, integer)
 from
-	public;
+	public,
+	anon;
 
 grant
-execute on function public.accept_role_invite (uuid, public.invited) to authenticated;
+execute on function public.accept_role_invite (uuid, public.invited, text, integer) to authenticated;
 
 --------------------------------------
 -- remove_volunteer: a venue's leaders mark another scholar's volunteer record inactive.

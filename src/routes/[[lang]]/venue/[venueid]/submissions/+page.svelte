@@ -4,6 +4,7 @@
 	import { untrack } from 'svelte';
 	import Action from '#lib/components/Action.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import OfferAnswer from './OfferAnswer.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import {
 		DownLabel,
@@ -150,6 +151,14 @@
 
 	/** Get the current database connection */
 	const db = getDB();
+
+	/** The offer being made, while the volunteer says what they can evaluate in the submission.
+	 * Local, so a realtime refetch cannot close the form under them. */
+	let offering = $state<{
+		submission: string;
+		role: string;
+		preference: string | null;
+	} | null>(null);
 
 	/** Get the current auth state */
 	const auth = getAuth();
@@ -1503,8 +1512,25 @@
 															<strong>{locale().page.submissions.cell.offerLimitReached}</strong>
 														</div>
 													{:else}
-														{#if sortedLevels.length === 0}
-															<!-- No preference levels: legacy yes/no offer -->
+														{#if offering !== null && offering.submission === submission.id && offering.role === role.id}
+															{@const preference = offering.preference}
+															<OfferAnswer
+																prompt={venue.offer_expertise_prompt}
+																role={role.name}
+																testid={`offer-answer-${index}-${roleIndex}`}
+																cancel={() => (offering = null)}
+																submit={async (expertise) => {
+																	if (
+																		await handle(
+																			db().placeOffer(submission.id, role.id, expertise, preference)
+																		)
+																	)
+																		offering = null;
+																}}
+															/>
+														{:else if sortedLevels.length === 0}
+															<!-- No preference levels: one offer button, which asks what they can
+															     evaluate before the offer is made. -->
 															<Button
 																testid={`offer-${index}-${roleIndex}`}
 																strings={(l) => ({
@@ -1515,7 +1541,11 @@
 																	label: l.page.submissions.button.offer.label
 																})}
 																action={() =>
-																	handle(db().createAssignment(submission.id, uid, role.id, true))}
+																	(offering = {
+																		submission: submission.id,
+																		role: role.id,
+																		preference: null
+																	})}
 															/>
 														{:else}
 															<!-- Preference levels defined: one offer button per level -->
@@ -1530,16 +1560,11 @@
 																		label: level.label
 																	})}
 																	action={() =>
-																		handle(
-																			db().createAssignment(
-																				submission.id,
-																				uid,
-																				role.id,
-																				true,
-																				false,
-																				level.id
-																			)
-																		)}
+																		(offering = {
+																			submission: submission.id,
+																			role: role.id,
+																			preference: level.id
+																		})}
 																/>
 															{/each}
 														{/if}

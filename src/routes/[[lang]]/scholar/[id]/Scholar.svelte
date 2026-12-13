@@ -217,6 +217,15 @@
 		{/if}
 		<!-- Reported only to the scholar it is about: to them it is news, to anyone else an
 		     accusation. -->
+		<!-- Editors choose reviewers partly by what a profile says they can evaluate; a blank
+		     one tells them nothing. -->
+		{#if editable && scholar.getTopics().trim() === '' && scholar.getMethods().trim() === ''}
+			<Alert
+				tone="attention"
+				testid="expertise-onboarding"
+				text={(l) => l.view.expertisePrompts.profile.prompt}
+			/>
+		{/if}
 		{#if editable && shouldReportProblem(orcid)}
 			<Alert tone="info" testid="orcid-problem" text={(l) => l.view.orcid.problem} />
 		{/if}
@@ -241,6 +250,46 @@
 				scholar.isAvailable() ? l.page.scholar.status.available : l.page.scholar.status.unavailable}
 		/>
 	{/snippet}
+
+	<!-- Topics and methods, kept apart because a reviewer often knows one well and not the
+	     other, and an editor wants both. -->
+	{#if editable}
+		<EditableText
+			inline={false}
+			text={scholar.getTopics()}
+			strings={(l) => l.view.expertisePrompts.profile.topics}
+			edit={(text) => db().updateScholarExpertise(scholar.getID(), 'topics', text.trim())}
+			testid="scholar-topics"
+		/>
+		<EditableText
+			inline={false}
+			text={scholar.getMethods()}
+			strings={(l) => l.view.expertisePrompts.profile.methods}
+			edit={(text) => db().updateScholarExpertise(scholar.getID(), 'methods', text.trim())}
+			testid="scholar-methods"
+		/>
+	{:else}
+		{#each [{ text: scholar.getTopics(), testid: 'scholar-topics', topics: true }, { text: scholar.getMethods(), testid: 'scholar-methods', topics: false }] as field (field.testid)}
+			<p data-testid={field.testid}>
+				<strong>
+					<Text
+						path={(l) =>
+							field.topics
+								? l.view.expertisePrompts.profile.topicsHeader
+								: l.view.expertisePrompts.profile.methodsHeader}
+					/>
+				</strong>:
+				{#if field.text.trim() === ''}<em>
+						<Text
+							path={(l) =>
+								field.topics
+									? l.view.expertisePrompts.profile.noTopics
+									: l.view.expertisePrompts.profile.noMethods}
+						/>
+					</em>{:else}{field.text}{/if}
+			</p>
+		{/each}
+	{/if}
 
 	{#if editable}
 		{@const time = scholar.getStatusTime()}

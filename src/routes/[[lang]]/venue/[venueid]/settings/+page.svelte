@@ -364,6 +364,27 @@
 			/>
 		{/if}
 
+		<!-- The two questions scholars answer about their expertise: when joining a role, and
+		     when offering to review a submission. Blank asks the defaults shown as placeholders. -->
+		<Paragraph text={(l) => l.view.expertisePrompts.venue.header} />
+		<Tip><Text path={(l) => l.view.expertisePrompts.venue.tip} /></Tip>
+		<EditableText
+			text={venue.role_expertise_prompt ?? ''}
+			strings={(l) => l.view.expertisePrompts.venue.role}
+			valid={(text) =>
+				text.trim().length <= 300 ? undefined : (l) => l.view.expertisePrompts.venue.invalid}
+			edit={(text) => db().editVenueExpertisePrompt(venue.id, 'role', text.trim() || null)}
+			testid="venue-role-expertise-prompt"
+		/>
+		<EditableText
+			text={venue.offer_expertise_prompt ?? ''}
+			strings={(l) => l.view.expertisePrompts.venue.offer}
+			valid={(text) =>
+				text.trim().length <= 300 ? undefined : (l) => l.view.expertisePrompts.venue.invalid}
+			edit={(text) => db().editVenueExpertisePrompt(venue.id, 'offer', text.trim() || null)}
+			testid="venue-offer-expertise-prompt"
+		/>
+
 		<!-- Step 5: Visibility -->
 		<Subheader
 			id="visibility"

@@ -19,6 +19,8 @@
 	import Tip from '#lib/components/Tip.svelte';
 	import VenueLink from '#lib/components/VenueLink.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
+	import { venuePath } from '#lib/data/venuePath.js';
+	import { goto } from '$app/navigation';
 	import Text from '#lib/locales/Text.svelte';
 	import { getAuth } from '#routes/Auth.svelte.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
@@ -82,7 +84,10 @@
 					<Button
 						testid="invitation-accept-{index}"
 						strings={(l) => l.view.tasks.button.accept}
-						action={() => handle(db().acceptRoleInvite(scholar, invite.id, 'accepted'))}
+						action={() =>
+							// Accepting asks what joining asks, which needs the role and the venue's
+							// wording; the venue page has both, so accepting happens there.
+							goto(`/venue/${venuePath({ id: invite.venueid, slug: invite.venueSlug })}#roles`)}
 					/>
 					<Button
 						testid="invitation-decline-{index}"

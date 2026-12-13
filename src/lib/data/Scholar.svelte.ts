@@ -39,6 +39,19 @@ export default class Scholar {
 		return this.data.status;
 	}
 
+	getTopics() {
+		return this.data.topics;
+	}
+
+	getMethods() {
+		return this.data.methods;
+	}
+
+	setExpertise(field: 'topics' | 'methods', text: string) {
+		this.data =
+			field === 'topics' ? { ...this.data, topics: text } : { ...this.data, methods: text };
+	}
+
 	setStatus(status: string) {
 		this.data = { ...this.data, status };
 	}

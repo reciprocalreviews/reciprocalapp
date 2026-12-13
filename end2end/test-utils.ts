@@ -251,3 +251,19 @@ export async function loginAndGoto(
 	await page.goto(path);
 	if (readyTestId) await waitForReady(page, readyTestId);
 }
+
+/** Offering to review now asks what the volunteer can evaluate. Clicking an offer button
+ * opens that question under its row; this answers it and places the offer. */
+export async function answerOffer(page: Page, expertise = 'qualitative methods') {
+	const form = page.locator('[data-testid^="offer-answer-"]').first();
+	await form.locator('[data-testid$="-expertise"]').fill(expertise);
+	await form.locator('[data-testid$="-submit"]').click();
+}
+
+/** Joining a role, or accepting an invitation to one, asks for expertise and the most
+ * assignments at a time before it takes effect. */
+export async function answerRole(page: Page, expertise = 'peer review', papers = 3) {
+	await page.getByTestId('role-answers-expertise').fill(expertise);
+	await page.getByTestId('role-answers-papers').fill(String(papers));
+	await page.getByTestId('role-answers-submit').click();
+}

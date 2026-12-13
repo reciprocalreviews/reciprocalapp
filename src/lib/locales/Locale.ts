@@ -2227,6 +2227,50 @@ export type LocaleText = {
 		};
 	};
 	view: {
+		/** Asking scholars what they can evaluate: on joining a role, on offering to review a
+		 * submission, in a venue's settings (where it rewords the questions), and on the profile. */
+		expertisePrompts: {
+			role: {
+				/** The default question on joining a role; {role} is the role's name. */
+				question: string;
+				expertise: TextFieldText & { invalid: string };
+				/** {role} is the role's name. A rate, not a total: assignments at a time. */
+				papers: NotedTextFieldText & { label: string; invalid: string };
+				join: ButtonText;
+				accept: ButtonText;
+				cancel: ButtonText;
+				/** Shown to a volunteer seated without answering either question. */
+				/** Asks a volunteer for whichever of the role's answers they never gave. */
+				nudge: { both: string; expertise: string; papers: string };
+			};
+			offer: {
+				/** The default question on offering to review a submission. */
+				question: string;
+				expertise: TextFieldText & { invalid: string };
+				submit: ButtonText;
+				cancel: ButtonText;
+				/** {expertise} is the volunteer's answer, shown beside their offer. */
+				answer: string;
+				none: string;
+			};
+			venue: {
+				header: string;
+				tip: string;
+				role: NotedTextFieldText;
+				offer: NotedTextFieldText;
+				invalid: string;
+			};
+			profile: {
+				topics: TextFieldText;
+				methods: TextFieldText;
+				topicsHeader: string;
+				methodsHeader: string;
+				noTopics: string;
+				noMethods: string;
+				/** Shown to the scholar on their own profile while both are blank. */
+				prompt: string;
+			};
+		};
 		/** A scholar's active assignments, beside the papers cap they set, wherever an editor
 		 * chooses whom to assign. Counts are true ones, not limited to what the viewer sees. */
 		load: {
@@ -2445,7 +2489,7 @@ export type LocaleText = {
 				removeCompensation: ConfirmButtonText;
 				volunteer: ButtonText;
 				accept: ButtonText;
-				acceptInvite: ConfirmButtonText;
+				acceptInvite: ButtonText;
 				decline: ConfirmButtonText;
 				stop: ButtonText;
 				resume: ButtonText;
@@ -2569,7 +2613,7 @@ export type LocaleText = {
 		};
 		tasks: {
 			button: {
-				accept: ConfirmButtonText;
+				accept: ButtonText;
 				decline: ConfirmButtonText;
 			};
 			headers: {
@@ -2668,6 +2712,10 @@ export type LocaleText = {
 	};
 	error: {
 		UpdateScholarStatus: string;
+		UpdateScholarExpertise: string;
+		EditVenueExpertisePrompt: string;
+		GetOfferExpertise: string;
+		ExpertiseRequired: string;
 		UpdateScholarName: string;
 		UpdateScholarEmail: string;
 		VerifyEmail: string;

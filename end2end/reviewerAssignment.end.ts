@@ -192,7 +192,7 @@ test('over-cap volunteer shows load indicator and requires confirm to assign', a
 		// is over-cap (CSS class flags it red/bold).
 		const offerRow = page.locator(`tr:has-text("${SEED.filters.uniqueReviewer}")`);
 		const load = offerRow.locator('[data-testid="papers-load"]');
-		await expect(load).toHaveText('1 / 1, at cap');
+		await expect(load).toHaveText('1 / 1, at their limit');
 		await expect(load).toHaveClass(/over-cap/);
 
 		// The approve button on the over-cap offer is now Button's warn-style
@@ -210,7 +210,7 @@ test('over-cap volunteer shows load indicator and requires confirm to assign', a
 		).toBe('false');
 
 		// Second click commits — assignment flips to approved.
-		await offerRow.getByRole('button', { name: 'Assign over cap?' }).click();
+		await offerRow.getByRole('button', { name: 'Assign over their limit?' }).click();
 		await expect
 			.poll(() =>
 				sql(
@@ -394,7 +394,7 @@ test('an associate editor sees a reviewer’s true load before inviting them pas
 	).trim();
 	expect(Number(visibleToAE)).toBeLessThan(Number(active));
 	expect(Number(cap)).toBeLessThan(Number(active));
-	const shown = `${active} / ${cap}, over cap`;
+	const shown = `${active} / ${cap}, over their limit`;
 
 	await login(SEED.scholars.ae.email, page, context);
 	try {
