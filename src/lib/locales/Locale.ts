@@ -460,6 +460,8 @@ export type LocaleText = {
 		};
 		newSubmission: {
 			title: string;
+			/** The title in a payment-free venue, where nobody pays. */
+			titleFree: string;
 			header: {
 				details: string;
 				payment: string;
@@ -482,6 +484,8 @@ export type LocaleText = {
 				addAuthor: ButtonText;
 				checkBalances: ButtonText;
 				submit: ButtonText;
+				/** The submit button in a payment-free venue. */
+				submitFree: ButtonText;
 			};
 			note: {
 				payment: string;
@@ -517,6 +521,8 @@ export type LocaleText = {
 			};
 			/** Cost message above the authors form; "{type}" and "{cost}" are substituted. */
 			cost: string;
+			/** A sole author's payment, which is the whole cost. Takes `{cost}`. */
+			fixedPayment: string;
 			error: {
 				balanceCheck: string;
 				notFound: string;

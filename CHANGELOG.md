@@ -14,6 +14,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 - **Bids are now offers to review.** Volunteers volunteer for submissions rather than bidding on them, and approvers accept or decline their offers, since a bid suggests naming a price and an assignment it doesn't promise.
 - **Joining a role now requires saying what you can evaluate and the most assignments you'll take at a time**, which used to be optional and unexplained. Volunteers who never answered are asked to on the venue page.
+- **The submission form is now titled "Pay for a submission"** ("Register a submission" where nobody pays), since the paper was already submitted elsewhere, and its balance check now says it checks the paying authors. A sole author pays the whole cost without dragging a slider; the split appears once a co-author is added.
 
 ## 0.6.7 - 2026-12-12
 

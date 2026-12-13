@@ -44,12 +44,12 @@ test('editor manually adds a single submission with themselves as the sole autho
 	await page.getByTestId('author-orcid-0').blur();
 	await expect(page.getByTestId('scholar-found-0')).toBeVisible();
 
-	// Pay the submission type's full cost (10) as the sole author.
-	await page.getByTestId('payment-slider-0').fill('10');
+	// As the sole author, they pay the submission type's full cost (10), with no slider.
+	await expect(page.getByTestId('payment-fixed-0')).toHaveText('10 tokens');
 
 	await page.getByTestId('check-balances').click();
 	await expect(
-		page.locator('text=The authors have sufficient tokens to pay for this submission.')
+		page.locator('text=The paying authors have enough tokens for this submission.')
 	).toBeVisible();
 
 	// The submit button briefly re-disables whenever a charge field changes
@@ -125,7 +125,6 @@ test('a venue admin records a submission on another scholar’s behalf', async (
 	await page.getByTestId('author-orcid-0').fill(AUTHOR.orcid);
 	await page.getByTestId('author-orcid-0').blur();
 	await expect(page.getByTestId('scholar-found-0')).toBeVisible();
-	await page.getByTestId('payment-slider-0').fill('10');
 
 	// The dead end: this message used to replace the whole submit path, so there
 	// was no balance check to click and no submit button to reach.
@@ -135,7 +134,7 @@ test('a venue admin records a submission on another scholar’s behalf', async (
 
 	await page.getByTestId('check-balances').click();
 	await expect(
-		page.locator('text=The authors have sufficient tokens to pay for this submission.')
+		page.locator('text=The paying authors have enough tokens for this submission.')
 	).toBeVisible();
 
 	const submit = page.getByTestId('submit-submission');

@@ -143,12 +143,20 @@
 		return charges.some((c, i) => i < index && c.scholar.trim().toLowerCase() === mine);
 	}
 
+	/** The charges as they will be made. A sole author pays the whole cost, so their row has
+	 * no slider and its payment follows the submission type; with co-authors, the rows say. */
+	let effectiveCharges = $derived(
+		charges.length === 1 && showPayment ? [{ ...charges[0], payment: cost }] : charges
+	);
+
 	/** True if the specified charges can be afforded, undefined if checking, string describing the problem. */
 	let affordable = $state<((l: Locale) => string) | undefined | true>(undefined);
 
-	/** When any charge's payment or scholar changes, reset affordable */
+	/** When any charge's payment or scholar, or the cost, changes, reset affordable */
 	$effect(() => {
-		charges.forEach((c) => {
+		// The cost too: a check passed for one submission type says nothing about another.
+		cost;
+		effectiveCharges.forEach((c) => {
 			c.payment;
 			c.scholar;
 		});
@@ -173,7 +181,7 @@
 
 	async function checkAffordability() {
 		affordable = undefined;
-		const { data, error } = await db().verifyCharges(charges, venue.currency);
+		const { data, error } = await db().verifyCharges(effectiveCharges, venue.currency);
 
 		if (error) affordable = () => error.message;
 		else if (data === undefined) {
@@ -218,7 +226,7 @@
 					validExternalID(externalID) &&
 					(previousID.length === 0 || validExternalID(previousID)) &&
 					validCharges(charges, 0)
-				: affordable === true && validSubmission(title, externalID, charges, cost))
+				: affordable === true && validSubmission(title, externalID, effectiveCharges, cost))
 	);
 </script>
 
@@ -353,7 +361,14 @@
 							noMatchesTestid="author-no-matches-{index}"
 						/>
 					</td>
-					{#if showPayment}
+					{#if showPayment && charges.length === 1}
+						<td data-testid="payment-fixed-{index}">
+							<Text
+								path={(l) => l.page.newSubmission.fixedPayment}
+								inputs={{ cost: cost.toString() }}
+							/>
+						</td>
+					{:else if showPayment}
 						<td>
 							<Slider
 								strings={(l) => ({ ...l.page.newSubmission.slider.payment, label: undefined })}
@@ -383,6 +398,9 @@
 			strings={(l) => l.page.newSubmission.button.addAuthor}
 			testid="add-author"
 			action={() => {
+				// The sole author was paying the whole cost without a slider; carry that into
+				// the split, so it is valid as it stands and they only drag to share it.
+				if (charges.length === 1 && showPayment) charges[0].payment = cost;
 				charges.push({ scholar: '', payment: 0 });
 				searches.push(new ScholarSearch(db));
 			}}
@@ -394,13 +412,13 @@
 			<Feedback error text={(l) => l.page.newSubmission.feedback.onlyAuthors} />
 		{:else if !showPayment}
 			<!-- Payment-free venue: no balance to verify. -->
-		{:else if charges.reduce((sum, charge) => sum + charge.payment, 0) < cost}
+		{:else if effectiveCharges.reduce((sum, charge) => sum + charge.payment, 0) < cost}
 			<Feedback
 				error
 				text={(l) =>
 					l.page.newSubmission.feedback.incompletePayment.replace(
 						'{deficit}',
-						(cost - charges.reduce((sum, charge) => sum + charge.payment, 0)).toString()
+						(cost - effectiveCharges.reduce((sum, charge) => sum + charge.payment, 0)).toString()
 					)}
 			/>
 		{:else}
@@ -409,7 +427,9 @@
 			<Button
 				strings={(l) => l.page.newSubmission.button.checkBalances}
 				testid="check-balances"
-				active={validChargeFormat(charges) && validCharge(charges, cost) && affordable !== true}
+				active={validChargeFormat(effectiveCharges) &&
+					validCharge(effectiveCharges, cost) &&
+					affordable !== true}
 				action={checkAffordability}
 			/>
 
@@ -433,7 +453,8 @@
 		{/if}
 
 		<Button
-			strings={(l) => l.page.newSubmission.button.submit}
+			strings={(l) =>
+				showPayment ? l.page.newSubmission.button.submit : l.page.newSubmission.button.submitFree}
 			testid="submit-submission"
 			active={canSubmit}
 			action={async () => {
@@ -442,7 +463,7 @@
 					// authorless submission is allowed (verifyCharges needs no charges).
 					const submitCharges = venue.payment_free
 						? charges.filter((c) => c.scholar.trim() !== '')
-						: charges;
+						: effectiveCharges;
 					const result = await handle(
 						db().createSubmission(
 							user,

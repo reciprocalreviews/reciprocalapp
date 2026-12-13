@@ -301,6 +301,10 @@ test('approving a payment-free proposal creates a venue with payment_free, zero 
 	await page.goto(`/venue/${venueID}`);
 	await expect(page.getByText(title).first()).toBeVisible();
 	await expect(page.getByTestId('submission-cost-0')).toHaveCount(0);
+
+	// Nobody pays here, so the submission form registers a submission rather than paying.
+	await page.goto(`/venue/${venueID}/submissions/new`);
+	await expect(page.getByRole('heading', { name: 'Register a submission' })).toBeVisible();
 });
 
 test('steward deletes a proposal; it disappears from /venues', async ({ page, context }) => {
