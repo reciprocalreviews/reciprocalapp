@@ -46,7 +46,7 @@ async function getStaleStatusReminder(
 	// Find all scholars that have a status that was updated more than three months ago.
 	const { data: staleScholars, error: staleScholarsError } = await supabase
 		.from('scholars')
-		.select('id, status, email')
+		.select('id, status, topics, methods, email')
 		.lte('status_time', threeMonthsAgo.toISOString())
 		.or(`status_reminder_time.lte.${oneMonthAgo.toISOString()},status_reminder_time.is.null`);
 
@@ -68,7 +68,12 @@ async function getStaleStatusReminder(
 		reminders.push({
 			scholar: scholar.id,
 			event: 'AvailabilityReminder',
-			args: [scholar.status ?? '', scholar.id]
+			args: [
+				blankAsNone(scholar.status),
+				scholar.id,
+				blankAsNone(scholar.topics),
+				blankAsNone(scholar.methods)
+			]
 		});
 
 		// Mark the scholar as reminded so we don't remind them again for another month.
@@ -727,3 +732,8 @@ const handler = async (request: Request): Promise<Response> => {
 
 // Serve the handler.
 Deno.serve(handler);
+
+/** A blank profile field, quoted in the reminder, reads as an empty pair of quotes; say so instead. */
+function blankAsNone(text: string | null): string {
+	return text === null || text.trim() === '' ? '(none yet)' : text;
+}

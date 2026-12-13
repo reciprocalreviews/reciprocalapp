@@ -180,6 +180,10 @@ export type CallForVolunteersStatus = {
  * budget. See public._offer_limit. */
 export type OfferBudget = { used: number; offer_limit: number | null };
 
+/** What a scholar answers on joining a role: what they can evaluate in it, and the most
+ * assignments in it they will take at a time. */
+export type RoleAnswers = { expertise: string; papers: number };
+
 /** One row of public.assignment_loads: how many approved, uncompleted assignments a
  * scholar has in a role at a venue, or, when `role` is null, in every other venue
  * (editor seats excluded). Counts are true ones, not limited by what the viewer may
@@ -554,6 +558,13 @@ export default abstract class CRUD {
 
 	/** Update scholar's reviewing status. */
 	abstract updateScholarStatus(id: ScholarID, status: string): Promise<Result>;
+	/** Set the topics or methods the scholar says they can evaluate. Either restarts the
+	 * reminder clock, as editing the status does, since both are their reviewing profile. */
+	abstract updateScholarExpertise(
+		id: ScholarID,
+		field: 'topics' | 'methods',
+		text: string
+	): Promise<Result>;
 
 	/** Which optional notices this scholar has silenced. Only their own rows are readable,
 	 * so this returns nothing for anyone else's profile — the preference is deliberately
@@ -657,6 +668,12 @@ export default abstract class CRUD {
 	abstract updateCurrencyTargets(id: CurrencyID, min: number, max: number): Promise<Result>;
 
 	abstract editVenueDescription(id: VenueID, description: string): Promise<Result>;
+	/** Reword one of the venue's expertise questions, or restore the default with null. */
+	abstract editVenueExpertisePrompt(
+		id: VenueID,
+		which: 'role' | 'offer',
+		prompt: string | null
+	): Promise<Result>;
 	abstract editVenueAdmins(id: VenueID, admins: string[]): Promise<Result>;
 	abstract addVenueAdmin(id: VenueID, emailOrORCID: string): Promise<Result>;
 	abstract editVenueTitle(id: VenueID, title: string): Promise<Result>;
@@ -745,7 +762,10 @@ export default abstract class CRUD {
 		roleid: RoleID,
 		accepted: boolean,
 		compensate: boolean,
-		papers: number | null
+		papers: number | null,
+		/** What the scholar can evaluate in the role. Required, with papers, when a scholar
+		 * joins themselves; staff seating someone else leave both for them to answer. */
+		expertise?: string | null
 	): Promise<Result<string>>;
 
 	abstract updateVolunteerActive(id: VolunteerID, active: boolean): Promise<Result>;
@@ -800,10 +820,12 @@ export default abstract class CRUD {
 	 * them they were added (RoleEnrolled). Scholars, not addresses, as for inviteToRole. */
 	abstract addToRole(role: RoleRow, scholars: ScholarID[]): Promise<Result<string[]>>;
 
+	/** Answer an invitation. Accepting is joining, so it carries the same two answers. */
 	abstract acceptRoleInvite(
 		scholar: ScholarID,
 		id: VolunteerID,
-		response: Response
+		response: Response,
+		answers?: RoleAnswers
 	): Promise<Result>;
 
 	abstract editCurrencyMinters(id: CurrencyID, minters: string[]): Promise<Result>;
@@ -887,6 +909,21 @@ export default abstract class CRUD {
 	/** Create an assignment. When `approved` is true and `approver` is someone other than the
 	 * assignee, the assignee is emailed the same notice approveAssignment sends — being seated
 	 * here and being approved there are the same news, and only one of them used to say so. */
+	/** Offer to review a submission in a role, saying what one can evaluate in it. The only
+	 * way a volunteer makes an offer; it notifies whoever may answer it. */
+	abstract placeOffer(
+		submission: SubmissionID,
+		role: RoleID,
+		expertise: string,
+		preference: PreferenceLevelID | null
+	): Promise<Result>;
+
+	/** What each volunteer said they could evaluate when offering, by assignment id. Only the
+	 * volunteer's own and those the caller may approve are readable. */
+	abstract getOfferExpertise(
+		assignments: AssignmentID[]
+	): Promise<ReadResult<Map<AssignmentID, string> | null>>;
+
 	abstract createAssignment(
 		submission: SubmissionID,
 		scholar: ScholarID,

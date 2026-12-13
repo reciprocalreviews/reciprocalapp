@@ -608,6 +608,9 @@
             "EditVenueDescription": {
               "type": "string"
             },
+            "EditVenueExpertisePrompt": {
+              "type": "string"
+            },
             "EditVenueInactive": {
               "type": "string"
             },
@@ -651,8 +654,14 @@
               "description": "Erasing a scholar's account failed.",
               "type": "string"
             },
+            "ExpertiseRequired": {
+              "type": "string"
+            },
             "ExportScholarData": {
               "description": "Exporting a scholar's data failed.",
+              "type": "string"
+            },
+            "GetOfferExpertise": {
               "type": "string"
             },
             "GetScholarTransactions": {
@@ -893,6 +902,9 @@
             "UpdateScholarEmail": {
               "type": "string"
             },
+            "UpdateScholarExpertise": {
+              "type": "string"
+            },
             "UpdateScholarName": {
               "type": "string"
             },
@@ -945,6 +957,10 @@
           },
           "required": [
             "UpdateScholarStatus",
+            "UpdateScholarExpertise",
+            "EditVenueExpertisePrompt",
+            "GetOfferExpertise",
+            "ExpertiseRequired",
             "UpdateScholarName",
             "UpdateScholarEmail",
             "VerifyEmail",
@@ -8588,6 +8604,237 @@
               ],
               "type": "object"
             },
+            "expertisePrompts": {
+              "additionalProperties": false,
+              "description": "Asking scholars what they can evaluate: on joining a role, on offering to review a submission, in a venue's settings (where it rewords the questions), and on the profile.",
+              "properties": {
+                "offer": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "answer": {
+                      "description": "{expertise} is the volunteer's answer, shown beside their offer.",
+                      "type": "string"
+                    },
+                    "cancel": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "expertise": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "none": {
+                      "type": "string"
+                    },
+                    "question": {
+                      "description": "The default question on offering to review a submission.",
+                      "type": "string"
+                    },
+                    "submit": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "expertise",
+                    "submit",
+                    "cancel",
+                    "answer",
+                    "none"
+                  ],
+                  "type": "object"
+                },
+                "profile": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "methods": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "methodsHeader": {
+                      "type": "string"
+                    },
+                    "noMethods": {
+                      "type": "string"
+                    },
+                    "noTopics": {
+                      "type": "string"
+                    },
+                    "prompt": {
+                      "description": "Shown to the scholar on their own profile while both are blank.",
+                      "type": "string"
+                    },
+                    "topics": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "topicsHeader": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "topics",
+                    "methods",
+                    "topicsHeader",
+                    "methodsHeader",
+                    "noTopics",
+                    "noMethods",
+                    "prompt"
+                  ],
+                  "type": "object"
+                },
+                "role": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accept": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "cancel": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "expertise": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "join": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "nudge": {
+                      "additionalProperties": false,
+                      "description": "Asks a volunteer for whichever of the role's answers they never gave.",
+                      "properties": {
+                        "both": {
+                          "type": "string"
+                        },
+                        "expertise": {
+                          "type": "string"
+                        },
+                        "papers": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "both",
+                        "expertise",
+                        "papers"
+                      ],
+                      "type": "object"
+                    },
+                    "papers": {
+                      "additionalProperties": false,
+                      "description": "{role} is the role's name. A rate, not a total: assignments at a time.",
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "The note to show below the text field",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "label",
+                        "note",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "question": {
+                      "description": "The default question on joining a role; {role} is the role's name.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "expertise",
+                    "papers",
+                    "join",
+                    "accept",
+                    "cancel",
+                    "nudge"
+                  ],
+                  "type": "object"
+                },
+                "venue": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "header": {
+                      "type": "string"
+                    },
+                    "invalid": {
+                      "type": "string"
+                    },
+                    "offer": {
+                      "$ref": "#/definitions/NotedTextFieldText"
+                    },
+                    "role": {
+                      "$ref": "#/definitions/NotedTextFieldText"
+                    },
+                    "tip": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "tip",
+                    "role",
+                    "offer",
+                    "invalid"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "role",
+                "offer",
+                "venue",
+                "profile"
+              ],
+              "type": "object"
+            },
             "gift": {
               "additionalProperties": false,
               "properties": {
@@ -8819,7 +9066,7 @@
                       "$ref": "#/definitions/ButtonText"
                     },
                     "acceptInvite": {
-                      "$ref": "#/definitions/ConfirmButtonText"
+                      "$ref": "#/definitions/ButtonText"
                     },
                     "addAdmin": {
                       "$ref": "#/definitions/ButtonText"
@@ -9365,7 +9612,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "accept": {
-                      "$ref": "#/definitions/ConfirmButtonText"
+                      "$ref": "#/definitions/ButtonText"
                     },
                     "decline": {
                       "$ref": "#/definitions/ConfirmButtonText"
@@ -9704,6 +9951,7 @@
             }
           },
           "required": [
+            "expertisePrompts",
             "load",
             "orcid",
             "expertise",

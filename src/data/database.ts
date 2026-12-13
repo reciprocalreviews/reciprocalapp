@@ -343,6 +343,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"offer_expertise": {
+                  Row: {
+                    "assignment": string,"created_at": string,"expertise": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignment": string,"created_at"?: string,"expertise": string
+                  }
+                  Update: {
+                    "assignment"?: string,"created_at"?: string,"expertise"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "offer_expertise_assignment_fkey"
+      columns: ["assignment"]
+isOneToOne: true
+      referencedRelation: "assignments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"optional_emails": {
                   Row: {
                     "event": string,"preference": string
@@ -471,14 +491,14 @@ isOneToOne: false
                   ]
                 },"scholars": {
                   Row: {
-                    "available": boolean,"created_at": string,"email": string | null,"id": string,"name": string | null,"orcid": string | null,"status": string,"status_reminder_time": string | null,"status_time": string | null,"steward": boolean
+                    "available": boolean,"created_at": string,"email": string | null,"id": string,"methods": string,"name": string | null,"orcid": string | null,"status": string,"status_reminder_time": string | null,"status_time": string | null,"steward": boolean,"topics": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "available"?: boolean,"created_at"?: string,"email"?: string | null,"id": string,"name"?: string | null,"orcid"?: string | null,"status"?: string,"status_reminder_time"?: string | null,"status_time"?: string | null,"steward"?: boolean
+                    "available"?: boolean,"created_at"?: string,"email"?: string | null,"id": string,"methods"?: string,"name"?: string | null,"orcid"?: string | null,"status"?: string,"status_reminder_time"?: string | null,"status_time"?: string | null,"steward"?: boolean,"topics"?: string
                   }
                   Update: {
-                    "available"?: boolean,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string | null,"orcid"?: string | null,"status"?: string,"status_reminder_time"?: string | null,"status_time"?: string | null,"steward"?: boolean
+                    "available"?: boolean,"created_at"?: string,"email"?: string | null,"id"?: string,"methods"?: string,"name"?: string | null,"orcid"?: string | null,"status"?: string,"status_reminder_time"?: string | null,"status_time"?: string | null,"steward"?: boolean,"topics"?: string
                   }
                   Relationships: [
                     
@@ -773,14 +793,14 @@ isOneToOne: false
                   ]
                 },"venues": {
                   Row: {
-                    "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"default_editor": string | null,"description": string,"id": string,"inactive": string | null,"payment_free": boolean,"relevant_venues": (string)[],"review_system_url": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
+                    "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"default_editor": string | null,"description": string,"id": string,"inactive": string | null,"offer_expertise_prompt": string | null,"payment_free": boolean,"relevant_venues": (string)[],"review_system_url": string | null,"role_expertise_prompt": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency": string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount": number
+                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency": string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount": number
                   }
                   Update: {
-                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency"?: string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount"?: number
+                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency"?: string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount"?: number
                   }
                   Relationships: [
                     {
@@ -884,7 +904,7 @@ isOneToOne: false
 { Args: { "_reason": string,"_roleid": string,"_scholar": string,"_welcomer": string }; Returns: number
                            },
 "accept_role_invite":
-{ Args: { "_response": Database["public"]['Enums']["invited"],"_volunteer_id": string }; Returns: Json
+{ Args: { "_expertise"?: string,"_papers"?: number,"_response": Database["public"]['Enums']["invited"],"_volunteer_id": string }; Returns: Json
                            },
 "add_to_role":
 { Args: { "_role": string,"_scholars": (string)[] }; Returns: (string)[]
@@ -985,7 +1005,7 @@ isOneToOne: false
 { Args: { "_authors": (string)[],"_expertise": string,"_external_id": string,"_note": string,"_payments": (number)[],"_previous": string,"_previous_id": string,"_purpose": string,"_submission_type": string,"_title": string,"_venue": string }; Returns: Json
                            },
 "create_volunteer":
-{ Args: { "_accepted": boolean,"_compensate": boolean,"_papers": number,"_roleid": string,"_scholarid": string }; Returns: Json
+{ Args: { "_accepted": boolean,"_compensate": boolean,"_expertise"?: string,"_papers": number,"_roleid": string,"_scholarid": string }; Returns: Json
                            },
 "currency_digest_candidates":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1095,6 +1115,9 @@ isOneToOne: false
                            },
 "person_name_key":
 { Args: { "_name": string }; Returns: string
+                           },
+"place_offer":
+{ Args: { "_expertise": string,"_preference"?: string,"_role": string,"_submission": string }; Returns: string
                            },
 "propose_thanks":
 { Args: { "_message": string,"_submission": string }; Returns: Json

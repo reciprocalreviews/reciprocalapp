@@ -267,6 +267,7 @@
 						{role}
 						{scholar}
 						volunteer={scholarVolunteer}
+						prompt={venue.role_expertise_prompt}
 						active={myActive === undefined ? undefined : (myActive[role.id] ?? 0)}
 					/>
 				{:else if !role.invited}

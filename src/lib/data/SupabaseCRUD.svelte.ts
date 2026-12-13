@@ -63,6 +63,7 @@ import CRUD, {
 	type CompletedCount,
 	type VolunteerJournals,
 	type OfferBudget,
+	type RoleAnswers,
 	type CallForVolunteersStatus,
 	type Charge,
 	type ChargeCoverage,
@@ -261,7 +262,9 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	/** A single mint is at most 20 tokens (MintMaximum). */
 	RR029: 'MintTooLarge',
 	/** A venue's default editor must hold its top-priority role. */
-	RR030: 'DefaultEditorNotEditor'
+	RR030: 'DefaultEditorNotEditor',
+	/** Joining a role or offering to review needs an answer about one's expertise. */
+	RR031: 'ExpertiseRequired'
 };
 
 /** Like rpcErrorKey, but builds the whole failure. When the code maps to a localized
@@ -869,6 +872,25 @@ export default class SupabaseCRUD extends CRUD {
 		return {};
 	}
 
+	async updateScholarExpertise(
+		id: ScholarID,
+		field: 'topics' | 'methods',
+		text: string
+	): Promise<Result> {
+		const value = text.trim();
+		const { error } = await this.client
+			.from('scholars')
+			.update({
+				...(field === 'topics' ? { topics: value } : { methods: value }),
+				status_time: new Date().toISOString()
+			})
+			.eq('id', id);
+		if (error) return this.error('UpdateScholarExpertise', error);
+		const state = this.scholars.get(id);
+		if (state) state.setExpertise(field, value);
+		return {};
+	}
+
 	async updateScholarStatus(id: ScholarID, status: string): Promise<Result> {
 		const { error } = await this.client
 			.from('scholars')
@@ -1157,6 +1179,15 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenueDescription(id: VenueID, description: string) {
 		return this.updateVenue(id, { description }, 'EditVenueDescription');
+	}
+
+	async editVenueExpertisePrompt(id: VenueID, which: 'role' | 'offer', prompt: string | null) {
+		const text = prompt === null || prompt.trim() === '' ? null : prompt.trim();
+		return this.updateVenue(
+			id,
+			which === 'role' ? { role_expertise_prompt: text } : { offer_expertise_prompt: text },
+			'EditVenueExpertisePrompt'
+		);
 	}
 
 	async editVenueAdmins(id: VenueID, admins: string[]) {
@@ -3334,7 +3365,8 @@ export default class SupabaseCRUD extends CRUD {
 		roleid: RoleID,
 		accepted: boolean,
 		compensate: boolean,
-		papers: number | null
+		papers: number | null,
+		expertise: string | null = null
 	): Promise<Result<string>> {
 		// Creating the volunteer record and, when this is the scholar's first
 		// role at the role's venue and compensation is requested, settling the
@@ -3347,7 +3379,8 @@ export default class SupabaseCRUD extends CRUD {
 			_accepted: accepted,
 			_compensate: compensate,
 			// Nullable in Postgres ("unspecified"), but typed non-null by the generator.
-			_papers: papers as number
+			_papers: papers as number,
+			...(expertise === null ? {} : { _expertise: expertise })
 		});
 		if (error)
 			return this.error(
@@ -3495,13 +3528,19 @@ export default class SupabaseCRUD extends CRUD {
 		return { data };
 	}
 
-	async acceptRoleInvite(scholar: ScholarID, id: VolunteerID, response: Response) {
+	async acceptRoleInvite(
+		scholar: ScholarID,
+		id: VolunteerID,
+		response: Response,
+		answers?: RoleAnswers
+	) {
 		// Updating the volunteer response and, when accepting a first role at
 		// the role's venue, settling the welcome grant happen atomically inside
 		// the accept_role_invite RPC.
 		const { data, error } = await this.client.rpc('accept_role_invite', {
 			_volunteer_id: id,
-			_response: response
+			_response: response,
+			...(answers === undefined ? {} : { _expertise: answers.expertise, _papers: answers.papers })
 		});
 		if (error) return this.error('AcceptRoleInvite', error);
 
@@ -3689,6 +3728,66 @@ export default class SupabaseCRUD extends CRUD {
 	// ─────────────────────────────────────────────────────────────────────────
 	// Assignments
 	// ─────────────────────────────────────────────────────────────────────────
+
+	async placeOffer(
+		submission: SubmissionID,
+		roleid: RoleID,
+		expertise: string,
+		preference: PreferenceLevelID | null
+	): Promise<Result> {
+		const { error } = await this.client.rpc('place_offer', {
+			_submission: submission,
+			_role: roleid,
+			_expertise: expertise,
+			...(preference === null ? {} : { _preference: preference })
+		});
+		if (error)
+			return rpcError(this, error, 'CreateAssignment', {
+				RR025: 'OfferLimitReached',
+				RR026: 'OfferNotAllowed'
+			});
+
+		// An offer is a request rather than an assignment, so it notifies the people who can
+		// answer it, quoting what the volunteer said they can evaluate. Who that is -- the holder
+		// of the approving role on this submission, and no one if none is seated -- is resolved
+		// server-side, since the volunteer cannot see the approvers' assignments.
+		const { data: role } = await this.client
+			.from('roles')
+			.select('name, venueid')
+			.eq('id', roleid)
+			.single();
+		if (role === null) return {};
+		const [{ data: venue }, { data: recipients }] = await Promise.all([
+			this.client.from('venues').select('id, slug').eq('id', role.venueid).single(),
+			this.client.rpc('offer_notice_recipients', { _submission: submission, _role: roleid })
+		]);
+		if (venue !== null && recipients !== null && recipients.length > 0)
+			await this.emailScholars(
+				recipients,
+				'NewOffer',
+				[
+					await this.submissionTitle(submission),
+					role.name,
+					venuePath(venue),
+					submission,
+					expertise.trim()
+				],
+				venue.id
+			);
+		return {};
+	}
+
+	async getOfferExpertise(
+		assignments: AssignmentID[]
+	): Promise<ReadResult<Map<AssignmentID, string> | null>> {
+		if (assignments.length === 0) return { data: new Map() };
+		const { data, error } = await this.client
+			.from('offer_expertise')
+			.select('assignment, expertise')
+			.in('assignment', assignments);
+		if (error) return { data: null, error: this.error('GetOfferExpertise', error).error };
+		return { data: new Map(data.map((row) => [row.assignment, row.expertise])) };
+	}
 
 	async createAssignment(
 		submission: SubmissionID,

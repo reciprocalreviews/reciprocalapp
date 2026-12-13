@@ -979,31 +979,9 @@ with
 			-- themselves. The approver seated here may still seat anyone in the roles
 			-- they approve, including themselves.
 			public.can_approve_assignment (submission, role)
-			-- If the venue permits volunteering and the volunteer has the role for which this assignment is being created.
-			or (
-				offer
-				and (
-					exists (
-						select
-						from
-							public.volunteers
-						where
-							(
-								(volunteers.roleid=assignments.role)
-								and (
-									volunteers.scholarid=(
-										select
-											auth.uid () as "uid"
-									)
-								)
-								and volunteers.active
-								and (volunteers.accepted='accepted')
-							)
-					)
-				)
-				-- The editor may close it to volunteers on a submission that is still under review.
-				and not public.submission_offers_closed (submission)
-			)
+			-- A volunteer's own offer is not written here: it goes through public.place_offer,
+			-- which records the expertise they say they can bring to the paper in the same
+			-- transaction, so an offer cannot arrive without it (supabase/schemas/offer_expertise.sql).
 			-- An editor of the venue claiming a submission nobody is editing yet. See
 			-- public.can_claim_editor_role above for why this branch has to exist and
 			-- why it is drawn this narrowly; the checks here are the ones the function

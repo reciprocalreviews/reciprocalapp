@@ -430,6 +430,24 @@
 	 * unreachable, when the record is private, and when it simply has not been read yet. */
 	let newAssignmentProfile = $state<PublicORCIDProfile | null>(null);
 
+	/** What each volunteer said they could evaluate in this submission when they offered, by
+	 * assignment. Readable only by the volunteer and whoever may answer the offer, so for
+	 * anyone else this stays empty rather than failing. */
+	let offerAnswers = $state<Map<string, string>>(new Map());
+	const offerIDs = $derived((assignments ?? []).filter((a) => a.offer).map((a) => a.id));
+	$effect(() => {
+		const ids = offerIDs;
+		let live = true;
+		db()
+			.getOfferExpertise(ids)
+			.then(({ data }) => {
+				if (live && data) offerAnswers = data;
+			});
+		return () => {
+			live = false;
+		};
+	});
+
 	$effect(() => {
 		const id = newAssignmentSearch.id;
 		newAssignmentProfile = null;
@@ -580,6 +598,19 @@
 	possibly years ago, so they follow and say whose they are — see ORCIDKeywords for
 	why the mark is on the chips rather than on a rule above them.
 -->
+<!-- What the volunteer said, on offering, they could evaluate in THIS submission: the closest
+     thing to a reason to choose them, so it sits first in the expertise cell. -->
+{#snippet offerAnswer(assignmentID: string)}
+	{@const answer = offerAnswers.get(assignmentID)}
+	<div class="offer-answer" data-testid="offer-answer">
+		{#if answer !== undefined}
+			<Text path={(l) => l.view.expertisePrompts.offer.answer} inputs={{ expertise: answer }} />
+		{:else}
+			<em>{locale().view.expertisePrompts.offer.none}</em>
+		{/if}
+	</div>
+{/snippet}
+
 {#snippet expertiseCell(scholarID: string, expertise: string | undefined)}
 	{@const topics = profileOf(scholarID)?.keywords ?? []}
 	<!-- Each side labelled by whose claim it is: the platform's own mark on what the
@@ -1209,7 +1240,10 @@
 									{/if}
 								</div>
 							</td>
-							<td>{@render expertiseCell(assignment.scholar, volunteer?.expertise)}</td>
+							<td>
+								{#if assignment.offer}{@render offerAnswer(assignment.id)}{/if}
+								{@render expertiseCell(assignment.scholar, volunteer?.expertise)}
+							</td>
 							{#if canSeeBalances}<td>
 									<Tokens amount={getBalance(assignment.scholar)} balance />
 								</td>{/if}
@@ -1341,7 +1375,10 @@
 									<Status good={false} label={(l) => l.page.submission.status.declined} />
 								</div>
 							</td>
-							<td>{@render expertiseCell(assignment.scholar, volunteer?.expertise)}</td>
+							<td>
+								{#if assignment.offer}{@render offerAnswer(assignment.id)}{/if}
+								{@render expertiseCell(assignment.scholar, volunteer?.expertise)}
+							</td>
 							{#if canSeeBalances}<td>
 									<Tokens amount={getBalance(assignment.scholar)} balance />
 								</td>{/if}
@@ -1407,6 +1444,10 @@
 {/if}
 
 <style>
+	.offer-answer {
+		margin-block-end: var(--spacing);
+	}
+
 	.unapproved {
 		font-style: italic;
 	}

@@ -7,10 +7,13 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 ### Added
 
 - **Editors and admins can now select submissions on the venue's list and act on them all at once**: assign editors or someone in a role, close them out (paying editors or no one), open or close them to volunteers, or delete those nothing was charged or paid on, with each result naming the manuscripts it changed. The search box also takes a pasted list of manuscript IDs, showing only those or all except those, so pasting the reviewing system's open manuscripts finds what was decided there but never closed here.
+- **Offering to review a submission now asks what topical and methods expertise you can evaluate for it**, and the approvers see the answer on the submission and in the notice they get. Venues can reword this question, and the one asked when joining a role, in their settings.
+- **Profiles now have topics and methods you can evaluate**, which the profile asks for until one is given and the periodic reminder quotes back for updating.
 
 ### Changed
 
 - **Bids are now offers to review.** Volunteers volunteer for submissions rather than bidding on them, and approvers accept or decline their offers, since a bid suggests naming a price and an assignment it doesn't promise.
+- **Joining a role now requires saying what you can evaluate and the most assignments you'll take at a time**, which used to be optional and unexplained. Volunteers who never answered are asked to on the venue page.
 
 ## 0.6.7 - 2026-12-12
 

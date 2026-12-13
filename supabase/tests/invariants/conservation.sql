@@ -72,7 +72,7 @@ select is_empty(
 -- themselves, which keeps _notify_new_volunteer's mail out of the fixture.
 --------------------------------------------------------------------------------
 select tests.authenticate_as(:'admin');
-select (public.create_volunteer(:'newcomer', :'rol', true, true, null)
+select (public.create_volunteer(:'newcomer', :'rol', true, true, 3, 'peer review')
 	->> 'welcome_granted')::int as granted \gset
 select tests.clear_authentication();
 

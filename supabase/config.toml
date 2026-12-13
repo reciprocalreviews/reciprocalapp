@@ -335,6 +335,7 @@ schema_paths = [
     "./schemas/compensation.sql",
     "./schemas/submissions.sql",
     "./schemas/assignments.sql",
+    "./schemas/offer_expertise.sql",
     "./schemas/conflicts.sql",
     # After assignments.sql and conflicts.sql, which match_assignments reads.
     "./schemas/unmatched_assignments.sql",

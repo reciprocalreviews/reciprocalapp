@@ -413,12 +413,7 @@ select isnt_empty(
 	'an accepted volunteer on a role that takes offers still reads the venue''s submissions at ''none'''
 );
 select lives_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, offer, approved)
-	   values (
-		$$ || quote_literal(:'vis_ven') || $$, $$ || quote_literal(:'vis_sub') || $$,
-		$$ || quote_literal(:'vis_bystander') || $$, $$ || quote_literal(:'vis_offer_role') || $$,
-		true, false
-	   ) $$,
+	format('select public.place_offer(%L, %L, %L)', :'vis_sub', :'vis_offer_role', 'peer review'),
 	'and can still volunteer for one at ''none'''
 );
 
@@ -431,7 +426,7 @@ select tests.clear_authentication();
 select tests.create_volunteer(:'self', :'invite_role', 'invited') as vol_invite \gset
 select tests.authenticate_as(:'self');
 select lives_ok(
-	$$ select public.accept_role_invite( $$ || quote_literal(:'vol_invite') || $$, 'accepted' ) $$,
+	$$ select public.accept_role_invite( $$ || quote_literal(:'vol_invite') || $$, 'accepted', 'peer review', 3) $$,
 	'accept_role_invite still writes accepted after the column privilege is revoked'
 );
 select tests.clear_authentication();

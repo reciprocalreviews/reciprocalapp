@@ -16,6 +16,13 @@ create table if not exists public.scholars (
 	steward boolean default false not null,
 	-- The scholar's explanation of their availabilty
 	status text default ''::text not null,
+	-- The topics the scholar can evaluate, in their own words. Public, like the status, and
+	-- asked for on the profile and in the reminder, because editors choosing reviewers need
+	-- it and the status alone never asked.
+	topics text default ''::text not null constraint scholars_topics_check check (char_length(topics)<=1000),
+	-- The methods the scholar can evaluate, in their own words. Kept apart from topics
+	-- because a reviewer who knows the area may not know the method, and editors look for each.
+	methods text default ''::text not null constraint scholars_methods_check check (char_length(methods)<=1000),
 	-- When the scholar joined
 	created_at timestamp with time zone default now() not null,
 	-- The time the scholar last updated their status
@@ -45,7 +52,14 @@ from
 	anon;
 
 grant
-update (name, available, status, status_time) on public.scholars to authenticated;
+update (
+	name,
+	available,
+	status,
+	status_time,
+	topics,
+	methods
+) on public.scholars to authenticated;
 
 alter table public.scholars OWNER to "postgres";
 

@@ -347,7 +347,7 @@ select tests.create_scholar('ch_newcomer@test.local') as newcomer \gset
 update public.venues set welcome_amount = 5 where id = :'ven';
 select sum(welcomed)::int as welcomed_before, sum(paid_out)::int as paid_before from public.currency_flows(:'cur') \gset
 select tests.authenticate_as(:'newcomer');
-select public.create_volunteer(:'newcomer', :'role', true, true, null);
+select public.create_volunteer(:'newcomer', :'role', true, true, 3, 'peer review');
 select tests.clear_authentication();
 reset role;
 select results_eq(

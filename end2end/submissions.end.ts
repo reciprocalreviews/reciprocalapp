@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { login, logout } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, sql, answerOffer } from './test-utils';
 
 const VENUE_ID = SEED.venue;
 const VENUE_PATH = SEED.venuePath;
@@ -32,6 +32,7 @@ test('a reviewer can volunteer for a paper and then see an withdraw button', asy
 		const firstOfferButton = page.getByTestId(/^offer-/).first();
 		await expect(firstOfferButton, 'Expect an offer button to be visible').toBeVisible();
 		await firstOfferButton.click();
+		await answerOffer(page);
 
 		// After volunteering, an withdraw button should appear.
 		await expect(
@@ -82,6 +83,7 @@ test('a reviewer at their offer limit withdraws an offer to volunteer elsewhere'
 			.getByTestId(/^offer-\d/)
 			.first()
 			.click();
+		await answerOffer(page);
 		await expect(page.getByTestId('budget-Reviewer')).toContainText(budget(used + 1));
 		await expect(page.getByTestId(/^offer-\d/)).toHaveCount(0);
 		await expect(page.getByTestId(/^limit-reached-/).first()).toBeVisible();

@@ -9,7 +9,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(22);
 
 select tests.clear_authentication();
 select tests.create_scholar('era_subject@test.local') as subject \gset
@@ -31,6 +31,14 @@ select tests.clear_authentication();
 
 select tests.create_role(:'ven', 0) as role \gset
 select tests.create_volunteer(:'subject', :'role') as vol \gset
+
+-- Free text the subject wrote about what they can evaluate: on the profile, and in an offer.
+update public.scholars set topics = 'era topics', methods = 'era methods' where id = :'subject';
+select tests.create_submission_type(:'ven') as stype \gset
+select tests.create_submission(:'ven', :'stype', array[:'other']::uuid[]) as sub \gset
+insert into public.assignments (submission, scholar, role, venue, offer, approved)
+values (:'sub', :'subject', :'role', :'ven', true, false) returning id as offer_id \gset
+insert into public.offer_expertise (assignment, expertise) values (:'offer_id', 'era offer answer');
 
 -- Mail about SOMEBODY ELSE that merely copied the subject, and named them as the address a
 -- reply should reach. Neither `scholar` nor `sender` is the subject, so neither branch of
@@ -54,6 +62,12 @@ select isnt(
 	(public.export_scholar_data() -> 'scholar' ->> 'email'),
 	null,
 	'a scholar can export their own data'
+);
+
+select is(
+	(public.export_scholar_data() -> 'offer_expertise' -> 0 ->> 'expertise'),
+	'era offer answer',
+	'the export includes what they said they could evaluate when offering'
 );
 
 select is(
@@ -106,6 +120,18 @@ select is(
 		from public.scholars where id = :'subject'),
 	'',
 	'every identifying field on the scholar is gone'
+);
+
+select is(
+	(select topics || methods from public.scholars where id = :'subject'),
+	'',
+	'the topics and methods they wrote are gone'
+);
+
+select is(
+	(select count(*)::int from public.offer_expertise where assignment = :'offer_id'),
+	0,
+	'what they wrote when offering is gone'
 );
 
 select is(
