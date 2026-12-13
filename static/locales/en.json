@@ -965,6 +965,7 @@
 					"closePayNobody": "Close out, paying no one",
 					"closeToVolunteers": "Close to volunteers",
 					"openToVolunteers": "Open to volunteers",
+					"refund": "Refund and remove",
 					"delete": "Delete"
 				},
 				"button": {
@@ -1007,6 +1008,11 @@
 						"label": "Open {count} to volunteers",
 						"warn": "Open {count} submissions to volunteers?"
 					},
+					"refund": {
+						"tip": "Return what the authors paid for these submissions, and remove them",
+						"label": "Refund and remove {count}",
+						"warn": "Refund and remove {count} submissions? Each author gets back what they paid, charges awaiting approval are cancelled, the authors are told, and the submissions are deleted. Any someone has been paid for work on are kept."
+					},
 					"delete": {
 						"tip": "Remove these submissions, if nothing has been charged or paid on them",
 						"label": "Delete {count}",
@@ -1023,6 +1029,7 @@
 					"offersClosed": "Closed {ids} to volunteers.",
 					"openedToVolunteers": "Opened {ids} to volunteers.",
 					"deleted": "Deleted {ids}.",
+					"refunded": "Refunded the authors of {ids} and removed them.",
 					"editorsAssigned": "Assigned the chosen {role} to {ids}.",
 					"roleAssigned": "{name} is now {role} on {ids}.",
 					"none": "Nothing changed.",
@@ -1045,9 +1052,11 @@
 					"unpriced": "no pay is configured for its editor",
 					"closed": "closed",
 					"updated": "updated",
-					"charged": "an author charge on it is paid or pending",
+					"charged": "an author charge on it is paid or pending; refund and remove it instead",
 					"paid": "someone has been paid for work on it",
-					"deleted": "deleted"
+					"deleted": "deleted",
+					"short": "the venue's reserve can't cover its refunds",
+					"refunded": "refunded and removed"
 				}
 			}
 		},
@@ -1243,7 +1252,10 @@
 				"unmatched": "Unmatched from import: {list}. Once each person joins and accepts the role, match them to their assignments here.",
 				"compensationOnly": "**Assigning here is only for compensation.** Also assign them in {venue}'s reviewing system, so they can get the manuscript and submit their review.",
 				"compensationOnlyLinked": "**Assigning here is only for compensation.** Also assign them in [{venue}'s reviewing system]({system}), so they can get the manuscript and submit their review.",
-				"missedWork": "**This submission is done.** If someone's work on it was never recorded, you can still pay them: choose the role they did it in and find them. Their work is recorded as done and paid for in one step."
+				"missedWork": "**This submission is done.** If someone's work on it was never recorded, you can still pay them: choose the role they did it in and find them. Their work is recorded as done and paid for in one step.",
+				"splitPaid": "Holders of this role share its pay, and one has already been paid in full. Pay is split among those holding the role when each is paid, so seat everyone who shares it before paying any of them.",
+				"refunded": "Refunded the authors and removed the submission.",
+				"sharedBy": "shared by {count}"
 			},
 			"button": {
 				"payMissedWork": {
@@ -1255,6 +1267,11 @@
 					"tip": "Record that this scholar did this work",
 					"label": "Record their work",
 					"warn": "Record it; this can't be undone"
+				},
+				"refund": {
+					"tip": "Return what the authors paid, and remove this submission from the venue",
+					"label": "Refund and remove",
+					"warn": "Refund the authors and delete this submission? This can't be undone."
 				},
 				"createAssignment": {
 					"tip": "Create a new assignment for this scholar and role, once they have agreed",
@@ -2411,7 +2428,8 @@
 			"purposeTemplate": {
 				"compensation": "Compensation for completing the {role} role for \"{title}\"",
 				"mint": "Mint to cover {amount}-token compensation for {role} work on \"{title}\" (venue is short {shortfall} tokens)",
-				"mintBatch": "Mint to cover {amount}-token compensation for editors closing {count} submissions (venue is short {shortfall} tokens)"
+				"mintBatch": "Mint to cover {amount}-token compensation for editors closing {count} submissions (venue is short {shortfall} tokens)",
+				"refund": "Refund of the payment for \"{title}\" ({id}), removed from the venue"
 			},
 			"button": {
 				"approve": {
@@ -2480,6 +2498,7 @@
 				"notInvited": "[Log in](/login) to volunteer for this role.",
 				"consult": "This role has **{count} volunteers**. We **highly** recommend that you communicate extensively with your community before changing any of the settings below, as they change the terms of volunteering.",
 				"noRoles": "No roles yet. Add one.",
+				"sharedPay": "People holding this role on the same submission share its compensation evenly; any token left over goes to one of them by coin toss.",
 				"notLoaded": "Couldn't load venue's roles.",
 				"inviteUnmatched": "No one here matches {queries}.",
 				"inviteAlready": "{queries} already has a record for this role, so they can't be added again.",
@@ -2634,6 +2653,7 @@
 				"invited": "**Invite-only**: Scholars must be invited to hold this role.",
 				"agreed": "**They already agreed**: Add them to this role now, without an invitation to accept. Only check this if each of them has told you yes.",
 				"anonymousAuthors": "**Anonymous authors**: Author names are hidden from scholars in this role.",
+				"sharesCompensation": "**Shared pay**: When several people hold this role on one submission, they split its compensation evenly. Tokens don't divide, so any left over go to holders chosen at random, as if by coin toss: 5 between two pays 3 and 2. Seat everyone who shares it before paying any of them.",
 				"takesOffers": "**Takes offers**: Volunteers in this role can offer to review submissions.",
 				"offerLimit": "**Max offers**: Limit how many submissions each volunteer can offer to review."
 			},
@@ -3075,6 +3095,8 @@
 		"CompleteAssignmentRPC": "Unable to complete this assignment.",
 		"PayMissedWork": "Unable to record and pay for this work.",
 		"PayMissedWorkNotAllowed": "This work can't be paid for here: the submission must be done, and the scholar can't be one of its authors or have a conflict with it.",
+		"RefundSubmissions": "Unable to refund and remove these submissions.",
+		"EditRoleSharesCompensation": "Unable to change whether this role's holders share pay.",
 		"DeleteAssignment": "Unable to delete this assignment",
 		"DeclineOffer": "Unable to decline this offer",
 		"OfferNotPending": "This offer has already been answered.",

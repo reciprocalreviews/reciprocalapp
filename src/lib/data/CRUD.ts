@@ -378,7 +378,9 @@ export type BulkSubmissionVerdict =
 	| 'updated'
 	| 'charged'
 	| 'paid'
-	| 'deleted';
+	| 'deleted'
+	| 'short'
+	| 'refunded';
 
 export type BulkSubmissionRow = {
 	submission: SubmissionID;
@@ -505,6 +507,13 @@ export default abstract class CRUD {
 		venue: VenueID,
 		submissions: SubmissionID[],
 		open: boolean
+	): Promise<Result<BulkSubmissionRow[]>>;
+
+	/** Return what authors paid for these submissions and delete them, skipping any someone
+	 * has been paid for work on. Admins and top-role holders. */
+	abstract refundSubmissions(
+		venue: VenueID,
+		submissions: SubmissionID[]
 	): Promise<Result<BulkSubmissionRow[]>>;
 
 	/** Delete submissions nothing has been charged or paid on. Admins and top-role holders. */
@@ -723,6 +732,8 @@ export default abstract class CRUD {
 	abstract editRoleInvited(id: RoleID, on: boolean): Promise<Result>;
 	abstract editRoleTakesOffers(id: RoleID, volunteering: boolean): Promise<Result>;
 	abstract editRoleAnonymousAuthors(id: RoleID, anonymous: boolean): Promise<Result>;
+	/** Whether the role's holders on one submission share its compensation. */
+	abstract editRoleSharesCompensation(id: RoleID, shares: boolean): Promise<Result>;
 	abstract editRoleApprover(id: RoleID, approver: RoleID | null): Promise<Result>;
 	abstract editRoleDesiredAssignments(id: RoleID, desired: number): Promise<Result>;
 	/** The most submissions each volunteer may volunteer for in this role, or null for no limit. */

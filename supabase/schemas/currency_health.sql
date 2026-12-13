@@ -376,10 +376,9 @@ set
 			where t.currency = _currency and t.venue = v.id
 		),
 		(
-			select coalesce(sum(c.amount), 0)::integer
+			select coalesce(sum(public._assignment_pay(a.id)), 0)::integer
 			from public.assignments a
 			join public.submissions s on s.id = a.submission
-			join public.compensation c on c.submission_type = s.submission_type and c.role = a.role
 			where a.venue = v.id
 				and a.approved
 				and not a.completed
@@ -387,7 +386,6 @@ set
 				-- assignments_decline_only_offers_check), but states the intent.
 				and a.declined_at is null
 				and s.status = 'reviewing'
-				and c.amount is not null
 		),
 		(
 			select coalesce(sum(t.amount), 0)::integer from public.transactions t

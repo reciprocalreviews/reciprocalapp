@@ -465,14 +465,14 @@ isOneToOne: false
                   ]
                 },"roles": {
                   Row: {
-                    "anonymous_authors": boolean,"approver": string | null,"description": string,"desired_assignments": number,"id": string,"invited": boolean,"max_offers": number | null,"name": string,"priority": number,"takes_offers": boolean,"venueid": string,"volunteer_visibility": Database["public"]['Enums']["volunteer_visibility"]
+                    "anonymous_authors": boolean,"approver": string | null,"description": string,"desired_assignments": number,"id": string,"invited": boolean,"max_offers": number | null,"name": string,"priority": number,"shares_compensation": boolean,"takes_offers": boolean,"venueid": string,"volunteer_visibility": Database["public"]['Enums']["volunteer_visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymous_authors"?: boolean,"approver"?: string | null,"description"?: string,"desired_assignments"?: number,"id"?: string,"invited": boolean,"max_offers"?: number | null,"name"?: string,"priority"?: number,"takes_offers"?: boolean,"venueid": string,"volunteer_visibility"?: Database["public"]['Enums']["volunteer_visibility"]
+                    "anonymous_authors"?: boolean,"approver"?: string | null,"description"?: string,"desired_assignments"?: number,"id"?: string,"invited": boolean,"max_offers"?: number | null,"name"?: string,"priority"?: number,"shares_compensation"?: boolean,"takes_offers"?: boolean,"venueid": string,"volunteer_visibility"?: Database["public"]['Enums']["volunteer_visibility"]
                   }
                   Update: {
-                    "anonymous_authors"?: boolean,"approver"?: string | null,"description"?: string,"desired_assignments"?: number,"id"?: string,"invited"?: boolean,"max_offers"?: number | null,"name"?: string,"priority"?: number,"takes_offers"?: boolean,"venueid"?: string,"volunteer_visibility"?: Database["public"]['Enums']["volunteer_visibility"]
+                    "anonymous_authors"?: boolean,"approver"?: string | null,"description"?: string,"desired_assignments"?: number,"id"?: string,"invited"?: boolean,"max_offers"?: number | null,"name"?: string,"priority"?: number,"shares_compensation"?: boolean,"takes_offers"?: boolean,"venueid"?: string,"volunteer_visibility"?: Database["public"]['Enums']["volunteer_visibility"]
                   }
                   Relationships: [
                     {
@@ -869,7 +869,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "_authorize_bulk_submissions":
+            "_assignment_pay":
+{ Args: { "_assignment": string }; Returns: number
+                           },
+"_authorize_bulk_submissions":
 { Args: { "_venue": string }; Returns: string
                            },
 "_backfill_shortfall_mints":
@@ -991,6 +994,7 @@ isOneToOne: false
 "max_offers": number | null,
 "name": string,
 "priority": number,
+"shares_compensation": boolean,
 "takes_offers": boolean,
 "venueid": string,
 "volunteer_visibility": Database["public"]['Enums']["volunteer_visibility"]
@@ -1151,6 +1155,9 @@ isOneToOne: false
                            },
 "reconcile_ledger":
 { Args: { "_since"?: string }; Returns: Json
+                           },
+"refund_submissions":
+{ Args: { "_purpose_template": string,"_submissions": (string)[],"_venue": string }; Returns: Json
                            },
 "remove_volunteer":
 { Args: { "_volunteer_id": string }; Returns: Json

@@ -1,12 +1,14 @@
 <script lang="ts">
 	import type {
 		AssignmentID,
+		AssignmentRow,
 		PublicORCIDProfile,
 		RoleID,
 		RoleRow,
 		ScholarID
 	} from '#data/types.js';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import { venuePath as toVenuePath } from '#lib/data/venuePath.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import Action from '#lib/components/Action.svelte';
@@ -50,6 +52,7 @@
 	import canViewSubmission from '#lib/data/canViewSubmission.js';
 	import { getDB, NullUUID } from '#lib/data/CRUD.js';
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
+	import { shareOf, sharers } from '#lib/data/compensationShare.js';
 	import {
 		sortAssignees as sortAssigneesBy,
 		sortOffers as sortOffersBy
@@ -59,7 +62,7 @@
 	import Text from '#lib/locales/Text.svelte';
 	import { validEmail, validORCID } from '#lib/validation.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
-	import { handle } from '#routes/feedback.svelte.js';
+	import { addFeedback, handle } from '#routes/feedback.svelte.js';
 	import { type PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -257,6 +260,23 @@
 		)
 	);
 
+	/** Whether the viewer may refund and remove this submission: a venue admin or a holder of
+	 * its top role, not an author, while nobody has been paid for work on it and an author
+	 * was charged. public.refund_submissions decides. */
+	let canRefund = $derived(
+		submission !== null &&
+			scholar !== null &&
+			!submission.authors.includes(scholar.id) &&
+			(isAdmin ||
+				(viewerVolunteering ?? []).some(
+					(v) =>
+						v.accepted === 'accepted' &&
+						roles?.some((r) => r.id === v.roleid && r.priority === 0) === true
+				)) &&
+			submission.transactions.some((t) => t !== NullUUID) &&
+			!(assignments ?? []).some((a) => a.completed)
+	);
+
 	/** The transactions corresponding to each of the authors */
 	const authorTransactions = $derived(
 		submission === null || transactions === null
@@ -298,6 +318,45 @@
 		return compensation.find((c) => c.role === role)?.amount ?? 0;
 	}
 
+	/** Whether the role's holders on one submission share its pay. */
+	function sharesPay(role: RoleID): boolean {
+		return roles?.find((r) => r.id === role)?.shares_compensation === true;
+	}
+
+	/** What this assignment pays: its role's amount, or its share of it when the role's
+	 * holders share it. Mirrors public._assignment_pay, which decides. */
+	function payFor(assignment: AssignmentRow): number {
+		return shareOf(
+			amountFor(assignment.role),
+			sharesPay(assignment.role),
+			assignments ?? [],
+			assignment.id
+		);
+	}
+
+	/** How many share this assignment's pay, when its role shares it and more than one does. */
+	function sharedBy(assignment: AssignmentRow): number {
+		if (!sharesPay(assignment.role)) return 1;
+		return sharers(assignments ?? [], assignment.role, assignment.id).length;
+	}
+
+	/** What someone newly seated in a role would be paid: last in line for a share. */
+	function payForNew(role: RoleID): number {
+		const amount = amountFor(role);
+		if (!sharesPay(role)) return amount;
+		const n = (assignments ?? []).filter((a) => a.role === role && a.approved).length + 1;
+		return Math.floor(amount / n);
+	}
+
+	/** Whether seating someone new in this role would split a pay already paid in full: its
+	 * holders share pay, and one of them has been paid. Pay is sized when it is paid. */
+	function wouldSplitPaid(role: RoleID): boolean {
+		return (
+			sharesPay(role) &&
+			(assignments ?? []).some((a) => a.role === role && a.approved && a.completed)
+		);
+	}
+
 	/** The editor's choice for each outstanding assignment when closing out. Local state, not
 	 * derived from the page data, because every write and realtime tick refetches that data
 	 * and would reset the choices mid-decision. Strings, because that is what a radio group
@@ -322,14 +381,14 @@
 			.filter(
 				(a) => a.approved && !a.completed && roles?.some((r) => r.id === a.role && r.priority === 0)
 			)
-			.reduce((sum, a) => sum + amountFor(a.role), 0)
+			.reduce((sum, a) => sum + payFor(a), 0)
 	);
 
 	let closeOutTotal = $derived(
 		editorPayout +
 			completionBlockers
 				.filter((a) => closeOutChoice(a.id) === 'pay')
-				.reduce((sum, a) => sum + amountFor(a.role), 0)
+				.reduce((sum, a) => sum + payFor(a), 0)
 	);
 
 	/** Arrived by the decision-letter link, which asks for the close-out. */
@@ -630,6 +689,17 @@
 
 <!-- Only for those choosing whom to assign: the counts come from an RPC that answers no one
      else, so for anyone else they would read as a confident zero. -->
+<!-- What an assignment pays, and with how many it shares that, when its role's holders share. -->
+{#snippet pay(assignment: AssignmentRow)}
+	{@const by = sharedBy(assignment)}
+	<Tokens amount={payFor(assignment)} />{#if by > 1}{' '}<em
+			data-testid="shared-by"
+			title={locale().view.roles.feedback.sharedPay}
+		>
+			{locale().page.submission.feedback.sharedBy.replace('{count}', by.toString())}
+		</em>{/if}
+{/snippet}
+
 {#snippet loadIndicator(scholarID: string, roleID: string)}
 	{#if canSeeBalances}<LoadIndicator load={loadOf(scholarID, roleID)} />{/if}
 {/snippet}
@@ -721,6 +791,24 @@
 					action={async () => noteCompletion(await handle(db().markSubmissionDone(submission.id)))}
 				/>
 			{/if}
+			<!-- For a submission that should not be here but was paid for: authors get their
+			     payments back and it is deleted, as the submissions list's bulk action does. -->
+			{#if canRefund}
+				<Button
+					testid="refund-submission"
+					strings={(l) => l.page.submission.button.refund}
+					action={async () => {
+						const rows = await handle(db().refundSubmissions(venue.id, [submission.id]));
+						if (typeof rows !== 'object') return;
+						const row = rows[0];
+						if (row?.verdict === 'refunded') {
+							addFeedback(locale().page.submission.feedback.refunded, 'success');
+							await goto(`/venue/${venuePath}/submissions`);
+						} else if (row !== undefined)
+							addFeedback(locale().page.submissions.bulk.verdict[row.verdict], 'error');
+					}}
+				/>
+			{/if}
 			<!-- The seated editor's way out of a submission they turn out to be conflicted with.
 			     Declaring the conflict steps them down, and the database hands the submission to
 			     whoever public._choose_editor names. -->
@@ -791,7 +879,7 @@
 							<li data-testid="close-out-assignment">
 								<span>
 									<strong>{role?.name ?? '?'}</strong>: <ScholarLink id={blocker.scholar} />
-									{#if !venue.payment_free}<Tokens amount={amountFor(blocker.role)} />{/if}
+									{#if !venue.payment_free}{@render pay(blocker)}{/if}
 								</span>
 								<span class="choices">
 									<Radio
@@ -814,7 +902,7 @@
 							<li data-testid="close-out-paid">
 								<span>
 									<strong>{role?.name ?? '?'}</strong>: <ScholarLink id={paid.scholar} />
-									{#if !venue.payment_free}<Tokens amount={amountFor(paid.role)} />{/if}
+									{#if !venue.payment_free}{@render pay(paid)}{/if}
 								</span>
 								<span class="paid"><Text path={(l) => l.page.submission.closeOut.paid} /></span>
 							</li>
@@ -1075,6 +1163,13 @@
 						/>
 					{/if}
 				{/if}
+				{#if newAssignmentRole !== undefined && wouldSplitPaid(newAssignmentRole)}
+					<Feedback
+						warning
+						testid="split-paid"
+						text={(l) => l.page.submission.feedback.splitPaid}
+					/>
+				{/if}
 				{#if done}
 					<Row>
 						<Button
@@ -1106,7 +1201,7 @@
 							{/if}
 						</Button>
 						{#if !venue.payment_free && newAssignmentRole !== undefined}<Tokens
-								amount={amountFor(newAssignmentRole)}
+								amount={payForNew(newAssignmentRole)}
 							/>{/if}
 					</Row>
 				{:else}

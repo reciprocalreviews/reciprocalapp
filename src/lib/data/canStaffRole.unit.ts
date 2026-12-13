@@ -17,6 +17,7 @@ function role(id: string, priority: number, approver: string | null = null): Rol
 		invited: true,
 		takes_offers: false,
 		anonymous_authors: false,
+		shares_compensation: false,
 		desired_assignments: 1,
 		max_offers: null,
 		volunteer_visibility: 'all'

@@ -257,6 +257,12 @@
 					</Table>
 				{/if}
 
+				<!-- The split rule, stated wherever the role is, so nobody holding it is surprised by a
+				     share. Beside the admin's description rather than in it, so it cannot go stale. -->
+				{#if role.shares_compensation && showPayment}
+					<Feedback testid="role-shared-pay" text={(l) => l.view.roles.feedback.sharedPay} />
+				{/if}
+
 				<Paragraph
 					text={(l) => l.view.roles.paragraph.volunteersCount}
 					inputs={{ count: roleVolunteerCount.toString(), venue: venuePath(venue) }}

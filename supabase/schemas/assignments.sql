@@ -1677,8 +1677,7 @@ begin
         raise exception 'Submission not found';
     end if;
 
-    select amount into _amount from public.compensation
-        where role = _assignment.role and submission_type = _submission.submission_type;
+    _amount := public._assignment_pay(_assignment_id);
     if _amount is null then
         raise exception 'No compensation amount is configured for this role and submission type';
     end if;
@@ -1868,3 +1867,64 @@ from
 
 grant
 execute on function public.pay_missed_work (uuid, uuid, uuid, text, text) to authenticated;
+
+-- What an assignment pays: its role's amount for the submission's type, or null when none is
+-- configured. Every payout and payout total is sized here (complete_assignment,
+-- _finish_submission, close_submission, close_submissions, venue_reserve_health) so they
+-- cannot disagree.
+--
+-- A role that shares compensation divides that amount among its approved holders on the
+-- submission, paid or not: each gets amount / n, and amount % n of them get one more, so 5
+-- tokens between two holders pay 3 and 2. Tokens do not divide, so who gets a leftover token
+-- is a coin toss: holders are ranked by assignment id, a random v4 UUID, so each has an equal
+-- chance on any submission and over many it evens out. The id rather than a draw at payment
+-- time, so that holders paid separately agree on who got it and the shares always add up to
+-- the amount. It is sized at payment time, so a holder paid before a co-holder was seated
+-- was paid in full; the submission page warns about that.
+create or replace function public._assignment_pay (_assignment uuid) returns integer language plpgsql security definer stable
+set
+	search_path to '' as $$
+declare
+	_a public.assignments;
+	_shares boolean;
+	_amount integer;
+	_n integer;
+	_rank integer;
+begin
+	select * into _a from public.assignments where id = _assignment;
+	if not found then
+		return null;
+	end if;
+
+	select c.amount, r.shares_compensation into _amount, _shares
+	from public.roles r
+	join public.submissions s on s.id = _a.submission
+	left join public.compensation c on c.role = r.id and c.submission_type = s.submission_type
+	where r.id = _a.role;
+
+	if _amount is null or not coalesce(_shares, false) then
+		return _amount;
+	end if;
+
+	select count(*)::integer,
+		count(*) filter (where h.id <= _a.id)::integer
+	into _n, _rank
+	from public.assignments h
+	where h.submission = _a.submission and h.role = _a.role and (h.approved or h.id = _a.id);
+
+	if _n <= 1 then
+		return _amount;
+	end if;
+
+	return _amount / _n + case when _rank <= _amount % _n then 1 else 0 end;
+end;
+$$;
+
+alter function public._assignment_pay (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._assignment_pay (uuid)
+from
+	public,
+	anon,
+	authenticated;

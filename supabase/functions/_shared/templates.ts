@@ -587,6 +587,18 @@ export const Emails = {
 		optional: true,
 		section: 'venues'
 	},
+	// $1 title, $2 manuscript ID, $3 tokens returned (0 when nothing had been paid yet), $4
+	// venue path. Sent by refund_submissions to every author charged for a submission the
+	// venue took out of RR. Not optional: money moved, or a charge they were asked to
+	// approve disappeared.
+	SubmissionRefunded: {
+		subject: 'Your payment for "$1" was returned',
+		paragraphs: [
+			'The editors removed "$1" ($2) from the venue on Reciprocal Reviews.',
+			'Whatever you paid for it has been returned to you: $3 tokens. Any charge on it still awaiting your approval was cancelled.',
+			'<rr-button href="{origin}/venue/$4">Open the venue</rr-button>'
+		]
+	},
 	// $1 title, $2 the role volunteer for, $3 venue path, $4 submission id, $5 what the
 	// volunteer said they can evaluate on it, quoted so the approver can judge the offer
 	// without opening the page.

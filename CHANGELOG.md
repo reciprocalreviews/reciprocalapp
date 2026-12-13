@@ -11,6 +11,8 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **Profiles now have topics and methods you can evaluate**, which the profile asks for until one is given and the periodic reminder quotes back for updating.
 - **Authors can now correct a submission's manuscript ID, previous manuscript ID, title, expertise and note while it is under review**, from the submission's page; once it is done, only its editor can. The seated editor is emailed when a manuscript ID changes, since payments are matched by it.
 - **A done submission's page now offers to pay someone whose work was missed when it was closed**: choose their role and find them, and their work is recorded and paid for in one confirmed step. Before, it showed the review-time assignment form, which told them they had been assigned and still needed a separate Complete to pay them.
+- **Editors and admins can now refund and remove submissions that shouldn't be in RR**, from the submissions list's selection bar or the submission's page: each author gets back what they paid, charges awaiting approval are cancelled, and the authors are told. Submissions someone has already been paid for work on are kept.
+- **A role can now share its pay among everyone who holds it on a submission**, such as guest editors splitting one editorial duty: two holders of a 5-token role are paid 3 and 2 instead of 5 each, with the leftover token settled by coin toss. Turn it on in the role's settings, which explain the rule.
 
 ### Changed
 
