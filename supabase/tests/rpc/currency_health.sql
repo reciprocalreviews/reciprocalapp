@@ -9,7 +9,7 @@
 --            the target band; the digest is the service role's alone.
 --   ONCE     a minter is sent at most one digest per currency per month.
 --
--- The send_on_email_insert trigger is disabled, as in bidding_digest.sql.
+-- The send_on_email_insert trigger is disabled, as in volunteer_digest.sql.
 
 \ir ../_helpers/helpers.sql.inc
 
@@ -333,7 +333,7 @@ update public.submissions set status = 'done' where id = :'done_sub';
 select tests.create_assignment(:'ven', :'done_sub', :'s7', :'role');
 select is(
 	(select owed from public.currency_reserves(:'cur') where venue = :'ven'), 3,
-	'a declined bid and a seat on a finished submission are not owed'
+	'a declined offer and a seat on a finished submission are not owed'
 );
 
 -- ---- The flow window is clamped -------------------------------------------------

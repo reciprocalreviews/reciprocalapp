@@ -384,7 +384,7 @@ set
 				and a.approved
 				and not a.completed
 				-- Redundant with `approved` (a declined row is never approved, per
-				-- assignments_decline_only_bids_check), but states the intent.
+				-- assignments_decline_only_offers_check), but states the intent.
 				and a.declined_at is null
 				and s.status = 'reviewing'
 				and c.amount is not null
@@ -552,7 +552,7 @@ $$;
 alter function public.currency_digest_candidates () OWNER to "postgres";
 
 -- queue_currency_digest: send one minter this month's digest for one currency, at most once.
--- Like queue_bidding_digest it accepts no address, subject or body: the recipient is resolved
+-- Like queue_volunteer_digest it accepts no address, subject or body: the recipient is resolved
 -- here, re-checked as still a minter with an address who has not silenced the digest, and the
 -- body is rendered from the CurrencyDigest template at send time. The check and the stamp
 -- share a per-(currency, scholar) lock so overlapping runs cannot both send. Returns the
@@ -706,7 +706,7 @@ $$;
 alter function public.currency_largest_holders (uuid, integer) OWNER to "postgres";
 
 -- request_token_return: a minter asks one holder to give tokens back. A request, never a
--- claim: nothing moves unless the holder chooses to give. Like a call for bids it is a person
+-- claim: nothing moves unless the holder chooses to give. Like a call for volunteers it is a person
 -- writing, so it replies to that person and refuses a minter with no verified address; the
 -- minter's note is bounded the same way. At most one request per holder per currency every 90
 -- days, so it cannot become pressure. Returns the number of emails queued, 0 or 1: 0 when

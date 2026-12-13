@@ -3,7 +3,7 @@ import isRoleApprover from './isRoleApprover';
 
 /** Whether a scholar helps run a venue's reviewing — an admin, one of its editors (an
  * accepted volunteer in the priority-0 role), or an accepted volunteer in a role that
- * approves some other role — as opposed to a scholar who only bids there. Venue-wide,
+ * approves some other role — as opposed to a scholar who only offers there. Venue-wide,
  * unlike canApproveAssignment, which asks about one role on one submission: this is
  * for what such a person needs before any submission is in front of them, like a
  * manuscript ID or a volunteer's address.

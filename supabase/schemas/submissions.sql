@@ -42,21 +42,21 @@ create table submissions (
 	-- The three arrays stay aligned whether or not the row was imported.
 	constraint submissions_check check (cardinality(payments)=cardinality(authors)),
 	constraint submissions_check1 check (cardinality(transactions)=cardinality(authors)),
-	-- An optional title for public bidding
+	-- An optional title for public volunteering
 	title text not null default ''::text,
-	-- An optional description of expertise required for public bidding
+	-- An optional description of expertise required for public volunteering
 	expertise text default null,
 	-- The status of the submission in relation to payments.
 	status submission_status not null default 'reviewing',
 	-- When the submission was marked done (null while still under review).
 	-- Set by the mark_submission_done RPC; cannot be reverted.
 	completed_at timestamp with time zone default null,
-	-- True when bidding on this submission has been closed while it is still under
+	-- True when volunteering for this submission has been closed while it is still under
 	-- review -- typically because every seat has a reviewer, but some of them have
-	-- not yet registered, so their assignments are still pending. Blocks new bids in
-	-- every role (see the assignments INSERT policy); existing bids stay. Written only
-	-- by set_submission_open_for_bidding, by anyone who may answer bids on it.
-	bidding_closed boolean not null default false,
+	-- not yet registered, so their assignments are still pending. Blocks new offers in
+	-- every role (see the assignments INSERT policy); existing offers stay. Written only
+	-- by set_submission_open_to_volunteers, by anyone who may answer volunteers for it.
+	offers_closed boolean not null default false,
 	-- True when the row came from bulk_import_submissions rather than an author
 	-- submitting through the app. Imported rows are exempt from the non-empty
 	-- author/payment/transaction checks above, because a bulk import records that a
@@ -86,8 +86,8 @@ grant all on table public.submissions to "service_role";
 -- revoke is ineffective while authenticated holds the TABLE-level UPDATE granted
 -- by `grant all` above, so remove the table-level UPDATE and re-grant only the
 -- editable columns. (The author list among these is further gated to priority-0
--- assigned scholars by the enforce_submission_author_edits trigger.) bidding_closed
--- is left out too: set_submission_open_for_bidding writes it.
+-- assigned scholars by the enforce_submission_author_edits trigger.) offers_closed
+-- is left out too: set_submission_open_to_volunteers writes it.
 revoke
 update on public.submissions
 from
@@ -139,18 +139,18 @@ with
 -- history. service_role keeps its grant for administrative and recovery work.
 create policy "submissions cannot be deleted" on public.submissions for DELETE to authenticated using (false);
 
--- An inactive venue takes no new submissions and does not reopen bidding (#42). One trigger
+-- An inactive venue takes no new submissions and does not reopen volunteering (#42). One trigger
 -- rather than a check in each writer, because three paths insert submissions -- the client,
 -- create_submission and bulk_import_submissions -- and a rule repeated three times is a rule
 -- that will one day be missing from a fourth. A refused create_submission rolls back the
 -- charges it wrote first, so nobody is billed for a submission that was never made.
 --
--- Closing bidding stays allowed: it winds work down. Only reopening it is new work.
+-- Closing volunteering stays allowed: it winds work down. Only reopening it is new work.
 create or replace function public.submissions_need_active_venue () RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
 set
 	"search_path" to '' as $$
 begin
-	if tg_op = 'INSERT' or (old.bidding_closed and not new.bidding_closed) then
+	if tg_op = 'INSERT' or (old.offers_closed and not new.offers_closed) then
 		if public.isVenueInactive(new.venue) then
 			raise exception 'This venue is inactive' using errcode = 'RR028';
 		end if;
@@ -162,7 +162,7 @@ $$;
 alter function public.submissions_need_active_venue () OWNER to postgres;
 
 create trigger submissions_need_active_venue
-before insert or update of bidding_closed on public.submissions for each row
+before insert or update of offers_closed on public.submissions for each row
 execute function public.submissions_need_active_venue ();
 
 --------------------------------------
@@ -364,7 +364,7 @@ begin
 	from public._choose_editor(_venue, _authors, _submission_id) ce;
 
 	if _editor is not null then
-		insert into public.assignments (venue, submission, scholar, role, bid, approved)
+		insert into public.assignments (venue, submission, scholar, role, offer, approved)
 		values (_venue, _submission_id, _editor, _editor_role, false, true);
 	end if;
 
@@ -664,7 +664,7 @@ begin
                 raise exception 'A named person must already be an accepted, active volunteer in that role';
             end if;
 
-            insert into public.assignments (venue, submission, scholar, role, bid, approved)
+            insert into public.assignments (venue, submission, scholar, role, offer, approved)
             values (_venueid, _new_submission_id, _entry_person, _entry_role, false, true);
 
             _row_roles := _row_roles || _entry_role;
@@ -682,7 +682,7 @@ begin
         -- approved priority-0 assignment on it -- an editor's compensation per editor
         -- per paper.
         if _editor is not null and not _row_priority_zero then
-            insert into public.assignments (venue, submission, scholar, role, bid, approved)
+            insert into public.assignments (venue, submission, scholar, role, offer, approved)
             values (_venueid, _new_submission_id, _editor, _editor_role, false, true);
             _seated := _seated + 1;
             _row_editor_seated := true;
@@ -1324,7 +1324,7 @@ from
 -- close-out does for a seat its editor says was not done. With _pay_editors, the editor
 -- seats are then paid exactly as mark_submission_done pays them (public._finish_submission);
 -- without it, they are removed too and nobody is paid -- for papers decided elsewhere, or
--- that never belonged here. Unapproved bids and claims are left alone: a claim can still be
+-- that never belonged here. Unapproved offers and claims are left alone: a claim can still be
 -- approved after a submission is done.
 --
 -- The reserve is checked once for the whole batch, so a shortfall proposes one mint, closes
@@ -1501,14 +1501,14 @@ from
 grant
 execute on function public.close_submissions (uuid, uuid[], boolean, text, text) to authenticated;
 
--- set_submissions_open_for_bidding: open or close bidding on many submissions under review.
--- The per-submission set_submission_open_for_bidding admits whoever may answer bids on
+-- set_submissions_open_to_volunteers: open or close it to volunteers on many submissions under review.
+-- The per-submission set_submission_open_to_volunteers admits whoever may answer volunteers for
 -- each; this admits the venue's admins and top-role holders for any of them.
 --
 -- Own verdicts:
---   done      no longer under review, so bidding is moot
---   updated   bidding is now as asked
-create or replace function public.set_submissions_open_for_bidding (_venue uuid, _submissions uuid[], _open boolean) returns jsonb language plpgsql security definer
+--   done      no longer under review, so volunteering is moot
+--   updated   volunteering is now as asked
+create or replace function public.set_submissions_open_to_volunteers (_venue uuid, _submissions uuid[], _open boolean) returns jsonb language plpgsql security definer
 set
 	search_path to '' as $$
 declare
@@ -1532,7 +1532,7 @@ begin
 		elsif _caller = any(_s.authors) or public.isConflicted(_s.id) then
 			_verdict := 'recused';
 		else
-			update public.submissions set bidding_closed = not _open where id = _id;
+			update public.submissions set offers_closed = not _open where id = _id;
 			_verdict := 'updated';
 		end if;
 
@@ -1547,16 +1547,16 @@ begin
 end;
 $$;
 
-alter function public.set_submissions_open_for_bidding (uuid, uuid[], boolean) OWNER to "postgres";
+alter function public.set_submissions_open_to_volunteers (uuid, uuid[], boolean) OWNER to "postgres";
 
 revoke
-execute on function public.set_submissions_open_for_bidding (uuid, uuid[], boolean)
+execute on function public.set_submissions_open_to_volunteers (uuid, uuid[], boolean)
 from
 	public,
 	anon;
 
 grant
-execute on function public.set_submissions_open_for_bidding (uuid, uuid[], boolean) to authenticated;
+execute on function public.set_submissions_open_to_volunteers (uuid, uuid[], boolean) to authenticated;
 
 -- delete_submissions: remove submissions that should not be here at all -- rows an import
 -- brought in by mistake, or papers the venue does not handle.

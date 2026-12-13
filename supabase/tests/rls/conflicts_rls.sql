@@ -34,10 +34,10 @@ select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as su
 -- A separate venue (different admin, same currency is fine since minter disjoint).
 select tests.create_venue(:'cur', array[:'other_admin']::uuid[]) as other_ven \gset
 
--- A BIDDABLE role at the venue and an accepted volunteer for it. The role must be
--- biddable so the volunteer can see the submission: the INSERT policy's with-check
+-- A TAKES_OFFERS role at the venue and an accepted volunteer for it. The role must be
+-- takes_offers so the volunteer can see the submission: the INSERT policy's with-check
 -- reads submissions to resolve the venue, and that read is itself subject to the
--- submissions SELECT policy (only authors/assignees/biddable-role volunteers).
+-- submissions SELECT policy (only authors/assignees/takes-offers-role volunteers).
 select tests.create_role(:'ven', 0, null, true) as role \gset
 select tests.create_volunteer(:'volunteer', :'role') as vol \gset
 

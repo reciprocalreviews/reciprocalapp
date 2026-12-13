@@ -66,8 +66,8 @@
 		submissions,
 		/** All volunteers for this venue (if an editor) and all accepted, active volunteers for everyone else */
 		volunteering,
-		/** The viewer's bid budget per biddable role they volunteer for */
-		bidBudgets,
+		/** The viewer's offer limit per role that takes offers they volunteer for */
+		offerBudgets,
 		/** All roles in this venue */
 		roles,
 		/** If an editor, all submission assignments; otherwise, all of the current scholar's assignments. */
@@ -131,18 +131,18 @@
 			: new Set(submissionEditors.filter((s) => s.has_editor).map((s) => s.submission))
 	);
 
-	/** The viewer's bid budget for a role, or undefined if the role sets none. */
-	function bidBudget(role: RoleID): { used: number; limit: number } | undefined {
-		const budget = bidBudgets[role];
-		return budget === undefined || budget === null || budget.bid_limit === null
+	/** The viewer's offer limit for a role, or undefined if the role sets none. */
+	function offerBudget(role: RoleID): { used: number; limit: number } | undefined {
+		const budget = offerBudgets[role];
+		return budget === undefined || budget === null || budget.offer_limit === null
 			? undefined
-			: { used: budget.used, limit: budget.bid_limit };
+			: { used: budget.used, limit: budget.offer_limit };
 	}
 
-	/** Whether the viewer has used their whole bid budget for a role. Bids placed before
-	 * the budget existed can leave someone past it; they still may not bid again. */
-	function bidLimitReached(role: RoleID) {
-		const budget = bidBudget(role);
+	/** Whether the viewer has used their whole offer limit for a role. Offers placed before
+	 * the budget existed can leave someone past it; they still may not volunteer again. */
+	function offerLimitReached(role: RoleID) {
+		const budget = offerBudget(role);
 		return budget !== undefined && budget.used >= budget.limit;
 	}
 
@@ -192,14 +192,14 @@
 						);
 						// Venue-wide check: could this scholar approve assignments for this
 						// role on some submission? Used only for column visibility — the
-						// per-submission gate below decides whether bid counts and approve
+						// per-submission gate below decides whether offer counts and approve
 						// buttons actually render in each cell.
 						const couldApprove =
 							uid !== null && (isAdmin || isRoleApprover(role, volunteering, uid));
 
 						return {
 							...role,
-							isVisible: isAdmin || role.biddable || hasRole || couldApprove,
+							isVisible: isAdmin || role.takes_offers || hasRole || couldApprove,
 							hasRole,
 							couldApprove
 						};
@@ -209,7 +209,7 @@
 
 	/** Whether this scholar helps run the venue's reviewing — a venue admin, one of
 	 * its editors, or the approver of some role — as opposed to a scholar who is only
-	 * bidding here. The manuscript ID is gated on this rather than on author visibility,
+	 * volunteering here. The manuscript ID is gated on this rather than on author visibility,
 	 * because an editor at an anonymized venue still needs the ID to find the
 	 * submission in the system it came from. */
 	const isVenueApprover = $derived(venueApprover(venue, roles ?? [], volunteering ?? [], uid));
@@ -425,8 +425,8 @@
 		| 'assignRole'
 		| 'closePayEditors'
 		| 'closePayNobody'
-		| 'closeBidding'
-		| 'openBidding'
+		| 'closeToVolunteers'
+		| 'openToVolunteers'
 		| 'delete';
 
 	/** What this viewer may do to selected rows. Admins and top-role holders may do anything,
@@ -441,7 +441,13 @@
 		if (canAssignEditors) actions.push('assignEditors');
 		if (assignableRoles.length > 0) actions.push('assignRole');
 		if (venueWide)
-			actions.push('closePayEditors', 'closePayNobody', 'closeBidding', 'openBidding', 'delete');
+			actions.push(
+				'closePayEditors',
+				'closePayNobody',
+				'closeToVolunteers',
+				'openToVolunteers',
+				'delete'
+			);
 		return actions;
 	});
 
@@ -553,9 +559,9 @@
 		};
 	}
 
-	async function setBidding(ids: SubmissionID[], open: boolean): Promise<BulkOutcome> {
+	async function setOpenToVolunteers(ids: SubmissionID[], open: boolean): Promise<BulkOutcome> {
 		if (venue === null) return null;
-		const rows = await handle(db().setSubmissionsOpenForBidding(venue.id, ids, open));
+		const rows = await handle(db().setSubmissionsOpenToVolunteers(venue.id, ids, open));
 		if (typeof rows !== 'object') return null;
 		const updated = succeededRows(rows);
 		return {
@@ -569,8 +575,8 @@
 						: {
 								text: (l) =>
 									open
-										? l.page.submissions.bulk.result.biddingOpened
-										: l.page.submissions.bulk.result.biddingClosed,
+										? l.page.submissions.bulk.result.openedToVolunteers
+										: l.page.submissions.bulk.result.offersClosed,
 								inputs: { ids: idsText(updated.map(rowID)) }
 							}
 				]
@@ -738,9 +744,9 @@
 			case 'closePayNobody':
 				outcome = await closeOut(ids, bulkAction === 'closePayEditors');
 				break;
-			case 'closeBidding':
-			case 'openBidding':
-				outcome = await setBidding(ids, bulkAction === 'openBidding');
+			case 'closeToVolunteers':
+			case 'openToVolunteers':
+				outcome = await setOpenToVolunteers(ids, bulkAction === 'openToVolunteers');
 				break;
 			case 'delete':
 				outcome = await deleteChosen(ids);
@@ -815,23 +821,23 @@
 			{/if}
 		{/snippet}
 
-		<!-- One prompt for bidding, however many roles take bids, with each limited role's
-		     budget beneath it, for those who volunteer in a role that takes bids: an editor
-		     or admin who bids on nothing doesn't need it above their tools. -->
+		<!-- One prompt to volunteers, however many roles take offers, with each limited role's
+		     budget beneath it, for those who volunteer in a role that takes offers: an editor
+		     or admin who volunteers for nothing doesn't need it above their tools. -->
 		{#if uid && !done && venue.inactive === null}
-			{@const biddable = visibleRoles.filter((r) => r.biddable && r.hasRole)}
-			{#if biddable.length > 0}
+			{@const offerRoles = visibleRoles.filter((r) => r.takes_offers && r.hasRole)}
+			{#if offerRoles.length > 0}
 				<Tip>
-					<Text path={(l) => l.page.submissions.tip.bid} />
-					{#if biddable.some((role) => bidBudget(role.id) !== undefined)}
+					<Text path={(l) => l.page.submissions.tip.offer} />
+					{#if offerRoles.some((role) => offerBudget(role.id) !== undefined)}
 						<ul class="budgets">
-							{#each biddable as role (role.id)}
-								{@const budget = bidBudget(role.id)}
+							{#each offerRoles as role (role.id)}
+								{@const budget = offerBudget(role.id)}
 								{#if budget !== undefined}
 									<li data-testid="budget-{role.name}">
 										<strong>
 											<Text
-												path={(l) => l.page.submissions.tip.bidBudget}
+												path={(l) => l.page.submissions.tip.offerBudget}
 												inputs={{
 													role: role.name,
 													used: budget.used.toString(),
@@ -843,7 +849,7 @@
 								{/if}
 							{/each}
 						</ul>
-						<Text path={(l) => l.page.submissions.tip.bidBudgetNote} />
+						<Text path={(l) => l.page.submissions.tip.offerBudgetNote} />
 					{/if}
 				</Tip>
 			{/if}
@@ -853,7 +859,7 @@
 		     waiting for an editor. Everything done to many submissions at once is an action on
 		     the selected rows, in the bar beneath, so the list stays near the top. -->
 		<div class="toolbar">
-			<!-- Active by default: that is what bidders and editors act on, and the done list
+			<!-- Active by default: that is what volunteers and editors act on, and the done list
 			     only grows. Done submissions are one click away rather than mixed in. A search
 			     reads both, except "all except these", which keeps to the state chosen. -->
 			<div class="modes" onchange={() => setMode(mode)}>
@@ -1117,7 +1123,7 @@
 							: l.page.submissions.feedback.noneFiltered}
 				></Feedback>
 			{:else}
-				<!-- Show a full-width table of all submissions, metadata about each, and bidding buttons if the current scholar is a volunteer. -->
+				<!-- Show a full-width table of all submissions, metadata about each, and volunteering buttons if the current scholar is a volunteer. -->
 				<Table full>
 					{#snippet header()}
 						{#if canSelect}
@@ -1204,7 +1210,7 @@
 							</Button>
 						</th>
 						<th>{locale().page.submissions.headers.progress}</th>
-						<!-- If bidding is enabled, add column for each of the scholar's volunteer roles -->
+						<!-- If volunteering is enabled, add column for each of the scholar's volunteer roles -->
 						{#each visibleRoles as role}
 							<th>{role.name}</th>
 						{/each}
@@ -1290,7 +1296,7 @@
 									<span title={locale().page.submissions.cell.anonymized}>{UnknownLabel}</span>
 								{/if}
 							</td>
-							<!-- Expertise is what a bidder reads to decide whether to bid, and it
+							<!-- Expertise is what a volunteer reads to decide whether to volunteer, and it
 							     is nullable — the detail page writes null back for empty input. An
 							     empty cell looked broken rather than unanswered. -->
 							<td>{submission.expertise?.trim() ? submission.expertise : EmptyLabel}</td>
@@ -1299,7 +1305,7 @@
 									{submission.externalid}
 								</td>
 							{:else}
-								<!-- Withheld from a scholar who is only bidding: the ID is the key
+								<!-- Withheld from a scholar who is only volunteering: the ID is the key
 								     this paper is filed under in the venue's own reviewing system,
 								     so it leads back to the authors the column above is hiding.
 								     Editors and role approvers keep it — it is how they find the
@@ -1378,7 +1384,7 @@
 									{/if}
 								</Column>
 							</td>
-							<!-- If we have all the information, show metadata about bidding. -->
+							<!-- If we have all the information, show metadata about volunteering. -->
 							{#each visibleRoles as role, roleIndex}
 								<!-- This cell should show all actions available for this role and submission, based on the current scholar's role. -->
 								{@const roleScholarIDs =
@@ -1393,16 +1399,16 @@
 											)}
 											{@const approvedAssignments =
 												roleAssignments?.filter((a) => a.approved) ?? []}
-											{@const bids =
+											{@const offers =
 												roleAssignments?.filter(
-													(a) => a.bid && !a.approved && a.declined_at === null
+													(a) => a.offer && !a.approved && a.declined_at === null
 												) ?? []}
-											{@const scholarsBid = bids?.find((a) => a.scholar === uid)}
-											<!-- A declined bid is answered, so it is not counted among the
-											     bids waiting on an approver, and its bidder sees the answer
-											     in place of the bid buttons. -->
-											{@const scholarsDeclinedBid = roleAssignments?.find(
-												(a) => a.scholar === uid && a.bid && !a.approved && a.declined_at !== null
+											{@const scholarsOffer = offers?.find((a) => a.scholar === uid)}
+											<!-- A declined offer is answered, so it is not counted among the
+											     offers waiting on an approver, and its volunteer sees the answer
+											     in place of the offer buttons. -->
+											{@const scholarsDeclinedOffer = roleAssignments?.find(
+												(a) => a.scholar === uid && a.offer && !a.approved && a.declined_at !== null
 											)}
 											{@const scholarAlreadyAssigned = approvedAssignments.some(
 												(a) => a.scholar === uid
@@ -1426,98 +1432,98 @@
 												{/each}
 											{/if}
 
-											<!-- Show bidding if the role is biddable. Bidding closes when the
+											<!-- Show volunteering if the role takes offers. Volunteering closes when the
 											     number of *approved* assignments reaches the role's desired count
-											     (pending bids don't count toward closure), when the submission is
-											     done, or when its editor has closed bidding on it. -->
-											{#if role.biddable && !scholarAlreadyAssigned}
-												<!-- An inactive venue takes no bids (#42); it reads as closed. -->
-												{@const biddingOpen =
+											     (pending offers don't count toward closure), when the submission is
+											     done, or when its editor has closed volunteering for it. -->
+											{#if role.takes_offers && !scholarAlreadyAssigned}
+												<!-- An inactive venue takes no offers (#42); it reads as closed. -->
+												{@const openToVolunteers =
 													venue.inactive === null &&
-													!submission.bidding_closed &&
+													!submission.offers_closed &&
 													submission.status !== 'done' &&
 													approvedAssignments.length < role.desired_assignments}
 
-												<!-- Approvers always see the pending bid count, regardless of whether
-												     bidding is open or closed, so they can act on outstanding bids. -->
+												<!-- Approvers always see the pending offer count, regardless of whether
+												     it is open to volunteers or closed, so they can act on outstanding offers. -->
 												{#if isApproverHere}
 													<div>
-														<strong>{bids.length}</strong>
-														{locale().page.submissions.cell.bids}
+														<strong>{offers.length}</strong>
+														{locale().page.submissions.cell.offers}
 													</div>
 												{/if}
 
-												{#if scholarsDeclinedBid !== undefined}
-													<div data-testid={`bid-declined-${index}-${roleIndex}`}>
+												{#if scholarsDeclinedOffer !== undefined}
+													<div data-testid={`offer-declined-${index}-${roleIndex}`}>
 														<strong>{locale().page.submissions.cell.declined}</strong>
 														<blockquote class="decline-reason">
-															{scholarsDeclinedBid.decline_reason}
+															{scholarsDeclinedOffer.decline_reason}
 														</blockquote>
 													</div>
 												{:else if submission.authors.includes(uid) || conflicts.some((c) => c.scholarid === uid && c.submissionid === submission.id)}
-													<!-- Can't bid if conflicted -->
+													<!-- Can't offer if conflicted -->
 													<div><strong>{locale().page.submissions.cell.conflicted}</strong></div>
-												{:else if scholarsBid !== undefined && submission.status !== 'done'}
-													<!-- The preference and unbid. A pending bid counts against the
-													     bidder's budget until it is withdrawn, so it stays withdrawable
-													     after bidding closes. -->
+												{:else if scholarsOffer !== undefined && submission.status !== 'done'}
+													<!-- The preference and withdraw. A pending offer counts against the
+													     volunteer's budget until it is withdrawn, so it stays withdrawable
+													     after volunteering closes. -->
 													{#if sortedLevels.length > 0}
 														{@const currentLabel = sortedLevels.find(
-															(l) => l.id === scholarsBid.preferenceid
+															(l) => l.id === scholarsOffer.preferenceid
 														)?.label}
 														{#if currentLabel !== undefined}
-															<div data-testid={`bid-preference-${index}-${roleIndex}`}>
+															<div data-testid={`offer-preference-${index}-${roleIndex}`}>
 																<em>{currentLabel}</em>
 															</div>
 														{/if}
 													{/if}
 													<Button
-														testid={`unbid-${index}-${roleIndex}`}
+														testid={`withdraw-${index}-${roleIndex}`}
 														strings={(l) => ({
-															tip: l.page.submissions.button.unbid.tip.replace(
+															tip: l.page.submissions.button.withdraw.tip.replace(
 																'{role}',
 																role?.description ?? 'in this role'
 															),
-															label: l.page.submissions.button.unbid.label
+															label: l.page.submissions.button.withdraw.label
 														})}
-														action={() => handle(db().deleteAssignment(scholarsBid.id))}
+														action={() => handle(db().deleteAssignment(scholarsOffer.id))}
 													/>
-													{#if submission.bidding_closed}
-														<div data-testid={`not-open-for-bidding-${index}-${roleIndex}`}>
-															<strong>{locale().page.submissions.cell.notOpenForBidding}</strong>
+													{#if submission.offers_closed}
+														<div data-testid={`not-open-to-volunteers-${index}-${roleIndex}`}>
+															<strong>{locale().page.submissions.cell.notOpenToVolunteers}</strong>
 														</div>
-													{:else if !biddingOpen}
+													{:else if !openToVolunteers}
 														<div>
-															<strong>{locale().page.submissions.cell.biddingClosed}</strong>
+															<strong>{locale().page.submissions.cell.offersClosed}</strong>
 														</div>
 													{/if}
-												{:else if biddingOpen}
-													{#if bidLimitReached(role.id)}
+												{:else if openToVolunteers}
+													{#if offerLimitReached(role.id)}
 														<div data-testid={`limit-reached-${index}-${roleIndex}`}>
-															<strong>{locale().page.submissions.cell.bidLimitReached}</strong>
+															<strong>{locale().page.submissions.cell.offerLimitReached}</strong>
 														</div>
 													{:else}
 														{#if sortedLevels.length === 0}
-															<!-- No preference levels: legacy yes/no bid -->
+															<!-- No preference levels: legacy yes/no offer -->
 															<Button
-																testid={`bid-${index}-${roleIndex}`}
+																testid={`offer-${index}-${roleIndex}`}
 																strings={(l) => ({
-																	tip: l.page.submissions.button.bid.tip.replace(
+																	tip: l.page.submissions.button.offer.tip.replace(
 																		'{role}',
 																		role?.description ?? 'in this role'
 																	),
-																	label: l.page.submissions.button.bid.label
+																	label: l.page.submissions.button.offer.label
 																})}
 																action={() =>
 																	handle(db().createAssignment(submission.id, uid, role.id, true))}
 															/>
 														{:else}
-															<!-- Preference levels defined: one bid button per level -->
+															<!-- Preference levels defined: one offer button per level -->
 															{#each sortedLevels as level}
 																<Button
-																	testid={`bid-${index}-${roleIndex}-${level.rank}`}
+																	testid={`offer-${index}-${roleIndex}-${level.rank}`}
 																	strings={(l) => ({
-																		tip: l.page.submissions.button.bid.tip.replace(
+																		tip: l.page.submissions.button.offer.tip.replace(
 																			'{role}',
 																			role?.description ?? 'in this role'
 																		),
@@ -1538,12 +1544,12 @@
 															{/each}
 														{/if}
 													{/if}
-												{:else if submission.bidding_closed}
-													<div data-testid={`not-open-for-bidding-${index}-${roleIndex}`}>
-														<strong>{locale().page.submissions.cell.notOpenForBidding}</strong>
+												{:else if submission.offers_closed}
+													<div data-testid={`not-open-to-volunteers-${index}-${roleIndex}`}>
+														<strong>{locale().page.submissions.cell.notOpenToVolunteers}</strong>
 													</div>
 												{:else}
-													<div><strong>{locale().page.submissions.cell.biddingClosed}</strong></div>
+													<div><strong>{locale().page.submissions.cell.offersClosed}</strong></div>
 												{/if}
 											{/if}
 										{:else}

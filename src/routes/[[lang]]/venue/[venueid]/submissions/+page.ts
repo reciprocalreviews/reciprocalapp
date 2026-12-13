@@ -25,7 +25,7 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 	}
 
 	// The list shows one state at a time: active submissions by default, done ones with
-	// `?done`. Filtered here rather than on the page, so the active list a bidder reads,
+	// `?done`. Filtered here rather than on the page, so the active list a volunteer reads,
 	// and every read below keyed on it, doesn't grow with the venue's history.
 	const done = url.searchParams.has('done');
 
@@ -116,10 +116,10 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 		mightAssignEditors ? db.getVenueEditors(venueid) : { data: [] }
 	]);
 
-	// The viewer's bid budget in each biddable role they volunteer for, keyed by role.
-	const bidRoles = (roles ?? []).filter(
+	// The viewer's offer limit in each role that takes offers they volunteer for, keyed by role.
+	const offerRoles = (roles ?? []).filter(
 		(role) =>
-			role.biddable &&
+			role.takes_offers &&
 			(volunteering ?? []).some(
 				(v) => v.roleid === role.id && v.scholarid === uid && v.active && v.accepted === 'accepted'
 			)
@@ -144,11 +144,11 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 
 	const [budgets, { data: editorConflicts }] = await Promise.all([
 		Promise.all(
-			bidRoles.map(async (role) => [role.id, (await db.getBidBudget(role.id)).data] as const)
+			offerRoles.map(async (role) => [role.id, (await db.getOfferBudget(role.id)).data] as const)
 		),
 		assignsEditors ? db.getConflictsOf((editors ?? []).map((editor) => editor.id)) : { data: [] }
 	]);
-	const bidBudgets = Object.fromEntries(budgets);
+	const offerBudgets = Object.fromEntries(budgets);
 
 	return {
 		venue,
@@ -157,7 +157,7 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 		submissions,
 		unmatchedCount,
 		volunteering,
-		bidBudgets,
+		offerBudgets,
 		roles,
 		assignments,
 		submissionEditors,

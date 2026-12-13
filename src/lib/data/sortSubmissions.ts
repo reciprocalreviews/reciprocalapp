@@ -36,7 +36,7 @@ export type SubmissionsViewContext = {
 	rolesById: Map<string, { anonymous_authors: boolean; priority: number }>;
 	/** Whether the viewer can approve assignments for any role at this venue —
 	 * a venue admin, an editor, or the approver of some role. This is the line
-	 * between someone running the venue's reviewing and someone only bidding in
+	 * between someone running the venue's reviewing and someone only volunteering in
 	 * it, and it is what the manuscript ID is gated on. */
 	isVenueApprover: boolean;
 	/** Which submissions already have someone in the venue's editor role, from
@@ -156,8 +156,8 @@ export function submissionsView(context: SubmissionsViewContext) {
 	 * every editor and associate editor at a venue whose roles are anonymized,
 	 * which is the default and, in practice, most of them.
 	 *
-	 * So the line is drawn at bidding rather than at author visibility. A scholar
-	 * choosing what to bid on has no editorial access to look the ID up with, and
+	 * So the line is drawn at volunteering rather than at author visibility. A scholar
+	 * choosing what to volunteer for has no editorial access to look the ID up with, and
 	 * that is who this withholds it from. An anonymized editor still cannot see
 	 * the author list here — that is what anonymous_authors is for — and whatever
 	 * they could learn by taking the ID to the external system, they could learn

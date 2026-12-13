@@ -21,7 +21,7 @@ import {
 	ReeseDigest,
 	TwoVenueDigest,
 	totalOf
-} from '../src/email/biddingDigest.fixtures.ts';
+} from '../src/email/volunteerDigest.fixtures.ts';
 
 const BASE = process.env.CONTACT_SHEET_BASE ?? 'http://localhost:5173';
 const ORIGIN = 'https://reciprocal.reviews';
@@ -48,7 +48,7 @@ const EMAILS = [
 		id: 'digest',
 		name: 'Weekly digest, one venue',
 		note: 'Reese Urcher’s real open submissions from the seed. Need first; the two “peer review” matches lead their tiers.',
-		event: 'BiddingDigest',
+		event: 'VolunteerDigest',
 		args: digest(ReeseDigest),
 		scholar: REESE.id
 	},
@@ -56,7 +56,7 @@ const EMAILS = [
 		id: 'digest-two-venues',
 		name: 'Weekly digest, two venues',
 		note: 'Groups sort by venue name. A group lists seven and counts the rest.',
-		event: 'BiddingDigest',
+		event: 'VolunteerDigest',
 		args: digest(TwoVenueDigest),
 		scholar: REESE.id
 	},
@@ -64,28 +64,28 @@ const EMAILS = [
 		id: 'digest-hostile',
 		name: 'Weekly digest, hostile titles',
 		note: 'Markup, a link and entities in scholar-supplied fields all render as inert text.',
-		event: 'BiddingDigest',
+		event: 'VolunteerDigest',
 		args: digest(HostileDigest),
 		scholar: REESE.id
 	},
 	{
-		id: 'new-bid',
+		id: 'new-offer',
 		name: 'An existing optional notice',
 		note: 'Every silenceable email now ends with where to turn it off.',
-		event: 'NewBid',
+		event: 'NewOffer',
 		args: ['Retraction Notices as a Genre', 'Reviewer', 'knowledge', SUBMISSION],
 		scholar: EDITOR_ID
 	},
 	{
-		id: 'call-for-bids',
+		id: 'call-for-volunteers',
 		name: 'An optional notice with its own Reply-To',
 		note: 'The settings sentence follows the reply-to footer too.',
-		event: 'CallForBids',
+		event: 'CallForVolunteers',
 		args: [
 			'Transactions on Knowledge',
 			'Ed Itor',
 			'editor',
-			'We have three papers without a single referee. If any of them is close to your work, please bid this week.',
+			'We have three papers without a single referee. If any of them is close to your work, please offer this week.',
 			'Reviewer',
 			'knowledge'
 		],

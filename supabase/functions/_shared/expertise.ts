@@ -1,8 +1,8 @@
 // How an expertise field -- a volunteer's for a role, or a submission's -- becomes keywords.
 //
-// The volunteers roster shows these as chips. The weekly bidding digest matches on the same
-// rule in SQL (private.expertise_keys in supabase/schemas/bidding_digests.sql), and
-// supabase/tests/rpc/bidding_digest.sql holds the two to the same cases, so a keyword the email
+// The volunteers roster shows these as chips. The weekly volunteering digest matches on the same
+// rule in SQL (private.expertise_keys in supabase/schemas/volunteer_digests.sql), and
+// supabase/tests/rpc/volunteer_digest.sql holds the two to the same cases, so a keyword the email
 // says matched is a chip on that page.
 //
 // Beside the edge functions only so the rule has one home that both runtimes could read, and

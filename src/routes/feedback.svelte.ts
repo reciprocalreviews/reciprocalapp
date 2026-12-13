@@ -68,7 +68,7 @@ export async function handle<T>(
 			addFeedback(success, 'success');
 		// One banner per notification, except that a batch of one kind collapses into a single
 		// banner that names the first and counts the rest. One per recipient is right for the
-		// one or two most actions have, and unusable for the ones that fan out: a call for bids
+		// one or two most actions have, and unusable for the ones that fan out: a call for volunteers
 		// to a three-hundred-volunteer role filled the sticky header with three hundred bars,
 		// each needing its own click. See collapseNotifications for the rules.
 		if (notified) {

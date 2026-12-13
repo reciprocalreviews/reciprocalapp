@@ -19,7 +19,7 @@ select tests.create_scholar('sc_admin@test.local') as admin \gset
 select tests.create_scholar('sc_author@test.local') as author \gset
 select tests.create_scholar('sc_editor@test.local') as editor \gset
 select tests.create_scholar('sc_ae@test.local') as ae \gset
-select tests.create_scholar('sc_bidder@test.local') as bidder \gset
+select tests.create_scholar('sc_offerer@test.local') as volunteer \gset
 select tests.create_scholar('sc_reviewer@test.local') as reviewer \gset
 select tests.create_scholar('sc_outsider@test.local') as outsider \gset
 
@@ -51,7 +51,7 @@ returning id as sub2 \gset
 
 select tests.create_assignment(:'ven', :'sub', :'editor', :'editor_role') as a1 \gset
 select tests.create_assignment(:'ven', :'sub', :'ae', :'ae_role') as a2 \gset
-select tests.create_assignment(:'ven', :'sub', :'bidder', :'ae_role', false, true) as a3 \gset
+select tests.create_assignment(:'ven', :'sub', :'volunteer', :'ae_role', false, true) as a3 \gset
 select tests.create_assignment(:'ven', :'sub', :'reviewer', :'reviewer_role') as a4 \gset
 
 -- ---- The Associate Editor ------------------------------------------------------
@@ -94,11 +94,11 @@ select is(
 	0,
 	'a reviewer in an anonymous-author role sees nothing'
 );
-select tests.authenticate_as(:'bidder');
+select tests.authenticate_as(:'volunteer');
 select is(
 	(select count(*)::int from public.submission_charges(array[:'sub']::uuid[])),
 	0,
-	'an unapproved bidder sees nothing'
+	'an unapproved volunteer sees nothing'
 );
 select tests.authenticate_as(:'outsider');
 select is(

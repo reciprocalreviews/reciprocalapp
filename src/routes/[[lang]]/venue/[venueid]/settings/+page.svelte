@@ -86,7 +86,7 @@
 	const STATUS = 'status';
 	/** Display order. Numbering is derived from this list filtered by
 	 * `visibleSteps` so hiding a section (e.g. preference levels when nothing
-	 * is biddable) renumbers the rest. */
+	 * takes offers) renumbers the rest. */
 	const STEPS_IN_ORDER = [
 		// First, because every step below it renders links and copy-paste snippets built
 		// from the address, and because a venue cannot be activated without one.
@@ -96,7 +96,7 @@
 		ROLES,
 		VISIBILITY,
 		PREFERENCE_LEVELS,
-		// Not hidden with preference levels: claims are declined too, biddable roles or not.
+		// Not hidden with preference levels: claims are declined too, roles that take offers or not.
 		DECLINE_REASONS,
 		TEMPLATES,
 		BULK_IMPORT,
@@ -116,9 +116,9 @@
 			(venue?.admins ?? []).some((admin) => (currency?.minters ?? []).includes(admin))
 	);
 
-	const hasBiddableRole = $derived((roles ?? []).some((r) => r.biddable));
+	const hasOfferTakingRole = $derived((roles ?? []).some((r) => r.takes_offers));
 	const visibleSteps = $derived(
-		STEPS_IN_ORDER.filter((s) => s !== PREFERENCE_LEVELS || hasBiddableRole)
+		STEPS_IN_ORDER.filter((s) => s !== PREFERENCE_LEVELS || hasOfferTakingRole)
 	);
 	function stepNumber(id: StepId): number {
 		return visibleSteps.indexOf(id) + 1;
@@ -384,8 +384,8 @@
 			label={(l) => l.page.settings.checkbox.vetThanks}
 		/>
 
-		<!-- Step 6: Bid preference levels (only when at least one role is biddable) -->
-		{#if hasBiddableRole}
+		<!-- Step 6: Interest levels (only when at least one role takes offers) -->
+		{#if hasOfferTakingRole}
 			<Subheader
 				id="preference-levels"
 				icon={SettingsLabel}
@@ -398,7 +398,7 @@
 			<PreferenceLevels {venue} levels={preferenceLevels ?? []} />
 		{/if}
 
-		<!-- Step 7: What approvers can say when they decline a bid or claim (#218) -->
+		<!-- Step 7: What approvers can say when they decline an offer or claim (#218) -->
 		<Subheader
 			id="decline-reasons"
 			icon={SettingsLabel}

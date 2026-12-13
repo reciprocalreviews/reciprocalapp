@@ -164,7 +164,7 @@ const handler = async (request: Request): Promise<Response> => {
 					})
 				});
 
-			// Resend allows 10 requests a second per team, and a fan-out -- a call for bids, the
+			// Resend allows 10 requests a second per team, and a fan-out -- a call for volunteers, the
 			// Monday digest, an import -- can post more than that at once. A 429 means nothing
 			// was sent, so it is safe to try once more after the wait Resend asks for. Only once,
 			// and briefly: pg_net gives this whole request five seconds, and a longer wait would

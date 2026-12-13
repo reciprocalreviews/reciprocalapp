@@ -129,8 +129,8 @@ grant all on FUNCTION public.isAdmin (_venueid uuid) to authenticated;
 grant all on FUNCTION public.isAdmin (_venueid uuid) to service_role;
 
 -- Whether a venue is inactive: being configured, or closed. An inactive venue takes no new
--- work -- no submissions, no volunteers signing themselves up, no bids, no calls for bids, no
--- reopened bidding -- while its admins configure it, staff its roles, and settle what is
+-- work -- no submissions, no volunteers signing themselves up, no offers, no calls for volunteers, no
+-- reopened volunteering -- while its admins configure it, staff its roles, and settle what is
 -- already in flight (#42). The triggers that enforce that call this, so the rule has one
 -- definition. Invoker, not definer: venues are world-readable, so it needs no privilege of
 -- its own, and it stays out of the definer grant sweep.

@@ -9,14 +9,14 @@ const SUBMISSION_ID = SEED.submissions.tok001.id;
 const SUBMISSION_002 = SEED.submissions.tok002.id;
 const REVIEWER_ROLE = SEED.roles.reviewer;
 /** The reviewer-only scholar `filters.uniqueReviewer` picks out. */
-const BIDDER_ID = SEED.scholars.r4.id;
+const OFFERER_ID = SEED.scholars.r4.id;
 
-const APPROVE_BID_TIP =
-	'Accept this bid for compensation. Also assign them in your reviewing system.';
+const APPROVE_OFFER_TIP =
+	'Accept this offer for compensation. Also assign them in your reviewing system.';
 const APPROVE_ANYWAY_TIP = 'Assign this scholar despite the load warning';
 const UNASSIGN_TIP = 'Remove this assignment';
 
-test('AE assigns two reviewer bids and bidding closes', async ({ page, context }) => {
+test('AE assigns two reviewer offers and volunteering closes', async ({ page, context }) => {
 	await login('ae@uni.edu', page, context);
 
 	// Submissions list shows the submission.
@@ -27,12 +27,12 @@ test('AE assigns two reviewer bids and bidding closes', async ({ page, context }
 	await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 	await page.waitForLoadState('networkidle');
 
-	// Two pending bids waiting for assignment, plus one already-approved Reviewer
+	// Two pending offers waiting for assignment, plus one already-approved Reviewer
 	// from the seed, producing one Unassign button.
-	await expect(page.getByRole('button', { name: APPROVE_BID_TIP })).toHaveCount(2);
+	await expect(page.getByRole('button', { name: APPROVE_OFFER_TIP })).toHaveCount(2);
 	await expect(page.getByRole('button', { name: UNASSIGN_TIP })).toHaveCount(1);
 
-	// A bidder's address is there before their bid is accepted too, so the AE can ask them
+	// A volunteer's address is there before their offer is accepted too, so the AE can ask them
 	// about it first.
 	await expect(page.getByTestId('assignee-email')).toHaveCount(3);
 	await expect(
@@ -44,14 +44,14 @@ test('AE assigns two reviewer bids and bidding closes', async ({ page, context }
 		page.getByTestId('assignee-orcid').filter({ hasText: SEED.scholars.r4.orcid })
 	).toHaveAttribute('href', `https://orcid.org/${SEED.scholars.r4.orcid}`);
 
-	// Assign the first bid; one fewer pending, one more Unassign.
-	await page.getByRole('button', { name: APPROVE_BID_TIP }).first().click();
-	await expect(page.getByRole('button', { name: APPROVE_BID_TIP })).toHaveCount(1);
+	// Assign the first offer; one fewer pending, one more Unassign.
+	await page.getByRole('button', { name: APPROVE_OFFER_TIP }).first().click();
+	await expect(page.getByRole('button', { name: APPROVE_OFFER_TIP })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: UNASSIGN_TIP })).toHaveCount(2);
 
-	// Assign the remaining bid; no pending bids left, three Unassigns.
-	await page.getByRole('button', { name: APPROVE_BID_TIP }).first().click();
-	await expect(page.getByRole('button', { name: APPROVE_BID_TIP })).toHaveCount(0);
+	// Assign the remaining offer; no pending offers left, three Unassigns.
+	await page.getByRole('button', { name: APPROVE_OFFER_TIP }).first().click();
+	await expect(page.getByRole('button', { name: APPROVE_OFFER_TIP })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: UNASSIGN_TIP })).toHaveCount(3);
 
 	// Each accepted reviewer's address is under their name, so the AE can invite them in
@@ -62,12 +62,12 @@ test('AE assigns two reviewer bids and bidding closes', async ({ page, context }
 	).toHaveAttribute('href', `mailto:${SEED.scholars.r1.email}`);
 	await expect(page.getByTestId('assignee-orcid')).toHaveCount(3);
 
-	// Back on the submissions list, bidding for that submission's Reviewer role
+	// Back on the submissions list, volunteering for that submission's Reviewer role
 	// should now be closed (3 approved Reviewer assignments meets desired=3).
 	await page.goto(`/venue/${VENUE_PATH}/submissions`);
-	// Scoped to the row: a done submission's cells read "bidding closed" too.
+	// Scoped to the row: a done submission's cells read "closed to volunteers" too.
 	await expect(
-		page.locator('tr', { hasText: SUBMISSION_EXTERNAL_ID }).getByText('bidding closed')
+		page.locator('tr', { hasText: SUBMISSION_EXTERNAL_ID }).getByText('closed to volunteers')
 	).toBeVisible();
 
 	await logout(page);
@@ -102,7 +102,7 @@ test('approvers are reminded that assigning is only for compensation, linked to 
 	setSystem(null);
 
 	try {
-		// The Associate Editor, above the bids they answer: the reminder, unlinked.
+		// The Associate Editor, above the offers they answer: the reminder, unlinked.
 		await login('ae@uni.edu', page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 		await page.waitForLoadState('networkidle');
@@ -118,14 +118,14 @@ test('approvers are reminded that assigning is only for compensation, linked to 
 		await expect(reminder.getByRole('link')).toHaveAttribute('href', REVIEW_SYSTEM);
 
 		// And in brief under every row whose buttons include Assign, and only those. TOK-2025-002
-		// has pending work for this Associate Editor to assign (TOK-2025-001's bids are approved
+		// has pending work for this Associate Editor to assign (TOK-2025-001's offers are approved
 		// by the first test in this file).
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_002}`);
 		await page.waitForLoadState('networkidle');
-		// Every kind of Assign, by its tip: a bid, an unapproved direct assignment, a declined
-		// bid, or the confirming one over a bidder's cap.
+		// Every kind of Assign, by its tip: an offer, an unapproved direct assignment, a declined
+		// offer, or the confirming one over a volunteer's cap.
 		const assignButtons = page.getByRole('button', {
-			name: /^(Accept this bid for compensation|Assign for compensation|Assign this scholar)/
+			name: /^(Accept this offer for compensation|Assign for compensation|Assign this scholar)/
 		});
 		await expect(assignButtons.first()).toBeVisible();
 		const assignCount = await assignButtons.count();
@@ -150,7 +150,7 @@ test('approvers are reminded that assigning is only for compensation, linked to 
 		await expect(page.getByTestId('compensation-only')).toBeVisible();
 		await logout(page);
 
-		// A bidder, who assigns nobody, is not shown it.
+		// A volunteer, who assigns nobody, is not shown it.
 		await login(SEED.scholars.r4.email, page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 		await page.waitForLoadState('networkidle');
@@ -162,25 +162,25 @@ test('approvers are reminded that assigning is only for compensation, linked to 
 	}
 });
 
-test('over-cap bidder shows load indicator and requires confirm to assign', async ({
+test('over-cap volunteer shows load indicator and requires confirm to assign', async ({
 	page,
 	context
 }) => {
-	// Put that bidder at 1 active assignment with cap=1 on Reviewer so that
-	// their existing bid on the submission renders as over-cap. Resets any
+	// Put that volunteer at 1 active assignment with cap=1 on Reviewer so that
+	// their existing volunteer for the submission renders as over-cap. Resets any
 	// state the previous test in this file may have left behind so the test
 	// is self-contained.
 	sql(
-		`update public.volunteers set papers = 1 where scholarid = '${BIDDER_ID}' and roleid = '${REVIEWER_ROLE}';`
+		`update public.volunteers set papers = 1 where scholarid = '${OFFERER_ID}' and roleid = '${REVIEWER_ROLE}';`
 	);
 	sql(
-		`update public.assignments set bid = true, approved = false where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_ID}';`
+		`update public.assignments set offer = true, approved = false where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_ID}';`
 	);
 	sql(
-		`delete from public.assignments where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_002}';`
+		`delete from public.assignments where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_002}';`
 	);
 	sql(
-		`insert into public.assignments (venue, submission, scholar, role, bid, approved, completed) values ('${VENUE_ID}', '${SUBMISSION_002}', '${BIDDER_ID}', '${REVIEWER_ROLE}', false, true, false);`
+		`insert into public.assignments (venue, submission, scholar, role, offer, approved, completed) values ('${VENUE_ID}', '${SUBMISSION_002}', '${OFFERER_ID}', '${REVIEWER_ROLE}', false, true, false);`
 	);
 
 	try {
@@ -188,33 +188,33 @@ test('over-cap bidder shows load indicator and requires confirm to assign', asyn
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 		await page.waitForLoadState('networkidle');
 
-		// That reviewer's bid row exists; the load indicator on it reads "1 / 1" and
+		// That reviewer's offer row exists; the load indicator on it reads "1 / 1" and
 		// is over-cap (CSS class flags it red/bold).
-		const bidRow = page.locator(`tr:has-text("${SEED.filters.uniqueReviewer}")`);
-		const load = bidRow.locator('[data-testid="papers-load"]');
+		const offerRow = page.locator(`tr:has-text("${SEED.filters.uniqueReviewer}")`);
+		const load = offerRow.locator('[data-testid="papers-load"]');
 		await expect(load).toHaveText('1 / 1, at cap');
 		await expect(load).toHaveClass(/over-cap/);
 
-		// The approve button on the over-cap bid is now Button's warn-style
+		// The approve button on the over-cap offer is now Button's warn-style
 		// confirm — its accessible name comes from the approveAnyway tip, not
-		// the regular approveBid tip.
-		const approveAnyway = bidRow.getByRole('button', { name: APPROVE_ANYWAY_TIP });
+		// the regular approveOffer tip.
+		const approveAnyway = offerRow.getByRole('button', { name: APPROVE_ANYWAY_TIP });
 		await expect(approveAnyway).toBeVisible();
 
 		// First click enters confirm mode; the assignment should NOT yet be approved.
 		await approveAnyway.click();
 		expect(
 			sql(
-				`select approved::text from public.assignments where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_ID}';`
+				`select approved::text from public.assignments where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_ID}';`
 			)
 		).toBe('false');
 
 		// Second click commits — assignment flips to approved.
-		await bidRow.getByRole('button', { name: 'Assign over cap?' }).click();
+		await offerRow.getByRole('button', { name: 'Assign over cap?' }).click();
 		await expect
 			.poll(() =>
 				sql(
-					`select approved::text from public.assignments where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_ID}';`
+					`select approved::text from public.assignments where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_ID}';`
 				)
 			)
 			.toBe('true');
@@ -227,42 +227,42 @@ test('over-cap bidder shows load indicator and requires confirm to assign', asyn
 		}
 		await logout(page);
 	} finally {
-		// Restore that bidder to a seed-equivalent state so downstream tests in the
+		// Restore that volunteer to a seed-equivalent state so downstream tests in the
 		// full suite don't see leftover approvals or an unexpected papers cap.
 		sql(
-			`update public.volunteers set papers = null where scholarid = '${BIDDER_ID}' and roleid = '${REVIEWER_ROLE}';`
+			`update public.volunteers set papers = null where scholarid = '${OFFERER_ID}' and roleid = '${REVIEWER_ROLE}';`
 		);
 		sql(
-			`update public.assignments set bid = true, approved = false where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_ID}';`
+			`update public.assignments set offer = true, approved = false where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_ID}';`
 		);
 		sql(
-			`delete from public.assignments where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_002}';`
+			`delete from public.assignments where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_002}';`
 		);
 	}
 });
 
-test('AE declines a bid with a venue reason the bidder sees, then assigns them anyway', async ({
+test('AE declines an offer with a venue reason the volunteer sees, then assigns them anyway', async ({
 	page,
 	context
 }) => {
 	// The seed venue has the default reasons; the second is this one.
 	const REASON = 'We selected a different scholar.';
-	const DECLINE_TIP = 'Decline this bid and explain why to the bidder';
-	const CONFIRM_TIP = 'Decline this bid and email your explanation to the bidder';
+	const DECLINE_TIP = 'Decline this offer and explain why to the volunteer';
+	const CONFIRM_TIP = 'Decline this offer and email your explanation to the volunteer';
 	const ASSIGN_ANYWAY_TIP = 'Assign this scholar after all, withdrawing the decline';
-	const bidState = () =>
+	const offerState = () =>
 		sql(
-			`select approved::text || '|' || coalesce(decline_reason, '') || '|' || (decline_reason_id is not null)::text from public.assignments where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_ID}';`
+			`select approved::text || '|' || coalesce(decline_reason, '') || '|' || (decline_reason_id is not null)::text from public.assignments where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_ID}';`
 		);
 
-	// Start from the seed's pending bid, whatever the tests above left behind. Runs as the
+	// Start from the seed's pending offer, whatever the tests above left behind. Runs as the
 	// owner, so enforce_assignment_updates does not apply.
 	const reset = () =>
 		sql(
-			`update public.assignments set bid = true, approved = false, declined_at = null, declined_by = null, decline_reason = null, decline_reason_id = null where scholar = '${BIDDER_ID}' and submission = '${SUBMISSION_ID}';`
+			`update public.assignments set offer = true, approved = false, declined_at = null, declined_by = null, decline_reason = null, decline_reason_id = null where scholar = '${OFFERER_ID}' and submission = '${SUBMISSION_ID}';`
 		);
 	reset();
-	sql(`delete from public.emails where event = 'BidDeclined' and scholar = '${BIDDER_ID}';`);
+	sql(`delete from public.emails where event = 'OfferDeclined' and scholar = '${OFFERER_ID}';`);
 
 	try {
 		await login('ae@uni.edu', page, context);
@@ -270,8 +270,8 @@ test('AE declines a bid with a venue reason the bidder sees, then assigns them a
 		await page.waitForLoadState('networkidle');
 
 		// Decline opens a form; nothing is sent until a reason is chosen and confirmed.
-		const bidRow = page.locator(`tr:has-text("${SEED.filters.uniqueReviewer}")`);
-		await bidRow.getByRole('button', { name: DECLINE_TIP }).click();
+		const offerRow = page.locator(`tr:has-text("${SEED.filters.uniqueReviewer}")`);
+		await offerRow.getByRole('button', { name: DECLINE_TIP }).click();
 		const confirm = page.getByRole('button', { name: CONFIRM_TIP });
 		await expect(confirm).toBeDisabled();
 
@@ -279,48 +279,53 @@ test('AE declines a bid with a venue reason the bidder sees, then assigns them a
 		await page.getByTestId('decline-reason-own').check();
 		await expect(confirm).toBeDisabled();
 		await page.getByTestId('decline-reasons').getByText(REASON).click();
-		await expect(page.getByTestId('decline-bid-reason')).toHaveCount(0);
+		await expect(page.getByTestId('decline-offer-reason')).toHaveCount(0);
 		await expect(confirm).toBeEnabled();
 		await confirm.click();
 
-		await expect.poll(bidState).toBe(`false|${REASON}|true`);
+		await expect.poll(offerState).toBe(`false|${REASON}|true`);
 		await expect
 			.poll(() =>
 				sql(
-					`select args->>4 from public.emails where event = 'BidDeclined' and scholar = '${BIDDER_ID}' order by time_sent desc limit 1;`
+					`select args->>4 from public.emails where event = 'OfferDeclined' and scholar = '${OFFERER_ID}' order by time_sent desc limit 1;`
 				)
 			)
 			.toBe(REASON);
 
 		// The approver now sees it as declined, with the reason, and no longer as pending.
-		await expect(page.getByTestId('declined-bid')).toContainText('Declined');
-		await expect(page.getByTestId('declined-bid-reason')).toContainText(REASON);
+		await expect(page.getByTestId('declined-offer')).toContainText('Declined');
+		await expect(page.getByTestId('declined-offer-reason')).toContainText(REASON);
 		await expect(
 			page
 				.locator(`tr:has-text("${SEED.filters.uniqueReviewer}")`)
-				.getByRole('button', { name: APPROVE_BID_TIP })
+				.getByRole('button', { name: APPROVE_OFFER_TIP })
 		).toHaveCount(0);
 
 		const dismissButtons = page.locator('[data-testid="feedback-success"] button');
 		while ((await dismissButtons.count()) > 0) await dismissButtons.first().click();
 		await logout(page);
 
-		// The bidder sees the answer and the reason in place of their bid, with no way to
-		// withdraw it and bid again.
+		// The volunteer sees the answer and the reason in place of their offer, with no way to
+		// withdraw it and volunteer again.
 		await login(SEED.scholars.r4.email, page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submissions`);
 		await page.waitForLoadState('networkidle');
-		const declinedCell = page.locator('[data-testid^="bid-declined-"]').filter({ hasText: REASON });
+		const declinedCell = page
+			.locator('[data-testid^="offer-declined-"]')
+			.filter({ hasText: REASON });
 		await expect(declinedCell).toBeVisible();
-		await expect(declinedCell).toContainText('bid declined');
+		await expect(declinedCell).toContainText('offer declined');
 		await logout(page);
 
 		// The approver changes their mind; assigning clears the decline.
 		await login('ae@uni.edu', page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 		await page.waitForLoadState('networkidle');
-		await page.getByTestId('declined-bid').getByRole('button', { name: ASSIGN_ANYWAY_TIP }).click();
-		await expect.poll(bidState).toBe('true||false');
+		await page
+			.getByTestId('declined-offer')
+			.getByRole('button', { name: ASSIGN_ANYWAY_TIP })
+			.click();
+		await expect.poll(offerState).toBe('true||false');
 
 		while ((await dismissButtons.count()) > 0) await dismissButtons.first().click();
 		await logout(page);

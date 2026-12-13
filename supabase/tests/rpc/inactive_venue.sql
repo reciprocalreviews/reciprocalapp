@@ -1,14 +1,14 @@
 -- An inactive venue takes no new work (#42).
 --
 -- A venue is inactive while it is being configured and after it has closed. Either way, no
--- one may start new work there -- a submission, a self-signup, a resumed role, a bid, a call
--- for bids, reopened bidding -- and each attempt raises RR028. What stays open is what the
+-- one may start new work there -- a submission, a self-signup, a resumed role, an offer, a call
+-- for offers, reopened volunteering -- and each attempt raises RR028. What stays open is what the
 -- venue needs while it is inactive: its admins configure it and staff its roles, invitees
--- accept, approvers assign, and bidding can still be closed. Reactivating restores it all.
+-- accept, approvers assign, and volunteering can still be closed. Reactivating restores it all.
 --
 -- Inserting an email fires the send_on_email_insert AFTER trigger, which needs a vault URL the
 -- RLS job does not set. Nothing here depends on mail being dispatched, so it is disabled for
--- this rolled-back test, as call_for_bids.sql does.
+-- this rolled-back test, as call_for_volunteers.sql does.
 
 \ir ../_helpers/helpers.sql.inc
 
@@ -33,17 +33,17 @@ select tests.create_currency(array[:'minter']::uuid[]) as cur \gset
 select tests.create_venue(:'cur', array[:'admin']::uuid[]) as ven \gset
 
 select tests.create_role(:'ven', 0) as toprole \gset
--- Open (not invite-only) and biddable, so the only thing refusing a signup or a bid below
+-- Open (not invite-only) and takes_offers, so the only thing refusing a signup or an offer below
 -- is the venue's state.
-select tests.create_role(:'ven', 1, null, true, false) as bidrole \gset
+select tests.create_role(:'ven', 1, null, true, false) as offerrole \gset
 
 select tests.create_submission_type(:'ven') as stype \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as sub \gset
 select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as closedsub \gset
-update public.submissions set bidding_closed = true where id = :'closedsub';
+update public.submissions set offers_closed = true where id = :'closedsub';
 
-select tests.create_volunteer(:'reviewer', :'bidrole') as v_reviewer \gset
-select tests.create_volunteer(:'stopped', :'bidrole') as v_stopped \gset
+select tests.create_volunteer(:'reviewer', :'offerrole') as v_reviewer \gset
+select tests.create_volunteer(:'stopped', :'offerrole') as v_stopped \gset
 update public.volunteers set active = false where id = :'v_stopped';
 
 -- Close the venue.
@@ -75,7 +75,7 @@ select throws_ok (
 select tests.authenticate_as(:'stranger');
 
 select throws_ok (
-	format($$select public.create_volunteer(%L, %L, true, true, 0)$$, :'stranger', :'bidrole'),
+	format($$select public.create_volunteer(%L, %L, true, true, 0)$$, :'stranger', :'offerrole'),
 	'RR028', 'This venue is inactive',
 	'signing yourself up for a role is refused'
 );
@@ -92,37 +92,37 @@ select tests.authenticate_as(:'reviewer');
 
 select throws_ok (
 	format(
-		$$insert into public.assignments (venue, submission, scholar, role, bid, approved)
+		$$insert into public.assignments (venue, submission, scholar, role, offer, approved)
 		values (%L, %L, %L, %L, true, false)$$,
-		:'ven', :'sub', :'reviewer', :'bidrole'
+		:'ven', :'sub', :'reviewer', :'offerrole'
 	),
 	'RR028', 'This venue is inactive',
-	'a bid is refused'
+	'an offer is refused'
 );
 
 select tests.authenticate_as(:'admin');
 
 select throws_ok (
-	format($$select public.queue_call_for_bids(%L, 'Please bid.')$$, :'bidrole'),
+	format($$select public.queue_call_for_volunteers(%L, 'Please offer.')$$, :'offerrole'),
 	'RR028', 'This venue is inactive',
-	'a call for bids is refused, even from an admin'
+	'a call for volunteers is refused, even from an admin'
 );
 
 select throws_ok (
-	format($$select public.set_submission_open_for_bidding(%L, true)$$, :'closedsub'),
+	format($$select public.set_submission_open_to_volunteers(%L, true)$$, :'closedsub'),
 	'RR028', 'This venue is inactive',
-	'reopening bidding is refused, even for an admin'
+	'reopening volunteering is refused, even for an admin'
 );
 
 -- ---- Allowed: configuration, staffing, in-flight work ---------------------------
 
 select lives_ok (
-	format($$select public.set_submission_open_for_bidding(%L, false)$$, :'sub'),
-	'an admin can still close bidding'
+	format($$select public.set_submission_open_to_volunteers(%L, false)$$, :'sub'),
+	'an admin can still close it to volunteers'
 );
 
 select lives_ok (
-	format($$update public.roles set name = 'Referee' where id = %L$$, :'bidrole'),
+	format($$update public.roles set name = 'Referee' where id = %L$$, :'offerrole'),
 	'an admin can still configure roles'
 );
 
@@ -132,22 +132,22 @@ select lives_ok (
 );
 
 select lives_ok (
-	format($$select public.create_volunteer(%L, %L, false, false, 0)$$, :'invitee', :'bidrole'),
+	format($$select public.create_volunteer(%L, %L, false, false, 0)$$, :'invitee', :'offerrole'),
 	'an admin can still invite someone to a role'
 );
 
 select lives_ok (
 	format(
-		$$insert into public.assignments (venue, submission, scholar, role, bid, approved)
+		$$insert into public.assignments (venue, submission, scholar, role, offer, approved)
 		values (%L, %L, %L, %L, false, true)$$,
-		:'ven', :'sub', :'reviewer', :'bidrole'
+		:'ven', :'sub', :'reviewer', :'offerrole'
 	),
 	'an approver can still assign someone to a submission'
 );
 
 select tests.clear_authentication();
 select id as v_invitee from public.volunteers
-where scholarid = :'invitee' and roleid = :'bidrole' \gset
+where scholarid = :'invitee' and roleid = :'offerrole' \gset
 
 select tests.authenticate_as(:'invitee');
 
@@ -171,7 +171,7 @@ update public.venues set inactive = null, slug = 'iv-test-venue' where id = :'ve
 select tests.authenticate_as(:'stranger');
 
 select lives_ok (
-	format($$select public.create_volunteer(%L, %L, true, true, 0)$$, :'stranger', :'bidrole'),
+	format($$select public.create_volunteer(%L, %L, true, true, 0)$$, :'stranger', :'offerrole'),
 	'once active, signing up works again'
 );
 

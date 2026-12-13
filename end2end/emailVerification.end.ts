@@ -6,7 +6,7 @@ import { SEED, sql } from './test-utils';
 // mutates, because no other spec asserts anything about her ADDRESS.
 //
 // She is not, however, unreferenced: r5 is an active accepted Reviewer in the seed, so
-// reviewerAssignment.end.ts can assign her a bid and reviewerCompensation.end.ts can then
+// reviewerAssignment.end.ts can assign her an offer and reviewerCompensation.end.ts can then
 // compensate her — and compensation reports success partly on having notified the reviewer,
 // which is impossible for a scholar with no verified address. Leaving her without one at the
 // end of this file therefore breaks a spec two files later, with a failure that looks

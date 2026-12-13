@@ -10,7 +10,7 @@
 --   * public.match_assignments: matching every row held under a name that the caller
 --     may approve, and approving an existing claim rather than duplicating it.
 --   * complete_assignment approves and pays a claim in one step, declined or not;
---     decline_bid declines one.
+--     decline_offer declines one.
 
 \ir ../_helpers/helpers.sql.inc
 
@@ -33,7 +33,7 @@ select tests.create_currency(array[:'minter']::uuid[]) as cur \gset
 select tests.create_venue(:'cur', array[:'admin']::uuid[]) as ven \gset
 
 -- An editor role nobody holds yet; an associate editor role that approves reviewers.
--- Reviewing is not biddable, so the reviewer cannot see submissions they are not on.
+-- Reviewing takes no offers, so the reviewer cannot see submissions they are not on.
 select tests.create_role(:'ven', 0, null, false, false) as roleeditor \gset
 select tests.create_role(:'ven', 1, null, false, false) as roleae \gset
 select tests.create_role(:'ven', 2, :'roleae', false, false) as rolereviewer \gset
@@ -159,10 +159,10 @@ select is(
 );
 
 select results_eq(
-	$$ select bid, approved, completed, compensation_requested_at is not null
+	$$ select offer, approved, completed, compensation_requested_at is not null
 	   from public.assignments where submission = $$ || quote_literal(:'m2'),
 	$$ values (false, false, false, true) $$,
-	'a claim is an unapproved, non-bid assignment stamped with the request, visible to its claimant'
+	'a claim is an unapproved, non-offer assignment stamped with the request, visible to its claimant'
 );
 
 select throws_ok(
@@ -288,7 +288,7 @@ select public.request_compensation(:'ven', 'M-2', :'rolereviewer') as claim3 \gs
 select tests.authenticate_as(:'joiner');
 select lives_ok(
 	format(
-		$$ select public.decline_bid((select id from public.assignments where submission = %L and scholar = %L), 'No review on record.') $$,
+		$$ select public.decline_offer((select id from public.assignments where submission = %L and scholar = %L), 'No review on record.') $$,
 		:'m2', :'newreviewer'
 	),
 	'an approver can decline a claim, with a reason'

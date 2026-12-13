@@ -30,7 +30,7 @@ select tests.create_currency(array[:'minter']::uuid[]) as cur \gset
 -- Venue A: an editor-in-chief and an acting editor, both in the top role, plus a reviewer.
 select tests.create_venue(:'cur', array[:'admin']::uuid[]) as ven \gset
 select tests.create_role(:'ven', 0) as editor_role \gset
--- Biddable, so the reviewer can see the venue's submissions and declare conflicts on them.
+-- Takes offers, so the reviewer can see the venue's submissions and declare conflicts on them.
 select tests.create_role(:'ven', 1, null, true) as reviewer_role \gset
 select tests.create_volunteer(:'chief', :'editor_role') as v_chief \gset
 select tests.create_volunteer(:'acting', :'editor_role') as v_acting \gset
@@ -116,10 +116,10 @@ select is(
 );
 select tests.clear_authentication();
 select results_eq(
-	format($$ select a.scholar, a.approved, a.bid from public.assignments a
+	format($$ select a.scholar, a.approved, a.offer from public.assignments a
 		join public.submissions s on s.id = a.submission where s.externalid = 'DE-1' and s.venue = %L $$, :'ven'),
 	format($$ values (%L::uuid, true, false) $$, :'chief'),
-	'the default editor, and only they, is seated as an approved non-bid assignment'
+	'the default editor, and only they, is seated as an approved non-offer assignment'
 );
 
 -- The default editor is an author: the only other editor is seated instead.
@@ -230,7 +230,7 @@ select is(
 	'the editor who declared a conflict is no longer seated'
 );
 select results_eq(
-	format($$ select scholar, role, approved, bid from public.assignments
+	format($$ select scholar, role, approved, offer from public.assignments
 		where submission = %L and role = %L $$, :'sub_a', :'editor_role'),
 	format($$ values (%L::uuid, %L::uuid, true, false) $$, :'acting', :'editor_role'),
 	'the only other editor is seated in their place'

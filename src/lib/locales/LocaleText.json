@@ -413,28 +413,17 @@
             "BackfillORCIDProfiles": {
               "type": "string"
             },
-            "BidLimitReached": {
-              "description": "A bid past the bidder's budget for the role (RR025).",
-              "type": "string"
-            },
-            "BidNotAllowed": {
-              "description": "A bid the submissions page does not offer: on a role that takes no bids, a submission that is done, a role already full, or a second bid (RR026).",
-              "type": "string"
-            },
-            "BidNotPending": {
-              "type": "string"
-            },
             "BulkImportSubmissions": {
               "type": "string"
             },
-            "CallForBids": {
+            "CallForVolunteers": {
               "type": "string"
             },
-            "CallForBidsStatus": {
+            "CallForVolunteersStatus": {
               "type": "string"
             },
-            "CallForBidsUnverified": {
-              "description": "The one call-for-bids failure a person can fix themselves, so it says what to do rather than that something went wrong.",
+            "CallForVolunteersUnverified": {
+              "description": "The one call-for-volunteers failure a person can fix themselves, so it says what to do rather than that something went wrong.",
               "type": "string"
             },
             "CannotDemoteSelf": {
@@ -510,7 +499,7 @@
             "DeclareConflict": {
               "type": "string"
             },
-            "DeclineBid": {
+            "DeclineOffer": {
               "type": "string"
             },
             "DeclineThanks": {
@@ -580,13 +569,13 @@
             "EditRoleApprover": {
               "type": "string"
             },
-            "EditRoleBidLimit": {
-              "type": "string"
-            },
-            "EditRoleBidding": {
-              "type": "string"
-            },
             "EditRoleDesiredAssignments": {
+              "type": "string"
+            },
+            "EditRoleOfferLimit": {
+              "type": "string"
+            },
+            "EditRoleTakesOffers": {
               "type": "string"
             },
             "EditRoleVolunteerVisibility": {
@@ -682,9 +671,6 @@
             "LoadAssignment": {
               "type": "string"
             },
-            "LoadBidBudget": {
-              "type": "string"
-            },
             "LoadCompensation": {
               "type": "string"
             },
@@ -707,6 +693,9 @@
               "type": "string"
             },
             "LoadORCIDMirrorHealth": {
+              "type": "string"
+            },
+            "LoadOfferBudget": {
               "type": "string"
             },
             "LoadPendingEmailVerification": {
@@ -786,6 +775,17 @@
               "description": "The caller tried to export or erase an account that is not theirs.",
               "type": "string"
             },
+            "OfferLimitReached": {
+              "description": "An offer past the volunteer's budget for the role (RR025).",
+              "type": "string"
+            },
+            "OfferNotAllowed": {
+              "description": "An offer the submissions page does not offer: on a role that takes no offers, a submission that is done, a role already full, or a second offer (RR026).",
+              "type": "string"
+            },
+            "OfferNotPending": {
+              "type": "string"
+            },
             "PendingTransactionHasTokens": {
               "type": "string"
             },
@@ -823,7 +823,7 @@
             "SelfDealingApproval": {
               "type": "string"
             },
-            "SetSubmissionsOpenForBidding": {
+            "SetSubmissionsOpenToVolunteers": {
               "type": "string"
             },
             "SubmissionNotAuthor": {
@@ -899,13 +899,13 @@
             "UpdateScholarStatus": {
               "type": "string"
             },
-            "UpdateSubmissionBiddingClosed": {
-              "type": "string"
-            },
             "UpdateSubmissionExpertise": {
               "type": "string"
             },
             "UpdateSubmissionNote": {
+              "type": "string"
+            },
+            "UpdateSubmissionOffersClosed": {
               "type": "string"
             },
             "UpdateSubmissionTitle": {
@@ -932,7 +932,7 @@
               "type": "string"
             },
             "VenueInactive": {
-              "description": "New work at an inactive venue (RR028): a submission, a self-signup, a resumed role, a bid, a call for bids, or reopened bidding. Raised by the database whichever write tried it, so it names the venue's state rather than the action.",
+              "description": "New work at an inactive venue (RR028): a submission, a self-signup, a resumed role, an offer, a call for volunteers, or reopened volunteering. Raised by the database whichever write tried it, so it names the venue's state rather than the action.",
               "type": "string"
             },
             "VenueNeedsWebAddress": {
@@ -993,7 +993,7 @@
             "EditVenueWelcomeAmount",
             "EditVenuePaymentFree",
             "EditVenueTransactionReminderFrequency",
-            "EditRoleBidding",
+            "EditRoleTakesOffers",
             "EditRoleDesiredAssignments",
             "EditRoleAnonymousAuthors",
             "EditRoleVolunteerVisibility",
@@ -1069,7 +1069,7 @@
             "BulkImportSubmissions",
             "UpdateSubmissionExpertise",
             "UpdateSubmissionTitle",
-            "UpdateSubmissionBiddingClosed",
+            "UpdateSubmissionOffersClosed",
             "UpdateSubmissionNote",
             "MarkSubmissionDoneRPC",
             "ApproveAssignment",
@@ -1084,7 +1084,7 @@
             "MatchAssignments",
             "AssignFromList",
             "CloseSubmissions",
-            "SetSubmissionsOpenForBidding",
+            "SetSubmissionsOpenToVolunteers",
             "DeleteSubmissions",
             "MatchAssignmentsNotVolunteer",
             "DismissUnmatchedAssignment",
@@ -1094,12 +1094,12 @@
             "CompleteAssignmentInsufficientTokens",
             "CompleteAssignmentRPC",
             "DeleteAssignment",
-            "DeclineBid",
-            "BidNotPending",
-            "BidLimitReached",
-            "BidNotAllowed",
-            "EditRoleBidLimit",
-            "LoadBidBudget",
+            "DeclineOffer",
+            "OfferNotPending",
+            "OfferLimitReached",
+            "OfferNotAllowed",
+            "EditRoleOfferLimit",
+            "LoadOfferBudget",
             "EmailScholar",
             "ApproveProposalNoSupporters",
             "DeclareConflict",
@@ -1132,9 +1132,9 @@
             "ApproveThanks",
             "DeclineThanks",
             "LoadThanks",
-            "CallForBids",
-            "CallForBidsUnverified",
-            "CallForBidsStatus"
+            "CallForVolunteers",
+            "CallForVolunteersUnverified",
+            "CallForVolunteersStatus"
           ],
           "type": "object"
         },
@@ -4388,10 +4388,7 @@
                         "AvailabilityReminder": {
                           "type": "string"
                         },
-                        "BiddingDigest": {
-                          "type": "string"
-                        },
-                        "CallForBids": {
+                        "CallForVolunteers": {
                           "type": "string"
                         },
                         "CompensationChanged": {
@@ -4409,7 +4406,7 @@
                         "InviteAccepted": {
                           "type": "string"
                         },
-                        "NewBid": {
+                        "NewOffer": {
                           "type": "string"
                         },
                         "NewVolunteer": {
@@ -4460,20 +4457,23 @@
                         "VenueDeactivated": {
                           "type": "string"
                         },
+                        "VolunteerDigest": {
+                          "type": "string"
+                        },
                         "VolunteerPaused": {
                           "type": "string"
                         }
                       },
                       "required": [
                         "AvailabilityReminder",
-                        "BiddingDigest",
-                        "CallForBids",
+                        "VolunteerDigest",
+                        "CallForVolunteers",
                         "CompensationChanged",
                         "CompensationRequested",
                         "ConflictDeclared",
                         "CurrencyDigest",
                         "InviteAccepted",
-                        "NewBid",
+                        "NewOffer",
                         "NewVolunteer",
                         "ProposalSupported",
                         "SubmissionClaimed",
@@ -4757,7 +4757,7 @@
                   "properties": {
                     "anonymityAssignment": {
                       "$ref": "#/definitions/CardText",
-                      "description": "How reviewing is organized: anonymity model + bidding vs. central assignment and preference labels."
+                      "description": "How reviewing is organized: anonymity model + volunteering vs. central assignment and preference labels."
                     },
                     "economics": {
                       "$ref": "#/definitions/CardText",
@@ -5159,7 +5159,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "anonymityAssignment": {
-                      "description": "Body of the Step 1 \"anonymity & assignment\" card (#65): the anonymity model and bidding-vs-central-assignment tradeoffs.",
+                      "description": "Body of the Step 1 \"anonymity & assignment\" card (#65): the anonymity model and volunteering-vs-central-assignment tradeoffs.",
                       "type": "string"
                     },
                     "defaultEditor": {
@@ -5233,7 +5233,7 @@
                   "description": "The token planner in the compensation step (#57): per submission type, what each role is paid times how many of it a paper needs, against what the type costs. Advisory: it shows the balance and never refuses a save.",
                   "properties": {
                     "countNote": {
-                      "description": "That \"per paper\" is role-wide, and also where bidding stops.",
+                      "description": "That \"per paper\" is role-wide, and also where volunteering stops.",
                       "type": "string"
                     },
                     "field": {
@@ -5421,7 +5421,7 @@
                       "type": "string"
                     },
                     "declineReasons": {
-                      "description": "Explains decline reasons: what approvers do with them, that the bidder reads the words, and that leaving none requires a written reason.",
+                      "description": "Explains decline reasons: what approvers do with them, that the volunteer reads the words, and that leaving none requires a written reason.",
                       "type": "string"
                     },
                     "inactive": {
@@ -5432,7 +5432,7 @@
                       "type": "string"
                     },
                     "preferenceLevels": {
-                      "description": "Explains what preference levels are for, and that leaving them empty falls back to the plain Bid / Unbid pair.",
+                      "description": "Explains what preference levels are for, and that leaving them empty falls back to the plain Offer / Withdraw pair.",
                       "type": "string"
                     },
                     "roles": {
@@ -5489,26 +5489,26 @@
                   "properties": {
                     "approve": {
                       "$ref": "#/definitions/ConfirmButtonText",
-                      "description": "Assigns an unapproved assignment the scholar did not bid for, so it confirms they agreed."
+                      "description": "Assigns an unapproved assignment the scholar did not volunteer for, so it confirms they agreed."
                     },
                     "approveAnyway": {
                       "$ref": "#/definitions/ConfirmButtonText",
-                      "description": "Confirm-style variant used in place of `approve` / `approveBid` when assigning would push the scholar past their stated paper-count cap. Button's built-in warn pattern turns this into a two-click confirmation."
+                      "description": "Confirm-style variant used in place of `approve` / `approveOffer` when assigning would push the scholar past their stated paper-count cap. Button's built-in warn pattern turns this into a two-click confirmation."
                     },
                     "approveAnywayAgreed": {
                       "$ref": "#/definitions/ConfirmButtonText",
-                      "description": "`approveAnyway` for an assignment the scholar did not bid for: one confirmation asks both questions."
-                    },
-                    "approveBid": {
-                      "$ref": "#/definitions/ButtonText"
+                      "description": "`approveAnyway` for an assignment the scholar did not volunteer for: one confirmation asks both questions."
                     },
                     "approveDeclined": {
                       "$ref": "#/definitions/ButtonText",
-                      "description": "Approves a bid that was declined, reversing the decline."
+                      "description": "Approves an offer that was declined, reversing the decline."
                     },
                     "approveDeclinedClaim": {
                       "$ref": "#/definitions/ButtonText",
                       "description": "Pays a claim that was declined, reversing the decline."
+                    },
+                    "approveOffer": {
+                      "$ref": "#/definitions/ButtonText"
                     },
                     "claimEditor": {
                       "$ref": "#/definitions/ButtonText",
@@ -5523,7 +5523,7 @@
                     },
                     "confirmDecline": {
                       "$ref": "#/definitions/ButtonText",
-                      "description": "Sends the decline and its reason to the bidder."
+                      "description": "Sends the decline and its reason to the volunteer."
                     },
                     "confirmDeclineClaim": {
                       "$ref": "#/definitions/ButtonText",
@@ -5541,13 +5541,13 @@
                       "$ref": "#/definitions/ButtonText",
                       "description": "`createAssignment` without the confirmation, for seating oneself."
                     },
-                    "declineBid": {
-                      "$ref": "#/definitions/ButtonText",
-                      "description": "Opens the reason form for declining a pending bid."
-                    },
                     "declineClaim": {
                       "$ref": "#/definitions/ButtonText",
                       "description": "Opens the reason form for declining a compensation claim."
+                    },
+                    "declineOffer": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "Opens the reason form for declining a pending offer."
                     },
                     "markDone": {
                       "$ref": "#/definitions/ConfirmButtonText",
@@ -5572,14 +5572,14 @@
                     "unassign",
                     "complete",
                     "approve",
-                    "approveBid",
+                    "approveOffer",
                     "approveAnyway",
                     "approveAnywayAgreed",
                     "markDone",
                     "stepDown",
                     "closeOut",
                     "claimEditor",
-                    "declineBid",
+                    "declineOffer",
                     "confirmDecline",
                     "approveDeclined",
                     "confirmDeclineClaim",
@@ -5600,7 +5600,7 @@
                       "type": "string"
                     },
                     "declinedBy": {
-                      "description": "Precedes the approver who declined a bid, in the declined bid's row.",
+                      "description": "Precedes the approver who declined an offer, in the declined offer's row.",
                       "type": "string"
                     },
                     "declinedToPay": {
@@ -5634,13 +5634,13 @@
                 "checkbox": {
                   "additionalProperties": false,
                   "properties": {
-                    "openForBidding": {
-                      "description": "Editor toggle, checked by default; unchecking closes bidding on a submission still under review and hides it from bidders.",
+                    "openToVolunteers": {
+                      "description": "Editor toggle, checked by default; unchecking closes volunteering for a submission still under review and hides it from volunteers.",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "openForBidding"
+                    "openToVolunteers"
                   ],
                   "type": "object"
                 },
@@ -5683,12 +5683,12 @@
                   ],
                   "type": "object"
                 },
-                "declineBidPrompt": {
-                  "description": "Above the reason field when declining a bid. Declining is optional, so this says so, and that the reason goes to the bidder.",
-                  "type": "string"
-                },
                 "declineClaimPrompt": {
                   "description": "Above the reason field when declining a compensation claim.",
+                  "type": "string"
+                },
+                "declineOfferPrompt": {
+                  "description": "Above the reason field when declining an offer. Declining is optional, so this says so, and that the reason goes to the volunteer.",
                   "type": "string"
                 },
                 "declineOwnReason": {
@@ -5931,13 +5931,6 @@
                     "assigned": {
                       "type": "string"
                     },
-                    "bidder": {
-                      "type": "string"
-                    },
-                    "biddingClosed": {
-                      "description": "Beside the submission's status when its editor has closed bidding on it.",
-                      "type": "string"
-                    },
                     "claim": {
                       "description": "Someone asking to be paid for work nobody seated them on.",
                       "type": "string"
@@ -5951,6 +5944,10 @@
                     "done": {
                       "type": "string"
                     },
+                    "offersClosed": {
+                      "description": "Beside the submission's status when its editor has closed volunteering for it.",
+                      "type": "string"
+                    },
                     "reviewing": {
                       "type": "string"
                     },
@@ -5958,6 +5955,9 @@
                       "type": "string"
                     },
                     "unknownTransaction": {
+                      "type": "string"
+                    },
+                    "volunteer": {
                       "type": "string"
                     }
                   },
@@ -5968,10 +5968,10 @@
                     "completed",
                     "assigned",
                     "unassigned",
-                    "bidder",
+                    "volunteer",
                     "claim",
                     "declined",
-                    "biddingClosed"
+                    "offersClosed"
                   ],
                   "type": "object"
                 },
@@ -6114,7 +6114,7 @@
                 "subtitle",
                 "tip",
                 "cell",
-                "declineBidPrompt",
+                "declineOfferPrompt",
                 "declineClaimPrompt",
                 "declineOwnReason",
                 "header",
@@ -6355,19 +6355,19 @@
                         "assignRole": {
                           "type": "string"
                         },
-                        "closeBidding": {
-                          "type": "string"
-                        },
                         "closePayEditors": {
                           "type": "string"
                         },
                         "closePayNobody": {
                           "type": "string"
                         },
+                        "closeToVolunteers": {
+                          "type": "string"
+                        },
                         "delete": {
                           "type": "string"
                         },
-                        "openBidding": {
+                        "openToVolunteers": {
                           "type": "string"
                         }
                       },
@@ -6376,8 +6376,8 @@
                         "assignRole",
                         "closePayEditors",
                         "closePayNobody",
-                        "closeBidding",
-                        "openBidding",
+                        "closeToVolunteers",
+                        "openToVolunteers",
                         "delete"
                       ],
                       "type": "object"
@@ -6405,19 +6405,19 @@
                           "$ref": "#/definitions/ButtonText",
                           "description": "Seating yourself: nothing to confirm."
                         },
-                        "closeBidding": {
-                          "$ref": "#/definitions/ConfirmButtonText"
-                        },
                         "closePayEditors": {
                           "$ref": "#/definitions/ConfirmButtonText"
                         },
                         "closePayNobody": {
                           "$ref": "#/definitions/ConfirmButtonText"
                         },
+                        "closeToVolunteers": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        },
                         "delete": {
                           "$ref": "#/definitions/ConfirmButtonText"
                         },
-                        "openBidding": {
+                        "openToVolunteers": {
                           "$ref": "#/definitions/ConfirmButtonText"
                         }
                       },
@@ -6428,8 +6428,8 @@
                         "assignRoleOverCap",
                         "closePayEditors",
                         "closePayNobody",
-                        "closeBidding",
-                        "openBidding",
+                        "closeToVolunteers",
+                        "openToVolunteers",
                         "delete"
                       ],
                       "type": "object"
@@ -6463,14 +6463,6 @@
                       "additionalProperties": false,
                       "description": "What an action did. Each `{ids}` is a list of manuscript IDs.",
                       "properties": {
-                        "biddingClosed": {
-                          "description": "Takes `{ids}`.",
-                          "type": "string"
-                        },
-                        "biddingOpened": {
-                          "description": "Takes `{ids}`.",
-                          "type": "string"
-                        },
                         "closedNoEditors": {
                           "description": "Closed paying editors, but none was seated. Takes `{ids}`.",
                           "type": "string"
@@ -6499,6 +6491,14 @@
                           "description": "Nothing selected could be changed.",
                           "type": "string"
                         },
+                        "offersClosed": {
+                          "description": "Takes `{ids}`.",
+                          "type": "string"
+                        },
+                        "openedToVolunteers": {
+                          "description": "Takes `{ids}`.",
+                          "type": "string"
+                        },
                         "removed": {
                           "description": "Unpaid assignments a close removed. Takes `{count}`.",
                           "type": "string"
@@ -6518,8 +6518,8 @@
                         "closedUnpaid",
                         "removed",
                         "removedOne",
-                        "biddingClosed",
-                        "biddingOpened",
+                        "offersClosed",
+                        "openedToVolunteers",
                         "deleted",
                         "editorsAssigned",
                         "roleAssigned",
@@ -6635,14 +6635,14 @@
                     "batchFind": {
                       "$ref": "#/definitions/ButtonText"
                     },
-                    "bid": {
-                      "$ref": "#/definitions/ButtonText"
-                    },
                     "claimEditor": {
                       "$ref": "#/definitions/ButtonText",
                       "description": "Take on a submission nobody is editing yet."
                     },
                     "declareConflict": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "offer": {
                       "$ref": "#/definitions/ButtonText"
                     },
                     "sortCreatedNewest": {
@@ -6669,7 +6669,7 @@
                     "sortTitleDesc": {
                       "$ref": "#/definitions/ButtonText"
                     },
-                    "unbid": {
+                    "withdraw": {
                       "$ref": "#/definitions/ButtonText"
                     }
                   },
@@ -6684,8 +6684,8 @@
                     "sortCreatedNewest",
                     "sortCreatedOldest",
                     "declareConflict",
-                    "bid",
-                    "unbid",
+                    "offer",
+                    "withdraw",
                     "claimEditor"
                   ],
                   "type": "object"
@@ -6700,25 +6700,25 @@
                     "assigned": {
                       "type": "string"
                     },
-                    "bidLimitReached": {
-                      "description": "Shown in place of the bid buttons when the scholar has used their whole bid budget for the role.",
-                      "type": "string"
-                    },
-                    "biddingClosed": {
-                      "type": "string"
-                    },
-                    "bids": {
-                      "type": "string"
-                    },
                     "conflicted": {
                       "type": "string"
                     },
                     "declined": {
-                      "description": "Shown to a bidder in place of the unbid button once an approver has declined their bid; the approver's reason follows it.",
+                      "description": "Shown to a volunteer in place of the withdraw button once an approver has declined their offer; the approver's reason follows it.",
                       "type": "string"
                     },
-                    "notOpenForBidding": {
-                      "description": "Shown in place of the bid buttons when the submission's editor has closed bidding on it, whether or not seats remain.",
+                    "notOpenToVolunteers": {
+                      "description": "Shown in place of the offer buttons when the submission's editor has closed volunteering for it, whether or not seats remain.",
+                      "type": "string"
+                    },
+                    "offerLimitReached": {
+                      "description": "Shown in place of the offer buttons when the scholar has used their whole offer limit for the role.",
+                      "type": "string"
+                    },
+                    "offers": {
+                      "type": "string"
+                    },
+                    "offersClosed": {
                       "type": "string"
                     },
                     "you": {
@@ -6729,11 +6729,11 @@
                     "you",
                     "assigned",
                     "conflicted",
-                    "bids",
-                    "biddingClosed",
-                    "notOpenForBidding",
+                    "offers",
+                    "offersClosed",
+                    "notOpenToVolunteers",
                     "declined",
-                    "bidLimitReached",
+                    "offerLimitReached",
                     "anonymized"
                   ],
                   "type": "object"
@@ -6755,7 +6755,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "batchReady": {
-                      "description": "A scholar and role are resolved; per-row assign buttons are live.",
+                      "description": "A scholar and role are resolved; the selection bar can assign them.",
                       "type": "string"
                     },
                     "loading": {
@@ -7078,23 +7078,23 @@
                 "tip": {
                   "additionalProperties": false,
                   "properties": {
-                    "bid": {
-                      "description": "The bidding prompt, once for every biddable role the viewer can see: bid on what you are most qualified to evaluate.",
+                    "offer": {
+                      "description": "The volunteering prompt, once for every role that takes offers the viewer can see: volunteer for what you are most qualified to evaluate.",
                       "type": "string"
                     },
-                    "bidBudget": {
-                      "description": "One line per role with a bid limit, below the prompt: {role}, then {used} of {limit} bids.",
+                    "offerBudget": {
+                      "description": "One line per role with an offer limit, below the prompt: {role}, then {used} of {limit} offers.",
                       "type": "string"
                     },
-                    "bidBudgetNote": {
-                      "description": "Follows the budget: what counts toward it, and how to move a bid.",
+                    "offerBudgetNote": {
+                      "description": "Follows the budget: what counts toward it, and how to move an offer.",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "bid",
-                    "bidBudget",
-                    "bidBudgetNote"
+                    "offer",
+                    "offerBudget",
+                    "offerBudgetNote"
                   ],
                   "type": "object"
                 },
@@ -8831,9 +8831,9 @@
                     "addCompensation": {
                       "$ref": "#/definitions/ButtonText"
                     },
-                    "callForBids": {
+                    "callForVolunteers": {
                       "$ref": "#/definitions/ConfirmButtonText",
-                      "description": "Sends the call for bids. A confirm button: the mail goes to everyone in the role at once and cannot be recalled."
+                      "description": "Sends the call for volunteers. A confirm button: the mail goes to everyone in the role at once and cannot be recalled."
                     },
                     "createRole": {
                       "$ref": "#/definitions/ButtonText"
@@ -8875,7 +8875,7 @@
                   },
                   "required": [
                     "createRole",
-                    "callForBids",
+                    "callForVolunteers",
                     "removeAdmin",
                     "addAdmin",
                     "priorityUp",
@@ -8925,14 +8925,14 @@
                     "anonymousAuthors": {
                       "type": "string"
                     },
-                    "bidLimit": {
-                      "description": "Whether the role caps how many submissions each volunteer may bid on.",
-                      "type": "string"
-                    },
-                    "biddable": {
-                      "type": "string"
-                    },
                     "invited": {
+                      "type": "string"
+                    },
+                    "offerLimit": {
+                      "description": "Whether the role caps how many submissions each volunteer may volunteer for.",
+                      "type": "string"
+                    },
+                    "takesOffers": {
                       "type": "string"
                     }
                   },
@@ -8940,8 +8940,8 @@
                     "invited",
                     "agreed",
                     "anonymousAuthors",
-                    "biddable",
-                    "bidLimit"
+                    "takesOffers",
+                    "offerLimit"
                   ],
                   "type": "object"
                 },
@@ -8952,20 +8952,20 @@
                       "description": "Confirms people were added directly, without an invitation.",
                       "type": "string"
                     },
-                    "callForBidsLast": {
+                    "callForVolunteersLast": {
                       "description": "When the venue last asked, and who asked. Plain information, not a warning: there is no rate limit, and this exists so two co-chairs do not unknowingly send the same nudge an hour apart. Takes `{name}` and `{when}`.",
                       "type": "string"
                     },
-                    "callForBidsNobody": {
+                    "callForVolunteersNobody": {
                       "description": "Shown in place of the form when nobody would receive it.",
                       "type": "string"
                     },
-                    "callForBidsRecipients": {
-                      "description": "How many of the role's volunteers would actually receive a call for bids. Not the same as the role's volunteer count, and deliberately so: someone with no verified address, someone who has silenced the notice, and the sender themselves are all excluded, and reporting the larger number would promise more than the send delivers. Takes `{count}`.",
+                    "callForVolunteersRecipients": {
+                      "description": "How many of the role's volunteers would actually receive a call for volunteers. Not the same as the role's volunteer count, and deliberately so: someone with no verified address, someone who has silenced the notice, and the sender themselves are all excluded, and reporting the larger number would promise more than the send delivers. Takes `{count}`.",
                       "type": "string"
                     },
-                    "callForBidsUnverified": {
-                      "description": "Why the send is refused when the sender has verified no contact address. A call for bids replies to its sender, so there is nowhere for an answer to go.",
+                    "callForVolunteersUnverified": {
+                      "description": "Why the send is refused when the sender has verified no contact address. A call for volunteers replies to its sender, so there is nowhere for an answer to go.",
                       "type": "string"
                     },
                     "consult": {
@@ -9012,10 +9012,10 @@
                     "inviteWaitingStaged",
                     "invited",
                     "added",
-                    "callForBidsRecipients",
-                    "callForBidsLast",
-                    "callForBidsUnverified",
-                    "callForBidsNobody"
+                    "callForVolunteersRecipients",
+                    "callForVolunteersLast",
+                    "callForVolunteersUnverified",
+                    "callForVolunteersNobody"
                   ],
                   "type": "object"
                 },
@@ -9045,9 +9045,9 @@
                       ],
                       "type": "object"
                     },
-                    "callForBids": {
+                    "callForVolunteers": {
                       "additionalProperties": false,
-                      "description": "The call for bids itself — the editor's own words, and the only prose anybody writes into RR's mail. The note explains the two things the pipeline does to it that a writer would not expect: a link is rendered inert, because branded mail must not carry a caller's URL, and the whole note arrives as one paragraph.",
+                      "description": "The call for volunteers itself — the editor's own words, and the only prose anybody writes into RR's mail. The note explains the two things the pipeline does to it that a writer would not expect: a link is rendered inert, because branded mail must not carry a caller's URL, and the whole note arrives as one paragraph.",
                       "properties": {
                         "invalid": {
                           "description": "The optional validation error message",
@@ -9120,7 +9120,7 @@
                     "newRoleName",
                     "adminScholar",
                     "invite",
-                    "callForBids",
+                    "callForVolunteers",
                     "roleName",
                     "roleDescription",
                     "compensationRationale",
@@ -9225,8 +9225,8 @@
                     "adminsDescription": {
                       "type": "string"
                     },
-                    "callForBids": {
-                      "description": "Introduces the call-for-bids form: who it reaches and that it is the editor's own words, not an automated notice.",
+                    "callForVolunteers": {
+                      "description": "Introduces the call-for-volunteers form: who it reaches and that it is the editor's own words, not an automated notice.",
                       "type": "string"
                     },
                     "createRole": {
@@ -9280,7 +9280,7 @@
                     "roleOpen",
                     "roleInvited",
                     "volunteersCount",
-                    "callForBids",
+                    "callForVolunteers",
                     "invited",
                     "declined",
                     "volunteering",
@@ -9301,31 +9301,31 @@
                     "desiredAssignments": {
                       "$ref": "#/definitions/SliderText"
                     },
-                    "maxBids": {
+                    "maxOffers": {
                       "$ref": "#/definitions/SliderText",
-                      "description": "The most submissions each volunteer may bid on in the role."
+                      "description": "The most submissions each volunteer may volunteer for in the role."
                     }
                   },
                   "required": [
                     "compensation",
                     "desiredAssignments",
-                    "maxBids"
+                    "maxOffers"
                   ],
                   "type": "object"
                 },
                 "tip": {
                   "additionalProperties": false,
                   "properties": {
-                    "bidLimit": {
-                      "description": "Explains max bids under its setting: why to keep it small, what counts toward it, and that a volunteer moves bids by withdrawing them.",
-                      "type": "string"
-                    },
                     "highestPriority": {
                       "description": "Shown to admins on the first role in priority order. Priority zero is not just presentation: it is what the database checks when deciding who may approve assignments, edit an author list, and mark a submission done.",
                       "type": "string"
                     },
                     "invitedHidesRoster": {
                       "description": "Warns an admin that unchecking \"invite only\" will, in the same click, hide a roster that was public a moment ago — the visibility setting stops being inert. Shown only when that setting is not `all`.",
+                      "type": "string"
+                    },
+                    "offerLimit": {
+                      "description": "Explains max offers under its setting: why to keep it small, what counts toward it, and that a volunteer moves offers by withdrawing them.",
                       "type": "string"
                     },
                     "volunteerVisibilityInert": {
@@ -9336,7 +9336,7 @@
                   "required": [
                     "volunteerVisibilityInert",
                     "invitedHidesRoster",
-                    "bidLimit",
+                    "offerLimit",
                     "highestPriority"
                   ],
                   "type": "object"
@@ -9736,7 +9736,7 @@
             },
             "scholarPreview": {
               "additionalProperties": false,
-              "description": "A scholar's name, linked to their profile, with the email address and ORCID iD someone needs to reach or invite them elsewhere. Shared by the bidding tables, the volunteer roster, and the import pickers.",
+              "description": "A scholar's name, linked to their profile, with the email address and ORCID iD someone needs to reach or invite them elsewhere. Shared by the volunteering tables, the volunteer roster, and the import pickers.",
               "properties": {
                 "noEmail": {
                   "description": "In place of an email the viewer may see but the scholar has not verified, so the viewer knows to find another way rather than wondering if it failed to load.",

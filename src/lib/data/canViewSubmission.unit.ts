@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import canViewSubmission, { type SubmissionViewerContext } from './canViewSubmission';
 
-const SUBMISSION = { id: 's1', authors: ['author'], bidding_closed: false };
-const CLOSED = { ...SUBMISSION, bidding_closed: true };
+const SUBMISSION = { id: 's1', authors: ['author'], offers_closed: false };
+const CLOSED = { ...SUBMISSION, offers_closed: true };
 
 function context(over: Partial<SubmissionViewerContext> = {}): SubmissionViewerContext {
 	return {
 		uid: 'viewer',
 		venueAdmins: [],
 		roles: [
-			{ id: 'copyeditor', biddable: false, priority: 2 },
-			{ id: 'chief', biddable: false, priority: 0 },
-			{ id: 'reviewer', biddable: true, priority: 2 }
+			{ id: 'copyeditor', takes_offers: false, priority: 2 },
+			{ id: 'chief', takes_offers: false, priority: 0 },
+			{ id: 'reviewer', takes_offers: true, priority: 2 }
 		],
 		viewerVolunteering: [],
 		assignments: [],
@@ -40,7 +40,7 @@ describe('canViewSubmission', () => {
 	});
 
 	// Branch 3 — the one a naive "is assigned" gate would break.
-	test('an accepted volunteer on a biddable role can, without any assignment', () => {
+	test('an accepted volunteer on a role that takes offers can, without any assignment', () => {
 		expect(
 			canViewSubmission(
 				SUBMISSION,
@@ -49,7 +49,7 @@ describe('canViewSubmission', () => {
 		).toBe(true);
 	});
 
-	test('an accepted volunteer on a biddable role cannot once bidding is closed', () => {
+	test('an accepted volunteer on a role that takes offers cannot once it is closed to volunteers', () => {
 		expect(
 			canViewSubmission(
 				CLOSED,
@@ -58,7 +58,7 @@ describe('canViewSubmission', () => {
 		).toBe(false);
 	});
 
-	test('a bidder who already bid can still, once bidding is closed', () => {
+	test('a volunteer who already offer can still, once it is closed to volunteers', () => {
 		expect(
 			canViewSubmission(
 				CLOSED,
@@ -70,7 +70,7 @@ describe('canViewSubmission', () => {
 		).toBe(true);
 	});
 
-	test('the editor can still, once bidding is closed', () => {
+	test('the editor can still, once it is closed to volunteers', () => {
 		expect(
 			canViewSubmission(
 				CLOSED,
@@ -79,7 +79,7 @@ describe('canViewSubmission', () => {
 		).toBe(true);
 	});
 
-	test('a volunteer on a NON-biddable role cannot on that basis alone', () => {
+	test('a volunteer on a NON-offer-taking role cannot on that basis alone', () => {
 		expect(
 			canViewSubmission(
 				SUBMISSION,
@@ -88,7 +88,7 @@ describe('canViewSubmission', () => {
 		).toBe(false);
 	});
 
-	test('a merely invited volunteer on a biddable role cannot', () => {
+	test('a merely invited volunteer on a role that takes offers cannot', () => {
 		expect(
 			canViewSubmission(
 				SUBMISSION,
@@ -99,7 +99,7 @@ describe('canViewSubmission', () => {
 
 	// The policy tests `accepted` only, never `active`, so an inactive volunteer
 	// keeps their read access and must not be locked out here either.
-	test('an inactive but accepted volunteer on a biddable role can', () => {
+	test('an inactive but accepted volunteer on a role that takes offers can', () => {
 		expect(
 			canViewSubmission(
 				SUBMISSION,
@@ -120,7 +120,7 @@ describe('canViewSubmission', () => {
 		).toBe(true);
 	});
 
-	test('an unapproved bid alone does not grant access under the assignee branch', () => {
+	test('an unapproved offer alone does not grant access under the assignee branch', () => {
 		expect(
 			canViewSubmission(
 				SUBMISSION,

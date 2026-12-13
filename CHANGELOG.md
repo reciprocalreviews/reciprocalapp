@@ -6,7 +6,11 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 ### Added
 
-- **Editors and admins can now select submissions on the venue's list and act on them all at once**: assign editors or someone in a role, close them out (paying editors or no one), open or close bidding, or delete those nothing was charged or paid on, with each result naming the manuscripts it changed. The search box also takes a pasted list of manuscript IDs, showing only those or all except those, so pasting the reviewing system's open manuscripts finds what was decided there but never closed here.
+- **Editors and admins can now select submissions on the venue's list and act on them all at once**: assign editors or someone in a role, close them out (paying editors or no one), open or close them to volunteers, or delete those nothing was charged or paid on, with each result naming the manuscripts it changed. The search box also takes a pasted list of manuscript IDs, showing only those or all except those, so pasting the reviewing system's open manuscripts finds what was decided there but never closed here.
+
+### Changed
+
+- **Bids are now offers to review.** Volunteers volunteer for submissions rather than bidding on them, and approvers accept or decline their offers, since a bid suggests naming a price and an assignment it doesn't promise.
 
 ## 0.6.7 - 2026-12-12
 

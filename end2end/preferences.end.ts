@@ -16,7 +16,7 @@ function cleanupPreferenceLevels() {
  * Put the seed's three preference levels back.
  *
  * Every test in this file starts by clearing them, because each one is about
- * building the list up from nothing. The seed now ships the venue with a bid
+ * building the list up from nothing. The seed now ships the venue with an offer
  * vocabulary, though, so without this the file would hand whatever runs next a
  * venue that has none — a state the seed deliberately no longer has, and a
  * difference that would depend on spec ordering to show up.
@@ -138,7 +138,7 @@ test('CSV export includes the Papers cap column and value', async ({ page, conte
 	expect(csv).toContain('"3"');
 });
 
-test('editor sees bid preference label and used/cap on submission detail', async ({
+test('editor sees interest level label and used/cap on submission detail', async ({
 	page,
 	context
 }) => {
@@ -150,12 +150,12 @@ test('editor sees bid preference label and used/cap on submission detail', async
 	);
 
 	// Find a Reviewer-role scholar who isn't currently approved on this submission,
-	// then inject a pending bid for them with the Preferred preference attached.
+	// then inject a pending volunteer for them with the Preferred preference attached.
 	// We use r2 (author2@uni.edu is a different scholar entirely; r2..r5 are the
 	// alternate reviewer pool from the seed). To be robust, pick a reviewer who is
 	// not already assigned to SUBMISSION_ID.
-	const bidderEmail = 'r2@uni.edu';
-	const bidderID = sql(`select id from public.scholars where email = '${bidderEmail}';`);
+	const offererEmail = 'r2@uni.edu';
+	const offererID = sql(`select id from public.scholars where email = '${offererEmail}';`);
 	const reviewerRoleID = sql(
 		`select id from public.roles where venueid = '${VENUE_ID}' and name = 'Reviewer';`
 	);
@@ -163,33 +163,33 @@ test('editor sees bid preference label and used/cap on submission detail', async
 		`select id from public.preference_levels where venueid = '${VENUE_ID}' and label = 'Preferred';`
 	);
 
-	// Clean any prior assignments by this bidder on this submission.
+	// Clean any prior assignments by this volunteer on this submission.
 	sql(
-		`delete from public.assignments where submission = '${SUBMISSION_ID}' and scholar = '${bidderID}';`
+		`delete from public.assignments where submission = '${SUBMISSION_ID}' and scholar = '${offererID}';`
 	);
 
-	// Set the bidder's papers cap to 1 so the used/cap renders.
+	// Set the volunteer's papers cap to 1 so the used/cap renders.
 	sql(
-		`update public.volunteers set papers = 1 where scholarid = '${bidderID}' and roleid = '${reviewerRoleID}';`
+		`update public.volunteers set papers = 1 where scholarid = '${offererID}' and roleid = '${reviewerRoleID}';`
 	);
 
-	// Insert the bid directly. This skips the UI bid flow (which is covered
+	// Insert the offer directly. This skips the UI offer flow (which is covered
 	// indirectly by reviewerAssignment.end.ts and the createAssignment unit path).
 	sql(
-		`insert into public.assignments (venue, submission, scholar, role, bid, approved, preferenceid) values ('${VENUE_ID}', '${SUBMISSION_ID}', '${bidderID}', '${reviewerRoleID}', true, false, '${preferenceLevelID}');`
+		`insert into public.assignments (venue, submission, scholar, role, offer, approved, preferenceid) values ('${VENUE_ID}', '${SUBMISSION_ID}', '${offererID}', '${reviewerRoleID}', true, false, '${preferenceLevelID}');`
 	);
 
 	// Editor (ae@uni.edu is the AE for this submission per the seed) views the page.
 	await login('ae@uni.edu', page, context);
 	await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 
-	// The bid's preference label and used/cap indicator render.
-	await expect(page.getByTestId('bid-preference-label').first()).toHaveText('Preferred');
+	// The offer's preference label and used/cap indicator render.
+	await expect(page.getByTestId('offer-preference-label').first()).toHaveText('Preferred');
 	await expect(page.getByTestId('papers-load').first()).toBeVisible();
 
-	// Clean up so we don't leave the bid behind for other tests.
+	// Clean up so we don't leave the offer behind for other tests.
 	sql(
-		`delete from public.assignments where submission = '${SUBMISSION_ID}' and scholar = '${bidderID}' and bid = true;`
+		`delete from public.assignments where submission = '${SUBMISSION_ID}' and scholar = '${offererID}' and offer = true;`
 	);
 	cleanupPreferenceLevels();
 });

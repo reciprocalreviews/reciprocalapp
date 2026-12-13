@@ -1,10 +1,10 @@
 /**
- * The rules for composing a call for bids — the short personal note a venue's editor writes
- * to the volunteers of one biddable role, asking them to come and bid.
+ * The rules for composing a call for volunteers — the short personal note a venue's editor writes
+ * to the volunteers of one role that takes offers, asking them to come and volunteer.
  *
  * Kept out of the component so they can be tested without mounting one, the way
  * `volunteersView` and `inviteList` are. They are also the client half of a rule the database
- * enforces for real: `queue_call_for_bids` re-checks the same bounds, because a validation
+ * enforces for real: `queue_call_for_volunteers` re-checks the same bounds, because a validation
  * that only exists in a form is a suggestion.
  */
 
@@ -14,7 +14,7 @@
 export const NOTE_LIMIT = 1000;
 
 /** Whether a note is something the database would accept. Empty, or whitespace only, is not:
- * a call for bids with nothing in it is a branded email from a colleague that says nothing. */
+ * a call for volunteers with nothing in it is a branded email from a colleague that says nothing. */
 export function noteIsSendable(note: string): boolean {
 	const trimmed = note.trim();
 	return trimmed.length > 0 && note.length <= NOTE_LIMIT;

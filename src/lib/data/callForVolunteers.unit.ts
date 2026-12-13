@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { NOTE_LIMIT, noteIsSendable, noteRemaining } from './callForBids';
+import { NOTE_LIMIT, noteIsSendable, noteRemaining } from './callForVolunteers';
 
 describe('noteIsSendable', () => {
 	test('rejects an empty note', () => {
@@ -25,7 +25,7 @@ describe('noteIsSendable', () => {
 	});
 
 	test('counts the untrimmed length against the limit', () => {
-		// queue_call_for_bids checks char_length(_note) before it trims, so a note padded past
+		// queue_call_for_volunteers checks char_length(_note) before it trims, so a note padded past
 		// the limit with whitespace is refused there. The form has to agree, or it offers a
 		// send that the database will reject.
 		expect(noteIsSendable('a'.repeat(NOTE_LIMIT) + '  ')).toBe(false);

@@ -2,7 +2,7 @@
 -- RPCs that depend on it.
 --
 -- #109 resolved: balances are not public. The audience is the holder, the people
--- holding roles involved in bidding at a venue using that currency, and that
+-- holding roles involved in volunteering at a venue using that currency, and that
 -- currency's minters.
 --
 -- WHY THE RULE IS HERE RATHER THAN IN THE POLICY

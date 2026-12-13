@@ -184,7 +184,7 @@ begin
 		if found then
 			update public.assignments set approved = true where id = _existing;
 		else
-			insert into public.assignments (venue, submission, scholar, role, bid, approved)
+			insert into public.assignments (venue, submission, scholar, role, offer, approved)
 			values (_venue, _row.submission, _scholar, _role, false, true);
 		end if;
 
@@ -664,7 +664,7 @@ begin
 
 		if not _dry_run then
 			if _verdict = 'ready' then
-				-- A bid or claim by the same person becomes their approved assignment
+				-- An offer or claim by the same person becomes their approved assignment
 				-- rather than a duplicate beside it, as match_assignments does.
 				select a.id into _existing
 				from public.assignments a
@@ -675,7 +675,7 @@ begin
 				if _existing is not null then
 					update public.assignments set approved = true where id = _existing;
 				else
-					insert into public.assignments (venue, submission, scholar, role, bid, approved)
+					insert into public.assignments (venue, submission, scholar, role, offer, approved)
 					values (_venue, _submission.id, _person, _role, false, true);
 				end if;
 

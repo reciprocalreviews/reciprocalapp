@@ -32,15 +32,15 @@ export function sortAssignees<T extends { scholar: string }>(
 	return [...items].sort((a, b) => compareByBalanceThenName(a.scholar, b.scholar, context));
 }
 
-/** Sort bids: lowest-rank preference (most preferred) first, then by balance
+/** Sort offers: lowest-rank preference (most preferred) first, then by balance
  * ascending, then by family name. Unset and unresolvable preferences sort last.
  *
  * The ranks are compared for equality rather than subtracted. An unset
  * preference is represented by Infinity, and subtracting two of those yields
  * NaN — which is not `!== 0`-false, so the comparator returned NaN and neither
- * tiebreaker ever ran. That made bid order arbitrary for any venue with no
+ * tiebreaker ever ran. That made offer order arbitrary for any venue with no
  * preference levels configured, which is the default. */
-export function sortBids<T extends { scholar: string; preferenceid: string | null }>(
+export function sortOffers<T extends { scholar: string; preferenceid: string | null }>(
 	items: T[],
 	context: AssigneeContext & { preferenceLevels: PreferenceRank[] | null | undefined }
 ): T[] {

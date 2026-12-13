@@ -20,7 +20,7 @@ function role(id: string, priority: number, approver: string | null): RoleRow {
 		name: id,
 		description: '',
 		invited: false,
-		biddable: false,
+		takes_offers: false,
 		anonymous_authors: false,
 		desired_assignments: 1
 	} as RoleRow;

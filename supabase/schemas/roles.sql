@@ -20,22 +20,22 @@ create table if not exists public.roles (
 	description text default ''::text not null,
 	-- Whether the role is invite only. If true, only role approvers can invite scholars to the role.
 	invited boolean not null,
-	-- Whether the role is biddable. If true, scholars can bid on submissions with the role.
-	biddable boolean default false not null,
+	-- Whether the role takes offers. If true, scholars can volunteer for submissions with the role.
+	takes_offers boolean default false not null,
 	-- The role that can approve assignments to this role
 	approver uuid,
 	-- The presentation order of the role, lower is more important
 	priority integer default 0 not null,
 	-- Whether authors are visible to scholars assigned to a submission
 	anonymous_authors boolean default true not null,
-	-- The number of assignments after which bidding should be turned off. Null for no limit.
+	-- The number of assignments after which volunteering should be turned off. Null for no limit.
 	desired_assignments integer not null default 1,
-	-- The most submissions each volunteer may bid on in this role at once, so they
-	-- bid on the ones they are most qualified to review. A fixed number rather than a
+	-- The most submissions each volunteer may volunteer for in this role at once, so they
+	-- volunteer for the ones they are most qualified to review. A fixed number rather than a
 	-- share of the submissions, since few people review more than a handful; a program
 	-- committee sizes it to its submission count. Null for no limit. See
-	-- public._bid_limit.
-	max_bids integer default 5,
+	-- public._offer_limit.
+	max_offers integer default 5,
 	-- Who may see this role's volunteers, when the viewer neither holds the record
 	-- nor staffs the role. Inert in two cases, both of them status a person cannot
 	-- award themselves: an invite-only role, where the invitation IS the vetting,
@@ -48,9 +48,9 @@ alter table only public.roles
 add constraint "roles_pkey" primary key (id);
 
 alter table only public.roles
-add constraint "roles_max_bids_check" check (
-	max_bids is null
-	or max_bids>=1
+add constraint "roles_max_offers_check" check (
+	max_offers is null
+	or max_offers>=1
 );
 
 alter table only public.roles

@@ -142,7 +142,7 @@ select is(:'done'::jsonb->'rows'->0->>'verdict', 'seated', 'a seated line says s
 
 select ok(
 	exists (select 1 from public.assignments where submission = :'s_ready' and scholar = :'ed1'
-		and role = :'roleeditor' and approved and not bid),
+		and role = :'roleeditor' and approved and not offer),
 	'the ready line is an approved assignment'
 );
 select is(

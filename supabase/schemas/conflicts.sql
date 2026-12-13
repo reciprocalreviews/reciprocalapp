@@ -175,7 +175,7 @@ begin
 	from public._choose_editor(_submission.venue, _submission.authors, _submission.id) ce;
 
 	if _editor is not null then
-		insert into public.assignments (venue, submission, scholar, role, bid, approved)
+		insert into public.assignments (venue, submission, scholar, role, offer, approved)
 		values (_submission.venue, _submission.id, _editor, _editor_role, false, true);
 
 		-- Consequential: an assignment, so never silenced.

@@ -613,7 +613,7 @@
 				"submit": "Submit"
 			},
 			"paragraph": {
-				"intro": "Import free submissions from before this venue joined Reciprocal Reviews. They have no authors or payments, but reviewers can bid on them. Importing also proposes a mint to fund reviewer compensation, which a minter must approve before anyone is paid.",
+				"intro": "Import free submissions from before this venue joined Reciprocal Reviews. They have no authors or payments, but reviewers can volunteer for them. Importing also proposes a mint to fund reviewer compensation, which a minter must approve before anyone is paid.",
 				"mintSummary": "Importing **{count}** submissions will propose minting **{total}** tokens, summed from each submission's type cost.",
 				"skipping": "**{count}** of these are already in this venue and will be skipped.",
 				"allSkipped": "All submissions are already in the system.",
@@ -776,14 +776,14 @@
 		"submissions": {
 			"title": "Submissions",
 			"tip": {
-				"bid": "Bid on the submissions you are most qualified to evaluate. Whoever chooses volunteers for each role sees your bids.",
-				"bidBudget": "{role}: {used} of {limit} bids used.",
-				"bidBudgetNote": "Bids on finished submissions don't count; to bid on another submission, withdraw a bid first."
+				"offer": "Volunteer for the submissions you are most qualified to evaluate. Whoever assigns each role sees your offers to review and decides who is assigned.",
+				"offerBudget": "{role}: {used} of {limit} offers used.",
+				"offerBudgetNote": "Offers on finished submissions don't count; to volunteer for another submission, withdraw an offer first."
 			},
 			"feedback": {
 				"notLoaded": "Unable to load submissions.",
 				"noSubmissions": "This venue has no active submissions (or none visible to you).",
-				"logIn": "[Log in](/login) to see the submissions you can review or bid on.",
+				"logIn": "[Log in](/login) to see the submissions you can review or volunteer for.",
 				"noneFiltered": "All submissions filtered.",
 				"noneMatch": "No active or done submissions match.",
 				"loading": "Loading submissions…",
@@ -848,16 +848,16 @@
 					"label": "↑"
 				},
 				"declareConflict": {
-					"tip": "Declare a conflict with this submission. You will no longer see this submission in your bidding list.",
+					"tip": "Declare a conflict with this submission. You will no longer see this submission in your volunteering list.",
 					"label": "Declare conflict"
 				},
-				"bid": {
-					"tip": "Express interest in serving as {role}",
-					"label": "Bid"
+				"offer": {
+					"tip": "Offer to serve as {role}",
+					"label": "Volunteer"
 				},
-				"unbid": {
-					"tip": "Remove interest in serving as {role}",
-					"label": "Unbid"
+				"withdraw": {
+					"tip": "Withdraw your offer to serve as {role}",
+					"label": "Withdraw"
 				},
 				"claimEditor": {
 					"tip": "Take on this submission as its {role}",
@@ -869,12 +869,12 @@
 					"label": "submission title",
 					"placeholder": "title",
 					"invalid": "Title must be non-empty.",
-					"note": "For internal tracking, and bidding if enabled."
+					"note": "For internal tracking, and volunteering if enabled."
 				},
 				"expertise": {
 					"label": "expertise required to review (optional)",
 					"placeholder": "expertise",
-					"note": "Used by editors (and reviewers if bidding is enabled)"
+					"note": "Used by editors (and reviewers if volunteering is enabled)"
 				},
 				"manuscriptID": {
 					"label": "manuscript ID",
@@ -923,11 +923,11 @@
 				"you": "you",
 				"assigned": "assigned",
 				"conflicted": "conflicted",
-				"bids": "bids",
-				"biddingClosed": "bidding closed",
-				"notOpenForBidding": "not open for bidding",
-				"declined": "bid declined",
-				"bidLimitReached": "bid limit reached",
+				"offers": "offers",
+				"offersClosed": "closed to volunteers",
+				"notOpenToVolunteers": "not open to volunteers",
+				"declined": "offer declined",
+				"offerLimitReached": "offer limit reached",
 				"anonymized": "anonymized"
 			},
 			"action": {
@@ -957,8 +957,8 @@
 					"assignRole": "Assign someone in a role",
 					"closePayEditors": "Close out, paying editors",
 					"closePayNobody": "Close out, paying no one",
-					"closeBidding": "Close bidding",
-					"openBidding": "Open bidding",
+					"closeToVolunteers": "Close to volunteers",
+					"openToVolunteers": "Open to volunteers",
 					"delete": "Delete"
 				},
 				"button": {
@@ -991,15 +991,15 @@
 						"label": "Close {count}",
 						"warn": "Close {count} submissions without paying anyone? Everyone assigned and not yet paid, editors included, is removed and told."
 					},
-					"closeBidding": {
-						"tip": "Stop taking bids on these submissions",
-						"label": "Close bidding on {count}",
-						"warn": "Close bidding on {count} submissions?"
+					"closeToVolunteers": {
+						"tip": "Stop taking offers to review these submissions",
+						"label": "Close {count} to volunteers",
+						"warn": "Close {count} submissions to volunteers?"
 					},
-					"openBidding": {
-						"tip": "Take bids on these submissions again",
-						"label": "Open bidding on {count}",
-						"warn": "Open bidding on {count} submissions?"
+					"openToVolunteers": {
+						"tip": "Take offers to review these submissions again",
+						"label": "Open {count} to volunteers",
+						"warn": "Open {count} submissions to volunteers?"
 					},
 					"delete": {
 						"tip": "Remove these submissions, if nothing has been charged or paid on them",
@@ -1014,8 +1014,8 @@
 					"closedUnpaid": "Closed {ids} without paying anyone.",
 					"removed": "Removed {count} unpaid assignments, and told each person.",
 					"removedOne": "Removed 1 unpaid assignment, and told the person.",
-					"biddingClosed": "Closed bidding on {ids}.",
-					"biddingOpened": "Opened bidding on {ids}.",
+					"offersClosed": "Closed {ids} to volunteers.",
+					"openedToVolunteers": "Opened {ids} to volunteers.",
 					"deleted": "Deleted {ids}.",
 					"editorsAssigned": "Assigned the chosen {role} to {ids}.",
 					"roleAssigned": "{name} is now {role} on {ids}.",
@@ -1267,8 +1267,8 @@
 					"label": "Assign",
 					"warn": "Scholar agreed, assign"
 				},
-				"approveBid": {
-					"tip": "Accept this bid for compensation. Also assign them in your reviewing system.",
+				"approveOffer": {
+					"tip": "Accept this offer for compensation. Also assign them in your reviewing system.",
 					"label": "Assign"
 				},
 				"approveAnyway": {
@@ -1300,12 +1300,12 @@
 					"tip": "Take on this submission as its {role}",
 					"label": "Serve as {role}"
 				},
-				"declineBid": {
-					"tip": "Decline this bid and explain why to the bidder",
+				"declineOffer": {
+					"tip": "Decline this offer and explain why to the volunteer",
 					"label": "Decline"
 				},
 				"confirmDecline": {
-					"tip": "Decline this bid and email your explanation to the bidder",
+					"tip": "Decline this offer and email your explanation to the volunteer",
 					"label": "Decline and explain"
 				},
 				"approveDeclined": {
@@ -1352,10 +1352,10 @@
 				"completed": "Completed",
 				"assigned": "Assigned",
 				"unassigned": "Unassigned",
-				"bidder": "Bidder",
+				"volunteer": "Volunteer",
 				"claim": "Requests compensation",
 				"declined": "Declined",
-				"biddingClosed": "not open for bidding"
+				"offersClosed": "not open to volunteers"
 			},
 			"closeOut": {
 				"pay": "Work done, pay",
@@ -1366,7 +1366,7 @@
 				"total": "Total paid from the venue's reserve"
 			},
 			"checkbox": {
-				"openForBidding": "Open for bidding"
+				"openToVolunteers": "Open to volunteers"
 			},
 			"subtitle": "Submission",
 			"options": {
@@ -1434,7 +1434,7 @@
 				"declinedBy": "declined by",
 				"compensationOnly": "Assign in the reviewing system first, and only after the scholar has agreed."
 			},
-			"declineBidPrompt": "You don't have to answer a bid, and leaving it is fine. But if you decline it, tell the bidder why: your reason is emailed to them with your name, and they will see it beside their bid.",
+			"declineOfferPrompt": "You don't have to answer an offer, and leaving it is fine. But if you decline it, tell the volunteer why: your reason is emailed to them with your name, and they will see it beside their offer.",
 			"declineClaimPrompt": "Tell them why you're declining this request for compensation. Your reason is emailed to them with your name.",
 			"declineOwnReason": "Write my own",
 			"tip": {
@@ -1505,7 +1505,7 @@
 				"inactive": "This venue is **inactive**, so only its admins can see its details. Their message: *{message}*",
 				"inactivePrompt": "This venue is **inactive**, so only admins can see it. Everyone else sees the message you set in settings.",
 				"closedToSubmissions": "This venue is inactive, so it isn't taking submissions. Activate it in settings to open it.",
-				"inactiveParticipant": "This venue is **inactive**, so it isn't taking new submissions, volunteers, or bids. You can still finish your work on submissions under review. The admins' message: *{message}*"
+				"inactiveParticipant": "This venue is **inactive**, so it isn't taking new submissions, volunteers, or offers. You can still finish your work on submissions under review. The admins' message: *{message}*"
 			},
 			"card": {
 				"setup": {
@@ -1580,7 +1580,7 @@
 				"compensation": "Compensation",
 				"roles": "Roles",
 				"visibility": "Visibility",
-				"preferenceLevels": "Bid preference levels",
+				"preferenceLevels": "Interest levels",
 				"declineReasons": "Decline reasons",
 				"templates": "Email templates",
 				"bulkImport": "Import existing submissions",
@@ -1590,7 +1590,7 @@
 				"unknownVenue": "Unable to load this venue.",
 				"logIn": "[Log in](/login) to view this venue's settings.",
 				"adminsOnly": "Only admins of this venue can view this page.",
-				"noPreferenceLevels": "No preference levels defined. Bidders will see a single **Bid** button, and **Unbid** to take it back.",
+				"noPreferenceLevels": "No preference levels defined. Volunteers will see a single **Volunteer** button, and **Withdraw** to take it back.",
 				"noDeclineReasons": "No decline reasons defined. Approvers will write a reason each time they decline.",
 				"addressCurrent": "This venue is at **{address}**.",
 				"addressChecking": "Checking…",
@@ -1684,8 +1684,8 @@
 				},
 				"deletePreferenceLevel": {
 					"label": "Delete",
-					"tip": "Delete this preference level. Existing bids that referenced it will become unset.",
-					"warn": "Delete, unsetting existing bids?"
+					"tip": "Delete this preference level. Existing offers that referenced it will become unset.",
+					"warn": "Delete, unsetting existing offers?"
 				},
 				"movePreferenceLevelUp": {
 					"label": "Up",
@@ -1733,7 +1733,7 @@
 				"welcome": "Work through the numbered steps in order, recording each decision. The last step, **Activate**, opens the venue for volunteering.",
 				"policies": "Before changing any settings below, get community alignment on each of these decisions. The settings on this page just encode them; getting them wrong is hard to walk back once volunteers start participating.\n\n- The venue's **purpose and scope** — what topics, what kinds of submissions you accept\n- The **submission types** you'll accept (e.g., full papers, posters, revisions)\n- The **roles** scholars take on (Editor, Associate Editor, Reviewer, …) and how many people each submission needs in each role\n- The other **editors / admins** who can configure this venue with you\n- Which **external reviewing platform** (HotCRP, OJS, ScholarOne, etc.) handles your peer review, so the email-template snippets in Step 6 use the right syntax\n\nThe most consequential choices — the token economy, how reviewing is organized, what counts as a creditable review, and who can mint — are expanded in the cards below.",
 				"economics": "Tokens only work if they stay scarce enough to be worth earning. The economy has two failure modes:\n\n- **Too many tokens** — if welcome gifts are generous and submission costs are low, everyone already has enough to submit, so no one needs to review. Reviewing stalls and quality and timeliness suffer.\n- **Too few tokens** — if costs are high and tokens are hard to earn, authors can't accumulate enough to submit, and publishing slows down.\n\nTwo rules keep you in balance:\n\n1. **What a submission pays out must be no more than its submission cost.** Count every role, times how many of that role a paper needs. Otherwise every reviewed submission injects net-new tokens and the supply inflates until reviewing has no value. The planner in the **Compensation** step checks this for each submission type.\n2. **Mint tokens roughly in proportion to the number of active scholars**, topping up only as the community grows — not in large speculative batches.\n\n**For example.** A journal pays **10** tokens for a review, **10** for an associate-editor recommendation, and **1** for an editor-in-chief decision, and each paper gets two reviews: 2 × 10 + 10 + 1 = **31** tokens paid out per submission. It sets the **submission cost to 40** (comfortably above the 31 paid out, so the venue reserve grows slightly) and the **welcome gift to 30**, so a newcomer can submit after reviewing just once (30 + 10 = 40). Tune these numbers to your community's reviewing load, but always check the two rules above before you change them.",
-				"anonymityAssignment": "How your community reviews is as consequential as how it pays. Two linked decisions:\n\n- **Anonymity model** — *open* (authors and reviewers see each other), *single-anonymous* (reviewers see authors but not the reverse), or *double-anonymous* (neither sees the other). More anonymity reduces bias but makes conflicts of interest harder to spot; open review increases accountability but can chill candid feedback. You set this per role — the **Visibility** step controls whether authors can see who's assigned, and each role's settings control whether that role sees author identities.\n- **Bidding vs. central assignment** — let reviewers **bid** on what they want to review, or assign work **centrally**. Bidding scales well and surfaces genuine interest; central assignment gives editors tighter control over load and expertise matching. If you enable bidding for a role (the **Roles** step), define the **preference labels** bidders choose from (the **Bid preference levels** step), e.g. \"Preferred\" / \"If necessary\".",
+				"anonymityAssignment": "How your community reviews is as consequential as how it pays. Two linked decisions:\n\n- **Anonymity model** — *open* (authors and reviewers see each other), *single-anonymous* (reviewers see authors but not the reverse), or *double-anonymous* (neither sees the other). More anonymity reduces bias but makes conflicts of interest harder to spot; open review increases accountability but can chill candid feedback. You set this per role — the **Visibility** step controls whether authors can see who's assigned, and each role's settings control whether that role sees author identities.\n- **Volunteering vs. central assignment** — let reviewers **offer** on what they want to review, or assign work **centrally**. Volunteering scales well and surfaces genuine interest; central assignment gives editors tighter control over load and expertise matching. If you enable volunteering for a role (the **Roles** step), define the **preference labels** volunteers choose from (the **Interest levels** step), e.g. \"Preferred\" / \"If necessary\".",
 				"minters": "First decide on a **currency** — the shared token economy your venue runs on:\n\n- **Join an existing currency** to share an economy with a related venue (e.g. a sibling conference or journal in the same community). Tokens earned in one venue can then be spent in the other. The existing currency already has its own **minters**, so you don't appoint any — you inherit theirs.\n- **Start your own currency** if your venue's economy should stand alone. Only then do you choose minters.\n\n**Minters** can create new tokens, so choose them as carefully as you choose editors:\n\n- Pick **trusted, long-tenured members** of the community who understand its reviewing economy.\n- Appoint **more than one** so minting doesn't stall if someone steps away (avoid a single point of failure).\n- Choose people **willing to monitor the token supply** and mint gradually as the community grows, rather than in large batches.\n- Make sure they understand the **balance rules** in *Setting welcome & compensation* above — over-minting collapses the same way over-generous welcome gifts do.\n\nMinting happens on the currency page, where the mint form shows a warning about creating too many tokens.",
 				"reviewQuality": "The platform releases compensation when an assignment is marked complete — it does **not** judge whether a review was actually good. That editorial bar is yours to define. Before launch, agree on **what counts as a creditable review** (depth, timeliness, constructiveness) and **who signs off** before tokens are released.\n\nThree existing controls let you enforce that policy:\n\n- **Approver role** (Step 3, per role) — designate which role approves assignments to another role, so a human checks the work before it's credited.\n- **Compensation approval** — compensation transactions are approved before tokens move, giving editors a checkpoint to withhold credit for inadequate reviews.\n- **Vet thank-you notes** (Step 4) — optionally require an admin or editor to approve author thank-you notes before reviewers see them."
 			},
@@ -1743,10 +1743,10 @@
 				"inactive": "Check the inactive message in the settings below, so your community knows you're busy configuring things.",
 				"compensation": "It is critical that you think carefully about the compensation structure for your venue. Giving too many welcome tokens disincentivizes reviewing, but not giving enough can deter newcomers from contributing. See [Setting welcome & compensation](#policies) in the Policies step for the balance rules and a worked example, and use the planner below to check that each submission type costs at least what it pays out.",
 				"roles": "Configure your venue's volunteer roles below, create roles such as **reviewer**, **program commitee**, **associate editor** to represent the different kinds of contributions volunteers can make to this venue. Ensure you set total compensation levels for each role to not be higher than the cost of a submission — see [Setting welcome & compensation](#policies) in Step 1 for why this matters.",
-				"preferenceLevels": "Bidders pick from these labels when bidding on submissions to signal how interested they are. The order matters: the top label is the most preferred. Leave this empty and bidders get a single **Bid** button instead, with **Unbid** to take it back.",
-				"declineReasons": "When an approver declines a bid or a request for compensation, they pick one of these reasons or write their own. The scholar reads the reason word for word, with the approver's name, so keep it neutral and kind. Delete them all and approvers write a reason every time.",
+				"preferenceLevels": "Volunteers pick from these labels when volunteering for submissions to signal how interested they are. The order matters: the top label is the most preferred. Leave this empty and volunteers get a single **Volunteer** button instead, with **Withdraw** to take it back.",
+				"declineReasons": "When an approver declines an offer or a request for compensation, they pick one of these reasons or write their own. The scholar reads the reason word for word, with the approver's name, so keep it neutral and kind. Delete them all and approvers write a reason every time.",
 				"templates": "Paste these snippets into your reviewing platform's email templates so the system's automated emails carry the right Reciprocal Reviews link. Pick your platform first — the manuscript-id variable in the snippet body and the embedded URL will switch to that platform's syntax. Substitute the **{role}** placeholder yourself; reviewing platforms vary too much in how they expose role names.",
-				"bulkImport": "Have submissions already under review when you turn the venue on? [Bulk import them](/venue/{venue}/submissions/import) so reviewers can bid and earn tokens from day one. Imports are free; the form will propose a corresponding mint to fund the resulting compensation transactions, which a minter must approve."
+				"bulkImport": "Have submissions already under review when you turn the venue on? [Bulk import them](/venue/{venue}/submissions/import) so reviewers can volunteer and earn tokens from day one. Imports are free; the form will propose a corresponding mint to fund the resulting compensation transactions, which a minter must approve."
 			},
 			"options": {
 				"platform": {
@@ -1805,7 +1805,7 @@
 					"surplus": "**Balanced.** It costs {difference} more than it pays out, so the venue's reserve grows by that much with each paper.",
 					"even": "**Balanced.** It costs exactly what it pays out."
 				},
-				"countNote": "**Per paper** is how many people in a role each paper needs. It applies to every submission type, and when bidding is on, a paper stops taking bids once that many are assigned.",
+				"countNote": "**Per paper** is how many people in a role each paper needs. It applies to every submission type, and when the role takes offers, a paper stops taking them once that many are assigned.",
 				"noRoles": "Add roles in the **Roles** step below, then set what each one is paid here.",
 				"noTypes": "Add a submission type on the venue page, then plan its cost here."
 			}
@@ -1877,7 +1877,7 @@
 					"CompensationRequested": "someone requests compensation for work I can approve",
 					"ConflictDeclared": "someone declares a conflict on a submission at one of my venues",
 					"InviteAccepted": "someone answers a role invitation at one of my venues",
-					"NewBid": "someone bids to review a submission at one of my venues",
+					"NewOffer": "someone offers to review a submission at one of my venues",
 					"NewVolunteer": "someone volunteers at a venue where I hold its top role",
 					"ProposalSupported": "someone supports a venue proposal I am listed on",
 					"SubmissionClaimed": "another editor takes on a submission at one of my venues",
@@ -1896,8 +1896,8 @@
 					"VenueApproved": "a venue I proposed or supported is approved or declined",
 					"VenueDeactivated": "one of my venues is switched off or becomes active again",
 					"VolunteerPaused": "a volunteer at one of my venues pauses or resumes",
-					"CallForBids": "a venue I volunteer for asks me to bid on submissions",
-					"BiddingDigest": "submissions are open for bidding in roles I volunteer for (sent Mondays)"
+					"CallForVolunteers": "a venue I volunteer for asks me to volunteer for submissions",
+					"VolunteerDigest": "submissions are looking for volunteers in roles I volunteer for (sent Mondays)"
 				}
 			},
 			"status": {
@@ -2457,10 +2457,10 @@
 				"inviteWaitingStaged": "{names} already has an invitation waiting. Check **They already agreed** to add them now, or remove them.",
 				"invited": "Invitations sent!",
 				"added": "Added to the role. Each person was emailed to say so.",
-				"callForBidsRecipients": "**{count} volunteers** in this role will receive this. Anyone who has paused, hasn't verified a contact address, has turned these off, or holds another role here that takes no bids won't.",
-				"callForBidsLast": "{name} last asked this venue's volunteers to bid on {when}.",
-				"callForBidsUnverified": "A call for bids replies to you, so it needs a verified contact address. Add one on your profile and try again.",
-				"callForBidsNobody": "Nobody in this role can be emailed yet — they've paused, they haven't verified a contact address, they've turned these off, or they hold another role here that takes no bids."
+				"callForVolunteersRecipients": "**{count} volunteers** in this role will receive this. Anyone who has paused, hasn't verified a contact address, has turned these off, or holds another role here that takes no offers won't.",
+				"callForVolunteersLast": "{name} last asked this venue's volunteers for offers on {when}.",
+				"callForVolunteersUnverified": "A call for volunteers replies to you, so it needs a verified contact address. Add one on your profile and try again.",
+				"callForVolunteersNobody": "Nobody in this role can be emailed yet — they've paused, they haven't verified a contact address, they've turned these off, or they hold another role here that takes no offers."
 			},
 			"button": {
 				"createRole": {
@@ -2537,9 +2537,9 @@
 					"label": "Delete $delete",
 					"warn": "Delete this role, its volunteers, assignments, and compensation?"
 				},
-				"callForBids": {
-					"tip": "Ask this role's volunteers to bid on submissions",
-					"label": "Ask for bids",
+				"callForVolunteers": {
+					"tip": "Ask this role's volunteers to volunteer for submissions",
+					"label": "Ask for volunteers",
 					"warn": "Send to everyone in this role? It cannot be recalled."
 				}
 			},
@@ -2579,7 +2579,7 @@
 					"placeholder": "e.g., 4",
 					"invalid": "Must be a whole number, or empty for no cap"
 				},
-				"callForBids": {
+				"callForVolunteers": {
 					"label": "your message",
 					"placeholder": "We're short on reviews this cycle — please take a look at what's open.",
 					"note": "Written in your own words, and replies come back to you. Links are shown as plain text rather than made clickable, and the whole note arrives as one paragraph.",
@@ -2605,8 +2605,8 @@
 				"invited": "**Invite-only**: Scholars must be invited to hold this role.",
 				"agreed": "**They already agreed**: Add them to this role now, without an invitation to accept. Only check this if each of them has told you yes.",
 				"anonymousAuthors": "**Anonymous authors**: Author names are hidden from scholars in this role.",
-				"biddable": "**Bidding**: Volunteers in this role can bid on submissions.",
-				"bidLimit": "**Max bids**: Limit how many submissions each volunteer can bid on."
+				"takesOffers": "**Takes offers**: Volunteers in this role can offer to review submissions.",
+				"offerLimit": "**Max offers**: Limit how many submissions each volunteer can offer to review."
 			},
 			"slider": {
 				"compensation": {
@@ -2614,12 +2614,12 @@
 					"suffix": "/submission"
 				},
 				"desiredAssignments": {
-					"label": "desired number of assignments for this role. If bidding is on, it will be turned off for a submission that has this number of assignments, to avoid unnecessary bids.",
+					"label": "desired number of assignments for this role. If the role takes offers, a submission stops taking them once it has this number of assignments, to avoid unnecessary offers.",
 					"suffix": " assignments"
 				},
-				"maxBids": {
-					"label": "the most submissions each volunteer can bid on",
-					"suffix": " bids"
+				"maxOffers": {
+					"label": "the most submissions each volunteer can offer to review",
+					"suffix": " offers"
 				}
 			},
 			"options": {
@@ -2646,7 +2646,7 @@
 			"tip": {
 				"volunteerVisibilityInert": "This role's volunteers are listed publicly whatever you choose here: invitations and the editor role are both status nobody can give themselves. Your choice is saved, and applies if that changes.",
 				"invitedHidesRoster": "This role's volunteers are listed publicly only because it is invite-only. Opening it up will also hide them, as you have asked.",
-				"bidLimit": "Keep this small, so volunteers bid on the submissions they are most qualified to review. Every bid counts until its submission is done, including approved and declined bids, so volunteers who want to bid elsewhere withdraw a bid first.",
+				"offerLimit": "Keep this small, so volunteers offer to review the submissions they are most qualified for. Every offer counts until its submission is done, including approved and declined offers, so volunteers who want to volunteer elsewhere withdraw an offer first.",
 				"highestPriority": "This is the venue's top priority role. Scholars assigned it act as editors on a submission: they can approve any assignment on it, edit its author list, and mark it done — which is also how they are compensated. Use the arrows to change which role comes first."
 			},
 			"paragraph": {
@@ -2662,7 +2662,7 @@
 				"declined": "You declined this role. Would you like to accept it?",
 				"volunteering": "Thanks for volunteering for this role!",
 				"stopped": "You stopped volunteering for this role.",
-				"callForBids": "Ask this role's volunteers to bid. This goes out as an email in your own words, from you — replies come back to your contact address, which they'll see, not to the stewards.",
+				"callForVolunteers": "Ask this role's volunteers for offers to review. This goes out as an email in your own words, from you — replies come back to your contact address, which they'll see, not to the stewards.",
 				"load": "You have **{used}** active assignments in this role, of the **{cap}** you are willing to review.",
 				"loadAtCap": "**You have {used} active assignments in this role, and set a cap of {cap}, so editors see you as full.**",
 				"loadNoCap": "You have **{used}** active assignments in this role.",
@@ -2852,13 +2852,13 @@
 		"VenueAddressInvalid": "That web address isn't allowed. Use 4 to 40 characters: lowercase letters, numbers, and single hyphens between them, starting with a letter.",
 		"EditVenueInactive": "Unable to edit the inactive message",
 		"VenueNeedsWebAddress": "This venue needs a web address before it can be activated.",
-		"VenueInactive": "This venue is inactive, so it isn't taking new submissions, volunteers, or bids.",
+		"VenueInactive": "This venue is inactive, so it isn't taking new submissions, volunteers, or offers.",
 		"EditVenueAnonymousAssignments": "Unable to edit anonymous assignments setting",
 		"EditVenueVetThanks": "Unable to update the thank-you vetting setting",
 		"EditVenueWelcomeAmount": "Unable to edit the welcome amount",
 		"EditVenuePaymentFree": "Unable to change the payment mode",
 		"EditVenueTransactionReminderFrequency": "Unable to update the transaction reminder frequency",
-		"EditRoleBidding": "Unable to toggle bidding",
+		"EditRoleTakesOffers": "Unable to change whether this role takes offers",
 		"EditRoleDesiredAssignments": "Unable to set desired assignments",
 		"EditRoleAnonymousAuthors": "Unable to toggle anonymous authors",
 		"EditRoleVolunteerVisibility": "Unable to change who can see this role's volunteers",
@@ -2883,7 +2883,7 @@
 		"RemoveVolunteer": "Unable to remove the volunteer from this role",
 		"UpdateVolunteerExpertise": "Unable to update your expertise",
 		"UpdateVolunteerPapers": "Unable to update paper count",
-		"UpdateAssignmentPreference": "Unable to update bid preference",
+		"UpdateAssignmentPreference": "Unable to update interest level",
 		"CreatePreferenceLevel": "Unable to create preference level",
 		"EditPreferenceLevel": "Unable to update preference level",
 		"ReorderPreferenceLevel": "Unable to reorder preference levels",
@@ -2934,7 +2934,7 @@
 		"BulkImportSubmissions": "Unable to import submissions",
 		"UpdateSubmissionExpertise": "Unable to update the submission expertise",
 		"UpdateSubmissionTitle": "Unable to update the submission's title",
-		"UpdateSubmissionBiddingClosed": "Unable to change whether the submission is open for bidding",
+		"UpdateSubmissionOffersClosed": "Unable to change whether the submission is open to volunteers",
 		"UpdateSubmissionNote": "Unable to update the submission's note",
 		"MarkSubmissionDoneRPC": "Unable to mark this submission done.",
 		"ApproveAssignment": "Unable to approve the assignment",
@@ -2949,7 +2949,7 @@
 		"MatchAssignments": "Unable to match these assignments",
 		"AssignFromList": "Unable to assign from this list",
 		"CloseSubmissions": "Unable to close these submissions",
-		"SetSubmissionsOpenForBidding": "Unable to change bidding on these submissions",
+		"SetSubmissionsOpenToVolunteers": "Unable to open or close these submissions to volunteers",
 		"DeleteSubmissions": "Unable to delete these submissions",
 		"MatchAssignmentsNotVolunteer": "That scholar must accept this role before they can be matched to it.",
 		"DismissUnmatchedAssignment": "Unable to dismiss this assignment",
@@ -2959,12 +2959,12 @@
 		"CompleteAssignmentInsufficientTokens": "The venue doesn't have enough tokens to pay this compensation. A proposed mint transaction has been recorded and the venue's minter has been notified.",
 		"CompleteAssignmentRPC": "Unable to complete this assignment.",
 		"DeleteAssignment": "Unable to delete this assignment",
-		"DeclineBid": "Unable to decline this bid",
-		"BidNotPending": "This bid has already been answered.",
-		"BidLimitReached": "You have used all of your bids for this role. Withdraw a bid on another submission to bid on this one.",
-		"BidNotAllowed": "This submission isn't taking bids for this role.",
-		"EditRoleBidLimit": "Unable to set the bid limit",
-		"LoadBidBudget": "Unable to load your bid limit.",
+		"DeclineOffer": "Unable to decline this offer",
+		"OfferNotPending": "This offer has already been answered.",
+		"OfferLimitReached": "You have used all of your offers for this role. Withdraw an offer on another submission to volunteer for this one.",
+		"OfferNotAllowed": "This submission isn't taking offers for this role.",
+		"EditRoleOfferLimit": "Unable to set the offer limit",
+		"LoadOfferBudget": "Unable to load your offer limit.",
 		"EmailScholar": "Unable to email this scholar",
 		"ApproveProposalNoSupporters": "Unable to retrieve supports of proposal for notification.",
 		"DeclareConflict": "Unable to declare a conflict with this submission.",
@@ -2992,9 +2992,9 @@
 		"ApproveThanks": "Unable to approve the thank-you note.",
 		"DeclineThanks": "Unable to decline the thank-you note.",
 		"LoadThanks": "Unable to load thank-you notes.",
-		"CallForBids": "Unable to send your call for bids.",
-		"CallForBidsUnverified": "A call for bids replies to you, so it needs a verified contact address.",
-		"CallForBidsStatus": "Unable to check who would receive a call for bids.",
+		"CallForVolunteers": "Unable to send your call for volunteers.",
+		"CallForVolunteersUnverified": "A call for volunteers replies to you, so it needs a verified contact address.",
+		"CallForVolunteersStatus": "Unable to check who would receive a call for volunteers.",
 		"LoadLargestHolders": "Unable to load the currency's largest holders.",
 		"RequestTokenReturn": "Unable to send the request.",
 		"RequestTokenReturnUnverified": "A request replies to you, so verify your contact email on your profile first.",

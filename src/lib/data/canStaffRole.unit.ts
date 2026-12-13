@@ -15,10 +15,10 @@ function role(id: string, priority: number, approver: string | null = null): Rol
 		name: id,
 		description: '',
 		invited: true,
-		biddable: false,
+		takes_offers: false,
 		anonymous_authors: false,
 		desired_assignments: 1,
-		max_bids: null,
+		max_offers: null,
 		volunteer_visibility: 'all'
 	};
 }

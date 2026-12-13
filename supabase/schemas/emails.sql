@@ -3,7 +3,7 @@
 --
 -- The emails table is a log of all emails sent to scholars.
 create table if not exists public.emails (
-	-- The unique ID of the bid, automatically generated
+	-- The unique ID of the offer, automatically generated
 	id uuid default gen_random_uuid() not null,
 	-- The event type of the email
 	event text not null,
@@ -178,7 +178,7 @@ select
 -- `cc` and `reply_to` are MORE recipient surface, so they tighten this rule rather than
 -- loosen it: neither may ever be written from a value that crossed the API. Neither
 -- queue_email nor queue_steward_email accepts a parameter for either. The writers are
--- public._notify_new_volunteer, public.queue_call_for_bids and the resolve_venue_reply_to
+-- public._notify_new_volunteer, public.queue_call_for_volunteers and the resolve_venue_reply_to
 -- trigger, and each resolves every address from scholars.email.
 revoke insert on table public.emails
 from
@@ -410,7 +410,7 @@ alter function public.venue_reply_to (uuid) OWNER to "postgres";
 -- A trigger rather than a line in each producer, because the producers are many --
 -- queue_email, queue_reminder_email, queue_thanks_emails, create_volunteer -- and the rule
 -- is one: mail about a venue answers to the venue. A producer added later inherits it by
--- setting `venue`. A row that already names a reply_to keeps it (a call for bids replies to
+-- setting `venue`. A row that already names a reply_to keeps it (a call for volunteers replies to
 -- the editor who wrote it).
 --
 -- NewVolunteer is the exception. Its reply path is the new volunteer, so that answering it

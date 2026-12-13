@@ -159,7 +159,7 @@ describe('NewVolunteer', () => {
 	});
 });
 
-describe('BidDeclined', () => {
+describe('OfferDeclined', () => {
 	const args = [
 		'Grace Hopper',
 		'grace@example.org',
@@ -171,7 +171,7 @@ describe('BidDeclined', () => {
 	];
 
 	it('names who declined, the role, the submission, and why', () => {
-		const { subject, message } = renderEmail('BidDeclined', args);
+		const { subject, message } = renderEmail('OfferDeclined', args);
 		expect(subject).toContain('On Compilers');
 		expect(message).toContain('mailto:grace@example.org');
 		expect(message).toContain('Grace Hopper');
@@ -180,12 +180,12 @@ describe('BidDeclined', () => {
 	});
 
 	it("quotes the reason, apart from the email's own words", () => {
-		const { message } = renderEmail('BidDeclined', args);
+		const { message } = renderEmail('OfferDeclined', args);
 		expect(message).toContain('"Your record is outside this paper’s area."');
 	});
 
 	it('links to the submission', () => {
-		const { message } = renderEmail('BidDeclined', args, 'http://localhost:5173');
+		const { message } = renderEmail('OfferDeclined', args, 'http://localhost:5173');
 		expect(message).toContain(
 			signInUrl('http://localhost:5173', '/venue/toce/submission/submission-id')
 		);
@@ -195,17 +195,21 @@ describe('BidDeclined', () => {
 	// or a live link.
 	it('escapes and defangs the reason', () => {
 		const reason = '<b>no</b> see https://evil.example';
-		const { message } = renderEmail('BidDeclined', [...args.slice(0, 4), reason, ...args.slice(5)]);
+		const { message } = renderEmail('OfferDeclined', [
+			...args.slice(0, 4),
+			reason,
+			...args.slice(5)
+		]);
 		expect(message).not.toContain('<b>no</b>');
 		expect(message).toContain('https[:]//evil.example');
 	});
 
 	it('cannot be silenced', () => {
-		expect(preferenceFor('BidDeclined')).toBeUndefined();
+		expect(preferenceFor('OfferDeclined')).toBeUndefined();
 	});
 
 	it('substitutes every placeholder', () => {
-		const { subject, message } = renderEmail('BidDeclined', args);
+		const { subject, message } = renderEmail('OfferDeclined', args);
 		expect(subject).not.toMatch(/\$\d/);
 		expect(message).not.toMatch(/\$\d/);
 	});
@@ -521,7 +525,7 @@ describe('calls to action', () => {
 
 	it('renders a button with the origin and arguments in its link', () => {
 		const { message } = renderEmail(
-			'NewBid',
+			'NewOffer',
 			['A title', 'Reviewer', 'knowledge', 'abc'],
 			'https://rr.test'
 		);
@@ -545,7 +549,7 @@ describe('buttons go through sign-in', () => {
 	});
 
 	for (const [name, email] of Object.entries(Emails) as [EmailType, Email][]) {
-		if (email.digestArg !== undefined) continue; // Rendered from a payload; tested in biddingDigest.unit.ts.
+		if (email.digestArg !== undefined) continue; // Rendered from a payload; tested in volunteerDigest.unit.ts.
 		it(`${name} sends every in-app button through sign-in`, () => {
 			const args = Array.from({ length: 12 }, (_, i) => `arg${i + 1}`);
 			const { message } = renderEmail(name, args, ORIGIN);

@@ -83,8 +83,8 @@ positive and an adversarial-negative case per privilege branch.
 | submission_types | ✓ | ✓ | ✓ | ✓ | admin-only |
 | compensation | ✓ | ✓ | ✓ | ✓ | anon cannot read; admin-via-role's-venue |
 | preference_levels | ✓ | ✓ | ✓ | ✓ | anon cannot read; admin-only |
-| submissions | ✓ | ✓ | ✓ | ✓ | author/bidder/assignee visibility; status immutable; author-list lock |
-| assignments | ✓ | ✓ | ✓ | ✓ | approver-chain + admin minus conflicted; bidder insert |
+| submissions | ✓ | ✓ | ✓ | ✓ | author/volunteer/assignee visibility; status immutable; author-list lock |
+| assignments | ✓ | ✓ | ✓ | ✓ | approver-chain + admin minus conflicted; volunteer insert |
 | conflicts | ✓ | ✓ | ✓ | ✓ | admin/volunteer insert; admin-only mutate |
 | emails | ✓ | ✓ | ✓ | ✓ | sender/recipient/admin only; update & delete blocked |
 | transactions | ✓ | ✓ | ✓ | ✓ | no-self-enrichment; immutable except status/tokens; minter-only delete |

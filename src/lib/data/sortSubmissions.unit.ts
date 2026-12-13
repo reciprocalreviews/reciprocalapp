@@ -125,7 +125,7 @@ describe('canSeeExternalID', () => {
 		expect(v.canSeeExternalID(target)).toBe(true);
 	});
 
-	test('a scholar who is only bidding cannot', () => {
+	test('a scholar who is only volunteering cannot', () => {
 		expect(view({ isVenueApprover: false }).canSeeExternalID(target)).toBe(false);
 	});
 
@@ -147,7 +147,7 @@ describe('matchesFilter', () => {
 
 	// The manuscript ID is gated for the same reason the column hides it: it is
 	// the key the paper is filed under in the venue's own reviewing system, so
-	// matching it here would let a bidder confirm a guessed ID one query at a
+	// matching it here would let a volunteer confirm a guessed ID one query at a
 	// time and walk from it back to the authors.
 	test('does not match an external id the viewer may not see', () => {
 		expect(
@@ -452,12 +452,12 @@ describe('the manuscript ID list', () => {
 
 	// Otherwise pasting guesses and watching which rows survive confirms them.
 	test('an ID the viewer may not see is never matched', () => {
-		const bidder = view({ idList: list });
-		expect(ids(bidder.sortedAndFiltered(rows))).toEqual([]);
+		const volunteer = view({ idList: list });
+		expect(ids(volunteer.sortedAndFiltered(rows))).toEqual([]);
 		expect(ids(view({ idList: list, idListMode: 'except' }).sortedAndFiltered(rows))).toHaveLength(
 			3
 		);
-		expect(bidder.unmatchedIDs(rows)).toEqual(['A-1', 'A-3', 'A-9']);
+		expect(volunteer.unmatchedIDs(rows)).toEqual(['A-1', 'A-3', 'A-9']);
 	});
 });
 

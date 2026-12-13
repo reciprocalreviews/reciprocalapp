@@ -404,22 +404,22 @@ select is(
 -- so the self branch is what keeps them working. Each of these fails if that
 -- branch is removed.
 select tests.clear_authentication();
-select tests.create_role(:'vis_ven', 4, null, true, false, 'none') as vis_bid_role \gset
-select tests.create_volunteer(:'vis_bystander', :'vis_bid_role') as vis_bid_vol \gset
+select tests.create_role(:'vis_ven', 4, null, true, false, 'none') as vis_offer_role \gset
+select tests.create_volunteer(:'vis_bystander', :'vis_offer_role') as vis_offer_vol \gset
 
 select tests.authenticate_as(:'vis_bystander');
 select isnt_empty(
 	$$ select 1 from public.submissions where id = $$ || quote_literal(:'vis_sub'),
-	'an accepted volunteer on a biddable role still reads the venue''s submissions at ''none'''
+	'an accepted volunteer on a role that takes offers still reads the venue''s submissions at ''none'''
 );
 select lives_ok(
-	$$ insert into public.assignments (venue, submission, scholar, role, bid, approved)
+	$$ insert into public.assignments (venue, submission, scholar, role, offer, approved)
 	   values (
 		$$ || quote_literal(:'vis_ven') || $$, $$ || quote_literal(:'vis_sub') || $$,
-		$$ || quote_literal(:'vis_bystander') || $$, $$ || quote_literal(:'vis_bid_role') || $$,
+		$$ || quote_literal(:'vis_bystander') || $$, $$ || quote_literal(:'vis_offer_role') || $$,
 		true, false
 	   ) $$,
-	'and can still bid on one at ''none'''
+	'and can still volunteer for one at ''none'''
 );
 
 -- ---- The definer path is unaffected -------------------------------------------

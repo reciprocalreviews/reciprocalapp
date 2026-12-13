@@ -428,7 +428,7 @@
 								</td>
 								<td>
 									<!-- The address for those who assign others, so they can reach a
-									     volunteer who has not bid on anything; the iD and ORCID line for
+									     volunteer who has not volunteer for anything; the iD and ORCID line for
 									     everyone, as in the export. -->
 									<ScholarPreview
 										scholar={volunteer.scholars.name

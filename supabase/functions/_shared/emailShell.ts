@@ -96,7 +96,7 @@ function replyAllClause(copied: boolean): string {
  * `copied` decides whether Reply All is mentioned at all, on exactly the same reasoning. The
  * clause used to be unconditional, which was true of the only message that carried its own
  * Reply-To at the time -- the new-volunteer notice, addressed to one holder of the venue's top
- * role and copying the rest. It is false of a call for bids, which is N private copies on
+ * role and copying the rest. It is false of a call for volunteers, which is N private copies on
  * purpose (its readers are reviewers who must not learn each other's addresses) and of a
  * new-volunteer notice sent to a venue with a single holder. Telling those readers that Reply
  * All reaches everyone copied invites them to answer a group that does not exist, and a footer

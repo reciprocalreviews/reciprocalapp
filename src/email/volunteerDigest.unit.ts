@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 // Ranking, matching, the cap and the fingerprint are decided in SQL and tested in
-// supabase/tests/rpc/bidding_digest.sql. What is tested here is how a digest renders.
-import { HostileDigest, ReeseDigest, TwoVenueDigest, totalOf } from './biddingDigest.fixtures';
-import { renderEmail, settingsUrlFor, signInUrl, type BiddingDigestPayload } from './templates';
+// supabase/tests/rpc/volunteer_digest.sql. What is tested here is how a digest renders.
+import { HostileDigest, ReeseDigest, TwoVenueDigest, totalOf } from './volunteerDigest.fixtures';
+import { renderEmail, settingsUrlFor, signInUrl, type VolunteerDigestPayload } from './templates';
 import { htmlToText, renderBrandedEmail } from './emailShell';
 import { expertiseKey, expertiseTags } from '../lib/data/expertise';
 
@@ -10,10 +10,10 @@ const ORIGIN = 'https://rr.test';
 /** Every button goes through sign-in on its way to the page (#191). */
 const via = (path: string) => signInUrl(ORIGIN, path);
 
-function render(payload: BiddingDigestPayload) {
+function render(payload: VolunteerDigestPayload) {
 	const total = totalOf(payload);
 	const { subject, message } = renderEmail(
-		'BiddingDigest',
+		'VolunteerDigest',
 		[JSON.stringify(payload), `${total} submission${total === 1 ? '' : 's'}`],
 		ORIGIN
 	);
@@ -21,7 +21,7 @@ function render(payload: BiddingDigestPayload) {
 }
 
 describe('expertiseTags', () => {
-	// The same cases supabase/tests/rpc/bidding_digest.sql puts to private.expertise_keys, so
+	// The same cases supabase/tests/rpc/volunteer_digest.sql puts to private.expertise_keys, so
 	// the roster's chips and the digest's matches follow one rule.
 	test('splits on commas, trims, and drops empties', () => {
 		expect(expertiseTags(' Peer Review ,, statistics ,')).toEqual(['Peer Review', 'statistics']);
@@ -33,17 +33,17 @@ describe('expertiseTags', () => {
 	});
 });
 
-describe('BiddingDigest template', () => {
-	test('lists each submission with what it matched, and links to bidding', () => {
+describe('VolunteerDigest template', () => {
+	test('lists each submission with what it matched, and links to volunteering', () => {
 		const { subject, text } = render(ReeseDigest);
-		expect(subject).toBe('7 submissions open for bids in roles you volunteer for');
+		expect(subject).toBe('7 submissions looking for volunteers in roles you volunteer for');
 		expect(text).toContain('ToK · Reviewer');
 		expect(text).toContain(
 			'• A Study on the Effectiveness of Peer Review Incentives in Academic Publishing (matches peer review)'
 		);
 		expect(text).toContain('• Retraction Notices as a Genre\n');
 		expect(text).not.toContain('needs');
-		expect(text).toContain(`Bid at ToK (${via('/venue/knowledge/submissions')})`);
+		expect(text).toContain(`Volunteer at ToK (${via('/venue/knowledge/submissions')})`);
 	});
 	test('renders the list as a list and the link as a button', () => {
 		const { html } = render(ReeseDigest);
@@ -53,9 +53,9 @@ describe('BiddingDigest template', () => {
 	});
 	test('gives each venue its own list and button, and counts what the cap left out', () => {
 		const { text } = render(TwoVenueDigest);
-		expect(text).toContain('…and 7 more on the bidding page.');
+		expect(text).toContain('…and 7 more on the submissions page.');
 		expect(text.indexOf('Annals of Doubt · Referee')).toBeLessThan(text.indexOf('ToK · Reviewer'));
-		expect(text).toContain(`Bid at Annals of Doubt (${via('/venue/doubt/submissions')})`);
+		expect(text).toContain(`Volunteer at Annals of Doubt (${via('/venue/doubt/submissions')})`);
 	});
 	test('renders scholar-supplied strings inert', () => {
 		const { html } = render(HostileDigest);
@@ -66,7 +66,7 @@ describe('BiddingDigest template', () => {
 		expect(html).toContain('&lt;i&gt;markup&lt;/i&gt;');
 	});
 	test('cannot be made to draw a button or split the list from a title', () => {
-		const forged: BiddingDigestPayload = {
+		const forged: VolunteerDigestPayload = {
 			groups: [
 				{
 					...HostileDigest.groups[0],
@@ -89,32 +89,32 @@ describe('BiddingDigest template', () => {
 		).toHaveLength(1);
 	});
 	test('names a nameless venue and role, and an untitled submission, plainly', () => {
-		const blank: BiddingDigestPayload = {
+		const blank: VolunteerDigestPayload = {
 			groups: [
 				{ ...ReeseDigest.groups[0], venue: ' ', role: '', items: [{ title: '', matches: [] }] }
 			]
 		};
 		const { text } = render(blank);
-		expect(text).toContain(`Bid at this venue (${via('/venue/knowledge/submissions')})`);
+		expect(text).toContain(`Volunteer at this venue (${via('/venue/knowledge/submissions')})`);
 		expect(text).toContain('• Untitled submission');
 		expect(text).not.toContain(' · ');
 	});
 	test('refuses a malformed payload rather than half-rendering it', () => {
 		const good = ReeseDigest.groups[0];
 		const bad = (payload: unknown) => () =>
-			renderEmail('BiddingDigest', [JSON.stringify(payload), 'x'], ORIGIN);
+			renderEmail('VolunteerDigest', [JSON.stringify(payload), 'x'], ORIGIN);
 		expect(bad({ groups: [] })).toThrow();
 		expect(bad({ groups: [{ ...good, path: '../admin' }] })).toThrow();
 		expect(bad({ groups: [{ ...good, more: 1.5 }] })).toThrow();
 		expect(bad({ groups: [{ ...good, items: [{ title: 'x' }] }] })).toThrow();
-		expect(() => renderEmail('BiddingDigest', ['not json', 'x'], ORIGIN)).toThrow();
+		expect(() => renderEmail('VolunteerDigest', ['not json', 'x'], ORIGIN)).toThrow();
 	});
 });
 
 describe('settingsUrlFor', () => {
 	const scholar = '7ff8621a-cbe0-4789-bbee-f008d38c4ac8';
 	test('points an optional notice at its section, through login', () => {
-		expect(settingsUrlFor('BiddingDigest', scholar, ORIGIN)).toBe(
+		expect(settingsUrlFor('VolunteerDigest', scholar, ORIGIN)).toBe(
 			`${ORIGIN}/login?next=${encodeURIComponent(`/scholar/${scholar}#notifications-reviewing`)}`
 		);
 	});
@@ -126,11 +126,11 @@ describe('settingsUrlFor', () => {
 	});
 	test('offers nothing for consequential mail or mail with no scholar', () => {
 		expect(settingsUrlFor('AssignmentApproved', scholar, ORIGIN)).toBeUndefined();
-		expect(settingsUrlFor('NewBid', null, ORIGIN)).toBeUndefined();
+		expect(settingsUrlFor('NewOffer', null, ORIGIN)).toBeUndefined();
 		expect(settingsUrlFor('NotATemplate', scholar, ORIGIN)).toBeUndefined();
 	});
 	test('keeps the link in the plain-text alternative', () => {
-		const url = settingsUrlFor('NewBid', scholar, ORIGIN)!;
+		const url = settingsUrlFor('NewOffer', scholar, ORIGIN)!;
 		const { text } = renderBrandedEmail('s', 'body', ORIGIN, undefined, false, url);
 		expect(text).toContain(`notification settings (${url})`);
 		expect(htmlToText('<a href="https://x.test">https://x.test</a>')).toBe('https://x.test');

@@ -1,6 +1,6 @@
 /** Reading what the submissions list's bulk actions returned, and choosing what they act on.
  *
- * The three RPCs (public.close_submissions, public.set_submissions_open_for_bidding,
+ * The three RPCs (public.close_submissions, public.set_submissions_open_to_volunteers,
  * public.delete_submissions) return jsonb, so their rows are narrowed here rather than cast. */
 
 import type { BulkSubmissionRow, BulkSubmissionVerdict } from './CRUD';

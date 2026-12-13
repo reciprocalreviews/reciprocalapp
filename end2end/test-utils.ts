@@ -91,7 +91,7 @@ export const SEED = {
 		editorName: 'Editor'
 	},
 	submissions: {
-		/** The full-workflow submission: reviewing, one approved reviewer and two open bids. */
+		/** The full-workflow submission: reviewing, one approved reviewer and two open offers. */
 		tok001: {
 			id: 'c61a1f5a-ad3a-11f0-9805-3f4d2f5e3c12',
 			externalId: 'TOK-2025-001',

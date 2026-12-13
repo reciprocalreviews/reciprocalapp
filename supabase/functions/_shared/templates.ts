@@ -13,8 +13,8 @@ export type Email = {
 	 */
 	urlArgs?: number[];
 	/**
-	 * The 1-based position of an argument holding a `BiddingDigestPayload` as JSON, rendered
-	 * as a grouped list by `formatBiddingDigest` rather than substituted as text.
+	 * The 1-based position of an argument holding a `VolunteerDigestPayload` as JSON, rendered
+	 * as a grouped list by `formatVolunteerDigest` rather than substituted as text.
 	 *
 	 * A variable-length list cannot be one escaped argument (its links would be defanged) and
 	 * cannot be pre-rendered by the producer (then the producer, not this registry, would own
@@ -66,7 +66,7 @@ export type Email = {
 	 * "absence of a row is the default, and the default is on" stops being a kindness once
 	 * there are two dozen notices: a scholar who never opens their profile would be opted in
 	 * to every one of them at once. A notice that is genuinely useful but too frequent to
-	 * impose -- a bid arriving, a volunteer pausing -- ships `false` and waits to be asked
+	 * impose -- an offer arriving, a volunteer pausing -- ships `false` and waits to be asked
 	 * for. Declared here rather than backfilled as rows, so adding a preference is still
 	 * nothing but a mark on a template.
 	 */
@@ -138,12 +138,12 @@ export const Emails = {
 		]
 	},
 	// $1 the date (UTC), $2 how many volunteers due a digest were not reached. To the steward
-	// inbox, from public.report_bidding_digest_backlog, run by cron after Monday's last digest run.
-	BiddingDigestBacklog: {
-		subject: 'The bidding digest did not reach everyone on $1',
+	// inbox, from public.report_volunteer_digest_backlog, run by cron after Monday's last digest run.
+	VolunteerDigestBacklog: {
+		subject: 'The volunteering digest did not reach everyone on $1',
 		paragraphs: [
-			'The Monday bidding digest ran out of time before it reached $2 volunteer(s) who were due one. They will be first in line next Monday, so nobody misses it twice, but they heard nothing this week.',
-			"The digest sends about six emails a second, to stay under Resend's rate limit, in runs every five minutes from 12:00 to 15:55 UTC. If this happens again, the number of volunteers has outgrown that window: widen the bidding-digest-weekly schedule, or move the digest to Resend's batch endpoint. ARCHITECTURE.md, under Application emails, describes both."
+			'The Monday volunteering digest ran out of time before it reached $2 volunteer(s) who were due one. They will be first in line next Monday, so nobody misses it twice, but they heard nothing this week.',
+			"The digest sends about six emails a second, to stay under Resend's rate limit, in runs every five minutes from 12:00 to 15:55 UTC. If this happens again, the number of volunteers has outgrown that window: widen the volunteer-digest-weekly schedule, or move the digest to Resend's batch endpoint. ARCHITECTURE.md, under Application emails, describes both."
 		]
 	},
 	ProposalCreatedEditors: {
@@ -206,25 +206,25 @@ export const Emails = {
 	// $1 decliner name, $2 decliner email, $3 role, $4 submission title, $5 the reason they
 	// gave, $6 venue path, $7 submission id.
 	//
-	// A bid sets no expectation of a reply, so leaving one unanswered is fine and sends
+	// An offer sets no expectation of a reply, so leaving one unanswered is fine and sends
 	// nothing. Declining one is different: it is an explicit answer to a person, so it never
 	// goes out without the approver's reason, and it names the approver with a mailto, as
-	// AssignmentApproved does, so the decision is accountable and the bidder can ask about it.
-	// Consequential rather than optional: it is the answer to something the bidder asked for.
+	// AssignmentApproved does, so the decision is accountable and the volunteer can ask about it.
+	// Consequential rather than optional: it is the answer to something the volunteer asked for.
 	//
 	// $5 is the approver's own words or one of the venue's decline reasons. It is escaped and
 	// defanged like every argument, and quoted so it reads as the approver's words rather
 	// than the email's.
-	BidDeclined: {
-		subject: 'Your bid on "$4" was declined',
+	OfferDeclined: {
+		subject: 'Your offer to review "$4" was declined',
 		paragraphs: [
-			'<a href="mailto:$2">$1</a> declined your bid for the $3 role on "$4", and explained:',
+			'<a href="mailto:$2">$1</a> declined your offer to serve as $3 on "$4", and explained:',
 			'"$5"',
 			'<rr-button href="{origin}/venue/$6/submission/$7">Open the submission</rr-button>'
 		]
 	},
-	// BidDeclined's counterpart for a compensation claim: a request to be paid for work on
-	// a submission nobody seated the scholar on. Same arguments, so declineBid only picks
+	// OfferDeclined's counterpart for a compensation claim: a request to be paid for work on
+	// a submission nobody seated the scholar on. Same arguments, so declineOffer only picks
 	// the template; the link is to the venue because a claimant may not be able to see
 	// the submission at all.
 	ClaimDeclined: {
@@ -289,7 +289,7 @@ export const Emails = {
 	// $1 is the venue's path, $2 the submission's id, $3 the requester's note (optional),
 	// $4 the requester's name, $5 the role, $6 the submission's title, $7 the name of the role
 	// that approves it. The note comes third because it always has; the rest were added after
-	// it. Sent to whoever is seated in that approving role on the submission, as a new bid is.
+	// it. Sent to whoever is seated in that approving role on the submission, as a new offer is.
 	// When nobody is, request_compensation falls back to the submission's editors and then
 	// the venue's admins, and those tiers get the siblings below, which say so: an editor
 	// should be able to tell a request that is theirs from one that only fell to them.
@@ -573,12 +573,12 @@ export const Emails = {
 		optional: true,
 		section: 'venues'
 	},
-	// $1 title, $2 the role bid for, $3 venue path, $4 submission id.
-	NewBid: {
-		subject: 'A new bid on "$1"',
+	// $1 title, $2 the role volunteer for, $3 venue path, $4 submission id.
+	NewOffer: {
+		subject: 'A new offer to review "$1"',
 		paragraphs: [
-			'Someone bid for the $2 role on "$1".',
-			'You can approve or decline the bid from the submission.',
+			'Someone offered to serve as $2 on "$1".',
+			'You can approve or decline the offer from the submission.',
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
 		],
 		optional: true,
@@ -587,10 +587,10 @@ export const Emails = {
 	// $1 venue title, $2 sender name, $3 the sender's own word for their job at the venue,
 	// $4 the note they wrote, $5 the role the recipient volunteers for, $6 venue path.
 	//
-	// The one notice RR sends that a person composes rather than an event triggers. Bidding
-	// only works if volunteers come and bid, and every other template here fires on something
-	// having ALREADY happened -- a bid arriving, a role changing, a payout. Nothing said "we
-	// are short of bids this week and would like you to look", so a program chair's only
+	// The one notice RR sends that a person composes rather than an event triggers. Volunteering
+	// only works if volunteers come and volunteer, and every other template here fires on something
+	// having ALREADY happened -- an offer arriving, a role changing, a payout. Nothing said "we
+	// are short of offers this week and would like you to look", so a program chair's only
 	// recourse was to export the volunteer list and mail it from outside RR, losing the
 	// opt-out, the mail log, the delivery tracking and the data download in one step.
 	//
@@ -604,31 +604,31 @@ export const Emails = {
 	// Reply-To is the sender's own verified address rather than stewards@, because this is a
 	// person asking their community for help and a reply is the answer to it. That is the same
 	// reasoning NewVolunteer uses, and the footer names whichever address a reply reaches.
-	CallForBids: {
-		subject: 'Bids needed for $1',
+	CallForVolunteers: {
+		subject: 'Volunteers needed for $1',
 		paragraphs: [
 			'$2, $3 of $1, writes:',
 			'$4',
-			'You are receiving this because you volunteer as $5 for $1. You can bid on the submissions that match your expertise.',
-			'<rr-button href="{origin}/venue/$6/submissions">Bid on submissions</rr-button>'
+			'You are receiving this because you volunteer as $5 for $1. You can volunteer for the submissions that match your expertise.',
+			'<rr-button href="{origin}/venue/$6/submissions">Volunteer for submissions</rr-button>'
 		],
 		// A courtesy, and on by default: it is infrequent, it comes from a venue this scholar
 		// chose to volunteer for, and it is about the very work they volunteered to do. The
-		// notices that ship OFF are the ones too frequent to impose; a venue asking for bids a
+		// notices that ship OFF are the ones too frequent to impose; a venue asking for offers a
 		// few times a cycle is not one of them.
 		optional: true,
 		section: 'reviewing'
 	},
-	// $1 a BiddingDigestPayload as JSON (see digestArg), $2 how many submissions it covers,
+	// $1 a VolunteerDigestPayload as JSON (see digestArg), $2 how many submissions it covers,
 	// already worded ("1 submission", "12 submissions") by the producer.
 	//
-	// The weekly nudge that bidding otherwise lacks. CallForBids is an editor asking; this is
+	// The weekly nudge that volunteering otherwise lacks. CallForVolunteers is an editor asking; this is
 	// the platform noticing, once a week, that submissions in roles a scholar volunteers for
 	// still need people, so a volunteer who forgot, or never knew something new arrived,
 	// hears about it without anyone having to ask. Built by the `remind` cron from
-	// public.bidding_digest_candidates, and never sent twice with the same list.
-	BiddingDigest: {
-		subject: '$2 open for bids in roles you volunteer for',
+	// public.volunteer_digest_candidates, and never sent twice with the same list.
+	VolunteerDigest: {
+		subject: '$2 looking for volunteers in roles you volunteer for',
 		paragraphs: [
 			'These submissions still need people in roles you volunteer for. The ones missing the most people come first, and among those, the closest to the expertise you gave when you volunteered.',
 			'$1',
@@ -636,7 +636,7 @@ export const Emails = {
 		],
 		digestArg: 1,
 		// On by default: it is the thing a volunteer signed up for, arrives at most weekly, and
-		// is the whole remedy for bids that never come because nobody looked.
+		// is the whole remedy for offers that never come because nobody looked.
 		optional: true,
 		section: 'reviewing'
 	},
@@ -1178,10 +1178,10 @@ function defangURLs(value: string): string {
 }
 
 /**
- * The digest list a BiddingDigest carries: exactly what public.bidding_digest_candidates returns
- * in its `digest` column, already ranked and capped (supabase/schemas/bidding_digests.sql).
+ * The digest list a VolunteerDigest carries: exactly what public.volunteer_digest_candidates returns
+ * in its `digest` column, already ranked and capped (supabase/schemas/volunteer_digests.sql).
  */
-export type BiddingDigestPayload = {
+export type VolunteerDigestPayload = {
 	groups: {
 		venue: string;
 		path: string;
@@ -1201,7 +1201,7 @@ function isCount(value: unknown): value is number {
 
 /**
  * Render a digest payload as body text: one block per venue and role, one line per submission,
- * and the link to bid. Throws on anything malformed, so a bad payload fails delivery visibly
+ * and the link to volunteer. Throws on anything malformed, so a bad payload fails delivery visibly
  * (the `resend` function answers 400 and the row is marked failed) instead of mailing
  * something half-rendered.
  *
@@ -1209,23 +1209,23 @@ function isCount(value: unknown): value is number {
  * keywords -- so each is escaped and defanged exactly as an ordinary argument would be. Only
  * the link is built here, from the origin and a path checked against VENUE_PATH.
  */
-export function formatBiddingDigest(json: string, base: string): string {
-	const payload = JSON.parse(json) as BiddingDigestPayload;
+export function formatVolunteerDigest(json: string, base: string): string {
+	const payload = JSON.parse(json) as VolunteerDigestPayload;
 	const text = (value: unknown) => {
-		if (typeof value !== 'string') throw new Error('BiddingDigest: expected a string');
+		if (typeof value !== 'string') throw new Error('VolunteerDigest: expected a string');
 		return defangURLs(escapeArg(value));
 	};
 	if (!payload || !Array.isArray(payload.groups) || payload.groups.length === 0)
-		throw new Error('BiddingDigest: no groups');
+		throw new Error('VolunteerDigest: no groups');
 
 	return payload.groups
 		.map((group) => {
 			if (typeof group.path !== 'string' || !VENUE_PATH.test(group.path))
-				throw new Error('BiddingDigest: bad venue path');
+				throw new Error('VolunteerDigest: bad venue path');
 			if (!isCount(group.more) || !Array.isArray(group.items))
-				throw new Error('BiddingDigest: bad group');
+				throw new Error('VolunteerDigest: bad group');
 			const lines = group.items.map((item) => {
-				if (!Array.isArray(item.matches)) throw new Error('BiddingDigest: bad item');
+				if (!Array.isArray(item.matches)) throw new Error('VolunteerDigest: bad item');
 				// A title is one line whatever its author typed, or it would split the list.
 				const title =
 					item.title === '' ? 'Untitled submission' : text(item.title.replace(/\s+/g, ' '));
@@ -1236,7 +1236,7 @@ export function formatBiddingDigest(json: string, base: string): string {
 			// Blocks, not lines: the shell renders the bullets as a real list and the link as a
 			// button (see paragraphsToHtml), so the call to action stays visible below a long list.
 			// A venue's title and a role's name can both be blank (each defaults to ''), which
-			// would leave "Bid at" pointing at nothing, so each falls back to plain words.
+			// would leave "Offer at" pointing at nothing, so each falls back to plain words.
 			const venue =
 				typeof group.venue === 'string' && group.venue.trim() !== ''
 					? text(group.venue.trim())
@@ -1248,8 +1248,8 @@ export function formatBiddingDigest(json: string, base: string): string {
 			return [
 				`<strong>${venue}</strong>${role}`,
 				lines.join('\n'),
-				...(group.more > 0 ? [`…and ${group.more} more on the bidding page.`] : []),
-				`<rr-button href="${base}/venue/${group.path}/submissions">Bid at ${venue}</rr-button>`
+				...(group.more > 0 ? [`…and ${group.more} more on the submissions page.`] : []),
+				`<rr-button href="${base}/venue/${group.path}/submissions">Volunteer at ${venue}</rr-button>`
 			].join('\n\n');
 		})
 		.join('\n\n');
@@ -1371,7 +1371,7 @@ export function renderEmail(
 	const message = throughSignIn(
 		substitute(paragraphs.join('\n\n').replaceAll('{origin}', base), (value, position) =>
 			position === digestArg
-				? formatBiddingDigest(value, base)
+				? formatVolunteerDigest(value, base)
 				: urlArgs.has(position)
 					? escapeArg(value)
 					: defangURLs(escapeArg(value))

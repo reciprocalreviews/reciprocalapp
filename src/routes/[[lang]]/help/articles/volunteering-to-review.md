@@ -4,14 +4,14 @@ Venues on Reciprocal Reviews define **roles**: reviewer, program committee membe
 chair, and so on. Volunteering means telling a venue which roles you are willing to take
 and how much you are willing to do.
 
-## Bidding for a role
+## Volunteering for a role
 
 On a venue's page, each open role shows what it involves and what it pays, if the venue
 uses tokens. For each one you can express a preference, typically something like
 _preferred_, _if necessary_, or _no_, and say how many submissions you are willing to
 handle.
 
-Some roles are **invite only**. You will not see a bidding option for those; instead an
+Some roles are **invite only**. You will not see a volunteering option for those; instead an
 editor invites you, and you accept or decline.
 
 ## Being assigned

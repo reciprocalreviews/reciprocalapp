@@ -27,8 +27,8 @@
 	const db = getDB();
 	const locale = getLocaleContext();
 
-	/** What turning the bid limit back on restores; the column's default. */
-	const DEFAULT_MAX_BIDS = 5;
+	/** What turning the offer limit back on restores; the column's default. */
+	const DEFAULT_MAX_OFFERS = 5;
 
 	/** Whether the visibility setting below currently decides anything. Invite-only
 	 * roles and the venue's editor role are exempt in the database, so the control
@@ -80,10 +80,10 @@
 	/>
 
 	<Checkbox
-		on={role.biddable}
-		change={(on) => db().editRoleBidding(role.id, on)}
-		label={(l) => l.view.roles.checkbox.biddable}
-		testid="role-biddable-{role.name}"
+		on={role.takes_offers}
+		change={(on) => db().editRoleTakesOffers(role.id, on)}
+		label={(l) => l.view.roles.checkbox.takesOffers}
+		testid="role-takes-offers-{role.name}"
 	/>
 
 	<Slider
@@ -96,25 +96,25 @@
 		change={(value) => handle(db().editRoleDesiredAssignments(role.id, value))}
 	/>
 
-	{#if role.biddable}
+	{#if role.takes_offers}
 		<Checkbox
-			on={role.max_bids !== null}
-			change={(on) => db().editRoleMaxBids(role.id, on ? DEFAULT_MAX_BIDS : null)}
-			label={(l) => l.view.roles.checkbox.bidLimit}
-			testid="role-bid-limit-{role.name}"
+			on={role.max_offers !== null}
+			change={(on) => db().editRoleMaxOffers(role.id, on ? DEFAULT_MAX_OFFERS : null)}
+			label={(l) => l.view.roles.checkbox.offerLimit}
+			testid="role-offer-limit-{role.name}"
 		/>
-		{#if role.max_bids !== null}
+		{#if role.max_offers !== null}
 			<Slider
 				min={1}
 				max={50}
-				value={role.max_bids}
+				value={role.max_offers}
 				step={1}
-				strings={(l) => l.view.roles.slider.maxBids}
+				strings={(l) => l.view.roles.slider.maxOffers}
 				immediately={false}
-				change={(value) => handle(db().editRoleMaxBids(role.id, value))}
-				testid="role-max-bids-{role.name}"
+				change={(value) => handle(db().editRoleMaxOffers(role.id, value))}
+				testid="role-max-offers-{role.name}"
 			/>
-			<Tip>{locale().view.roles.tip.bidLimit}</Tip>
+			<Tip>{locale().view.roles.tip.offerLimit}</Tip>
 		{/if}
 	{/if}
 
