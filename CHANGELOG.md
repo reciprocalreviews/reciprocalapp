@@ -6,24 +6,26 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 ### Added
 
-- **Editors and admins can now select submissions on the venue's list and act on them all at once**: assign editors or someone in a role, close them out (paying editors or no one), open or close them to volunteers, or delete those nothing was charged or paid on, with each result naming the manuscripts it changed. The search box also takes a pasted list of manuscript IDs, showing only those or all except those, so pasting the reviewing system's open manuscripts finds what was decided there but never closed here.
-- **Offering to review a submission now asks what topical and methods expertise you can evaluate for it**, and the approvers see the answer on the submission and in the notice they get. Venues can reword this question, and the one asked when joining a role, in their settings.
-- **Profiles now have topics and methods you can evaluate**, which the profile asks for until one is given and the periodic reminder quotes back for updating.
-- **Authors can now correct a submission's manuscript ID, previous manuscript ID, title, expertise and note while it is under review**, from the submission's page; once it is done, only its editor can. The seated editor is emailed when a manuscript ID changes, since payments are matched by it.
-- **A done submission's page now offers to pay someone whose work was missed when it was closed**: choose their role and find them, and their work is recorded and paid for in one confirmed step. Before, it showed the review-time assignment form, which told them they had been assigned and still needed a separate Complete to pay them.
-- **Editors and admins can now refund and remove submissions that shouldn't be in RR**, from the submissions list's selection bar or the submission's page: each author gets back what they paid, charges awaiting approval are cancelled, and the authors are told. Submissions someone has already been paid for work on are kept.
-- **A role can now share its pay among everyone who holds it on a submission**, such as guest editors splitting one editorial duty: two holders of a 5-token role are paid 3 and 2 instead of 5 each, with the leftover token settled by coin toss. Turn it on in the role's settings, which explain the rule.
+- **Editors can now act on many submissions at once.** Tick the submissions on a venue's list, then assign people, close them, open or close them to volunteers, refund them, or delete them; you can also paste a list of manuscript IDs into the search box to find those submissions, or everything except them.
+- **When you offer to review a submission, you'll be asked what topics and methods you can evaluate in it.** Editors see your answer when deciding whom to accept, and each venue can reword the question.
+- **Your profile now lists the topics and methods you can evaluate**, so editors can see where your expertise lies.
+- **Authors can now fix mistakes in a submission's details**, such as its manuscript ID, previous manuscript ID or title, until it is done. Its editor is emailed if the manuscript ID changes.
+- **Editors can now pay someone whose work was left out when a submission was closed**, in one step from the submission's page.
+- **Editors can now refund authors and remove a submission that shouldn't be here**, for example one sent in for a special issue that turned out not to charge. Each author gets back what they paid and is emailed.
+- **Several people who share one job on a submission, such as two guest editors, can now split its pay.** A 5-token job shared by two pays 3 and 2, with the extra token decided by coin toss; venues turn this on for a role in its settings.
 
 ### Changed
 
-- **Bids are now offers to review.** Volunteers volunteer for submissions rather than bidding on them, and approvers accept or decline their offers, since a bid suggests naming a price and an assignment it doesn't promise.
-- **Joining a role now requires saying what you can evaluate and the most assignments you'll take at a time**, which used to be optional and unexplained. Volunteers who never answered are asked to on the venue page.
-- **The submission form is now titled "Pay for a submission"** ("Register a submission" where nobody pays), since the paper was already submitted elsewhere, and its balance check now says it checks the paying authors. A sole author pays the whole cost without dragging a slider; the split appears once a co-author is added.
+- **"Bids" are now called "offers to review".** You volunteer to review a submission and an editor accepts or declines your offer, which is all a bid ever meant here.
+- **Volunteering for a role now asks two questions**: what you can evaluate, and the most papers you'll review at a time. If you volunteered before without answering, the venue's page asks you to.
+- **The form for a paper is now called "Pay for a submission"**, since the paper has already been submitted to the venue. A sole author no longer has to drag a slider to pay the full amount, and the balance check now says it only checks the authors who are paying.
 
 ### Fixed
 
-- A submission's note can be edited again, a submission can no longer be moved to another venue, and its type, which set the price paid, is now only its editor's to change.
-- Pages left open now catch up after a lost connection, such as waking a laptop, instead of staying out of date until your next action.
+- Authors can edit a submission's note again.
+- Clicking a pay button twice, or two editors closing the same submission at the same moment, no longer pays anyone twice.
+- Text other people type, such as a manuscript ID or a name, can no longer turn into a harmful link on your screen.
+- Pages left open now update after a lost connection, such as when you wake a laptop, instead of staying out of date until you click something.
 
 ## 0.6.7 - 2026-12-12
 

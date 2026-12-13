@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { shareOf, type Holder } from './compensationShare';
+import { newShare, shareOf, type Holder } from './compensationShare';
 
 function holder(id: string, minute: number, approved = true, role = 'guest'): Holder {
 	return { id, created_at: `2026-12-01T00:0${minute}:00Z`, approved, role };
@@ -42,5 +42,38 @@ describe('shareOf', () => {
 		const seatedFirst = [holder('b', 1), holder('a', 2)];
 		expect(shareOf(5, true, seatedFirst, 'a')).toBe(3);
 		expect(shareOf(5, true, seatedFirst, 'b')).toBe(2);
+	});
+});
+
+describe('newShare', () => {
+	const seat = (id: string, scholar: string, completed = false) => ({
+		id,
+		scholar,
+		completed,
+		approved: true,
+		role: 'guest',
+		created_at: '2026-01-01'
+	});
+
+	test('pays a role that does not share in full', () => {
+		expect(newShare(5, false, [seat('a', 's1')], 'guest', 's2')).toEqual({ min: 5, max: 5 });
+	});
+
+	test('gives a range when a newcomer may or may not win the leftover token', () => {
+		expect(newShare(5, true, [seat('a', 's1')], 'guest', 's2')).toEqual({ min: 2, max: 3 });
+	});
+
+	test('is exact when the amount divides evenly', () => {
+		expect(newShare(4, true, [seat('a', 's1')], 'guest', 's2')).toEqual({ min: 2, max: 2 });
+	});
+
+	test('uses the seat they already hold, which is paid rather than duplicated', () => {
+		const holders = [seat('a', 's1'), seat('b', 's2')];
+		// 'a' ranks first by id and takes the leftover token; 'b' gets 2.
+		expect(newShare(5, true, holders, 'guest', 's2')).toEqual({ min: 2, max: 2 });
+	});
+
+	test('does not reuse a seat that was already paid', () => {
+		expect(newShare(5, true, [seat('a', 's1', true)], 'guest', 's1')).toEqual({ min: 2, max: 3 });
 	});
 });

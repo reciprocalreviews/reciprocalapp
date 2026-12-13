@@ -730,7 +730,6 @@
 					submission.id,
 					person,
 					role.id,
-					false,
 					true,
 					null,
 					uid
@@ -1385,9 +1384,7 @@
 														)
 													})}
 													action={() =>
-														handle(
-															db().createAssignment(submission.id, uid!, editorRole.id, false, true)
-														)}
+														handle(db().createAssignment(submission.id, uid!, editorRole.id, true))}
 												/>
 											{/if}
 											{#if canAssignEditors}

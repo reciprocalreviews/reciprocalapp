@@ -1255,7 +1255,8 @@
 				"missedWork": "**This submission is done.** If someone's work on it was never recorded, you can still pay them: choose the role they did it in and find them. Their work is recorded as done and paid for in one step.",
 				"splitPaid": "Holders of this role share its pay, and one has already been paid in full. Pay is split among those holding the role when each is paid, so seat everyone who shares it before paying any of them.",
 				"refunded": "Refunded the authors and removed the submission.",
-				"sharedBy": "shared by {count}"
+				"sharedBy": "shared by {count}",
+				"payRange": "{min} or {max} tokens, by coin toss"
 			},
 			"button": {
 				"payMissedWork": {

@@ -9,6 +9,7 @@
 --   REFUSE   a declined invitation (RR027), an accepted record (RR004), a paused record
 --            (RR004, and it stays paused), and an empty list.
 --   ATOMIC   a refusal anywhere in the list seats nobody.
+--   SELF     an admin may add themselves without answering the joining questions.
 --
 -- The send_on_email_insert trigger is disabled for this rolled-back test, as in
 -- new_volunteer_notice.sql: nothing here depends on mail actually being dispatched.
@@ -17,7 +18,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan (17);
+select plan (18);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -170,6 +171,16 @@ select is(
 	(select array_agg(s order by s)::text from unnest(array[:'invitee', :'veteran', :'newbie']::uuid[]) as s),
 	'each person seated is emailed RoleEnrolled, once'
 );
+
+-- ---- Staff adding themselves -----------------------------------------------------
+-- Joining asks what you can evaluate (RR031), but staff seating themselves through this
+-- tool pass no answers; they are asked on the venue page like anyone seated by another.
+select tests.authenticate_as(:'admin');
+select lives_ok(
+	format('select public.add_to_role(%L, array[%L]::uuid[])', :'roleother', :'admin'),
+	'an admin can add themselves to a role without answering the joining questions'
+);
+select tests.clear_authentication();
 
 select * from finish();
 rollback;

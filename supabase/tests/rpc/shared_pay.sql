@@ -6,13 +6,14 @@
 -- one at a time (complete_assignment) or as editors when the submission is marked done
 -- (_finish_submission); a role that does not share
 -- still pays each holder in full; close_submission's reserve check counts shares, not full
--- amounts; and _assignment_pay is not callable by clients.
+-- amounts, and leaves out the seats it is removing; and _assignment_pay is not callable by
+-- clients.
 
 \ir ../_helpers/helpers.sql.inc
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(12);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -131,6 +132,32 @@ select is(
 	(select status::text from public.submissions where id = :'sub2'),
 	'done',
 	'and the submission is done'
+);
+
+-- ---- A seat being removed takes no share ----------------------------------------
+-- One editor (5) and two guests sharing 5; closing pays one guest and removes the other, so
+-- that guest is paid the whole 5 and the close needs 10. Sized with the removed guest still
+-- sharing, it looked like 7 or 8, passed a reserve of 9, and then failed paying out.
+select tests.create_submission(:'ven', :'stype', array[:'author']::uuid[]) as sub3 \gset
+select tests.create_assignment(:'ven', :'sub3', :'e1', :'edrole') as ce1 \gset
+select tests.create_assignment(:'ven', :'sub3', :'g1', :'guestrole') as cg1 \gset
+select tests.create_assignment(:'ven', :'sub3', :'g2', :'guestrole') as cg2 \gset
+update public.tokens set scholar = null, venue = :'ven'
+where id in (select id from public.tokens where scholar = :'minter' limit 9);
+update public.tokens set venue = null, scholar = :'minter'
+where id in (select id from public.tokens where venue = :'ven' offset 9);
+select tests.authenticate_as(:'e1');
+select is(
+	(select public.close_submission(:'sub3', array[:'cg1']::uuid[], array[:'cg2']::uuid[], 'Pay', 'Mint')
+		->> 'total_amount'),
+	'10',
+	'the close is sized at 10, the removed guest taking no share, so a reserve of 9 proposes a mint'
+);
+select tests.clear_authentication();
+select is(
+	(select status::text from public.submissions where id = :'sub3'),
+	'reviewing',
+	'and nothing is closed or paid until it is covered'
 );
 
 select * from finish();

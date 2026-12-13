@@ -52,7 +52,7 @@
 	import canViewSubmission from '#lib/data/canViewSubmission.js';
 	import { getDB, NullUUID } from '#lib/data/CRUD.js';
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
-	import { shareOf, sharers } from '#lib/data/compensationShare.js';
+	import { newShare, shareOf, sharers } from '#lib/data/compensationShare.js';
 	import {
 		sortAssignees as sortAssigneesBy,
 		sortOffers as sortOffersBy
@@ -62,7 +62,7 @@
 	import Text from '#lib/locales/Text.svelte';
 	import { validEmail, validORCID } from '#lib/validation.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
-	import { addFeedback, handle } from '#routes/feedback.svelte.js';
+	import { addError, addFeedback, handle } from '#routes/feedback.svelte.js';
 	import { type PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -256,6 +256,9 @@
 			(a) =>
 				roles !== null &&
 				a.scholar === scholar?.id &&
+				// Only a seat that was approved, as the database requires: a pending offer or
+				// claim in the editor role must not get editing controls that silently fail.
+				a.approved &&
 				roles.some((r) => r.id === a.role && r.priority === 0)
 		)
 	);
@@ -340,12 +343,11 @@
 		return sharers(assignments ?? [], assignment.role, assignment.id).length;
 	}
 
-	/** What someone newly seated in a role would be paid: last in line for a share. */
-	function payForNew(role: RoleID): number {
-		const amount = amountFor(role);
-		if (!sharesPay(role)) return amount;
-		const n = (assignments ?? []).filter((a) => a.role === role && a.approved).length + 1;
-		return Math.floor(amount / n);
+	/** What paying this scholar for missed work in a role would pay: their existing unpaid seat's
+	 * share if they hold one (pay_missed_work pays it), or a newcomer's share, which a coin toss
+	 * on a not-yet-drawn id may raise by one. */
+	function payForNew(role: RoleID, scholar: ScholarID | undefined) {
+		return newShare(amountFor(role), sharesPay(role), assignments ?? [], role, scholar);
 	}
 
 	/** Whether seating someone new in this role would split a pay already paid in full: its
@@ -798,9 +800,11 @@
 					testid="refund-submission"
 					strings={(l) => l.page.submission.button.refund}
 					action={async () => {
-						const rows = await handle(db().refundSubmissions(venue.id, [submission.id]));
-						if (typeof rows !== 'object') return;
-						const row = rows[0];
+						// Not through handle(): it reloads the page's data after a write, and this
+						// submission no longer exists, so the page flashed "not found" before leaving.
+						const { data: rows, error } = await db().refundSubmissions(venue.id, [submission.id]);
+						if (error) return addError(error);
+						const row = rows?.[0];
 						if (row?.verdict === 'refunded') {
 							addFeedback(locale().page.submission.feedback.refunded, 'success');
 							await goto(`/venue/${venuePath}/submissions`);
@@ -853,9 +857,7 @@
 								label: l.page.submission.button.claimEditor.label.replace('{role}', editorRole.name)
 							})}
 							action={() =>
-								handle(
-									db().createAssignment(submission.id, scholar!.id, editorRole.id, false, true)
-								)}
+								handle(db().createAssignment(submission.id, scholar!.id, editorRole.id, true))}
 						/>
 					{/snippet}
 				</Alert>
@@ -1200,9 +1202,13 @@
 								<Text path={(l) => l.page.submission.button.payMissedWork.label} />
 							{/if}
 						</Button>
-						{#if !venue.payment_free && newAssignmentRole !== undefined}<Tokens
-								amount={payForNew(newAssignmentRole)}
-							/>{/if}
+						{#if !venue.payment_free && newAssignmentRole !== undefined}
+							{@const pay = payForNew(newAssignmentRole, newAssignmentSearch.id)}
+							{#if pay.min === pay.max}<Tokens amount={pay.min} />{:else}<Text
+									path={(l) => l.page.submission.feedback.payRange}
+									inputs={{ min: String(pay.min), max: String(pay.max) }}
+								/>{/if}
+						{/if}
 					</Row>
 				{:else}
 					<Button
@@ -1246,7 +1252,6 @@
 									submission.id,
 									scholarID,
 									role.id,
-									false,
 									true,
 									null,
 									scholar?.id ?? null

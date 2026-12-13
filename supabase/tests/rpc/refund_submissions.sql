@@ -5,6 +5,10 @@
 --   SKIPS    rows at another venue (missing), the caller's own (recused), anything someone
 --            has been paid for work on (paid), and a reserve that cannot cover the refunds
 --            (short), which changes nothing.
+--   BATCH    a submission the reserve can no longer cover is skipped as short while the
+--            rest of the batch is refunded.
+--   OWN      only an author's own payment to this venue is returned, whatever the
+--            submission's transactions list says.
 --   REFUND   each approved charge goes back to its author as a transaction of its own, each
 --            proposed charge is declined, every author charged is emailed, and the
 --            submission and its conflicts are deleted.
@@ -13,7 +17,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(21);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -139,6 +143,62 @@ select is(
 	(select count(*)::integer from public.tokens where venue = :'ven'),
 	5,
 	'the reserve keeps only the other paper''s payment'
+);
+
+-- ---- Only an author's own payment comes back ----------------------------------
+-- A submission whose transactions list names someone else's payment (clients can no
+-- longer write that list, but the refund must not trust it either).
+select tests.create_submission(:'ven', :'stype', array[:'coauthor']::uuid[]) as planted \gset
+alter table public.submissions disable trigger enforce_submission_author_edits;
+update public.submissions
+	set transactions = array[(select id from public.transactions where purpose = 'Payment for RF-2')]
+	where id = :'planted';
+alter table public.submissions enable trigger enforce_submission_author_edits;
+select tests.authenticate_as(:'chief');
+select public.refund_submissions(:'ven', array[:'planted']::uuid[], 'Refund for {title} ({id})');
+select tests.clear_authentication();
+select is(
+	(select count(*)::integer from public.tokens where scholar = :'payer'),
+	5,
+	'a payment by someone who is not an author is not returned'
+);
+select is(
+	(select count(*)::integer from public.tokens where venue = :'ven'),
+	5,
+	'and the reserve keeps it'
+);
+
+-- ---- A batch that runs short partway refunds what it can -------------------------
+-- Two papers paid 5 each, and a reserve of 7: one is refunded, the other is short.
+insert into public.tokens (currency, scholar) select :'cur', :'payer' from generate_series(1, 10);
+select tests.authenticate_as(:'payer');
+select public.create_submission(:'ven', 'RB-1', null, null, :'stype',
+	array[:'payer']::uuid[], array[5], 'Batch one', 'x', null, 'Payment for RB-1');
+select public.create_submission(:'ven', 'RB-2', null, null, :'stype',
+	array[:'payer']::uuid[], array[5], 'Batch two', 'x', null, 'Payment for RB-2');
+select tests.clear_authentication();
+update public.tokens set venue = null, scholar = :'minter'
+where id in (select id from public.tokens where venue = :'ven' offset 7);
+select tests.authenticate_as(:'chief');
+select is(
+	(select array_agg(r->>'verdict' order by r->>'verdict') from jsonb_array_elements(
+		(public.refund_submissions(:'ven',
+			array[(select id from public.submissions where externalid = 'RB-1'),
+				(select id from public.submissions where externalid = 'RB-2')]::uuid[],
+			'Refund for {title} ({id})'))->'rows') r),
+	array['refunded', 'short'],
+	'one paper is refunded and the one the reserve can no longer cover is short'
+);
+select tests.clear_authentication();
+select is(
+	(select count(*)::integer from public.submissions where externalid in ('RB-1', 'RB-2')),
+	1,
+	'the short one stays'
+);
+select is(
+	(select count(*)::integer from public.tokens where scholar = :'payer'),
+	10,
+	'and the payer has the refunded 5 back (15, less 10 paid, plus 5)'
 );
 
 select * from finish();

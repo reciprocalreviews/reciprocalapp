@@ -3848,7 +3848,6 @@ export default class SupabaseCRUD extends CRUD {
 		submission: SubmissionID,
 		scholar: ScholarID,
 		roleid: RoleID,
-		offer: boolean,
 		approved: boolean = false,
 		preferenceid: PreferenceLevelID | null = null,
 		approver: ScholarID | null = null
@@ -3867,7 +3866,7 @@ export default class SupabaseCRUD extends CRUD {
 			submission,
 			scholar,
 			role: roleid,
-			offer,
+			offer: false,
 			venue: role.venueid,
 			approved,
 			preferenceid
@@ -3877,26 +3876,6 @@ export default class SupabaseCRUD extends CRUD {
 				RR025: 'OfferLimitReached',
 				RR026: 'OfferNotAllowed'
 			});
-
-		// An offer is a request rather than an assignment, so it notifies the people who can answer
-		// it rather than the person who made it. Without this an editor found out an offer had
-		// arrived by opening the submission. Who that is — the holder of the approving role on
-		// this submission, and no one if none is seated — is resolved server-side, since the
-		// volunteer cannot see the approvers' assignments.
-		if (offer) {
-			const [{ data: venue }, { data: recipients }] = await Promise.all([
-				this.client.from('venues').select('id, slug').eq('id', role.venueid).single(),
-				this.client.rpc('offer_notice_recipients', { _submission: submission, _role: roleid })
-			]);
-			if (venue !== null && recipients !== null && recipients.length > 0)
-				await this.emailScholars(
-					recipients,
-					'NewOffer',
-					[await this.submissionTitle(submission), role.name, venuePath(venue), submission],
-					venue.id
-				);
-			return { data: undefined };
-		}
 
 		// Seating an editor answers the SubmissionNeedsEditor notice the venue's other editors
 		// received, so they are told it is answered. Two editors could otherwise both set out

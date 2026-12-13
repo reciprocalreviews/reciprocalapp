@@ -872,6 +872,9 @@ isOneToOne: false
             "_assignment_pay":
 { Args: { "_assignment": string }; Returns: number
                            },
+"_assignment_pay_excluding":
+{ Args: { "_assignment": string,"_excluded": (string)[] }; Returns: number
+                           },
 "_authorize_bulk_submissions":
 { Args: { "_venue": string }; Returns: string
                            },

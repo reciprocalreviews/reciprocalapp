@@ -30,3 +30,21 @@ export function escapeHTML(text: string): string {
 		.replace(/"/g, '&quot;')
 		.replace(/'/g, '&#39;');
 }
+
+/** Link targets a rendered `<a href>` or `<img src>` may keep: the web, email, and this site
+ * (a path, a fragment or a query). */
+const SAFE_URL = /^(?:https?:|mailto:|[/#?]|$)/i;
+
+/** Drop any link or image address that isn't on the web, an email or this site.
+ *
+ * `escapeHTML` stops an input from writing markup, but `<Text markdown>` deliberately lets an
+ * input's markdown through (a venue's description has links), so an input of
+ * `[A-12](javascript:…)`, such as a manuscript ID an author typed, still became a live
+ * `javascript:` link once marked rendered it. Run on marked's output, where every attribute
+ * is double-quoted with `"` escaped. Control characters and spaces are ignored when reading
+ * the scheme, as browsers do, so `java\tscript:` is caught too. */
+export function safeLinks(markup: string): string {
+	return markup.replace(/\s(href|src)="([^"]*)"/gi, (match, _attribute: string, url: string) =>
+		SAFE_URL.test(url.replace(/[\u0000- ]/g, '')) ? match : ''
+	);
+}

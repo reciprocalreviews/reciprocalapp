@@ -1182,6 +1182,8 @@ export type LocaleText = {
 				refunded: string;
 				/** Beside a share of a role's pay. Takes `{count}`, how many share it. */
 				sharedBy: string;
+				/** What paying someone new in a sharing role pays when a coin toss decides it; {min}, {max}. */
+				payRange: string;
 			};
 			button: {
 				/** On a done submission: record the chosen scholar's work in the role and pay
