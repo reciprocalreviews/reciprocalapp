@@ -822,13 +822,11 @@ begin
             'role_id', r.id,
             'role_name', r.name,
             'scholar_id', a.scholar,
-            'amount', c.amount
+            'amount', public._assignment_pay(a.id)
         ) order by a.id
     ) into _editor_assignments
     from public.assignments a
     join public.roles r on r.id = a.role
-    left join public.compensation c
-        on c.role = a.role and c.submission_type = _submission.submission_type
     where a.submission = _submission_id
       and a.approved
       and not a.completed
@@ -1165,12 +1163,11 @@ begin
 
     -- Everything this close pays: the assignments being paid, then the editors. _pay is a
     -- subset of the outstanding assignments, so every id in it is on this submission.
-    select coalesce(sum(c.amount), 0), coalesce(bool_or(c.amount is null), false)
+    select coalesce(sum(public._assignment_pay(a.id)), 0),
+        coalesce(bool_or(public._assignment_pay(a.id) is null), false)
     into _total_amount, _unpriced
     from public.assignments a
     join public.roles r on r.id = a.role
-    left join public.compensation c
-        on c.role = a.role and c.submission_type = _submission.submission_type
     where a.id = any(_pay_ids)
        or (a.submission = _submission_id and a.approved and not a.completed and r.priority = 0);
     if _unpriced then
@@ -1387,10 +1384,8 @@ begin
 			select 1
 			from public.assignments a
 			join public.roles r on r.id = a.role
-			left join public.compensation c
-				on c.role = a.role and c.submission_type = _s.submission_type
 			where a.submission = _s.id and a.approved and not a.completed and r.priority = 0
-				and c.amount is null
+				and public._assignment_pay(a.id) is null
 		) then
 			_verdict := 'unpriced';
 		else
@@ -1408,11 +1403,9 @@ begin
 	end loop;
 
 	if _pay_editors and cardinality(_closing) > 0 then
-		select coalesce(sum(c.amount), 0) into _total
+		select coalesce(sum(public._assignment_pay(a.id)), 0) into _total
 		from public.assignments a
 		join public.roles r on r.id = a.role
-		join public.submissions s on s.id = a.submission
-		join public.compensation c on c.role = a.role and c.submission_type = s.submission_type
 		where a.submission = any(_closing) and a.approved and not a.completed and r.priority = 0;
 
 		select count(*) into _available from public.tokens
@@ -1633,3 +1626,162 @@ from
 
 grant
 execute on function public.delete_submissions (uuid, uuid[]) to authenticated;
+
+-- refund_submissions: take submissions out of RR and give their authors back what they paid.
+--
+-- For submissions that should never have been here -- a special issue that settled on not
+-- charging after some authors had paid, say. delete_submissions refuses anything charged, and
+-- an editor sending tokens back by hand from the Transactions page left the submission still
+-- charged and the transfer tied to nothing. Here each approved charge is returned from the
+-- venue's reserve to its author as a transaction of its own, each charge still awaiting
+-- approval is declined, every author charged is told, and the submission is deleted as
+-- delete_submissions deletes it.
+--
+-- Own verdicts:
+--   paid      someone has been paid for work on it; those tokens have left the reserve
+--   short     the reserve cannot cover its refunds, so nothing about it changed
+--   refunded  returned and gone
+create or replace function public.refund_submissions (
+	_venue uuid,
+	_submissions uuid[],
+	_purpose_template text
+) returns jsonb language plpgsql security definer
+set
+	search_path to '' as $$
+declare
+	_caller uuid := public._authorize_bulk_submissions(_venue);
+	_id uuid;
+	_s public.submissions;
+	_t public.transactions;
+	_verdict text;
+	_rows jsonb := '[]'::jsonb;
+	_short boolean;
+	_path text;
+	_purpose text;
+	_txn_id uuid;
+	_token_ids uuid[];
+	_refunded jsonb;
+begin
+	if _submissions is null or cardinality(_submissions) = 0 then
+		raise exception 'No submissions provided';
+	end if;
+
+	select coalesce(v.slug, v.id::text) into _path from public.venues v where v.id = _venue;
+
+	for _id in select distinct x from unnest(_submissions) as x
+	loop
+		select * into _s from public.submissions where id = _id and venue = _venue for update;
+		if not found then
+			_verdict := 'missing';
+		elsif _caller = any(_s.authors) or public.isConflicted(_s.id) then
+			_verdict := 'recused';
+		elsif exists (
+			select 1 from public.assignments a where a.submission = _id and a.completed
+		) then
+			_verdict := 'paid';
+		else
+			-- Can the reserve return every approved charge, in each charge's currency?
+			select exists (
+				select 1
+				from (
+					select t.currency, sum(t.amount) as owed
+					from public.transactions t
+					where t.id = any(_s.transactions) and t.status = 'approved' and t.to_venue = _venue
+					group by t.currency
+				) o
+				where o.owed > (
+					select count(*) from public.tokens k where k.venue = _venue and k.currency = o.currency
+				)
+			) into _short;
+
+			if _short then
+				_verdict := 'short';
+			else
+				_purpose := replace(
+					replace(_purpose_template, '{title}', coalesce(nullif(btrim(_s.title), ''), _s.externalid)),
+					'{id}', _s.externalid
+				);
+				-- Who to tell, and how much each got back.
+				_refunded := '{}'::jsonb;
+
+				for _t in
+					select * from public.transactions t
+					where t.id = any(_s.transactions) and t.status <> 'declined' and t.from_scholar is not null
+					order by t.created_at
+				loop
+					if _t.status = 'approved' and _t.to_venue = _venue and _t.amount > 0 then
+						_txn_id := gen_random_uuid();
+						perform set_config('app.txn', _txn_id::text, true);
+						_token_ids := public._move_tokens(
+							_t.currency, null, _venue, _t.from_scholar, null,
+							_t.amount, 'The venue''s reserve cannot cover this refund'
+						);
+						insert into public.transactions (
+							id, creator, from_scholar, from_venue, to_scholar, to_venue,
+							tokens, currency, purpose, status
+						) values (
+							_txn_id, _caller, null, _venue, _t.from_scholar, null,
+							_token_ids, _t.currency, _purpose, 'approved'
+						);
+						perform set_config('app.txn', '', true);
+						_refunded := jsonb_set(
+							_refunded, array[_t.from_scholar::text],
+							to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0) + _t.amount)
+						);
+					elsif _t.status = 'proposed' then
+						update public.transactions
+						set status = 'declined', decliner = _caller,
+							decline_reason = 'The submission was withdrawn and its payments returned.'
+						where id = _t.id;
+						_refunded := jsonb_set(
+							_refunded, array[_t.from_scholar::text],
+							to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0))
+						);
+					end if;
+				end loop;
+
+				-- Money moved, or a charge they were asked to approve vanished: always told.
+				insert into public.emails (event, scholar, sender, venue, email, args)
+				select
+					'SubmissionRefunded',
+					sc.id,
+					null,
+					_venue,
+					sc.email,
+					jsonb_build_array(
+						coalesce(nullif(btrim(_s.title), ''), 'a submission'),
+						_s.externalid,
+						r.value,
+						_path
+					)
+				from jsonb_each_text(_refunded) r
+				join public.scholars sc on sc.id = r.key::uuid
+				where sc.email is not null;
+
+				delete from public.conflicts where submissionid = _id;
+				delete from public.submissions where id = _id;
+				_verdict := 'refunded';
+			end if;
+		end if;
+
+		_rows := _rows || jsonb_build_object(
+			'submission', _id,
+			'externalid', case when _verdict <> 'missing' then _s.externalid end,
+			'verdict', _verdict
+		);
+	end loop;
+
+	return jsonb_build_object('rows', _rows);
+end;
+$$;
+
+alter function public.refund_submissions (uuid, uuid[], text) OWNER to "postgres";
+
+revoke
+execute on function public.refund_submissions (uuid, uuid[], text)
+from
+	public,
+	anon;
+
+grant
+execute on function public.refund_submissions (uuid, uuid[], text) to authenticated;

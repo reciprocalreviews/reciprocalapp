@@ -2267,6 +2267,10 @@ export default class SupabaseCRUD extends CRUD {
 		return this.updateRole(id, { anonymous_authors: anonymous }, 'EditRoleAnonymousAuthors');
 	}
 
+	async editRoleSharesCompensation(id: RoleID, shares: boolean): Promise<Result> {
+		return this.updateRole(id, { shares_compensation: shares }, 'EditRoleSharesCompensation');
+	}
+
 	async editRoleDesiredAssignments(id: RoleID, desiredAssignments: number) {
 		return this.updateRole(
 			id,
@@ -3103,6 +3107,22 @@ export default class SupabaseCRUD extends CRUD {
 		if (error) return this.error('SetSubmissionsOpenToVolunteers', error);
 		const rows = parseBulkRows(data);
 		return rows === null ? this.error('SetSubmissionsOpenToVolunteers') : { data: rows };
+	}
+
+	async refundSubmissions(
+		venue: VenueID,
+		submissions: SubmissionID[]
+	): Promise<Result<BulkSubmissionRow[]>> {
+		// The RPC returns each payment as its own transaction, declines charges still awaiting
+		// approval, emails every author charged, and deletes the submission, all at once.
+		const { data, error } = await this.client.rpc('refund_submissions', {
+			_venue: venue,
+			_submissions: submissions,
+			_purpose_template: this.locale.view.transactions.purposeTemplate.refund
+		});
+		if (error) return this.error('RefundSubmissions', error);
+		const rows = parseBulkRows(data);
+		return rows === null ? this.error('RefundSubmissions') : { data: rows };
 	}
 
 	async deleteSubmissions(

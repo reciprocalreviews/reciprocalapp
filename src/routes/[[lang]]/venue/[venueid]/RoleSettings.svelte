@@ -79,6 +79,14 @@
 		label={(l) => l.view.roles.checkbox.anonymousAuthors}
 	/>
 
+	<!-- Guest editors who split one editorial duty share its pay rather than each earning it. -->
+	<Checkbox
+		on={role.shares_compensation}
+		change={(on) => db().editRoleSharesCompensation(role.id, on)}
+		label={(l) => l.view.roles.checkbox.sharesCompensation}
+		testid="role-shares-compensation-{role.name}"
+	/>
+
 	<Checkbox
 		on={role.takes_offers}
 		change={(on) => db().editRoleTakesOffers(role.id, on)}

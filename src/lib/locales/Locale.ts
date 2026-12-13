@@ -867,6 +867,7 @@ export type LocaleText = {
 					closePayNobody: string;
 					closeToVolunteers: string;
 					openToVolunteers: string;
+					refund: string;
 					delete: string;
 				};
 				/** The button for each action. Each takes `{count}`; the assigning ones also take
@@ -883,6 +884,7 @@ export type LocaleText = {
 					closePayNobody: ConfirmButtonText;
 					closeToVolunteers: ConfirmButtonText;
 					openToVolunteers: ConfirmButtonText;
+					refund: ConfirmButtonText;
 					delete: ConfirmButtonText;
 				};
 				/** The editor-assigning action's instructions, about choosing in each row.
@@ -906,6 +908,8 @@ export type LocaleText = {
 					openedToVolunteers: string;
 					/** Takes `{ids}`. */
 					deleted: string;
+					/** Takes `{ids}`. */
+					refunded: string;
 					/** Takes `{role}`, `{ids}`. */
 					editorsAssigned: string;
 					/** Takes `{name}`, `{role}`, `{ids}`. */
@@ -941,6 +945,9 @@ export type LocaleText = {
 					charged: string;
 					paid: string;
 					deleted: string;
+					/** The reserve cannot cover a refund, so nothing changed. */
+					short: string;
+					refunded: string;
 				};
 			};
 		};
@@ -1168,6 +1175,13 @@ export type LocaleText = {
 				 * `compensationOnly`: the review is over, but someone whose work was never
 				 * recorded can still be paid. */
 				missedWork: string;
+				/** Above the assignment form when its role's holders share pay and one of them
+				 * was already paid: that one was paid in full, so a new holder splits less. */
+				splitPaid: string;
+				/** After refunding and removing this submission. */
+				refunded: string;
+				/** Beside a share of a role's pay. Takes `{count}`, how many share it. */
+				sharedBy: string;
 			};
 			button: {
 				/** On a done submission: record the chosen scholar's work in the role and pay
@@ -1175,6 +1189,8 @@ export type LocaleText = {
 				payMissedWork: ConfirmButtonText;
 				/** `payMissedWork` at a payment-free venue, where nothing is paid. */
 				recordMissedWork: ConfirmButtonText;
+				/** Return what the authors paid and delete the submission. */
+				refund: ConfirmButtonText;
 				/** Confirms the scholar agreed before seating them: approvers were
 				 * assigning people who had not yet said yes. */
 				createAssignment: ConfirmButtonText;
@@ -2377,6 +2393,8 @@ export type LocaleText = {
 				mint: string;
 				/** A bulk close's one mint. Takes `{amount}`, `{count}` and `{shortfall}`. */
 				mintBatch: string;
+				/** An author's payment returned by refund_submissions. Takes `{title}`, `{id}`. */
+				refund: string;
 			};
 			cell: {
 				minted: string;
@@ -2455,6 +2473,8 @@ export type LocaleText = {
 				notInvited: string;
 				consult: string;
 				noRoles: string;
+				/** On a role whose holders share pay, and as the tip on a share: the split rule. */
+				sharedPay: string;
 				notLoaded: string;
 				/** Queries that were looked up and matched nobody at all. Named rather than
 				 * left silent, and advisory: the invitation goes ahead without them. */
@@ -2569,6 +2589,8 @@ export type LocaleText = {
 				 * instead of inviting them. */
 				agreed: string;
 				anonymousAuthors: string;
+				/** Whether holders of the role on one submission share its compensation. */
+				sharesCompensation: string;
 				takesOffers: string;
 				/** Whether the role caps how many submissions each volunteer may volunteer for. */
 				offerLimit: string;
@@ -2911,6 +2933,8 @@ export type LocaleText = {
 		CompleteAssignmentRPC: string;
 		/** Recording and paying for missed work on a done submission failed. */
 		PayMissedWork: string;
+		RefundSubmissions: string;
+		EditRoleSharesCompensation: string;
 		/** pay_missed_work refused: not done, wrong venue, an author, or a conflict. */
 		PayMissedWorkNotAllowed: string;
 		DeleteAssignment: string;

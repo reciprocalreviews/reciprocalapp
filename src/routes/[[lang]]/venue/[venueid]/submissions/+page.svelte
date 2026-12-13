@@ -436,6 +436,7 @@
 		| 'closePayNobody'
 		| 'closeToVolunteers'
 		| 'openToVolunteers'
+		| 'refund'
 		| 'delete';
 
 	/** What this viewer may do to selected rows. Admins and top-role holders may do anything,
@@ -445,7 +446,7 @@
 	const bulkActions = $derived.by((): BulkAction[] => {
 		if (uid === null) return [];
 		const venueWide = isAdmin || isEditor;
-		if (done) return venueWide ? ['delete'] : [];
+		if (done) return venueWide ? ['refund', 'delete'] : [];
 		const actions: BulkAction[] = [];
 		if (canAssignEditors) actions.push('assignEditors');
 		if (assignableRoles.length > 0) actions.push('assignRole');
@@ -455,6 +456,7 @@
 				'closePayNobody',
 				'closeToVolunteers',
 				'openToVolunteers',
+				'refund',
 				'delete'
 			);
 		return actions;
@@ -587,6 +589,28 @@
 										? l.page.submissions.bulk.result.openedToVolunteers
 										: l.page.submissions.bulk.result.offersClosed,
 								inputs: { ids: idsText(updated.map(rowID)) }
+							}
+				]
+			}
+		};
+	}
+
+	async function refundChosen(ids: SubmissionID[]): Promise<BulkOutcome> {
+		if (venue === null) return null;
+		const rows = await handle(db().refundSubmissions(venue.id, ids));
+		if (typeof rows !== 'object') return null;
+		const refunded = succeededRows(rows);
+		return {
+			changed: refunded.map((row) => row.submission),
+			result: {
+				warning: false,
+				skipped: skipsOf(rows),
+				lines: [
+					refunded.length === 0
+						? nothing
+						: {
+								text: (l) => l.page.submissions.bulk.result.refunded,
+								inputs: { ids: idsText(refunded.map(rowID)) }
 							}
 				]
 			}
@@ -756,6 +780,9 @@
 			case 'closeToVolunteers':
 			case 'openToVolunteers':
 				outcome = await setOpenToVolunteers(ids, bulkAction === 'openToVolunteers');
+				break;
+			case 'refund':
+				outcome = await refundChosen(ids);
 				break;
 			case 'delete':
 				outcome = await deleteChosen(ids);

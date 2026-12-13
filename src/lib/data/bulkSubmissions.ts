@@ -14,7 +14,9 @@ const VERDICTS: readonly BulkSubmissionVerdict[] = [
 	'updated',
 	'charged',
 	'paid',
-	'deleted'
+	'deleted',
+	'short',
+	'refunded'
 ];
 
 function isVerdict(value: unknown): value is BulkSubmissionVerdict {
@@ -51,7 +53,8 @@ export function parseBulkRows(value: unknown): BulkSubmissionRow[] | null {
 export const SUCCEEDED: ReadonlySet<BulkSubmissionVerdict> = new Set([
 	'closed',
 	'updated',
-	'deleted'
+	'deleted',
+	'refunded'
 ]);
 
 /** The rows a bulk action skipped, in the order they came back. */

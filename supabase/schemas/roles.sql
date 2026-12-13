@@ -36,6 +36,10 @@ create table if not exists public.roles (
 	-- committee sizes it to its submission count. Null for no limit. See
 	-- public._offer_limit.
 	max_offers integer default 5,
+	-- Whether holders of this role on one submission share its compensation rather than each
+	-- earning it in full: guest editors who split one editorial duty, say. See
+	-- public._assignment_pay.
+	shares_compensation boolean not null default false,
 	-- Who may see this role's volunteers, when the viewer neither holds the record
 	-- nor staffs the role. Inert in two cases, both of them status a person cannot
 	-- award themselves: an invite-only role, where the invitation IS the vetting,

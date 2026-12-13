@@ -578,6 +578,9 @@
             "EditRoleOfferLimit": {
               "type": "string"
             },
+            "EditRoleSharesCompensation": {
+              "type": "string"
+            },
             "EditRoleTakesOffers": {
               "type": "string"
             },
@@ -814,6 +817,9 @@
               "type": "string"
             },
             "ProposeThanks": {
+              "type": "string"
+            },
+            "RefundSubmissions": {
               "type": "string"
             },
             "RemoveSupport": {
@@ -1134,6 +1140,8 @@
             "CompleteAssignmentInsufficientTokens",
             "CompleteAssignmentRPC",
             "PayMissedWork",
+            "RefundSubmissions",
+            "EditRoleSharesCompensation",
             "PayMissedWorkNotAllowed",
             "DeleteAssignment",
             "DeclineOffer",
@@ -5626,6 +5634,10 @@
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "`payMissedWork` at a payment-free venue, where nothing is paid."
                     },
+                    "refund": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "Return what the authors paid and delete the submission."
+                    },
                     "stepDown": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "The seated editor declares a conflict with the submission, which steps them down and hands it on. Takes `{role}`. Confirmed, because it cannot be undone from here."
@@ -5637,6 +5649,7 @@
                   "required": [
                     "payMissedWork",
                     "recordMissedWork",
+                    "refund",
                     "createAssignment",
                     "createAssignmentSelf",
                     "createAssignmentOverCap",
@@ -5830,7 +5843,19 @@
                     "notLoaded": {
                       "type": "string"
                     },
+                    "refunded": {
+                      "description": "After refunding and removing this submission.",
+                      "type": "string"
+                    },
                     "scholarNotFound": {
+                      "type": "string"
+                    },
+                    "sharedBy": {
+                      "description": "Beside a share of a role's pay. Takes `{count}`, how many share it.",
+                      "type": "string"
+                    },
+                    "splitPaid": {
+                      "description": "Above the assignment form when its role's holders share pay and one of them was already paid: that one was paid in full, so a new holder splits less.",
                       "type": "string"
                     },
                     "steppedDown": {
@@ -5862,7 +5887,10 @@
                     "unmatched",
                     "compensationOnly",
                     "compensationOnlyLinked",
-                    "missedWork"
+                    "missedWork",
+                    "splitPaid",
+                    "refunded",
+                    "sharedBy"
                   ],
                   "type": "object"
                 },
@@ -6458,6 +6486,9 @@
                         },
                         "openToVolunteers": {
                           "type": "string"
+                        },
+                        "refund": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -6467,6 +6498,7 @@
                         "closePayNobody",
                         "closeToVolunteers",
                         "openToVolunteers",
+                        "refund",
                         "delete"
                       ],
                       "type": "object"
@@ -6508,6 +6540,9 @@
                         },
                         "openToVolunteers": {
                           "$ref": "#/definitions/ConfirmButtonText"
+                        },
+                        "refund": {
+                          "$ref": "#/definitions/ConfirmButtonText"
                         }
                       },
                       "required": [
@@ -6519,6 +6554,7 @@
                         "closePayNobody",
                         "closeToVolunteers",
                         "openToVolunteers",
+                        "refund",
                         "delete"
                       ],
                       "type": "object"
@@ -6588,6 +6624,10 @@
                           "description": "Takes `{ids}`.",
                           "type": "string"
                         },
+                        "refunded": {
+                          "description": "Takes `{ids}`.",
+                          "type": "string"
+                        },
                         "removed": {
                           "description": "Unpaid assignments a close removed. Takes `{count}`.",
                           "type": "string"
@@ -6610,6 +6650,7 @@
                         "offersClosed",
                         "openedToVolunteers",
                         "deleted",
+                        "refunded",
                         "editorsAssigned",
                         "roleAssigned",
                         "none",
@@ -6681,6 +6722,13 @@
                         "recused": {
                           "type": "string"
                         },
+                        "refunded": {
+                          "type": "string"
+                        },
+                        "short": {
+                          "description": "The reserve cannot cover a refund, so nothing changed.",
+                          "type": "string"
+                        },
                         "unpriced": {
                           "type": "string"
                         },
@@ -6697,7 +6745,9 @@
                         "updated",
                         "charged",
                         "paid",
-                        "deleted"
+                        "deleted",
+                        "short",
+                        "refunded"
                       ],
                       "type": "object"
                     }
@@ -9252,6 +9302,10 @@
                       "description": "Whether the role caps how many submissions each volunteer may volunteer for.",
                       "type": "string"
                     },
+                    "sharesCompensation": {
+                      "description": "Whether holders of the role on one submission share its compensation.",
+                      "type": "string"
+                    },
                     "takesOffers": {
                       "type": "string"
                     }
@@ -9260,6 +9314,7 @@
                     "invited",
                     "agreed",
                     "anonymousAuthors",
+                    "sharesCompensation",
                     "takesOffers",
                     "offerLimit"
                   ],
@@ -9319,12 +9374,17 @@
                     },
                     "notLoaded": {
                       "type": "string"
+                    },
+                    "sharedPay": {
+                      "description": "On a role whose holders share pay, and as the tip on a share: the split rule.",
+                      "type": "string"
                     }
                   },
                   "required": [
                     "notInvited",
                     "consult",
                     "noRoles",
+                    "sharedPay",
                     "notLoaded",
                     "inviteUnmatched",
                     "inviteAlready",
@@ -9978,12 +10038,17 @@
                     "mintBatch": {
                       "description": "A bulk close's one mint. Takes `{amount}`, `{count}` and `{shortfall}`.",
                       "type": "string"
+                    },
+                    "refund": {
+                      "description": "An author's payment returned by refund_submissions. Takes `{title}`, `{id}`.",
+                      "type": "string"
                     }
                   },
                   "required": [
                     "compensation",
                     "mint",
-                    "mintBatch"
+                    "mintBatch",
+                    "refund"
                   ],
                   "type": "object"
                 },
