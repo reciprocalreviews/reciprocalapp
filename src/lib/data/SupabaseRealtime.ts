@@ -3,6 +3,7 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { onMount } from 'svelte';
 import { getDB } from './CRUD';
 import { invalidateAll } from '$app/navigation';
+import { onRejoin } from './rejoin';
 
 /** This helper function generates a realtime channel to subscribe to that calls the given callback, given a list of tables and filters */
 export default function getRealtimeChannel(
@@ -47,14 +48,19 @@ export function reloadOnChanges(
 		// the page loaded, so doing it once per message multiplied one write by the
 		// number of rows it happened to touch.
 		let pending: ReturnType<typeof setTimeout> | undefined;
-		const subscription = getRealtimeChannel(name, db().client, filters, () => {
+		const schedule = () => {
 			if (pending !== undefined) clearTimeout(pending);
 			pending = setTimeout(() => {
 				pending = undefined;
 				// Brute force reload all of the page data. Thanks SvelteKit.
 				invalidateAll();
 			}, INVALIDATE_DEBOUNCE_MS);
-		}).subscribe();
+		};
+		// A rejoin after a dropped connection also refetches: changes made while it was
+		// down were never delivered. It shares the debounce with real changes.
+		const subscription = getRealtimeChannel(name, db().client, filters, schedule).subscribe(
+			onRejoin(schedule)
+		);
 
 		return () => {
 			if (pending !== undefined) clearTimeout(pending);
