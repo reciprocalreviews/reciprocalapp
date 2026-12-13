@@ -23,6 +23,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 ### Fixed
 
 - A submission's note can be edited again, a submission can no longer be moved to another venue, and its type, which set the price paid, is now only its editor's to change.
+- Pages left open now catch up after a lost connection, such as waking a laptop, instead of staying out of date until your next action.
 
 ## 0.6.7 - 2026-12-12
 

@@ -7,6 +7,7 @@
 	import Nav from '#lib/components/Nav.svelte';
 	import { setDB } from '#lib/data/CRUD.js';
 	import getRealtimeChannel from '#lib/data/SupabaseRealtime.js';
+	import { onRejoin } from '#lib/data/rejoin.js';
 	import { areaDrawsBar, siteBar } from '#lib/data/contextBar.js';
 	import { onMount } from 'svelte';
 	import SupabaseAuth, { setAuth } from './Auth.svelte';
@@ -69,7 +70,7 @@
 				{ table: 'transactions', filter: `to_scholar=eq.${id}` }
 			],
 			() => invalidateAll()
-		).subscribe();
+		).subscribe(onRejoin(() => invalidateAll())); // Catch up on what a dropped connection missed.
 		return () => {
 			channel.unsubscribe();
 		};
