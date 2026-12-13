@@ -573,6 +573,20 @@ export const Emails = {
 		optional: true,
 		section: 'venues'
 	},
+	// $1 title, $2 who changed it, $3 the old manuscript ID, $4 the new one, $5 venue path,
+	// $6 submission id. Editors match submissions to their reviewing system by manuscript ID,
+	// and authors may now correct one while it is under review, so a silent change would
+	// leave Check payments and compensation requests looking for an ID that is gone.
+	SubmissionIDChanged: {
+		subject: 'A manuscript ID changed on "$1"',
+		paragraphs: [
+			'$2 changed the manuscript ID of "$1" from $3 to $4.',
+			'If you match submissions by manuscript ID in your reviewing system, use the new one.',
+			'<rr-button href="{origin}/venue/$5/submission/$6">Open the submission</rr-button>'
+		],
+		optional: true,
+		section: 'venues'
+	},
 	// $1 title, $2 the role volunteer for, $3 venue path, $4 submission id, $5 what the
 	// volunteer said they can evaluate on it, quoted so the approver can judge the offer
 	// without opening the page.

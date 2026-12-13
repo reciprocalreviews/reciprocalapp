@@ -536,6 +536,9 @@
             "DismissUnmatchedAssignment": {
               "type": "string"
             },
+            "DuplicateExternalID": {
+              "type": "string"
+            },
             "EditCompensation": {
               "type": "string"
             },
@@ -835,6 +838,9 @@
             "SetSubmissionsOpenToVolunteers": {
               "type": "string"
             },
+            "SubmissionLocked": {
+              "type": "string"
+            },
             "SubmissionNotAuthor": {
               "description": "RR009: the caller is neither a listed author nor a venue admin.",
               "type": "string"
@@ -914,10 +920,16 @@
             "UpdateSubmissionExpertise": {
               "type": "string"
             },
+            "UpdateSubmissionExternalID": {
+              "type": "string"
+            },
             "UpdateSubmissionNote": {
               "type": "string"
             },
             "UpdateSubmissionOffersClosed": {
+              "type": "string"
+            },
+            "UpdateSubmissionPrevious": {
               "type": "string"
             },
             "UpdateSubmissionTitle": {
@@ -1087,6 +1099,10 @@
             "UpdateSubmissionTitle",
             "UpdateSubmissionOffersClosed",
             "UpdateSubmissionNote",
+            "UpdateSubmissionExternalID",
+            "UpdateSubmissionPrevious",
+            "DuplicateExternalID",
+            "SubmissionLocked",
             "MarkSubmissionDoneRPC",
             "ApproveAssignment",
             "CreateAssignment",
@@ -4452,6 +4468,9 @@
                         "SubmissionDone": {
                           "type": "string"
                         },
+                        "SubmissionIDChanged": {
+                          "type": "string"
+                        },
                         "SubmissionsNeedEditors": {
                           "type": "string"
                         },
@@ -4509,6 +4528,7 @@
                         "ProposalSupported",
                         "SubmissionClaimed",
                         "SubmissionDone",
+                        "SubmissionIDChanged",
                         "SubmissionsNeedEditors",
                         "SubmissionsReady",
                         "ThanksPendingReview",
@@ -5846,6 +5866,9 @@
                       ],
                       "type": "object"
                     },
+                    "externalID": {
+                      "$ref": "#/definitions/NotedTextFieldText"
+                    },
                     "newAssignment": {
                       "additionalProperties": false,
                       "properties": {
@@ -5870,9 +5893,14 @@
                     },
                     "note": {
                       "$ref": "#/definitions/TextFieldText"
+                    },
+                    "previousID": {
+                      "$ref": "#/definitions/NotedTextFieldText"
                     }
                   },
                   "required": [
+                    "externalID",
+                    "previousID",
                     "newAssignment",
                     "declineReason",
                     "note"
@@ -5891,6 +5919,10 @@
                     "expertise": {
                       "type": "string"
                     },
+                    "manuscript": {
+                      "description": "The section where authors and the editor correct the manuscript IDs.",
+                      "type": "string"
+                    },
                     "note": {
                       "type": "string"
                     },
@@ -5903,7 +5935,8 @@
                     "venue",
                     "assignments",
                     "expertise",
-                    "note"
+                    "note",
+                    "manuscript"
                   ],
                   "type": "object"
                 },

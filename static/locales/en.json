@@ -1220,7 +1220,8 @@
 				"venue": "Venue",
 				"assignments": "Assignments",
 				"expertise": "Expertise",
-				"note": "Note"
+				"note": "Note",
+				"manuscript": "Manuscript IDs"
 			},
 			"feedback": {
 				"steppedDown": "You declared a conflict and stepped down. If another editor could take the submission, it was handed to them; otherwise the venue's editors were told it needs one.",
@@ -1336,6 +1337,17 @@
 				}
 			},
 			"field": {
+				"externalID": {
+					"label": "manuscript ID",
+					"placeholder": "e.g., TOCE-2026-0042",
+					"invalid": "A submission needs a manuscript ID",
+					"note": "The ID in the venue's own reviewing system. Editors match payments by it, so they're told when it changes."
+				},
+				"previousID": {
+					"label": "previous manuscript ID",
+					"placeholder": "none",
+					"note": "If this revises an earlier manuscript, its ID. When the earlier one was paid for here too, it's linked."
+				},
 				"newAssignment": {
 					"label": "scholar",
 					"placeholder": "email or ORCID",
@@ -1888,6 +1900,7 @@
 					"ProposalSupported": "someone supports a venue proposal I am listed on",
 					"SubmissionClaimed": "another editor takes on a submission at one of my venues",
 					"SubmissionDone": "reviewing is complete on a submission I authored",
+					"SubmissionIDChanged": "the manuscript ID of a submission I edit changes",
 					"SubmissionsNeedEditors": "a submission at one of my venues is waiting for an editor",
 					"SubmissionsReady": "submissions at one of my venues may be ready to mark done",
 					"ThanksPendingReview": "an author’s thank-you note is waiting to be reviewed",
@@ -3023,6 +3036,10 @@
 		"UpdateSubmissionTitle": "Unable to update the submission's title",
 		"UpdateSubmissionOffersClosed": "Unable to change whether the submission is open to volunteers",
 		"UpdateSubmissionNote": "Unable to update the submission's note",
+		"UpdateSubmissionExternalID": "Unable to update the submission's manuscript ID",
+		"UpdateSubmissionPrevious": "Unable to update the submission's previous manuscript ID",
+		"DuplicateExternalID": "Another submission at this venue already has that manuscript ID.",
+		"SubmissionLocked": "This submission is done, so only its editor can change it.",
 		"MarkSubmissionDoneRPC": "Unable to mark this submission done.",
 		"ApproveAssignment": "Unable to approve the assignment",
 		"CreateAssignment": "Unable to create this assignment",

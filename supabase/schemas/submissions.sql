@@ -86,8 +86,12 @@ grant all on table public.submissions to "service_role";
 -- revoke is ineffective while authenticated holds the TABLE-level UPDATE granted
 -- by `grant all` above, so remove the table-level UPDATE and re-grant only the
 -- editable columns. (The author list among these is further gated to priority-0
--- assigned scholars by the enforce_submission_author_edits trigger.) offers_closed
--- is left out too: set_submission_open_to_volunteers writes it.
+-- assigned scholars by the enforce_submission_author_edits trigger, which also keeps
+-- the submission type to that editor and locks a done submission against its authors.)
+-- offers_closed is left out too: set_submission_open_to_volunteers writes it. `venue`
+-- is left out because a submission never moves: its payments were made in that venue's
+-- currency, and its assignments are that venue's. `note` is in, because the note is
+-- the authors' and editor's to keep.
 revoke
 update on public.submissions
 from
@@ -95,7 +99,6 @@ from
 
 grant
 update (
-	venue,
 	externalid,
 	previousid,
 	previous,
@@ -104,7 +107,8 @@ update (
 	payments,
 	transactions,
 	title,
-	expertise
+	expertise,
+	note
 ) on public.submissions to authenticated;
 
 -- `grant all` above also confers TABLE-level DELETE; deletion is denied to

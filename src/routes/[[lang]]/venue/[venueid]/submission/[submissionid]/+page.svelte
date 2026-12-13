@@ -344,6 +344,11 @@
 		submission !== null && scholar !== null && submission.authors.includes(scholar.id)
 	);
 
+	/** Who may correct the submission's details -- its manuscript IDs, title, expertise and
+	 * note: its authors while it is under review, and its seated editor always. The same line
+	 * the database draws (enforce_submission_author_edits). */
+	let canCorrect = $derived(isEditor === true || (isAuthor && !done));
+
 	/** Assignment if the authenticated scholar to this submission */
 	let scholarAssignments = $derived(
 		scholar !== null && assignments !== null
@@ -646,8 +651,8 @@
 {:else}
 	<Page
 		title={submission.title}
-		edit={// Only editors can update the submission title.
-		isEditor
+		edit={// Authors while it is under review, and its editor.
+		canCorrect
 			? {
 					placeholder: (l) => l.page.venue.field.name.placeholder,
 					valid: (text) =>
@@ -921,6 +926,29 @@
 			<Feedback error text={(l) => l.page.submission.feedback.noAuthors} />
 		{/each}
 
+		<!-- The IDs are in the details above for everyone. Here, those who may correct them
+		     can: a scholar who finds the original manuscript's ID only after paying has
+		     nowhere else to put it. -->
+		{#if canCorrect}
+			<Subheader icon={EditLabel} text={(l) => l.page.submission.header.manuscript}></Subheader>
+			<EditableText
+				strings={(l) => l.page.submission.field.externalID}
+				text={submission.externalid}
+				valid={(text) =>
+					text.trim().length > 0
+						? undefined
+						: (l) => l.page.submission.field.externalID.invalid ?? ''}
+				edit={(text) => db().updateSubmissionExternalID(submission.id, text)}
+				testid="submission-externalid"
+			/>
+			<EditableText
+				strings={(l) => l.page.submission.field.previousID}
+				text={previous?.externalid ?? submission.previousid ?? ''}
+				edit={(text) => db().updateSubmissionPrevious(submission.id, submission.venue, text)}
+				testid="submission-previousid"
+			/>
+		{/if}
+
 		<Subheader icon={VenueLabel} text={(l) => l.page.submission.header.venue}></Subheader>
 		<VenueLink id={venue.id} name={venue.title} slug={venue.slug} />
 
@@ -931,7 +959,7 @@
 		     the update policy admits the seated priority-0 editor and the authors,
 		     so offering an admin the control would show them one the database
 		     refuses. -->
-		{#if isAuthor || isEditor}
+		{#if canCorrect}
 			<EditableText
 				strings={(l) => ({
 					label: 'Expertise',
@@ -948,7 +976,7 @@
 		{/if}
 
 		<Subheader icon={EditLabel} text={(l) => l.page.submission.header.note}></Subheader>
-		{#if isAuthor || isAdmin}
+		{#if canCorrect}
 			<EditableText
 				strings={(l) => l.page.submission.field.note}
 				text={submission.note ?? ''}

@@ -264,7 +264,9 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	/** A venue's default editor must hold its top-priority role. */
 	RR030: 'DefaultEditorNotEditor',
 	/** Joining a role or offering to review needs an answer about one's expertise. */
-	RR031: 'ExpertiseRequired'
+	RR031: 'ExpertiseRequired',
+	/** Once a submission is done, only its seated editor may change it. */
+	RR032: 'SubmissionLocked'
 };
 
 /** Like rpcErrorKey, but builds the whole failure. When the code maps to a localized
@@ -2777,6 +2779,39 @@ export default class SupabaseCRUD extends CRUD {
 
 	async updateSubmissionNote(submissionID: SubmissionID, note: string | null): Promise<Result> {
 		return this.updateSubmission(submissionID, { note }, 'UpdateSubmissionNote');
+	}
+
+	async updateSubmissionExternalID(
+		submissionID: SubmissionID,
+		externalID: string
+	): Promise<Result> {
+		const { error } = await this.client
+			.from('submissions')
+			.update({ externalid: externalID.trim() })
+			.eq('id', submissionID);
+		// 23505: the venue's one-row-per-manuscript index.
+		return error
+			? rpcError(this, error, 'UpdateSubmissionExternalID', { '23505': 'DuplicateExternalID' })
+			: {};
+	}
+
+	async updateSubmissionPrevious(
+		submissionID: SubmissionID,
+		venue: VenueID,
+		previousID: string
+	): Promise<Result> {
+		const text = previousID.trim();
+		let previous: SubmissionID | null = null;
+		if (text !== '') {
+			const { data, error } = await this.getPreviousSubmissionByExternalID(venue, text);
+			if (error) return { error };
+			previous = data?.find((s) => s.id !== submissionID)?.id ?? null;
+		}
+		return this.updateSubmission(
+			submissionID,
+			{ previousid: text === '' ? null : text, previous },
+			'UpdateSubmissionPrevious'
+		);
 	}
 
 	async updateSubmissionOffersClosed(submissionID: SubmissionID, closed: boolean): Promise<Result> {

@@ -998,20 +998,23 @@ with
 		)
 	);
 
--- The submissions UPDATE policy lets authors edit their submission, but authors
--- must NOT be able to change the author list (authors/payments/transactions);
--- only a priority-0 assigned scholar on the paper may. RLS using-clauses cannot
--- be column-specific, so enforce the author-list lock with a BEFORE UPDATE
--- trigger (mirrors the revoke-update lock on submissions.status/completed_at).
+-- The submissions UPDATE policy lets authors edit their submission, but some of it is the
+-- seated editor's alone. RLS using-clauses cannot be column-specific, so a BEFORE UPDATE
+-- trigger draws the line (mirroring the revoke-update lock on status/completed_at):
+--
+-- * The author list and payments, which only a priority-0 assigned scholar may change.
+-- * The submission type, which set the price the authors paid.
+-- * Everything, once the submission is done. Authors may correct its details -- the
+--   manuscript IDs, title, expertise, note -- while it is under review, which is when a
+--   wrong manuscript ID costs anyone anything; after that the record is the editor's.
+--
+-- And for everyone: an on-platform predecessor must be another submission at the same
+-- venue, since a resubmission chain that crosses venues or loops on itself means nothing.
 create or replace function public.enforce_submission_author_edits () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 set
 	"search_path" to '' as $$
-begin
-	if (
-		new.authors is distinct from old.authors
-		or new.payments is distinct from old.payments
-		or new.transactions is distinct from old.transactions
-	) and not exists (
+declare
+	_editor boolean := exists (
 		select 1
 		from public.assignments a
 		join public.roles r on r.id = a.role
@@ -1019,8 +1022,36 @@ begin
 			and a.scholar = (select auth.uid())
 			and a.approved = true
 			and r.priority = 0
-	) then
+	);
+begin
+	if (
+		new.authors is distinct from old.authors
+		or new.payments is distinct from old.payments
+		or new.transactions is distinct from old.transactions
+	) and not _editor then
 		raise exception 'Only priority-0 assigned scholars may change the author list';
+	end if;
+	if new.submission_type is distinct from old.submission_type and not _editor then
+		raise exception 'Only the submission''s editor may change its type';
+	end if;
+	if old.status = 'done' and not _editor and (
+		new.externalid is distinct from old.externalid
+		or new.previousid is distinct from old.previousid
+		or new.previous is distinct from old.previous
+		or new.title is distinct from old.title
+		or new.expertise is distinct from old.expertise
+		or new.note is distinct from old.note
+	) then
+		raise exception 'This submission is done, so only its editor can change it'
+			using errcode = 'RR032';
+	end if;
+	if new.previous is not null and new.previous is distinct from old.previous and (
+		new.previous = old.id
+		or not exists (
+			select 1 from public.submissions p where p.id = new.previous and p.venue = old.venue
+		)
+	) then
+		raise exception 'A previous submission must be another submission at the same venue';
 	end if;
 	return new;
 end;
@@ -1031,6 +1062,65 @@ alter function public.enforce_submission_author_edits () OWNER to "postgres";
 create or replace trigger enforce_submission_author_edits
 before update on public.submissions for each row
 execute function public.enforce_submission_author_edits ();
+
+-- A manuscript ID is how editors match a submission to their reviewing system: Check
+-- payments and compensation requests both look papers up by it. So when it changes, the
+-- submission's seated editors are told the old and new IDs, unless they made the change
+-- themselves. Optional (SubmissionIDChanged), like the other notices about a venue's work.
+create or replace function public.notify_submission_id_change () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+set
+	"search_path" to '' as $$
+declare
+	_caller uuid := (select auth.uid());
+begin
+	if new.externalid is not distinct from old.externalid then
+		return new;
+	end if;
+	insert into public.emails (event, scholar, sender, venue, email, args)
+	select
+		'SubmissionIDChanged',
+		sc.id,
+		null,
+		new.venue,
+		sc.email,
+		jsonb_build_array(
+			coalesce(nullif(btrim(new.title), ''), 'a submission'),
+			coalesce(
+				(select nullif(btrim(c.name), '') from public.scholars c where c.id = _caller),
+				'Someone'
+			),
+			old.externalid,
+			new.externalid,
+			(select coalesce(v.slug, v.id::text) from public.venues v where v.id = new.venue),
+			new.id::text
+		)
+	from (
+		select distinct a.scholar
+		from public.assignments a
+		join public.roles r on r.id = a.role
+		where a.submission = new.id
+			and a.approved = true
+			and r.priority = 0
+			and a.scholar is distinct from _caller
+	) e
+	join public.scholars sc on sc.id = e.scholar
+	where sc.email is not null and public.notification_allowed(sc.id, 'SubmissionIDChanged');
+	return new;
+end;
+$$;
+
+alter function public.notify_submission_id_change () OWNER to "postgres";
+
+revoke
+execute on function public.notify_submission_id_change ()
+from
+	public,
+	anon,
+	authenticated;
+
+create or replace trigger notify_submission_id_change
+after update of externalid on public.submissions for each row
+execute function public.notify_submission_id_change ();
 
 -- The UPDATE policy above admits the assignee's own row with no limit on columns, because
 -- RLS cannot be column-specific -- which let an assignee approve their own offer, complete
