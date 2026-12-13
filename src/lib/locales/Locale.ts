@@ -1164,8 +1164,17 @@ export type LocaleText = {
 				/** The same, when the venue has given its reviewing system's address:
 				 * `{system}` is that URL, linked. */
 				compensationOnlyLinked: string;
+				/** Above the assignment form once the submission is done, in place of
+				 * `compensationOnly`: the review is over, but someone whose work was never
+				 * recorded can still be paid. */
+				missedWork: string;
 			};
 			button: {
+				/** On a done submission: record the chosen scholar's work in the role and pay
+				 * them, in one confirmed step. */
+				payMissedWork: ConfirmButtonText;
+				/** `payMissedWork` at a payment-free venue, where nothing is paid. */
+				recordMissedWork: ConfirmButtonText;
 				/** Confirms the scholar agreed before seating them: approvers were
 				 * assigning people who had not yet said yes. */
 				createAssignment: ConfirmButtonText;
@@ -2900,6 +2909,10 @@ export type LocaleText = {
 		CompleteAssignmentVenueNotFound: string;
 		CompleteAssignmentInsufficientTokens: string;
 		CompleteAssignmentRPC: string;
+		/** Recording and paying for missed work on a done submission failed. */
+		PayMissedWork: string;
+		/** pay_missed_work refused: not done, wrong venue, an author, or a conflict. */
+		PayMissedWorkNotAllowed: string;
 		DeleteAssignment: string;
 		DeclineOffer: string;
 		OfferNotPending: string;
