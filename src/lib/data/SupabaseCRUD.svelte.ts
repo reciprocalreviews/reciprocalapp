@@ -71,6 +71,8 @@ import CRUD, {
 	type MarkSubmissionDoneOutcome,
 	type MatchAssignmentsResult,
 	type AssignFromListResult,
+	type BulkSubmissionRow,
+	type CloseSubmissionsOutcome,
 	type ListAssignment,
 	type SubmissionPayments,
 	type UnmatchedNameScholar,
@@ -85,6 +87,7 @@ import CRUD, {
 import Scholar from './Scholar.svelte';
 import { isUUID } from '../validation';
 import { parseAssignFromListResult } from './assignmentList';
+import { parseBulkRows } from './bulkSubmissions';
 import { venuePath } from './venuePath';
 
 // A constant page size for paginated queries.
@@ -164,6 +167,36 @@ export function isMarkSubmissionDoneResult(value: unknown): value is MarkSubmiss
 	if (typeof value !== 'object' || value === null || !('status' in value)) return false;
 	return (
 		value.status === 'completed' || value.status === 'blocked' || value.status === 'insufficient'
+	);
+}
+
+/** Shape of the JSONB returned by the close_submissions Postgres RPC. Each closed row also
+ * carries who was paid and who was removed, for the notices. */
+type CloseSubmissionsResult =
+	| {
+			status: 'completed';
+			rows: (BulkSubmissionRow & {
+				payouts?: MarkSubmissionDonePayout[];
+				removed?: { scholar_id: ScholarID; role_name: string }[];
+			})[];
+	  }
+	| {
+			status: 'insufficient';
+			shortfall: number;
+			total_amount: number;
+			venue_title: string;
+			currency_id: CurrencyID;
+	  };
+
+export function isCloseSubmissionsResult(value: unknown): value is CloseSubmissionsResult {
+	if (typeof value !== 'object' || value === null || !('status' in value)) return false;
+	if (value.status === 'completed') return 'rows' in value && Array.isArray(value.rows);
+	return (
+		value.status === 'insufficient' &&
+		'shortfall' in value &&
+		typeof value.shortfall === 'number' &&
+		'total_amount' in value &&
+		typeof value.total_amount === 'number'
 	);
 }
 
@@ -2785,25 +2818,13 @@ export default class SupabaseCRUD extends CRUD {
 			// The RPC recorded a single proposed mint covering the total
 			// shortfall across all editor payouts. Email the venue's
 			// minter(s) so they can approve it; the editor must then retry.
-			const { data: currency } = await this.client
-				.from('currencies')
-				.select('minters')
-				.eq('id', data.currency_id)
-				.single();
-			if (currency !== null && currency.minters.length > 0) {
-				await this.emailScholars(
-					currency.minters,
-					'VenueOutOfTokens',
-					[
-						data.total_amount.toString(),
-						'editor',
-						data.shortfall.toString(),
-						await this.venuePathOf(data.venue_id),
-						data.venue_title
-					],
-					data.venue_id
-				);
-			}
+			await this.notifyMintNeeded(
+				data.currency_id,
+				data.venue_id,
+				data.venue_title,
+				data.total_amount,
+				data.shortfall
+			);
 			return {
 				data: {
 					status: 'insufficient',
@@ -2813,62 +2834,21 @@ export default class SupabaseCRUD extends CRUD {
 			};
 		}
 
-		// Tokens have moved and the submission is done. Email each payee (the
-		// editors, and on a close the reviewers it paid) individually with their
-		// actual payout amount and role, so each gets a per-recipient banner via
-		// handle().
-		const notifications: Notification[] = [];
-		// Resolved once rather than per payout: every message in this loop is about the same
-		// venue.
-		const donePath = await this.venuePathOf(data.venue_id);
-		for (const payout of data.payouts) {
-			const result = await this.emailScholars(
-				[payout.scholar_id],
-				'WorkCompensated',
-				[payout.role_name, payout.amount.toString(), donePath, data.submission_id],
-				data.venue_id
-			);
-			if (result.notified) notifications.push(...result.notified);
-		}
-
-		// Tell anyone removed as not done. Consequential: it ends their chance of being paid for
-		// the work, and the editor's word is the only record of it, so they can answer it.
-		const removed = data.removed ?? [];
-		if (settle !== undefined && removed.length > 0) {
-			const closer = await this.getScholar(settle.closer);
-			for (const seat of removed) {
-				const result = await this.emailScholars(
-					[seat.scholar_id],
-					'AssignmentClosedUnpaid',
-					[
-						closer?.getName() ?? '',
-						closer?.getEmail() ?? '',
-						seat.role_name,
-						submission?.title ?? '',
-						submission?.venues?.title ?? '',
-						donePath
-					],
-					data.venue_id
-				);
-				if (result.notified) notifications.push(...result.notified);
-			}
-		}
-
-		// And tell the authors that reviewing is over.
-		//
-		// Everyone else on the submission has already heard: each reviewer got WorkCompensated
-		// as their own work was completed, and the editors are being paid in this very call.
-		// The authors — the people whose paper it is — were the only party never told, and
-		// DESIGN.md makes a done submission the precondition for thanking its reviewers, so
-		// the thank-you feature had no trigger at all. Best effort, after the fact: the
-		// submission is done and the tokens have moved.
-		if (submission !== null && submission.authors.length > 0)
-			await this.emailScholars(
-				submission.authors,
-				'SubmissionDone',
-				[submission.title, submission.venues?.title ?? '', donePath, data.submission_id],
-				data.venue_id
-			);
+		// Tokens have moved and the submission is done.
+		const notifications = await this.notifyFinished(
+			data.venue_id,
+			data.submission_id,
+			submission === null
+				? null
+				: {
+						title: submission.title,
+						authors: submission.authors,
+						venueTitle: submission.venues?.title ?? ''
+					},
+			data.payouts,
+			settle === undefined ? [] : (data.removed ?? []),
+			settle?.closer ?? null
+		);
 
 		return {
 			data: {
@@ -2878,6 +2858,201 @@ export default class SupabaseCRUD extends CRUD {
 			},
 			notified: notifications
 		};
+	}
+
+	/** Email a venue's minters that a payout is waiting on a proposed mint. */
+	private async notifyMintNeeded(
+		currency: CurrencyID,
+		venue: VenueID,
+		venueTitle: string,
+		total: number,
+		shortfall: number
+	): Promise<void> {
+		const { data } = await this.client
+			.from('currencies')
+			.select('minters')
+			.eq('id', currency)
+			.single();
+		if (data === null || data.minters.length === 0) return;
+		await this.emailScholars(
+			data.minters,
+			'VenueOutOfTokens',
+			[total.toString(), 'editor', shortfall.toString(), await this.venuePathOf(venue), venueTitle],
+			venue
+		);
+	}
+
+	/** Tell everyone a finished submission concerns: each payee their payout, each scholar
+	 * removed as not done that they were (naming `closer`, so they can answer it), and the
+	 * authors that reviewing is over. Best effort, after the fact: the submission is done
+	 * and the tokens have moved. */
+	private async notifyFinished(
+		venue: VenueID,
+		submissionID: SubmissionID,
+		submission: { title: string; authors: ScholarID[]; venueTitle: string } | null,
+		payouts: { scholar_id: ScholarID; role_name: string; amount: number }[],
+		removed: { scholar_id: ScholarID; role_name: string }[],
+		closer: ScholarID | null
+	): Promise<Notification[]> {
+		const notifications: Notification[] = [];
+		// Resolved once rather than per payout: every message here is about the same venue.
+		const donePath = await this.venuePathOf(venue);
+
+		// Each payee individually, with their actual payout amount and role, so each gets a
+		// per-recipient banner via handle().
+		for (const payout of payouts) {
+			const result = await this.emailScholars(
+				[payout.scholar_id],
+				'WorkCompensated',
+				[payout.role_name, payout.amount.toString(), donePath, submissionID],
+				venue
+			);
+			if (result.notified) notifications.push(...result.notified);
+		}
+
+		// Anyone removed as not done. Consequential: it ends their chance of being paid for
+		// the work, and the closer's word is the only record of it, so they can answer it. The
+		// closer is not told about their own seat.
+		const told = removed.filter((seat) => seat.scholar_id !== closer);
+		if (closer !== null && told.length > 0) {
+			const who = await this.getScholar(closer);
+			for (const seat of told) {
+				const result = await this.emailScholars(
+					[seat.scholar_id],
+					'AssignmentClosedUnpaid',
+					[
+						who?.getName() ?? '',
+						who?.getEmail() ?? '',
+						seat.role_name,
+						submission?.title ?? '',
+						submission?.venueTitle ?? '',
+						donePath
+					],
+					venue
+				);
+				if (result.notified) notifications.push(...result.notified);
+			}
+		}
+
+		// And the authors, the one party never otherwise told: each reviewer heard as their
+		// own work was completed, and the editors are paid in the same call. DESIGN.md makes a
+		// done submission the precondition for thanking its reviewers, so without this the
+		// thank-you feature had no trigger at all.
+		if (submission !== null && submission.authors.length > 0)
+			await this.emailScholars(
+				submission.authors,
+				'SubmissionDone',
+				[submission.title, submission.venueTitle, donePath, submissionID],
+				venue
+			);
+
+		return notifications;
+	}
+
+	async closeSubmissions(
+		venue: VenueID,
+		submissions: SubmissionID[],
+		payEditors: boolean,
+		closer: ScholarID
+	): Promise<Result<CloseSubmissionsOutcome>> {
+		// Read the titles and authors before the RPC, so the notices can name each paper.
+		const { data: details } = await this.client
+			.from('submissions')
+			.select('id, title, authors, venues!venue(title)')
+			.in('id', submissions);
+
+		const { data, error } = await this.client.rpc('close_submissions', {
+			_venue: venue,
+			_submissions: submissions,
+			_pay_editors: payEditors,
+			_payment_purpose_template: this.locale.view.transactions.purposeTemplate.compensation,
+			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mintBatch
+		});
+		if (error) return this.error('CloseSubmissions', error);
+		const rows = parseBulkRows(data);
+		if (rows === null || !isCloseSubmissionsResult(data)) return this.error('CloseSubmissions');
+
+		if (data.status === 'insufficient') {
+			await this.notifyMintNeeded(
+				data.currency_id,
+				venue,
+				data.venue_title,
+				data.total_amount,
+				data.shortfall
+			);
+			return {
+				data: {
+					status: 'insufficient',
+					shortfall: data.shortfall,
+					total_amount: data.total_amount,
+					rows
+				}
+			};
+		}
+
+		const notifications: Notification[] = [];
+		const payouts = data.rows.flatMap((row) => row.payouts ?? []);
+		const removed = data.rows.reduce((sum, row) => sum + (row.removed ?? []).length, 0);
+		for (const row of data.rows) {
+			if (row.verdict !== 'closed') continue;
+			const detail = details?.find((d) => d.id === row.submission) ?? null;
+			notifications.push(
+				...(await this.notifyFinished(
+					venue,
+					row.submission,
+					detail === null
+						? null
+						: {
+								title: detail.title,
+								authors: detail.authors,
+								venueTitle: detail.venues?.title ?? ''
+							},
+					row.payouts ?? [],
+					row.removed ?? [],
+					closer
+				))
+			);
+		}
+		return {
+			data: {
+				status: 'completed',
+				rows,
+				paid: {
+					people: payouts.length,
+					tokens: payouts.reduce((sum, payout) => sum + payout.amount, 0)
+				},
+				removed
+			},
+			notified: notifications
+		};
+	}
+
+	async setSubmissionsOpenForBidding(
+		venue: VenueID,
+		submissions: SubmissionID[],
+		open: boolean
+	): Promise<Result<BulkSubmissionRow[]>> {
+		const { data, error } = await this.client.rpc('set_submissions_open_for_bidding', {
+			_venue: venue,
+			_submissions: submissions,
+			_open: open
+		});
+		if (error) return this.error('SetSubmissionsOpenForBidding', error);
+		const rows = parseBulkRows(data);
+		return rows === null ? this.error('SetSubmissionsOpenForBidding') : { data: rows };
+	}
+
+	async deleteSubmissions(
+		venue: VenueID,
+		submissions: SubmissionID[]
+	): Promise<Result<BulkSubmissionRow[]>> {
+		const { data, error } = await this.client.rpc('delete_submissions', {
+			_venue: venue,
+			_submissions: submissions
+		});
+		if (error) return this.error('DeleteSubmissions', error);
+		const rows = parseBulkRows(data);
+		return rows === null ? this.error('DeleteSubmissions') : { data: rows };
 	}
 
 	async createSubmissionType(

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { untrack } from 'svelte';
 	import Action from '#lib/components/Action.svelte';
@@ -23,7 +23,6 @@
 	import Radio from '#lib/components/Radio.svelte';
 	import LoadIndicator from '#lib/components/LoadIndicator.svelte';
 	import Tip from '#lib/components/Tip.svelte';
-	import Form from '#lib/components/Form.svelte';
 	import Options from '#lib/components/Options.svelte';
 	import type Locale from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
@@ -34,10 +33,18 @@
 	import canApproveAssignment from '#lib/data/canApproveAssignment.js';
 	import canClaimEditor from '#lib/data/canClaimEditor.js';
 	import { eligibleEditors, presetEditor } from '#lib/data/chooseEditor.js';
-	import type { AssignFromListResult } from '#lib/data/CRUD.js';
 	import isRoleApprover from '#lib/data/isRoleApprover.js';
 	import venueApprover from '#lib/data/isVenueApprover.js';
 	import { submissionsView } from '#lib/data/sortSubmissions.js';
+	import { pastedSearch, readSearch } from '#lib/data/searchQuery.js';
+	import {
+		actionable,
+		listIDs,
+		rowID,
+		skippedRows,
+		succeededRows
+	} from '#lib/data/bulkSubmissions.js';
+	import type { BulkSubmissionRow } from '#lib/data/CRUD.js';
 	import { reloadOnChanges } from '#lib/data/SupabaseRealtime.js';
 	import { getAuth } from '#routes/Auth.svelte.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
@@ -272,6 +279,13 @@
 	);
 	const locale = getLocaleContext();
 
+	/** How the search box reads: words to look for, or a pasted list of manuscript IDs. */
+	const reading = $derived(readSearch(filter));
+	/** For a list: only these, or everything except these. */
+	let idListMode = $state('only');
+	/** "All except these" keeps to the state the radio shows, where a search reads both. */
+	const exceptList = $derived(reading.kind === 'ids' && idListMode === 'except');
+
 	/** The submissions-list view logic — search matching, the author-visibility
 	 * gate, payment status, and the sort/filter pipeline — lives in
 	 * $lib/data/sortSubmissions so its ordering and privacy rules are testable. */
@@ -286,9 +300,12 @@
 			scholarName,
 			conflicts,
 			transactions,
-			filter,
+			filter: reading.kind === 'text' ? filter : '',
 			// Done submissions never need an editor, so the filter only applies to active ones.
 			needsEditorOnly: needsEditorOnly && !done,
+			idList: reading.kind === 'ids' ? new Set(reading.ids) : null,
+			idListMode: exceptList ? 'except' : 'only',
+			statusOnly: exceptList ? (done ? 'done' : 'reviewing') : null,
 			sortOrder,
 			paymentSortPendingFirst,
 			titleSortIncreasing,
@@ -388,38 +405,6 @@
 		return presetEditor(venue?.default_editor ?? null, editorsFor(submission)) ?? null;
 	}
 
-	/** The submissions shown that need an editor and have one chosen: what the button assigns. */
-	const editorAssignments = $derived(
-		!canAssignEditors || submissions === null
-			? []
-			: view
-					.sortedAndFiltered(submissions)
-					.filter((submission) => view.needsEditor(submission))
-					.flatMap((submission) => {
-						const person = pickFor(submission);
-						return person === null ? [] : [{ externalid: submission.externalid, person }];
-					})
-	);
-
-	/** What the last bulk assignment did, to report it. */
-	let editorAssignResult = $state<AssignFromListResult | null>(null);
-
-	async function assignEditors() {
-		if (!venue || !editorRole || editorAssignments.length === 0) return;
-		const result = await handle(
-			db().assignFromList(venue.id, editorRole.id, editorAssignments, false)
-		);
-		if (typeof result !== 'object') return;
-		editorAssignResult = result;
-		// Seated submissions leave the list of those needing an editor; forget their choices.
-		const seated = new Set(
-			result.rows.filter((row) => row.verdict === 'seated').map((row) => row.submission)
-		);
-		editorPicks = Object.fromEntries(
-			Object.entries(editorPicks).filter(([submission]) => !seated.has(submission))
-		);
-	}
-
 	async function resolveBatchScholar() {
 		batchResolving = true;
 		batchError = undefined;
@@ -428,6 +413,352 @@
 		else batchScholarID = data;
 		batchResolving = false;
 	}
+
+	// ---- Acting on many submissions at once ------------------------------------
+	// Every many-at-once tool is an action on the selected rows, in one bar above the table:
+	// assigning editors and assigning someone in a role used to be standing forms of their
+	// own, and with the bulk actions beside them the controls buried the list. The selection
+	// is kept apart from the page data, so the reload after every write cannot clear it.
+
+	type BulkAction =
+		| 'assignEditors'
+		| 'assignRole'
+		| 'closePayEditors'
+		| 'closePayNobody'
+		| 'closeBidding'
+		| 'openBidding'
+		| 'delete';
+
+	/** What this viewer may do to selected rows. Admins and top-role holders may do anything,
+	 * which the RPCs re-check; an approver who is neither may assign in the roles they
+	 * approve, as the per-row buttons this replaced allowed. A done submission can only be
+	 * deleted. */
+	const bulkActions = $derived.by((): BulkAction[] => {
+		if (uid === null) return [];
+		const venueWide = isAdmin || isEditor;
+		if (done) return venueWide ? ['delete'] : [];
+		const actions: BulkAction[] = [];
+		if (canAssignEditors) actions.push('assignEditors');
+		if (assignableRoles.length > 0) actions.push('assignRole');
+		if (venueWide)
+			actions.push('closePayEditors', 'closePayNobody', 'closeBidding', 'openBidding', 'delete');
+		return actions;
+	});
+
+	/** Whether the list offers checkboxes at all. */
+	const canSelect = $derived(bulkActions.length > 0);
+
+	/** The submissions on screen, in order. */
+	const shown = $derived(submissions === null ? [] : view.sortedAndFiltered(submissions));
+
+	let selected = $state<Set<SubmissionID>>(new Set());
+
+	/** What an action applies to: selected and still shown. */
+	const chosen = $derived(actionable(selected, shown));
+
+	const allShownSelected = $derived(
+		shown.length > 0 && shown.every((submission) => selected.has(submission.id))
+	);
+
+	function setSelected(id: SubmissionID, on: boolean) {
+		const next = new Set(selected);
+		if (on) next.add(id);
+		else next.delete(id);
+		selected = next;
+	}
+
+	function setAllShown(on: boolean) {
+		selected = on ? new Set(shown.map((submission) => submission.id)) : new Set();
+	}
+
+	let bulkChoice = $state('');
+	const bulkAction = $derived<BulkAction | undefined>(
+		bulkActions.find((action) => action === bulkChoice) ?? bulkActions[0]
+	);
+
+	/** One line of what an action did, with the values it names. */
+	type BulkLine = { text: (l: Locale) => string; inputs: Record<string, string> };
+	/** What the last action did, what it left alone and why, and whether that needs attention. */
+	type BulkResult = {
+		lines: BulkLine[];
+		skipped: { id: string; reason: string }[];
+		warning: boolean;
+	};
+	let bulkResult = $state<BulkResult | null>(null);
+
+	/** The IDs an action touched, ready for a sentence. */
+	function idsText(ids: string[]): string {
+		return listIDs(ids, (count) =>
+			locale().page.submissions.bulk.result.more.replace('{count}', count.toString())
+		);
+	}
+
+	const nothing: BulkLine = { text: (l) => l.page.submissions.bulk.result.none, inputs: {} };
+
+	function skipsOf(rows: BulkSubmissionRow[]) {
+		return skippedRows(rows).map((row) => ({
+			id: rowID(row),
+			reason: locale().page.submissions.bulk.verdict[row.verdict]
+		}));
+	}
+
+	/** Each action returns the submissions it changed and what to say about it. */
+	type BulkOutcome = { changed: SubmissionID[]; result: BulkResult } | null;
+
+	async function closeOut(ids: SubmissionID[], pay: boolean): Promise<BulkOutcome> {
+		if (venue === null || uid === null) return null;
+		const result = await handle(db().closeSubmissions(venue.id, ids, pay, uid));
+		if (typeof result !== 'object') return null;
+		if (result.status === 'insufficient')
+			return {
+				changed: [],
+				result: {
+					warning: true,
+					skipped: [],
+					lines: [
+						{
+							text: (l) => l.page.submissions.bulk.feedback.insufficient,
+							inputs: { shortfall: result.shortfall.toString() }
+						}
+					]
+				}
+			};
+		const closed = succeededRows(result.rows);
+		const lines: BulkLine[] = [];
+		if (closed.length === 0) lines.push(nothing);
+		else {
+			const ids = idsText(closed.map(rowID));
+			lines.push(
+				!pay
+					? { text: (l) => l.page.submissions.bulk.result.closedUnpaid, inputs: { ids } }
+					: result.paid.people === 0
+						? { text: (l) => l.page.submissions.bulk.result.closedNoEditors, inputs: { ids } }
+						: {
+								text: (l) => l.page.submissions.bulk.result.closedPaid,
+								inputs: { ids, tokens: result.paid.tokens.toString() }
+							}
+			);
+			if (result.removed > 0)
+				lines.push({
+					text: (l) =>
+						result.removed === 1
+							? l.page.submissions.bulk.result.removedOne
+							: l.page.submissions.bulk.result.removed,
+					inputs: { count: result.removed.toString() }
+				});
+		}
+		return {
+			changed: closed.map((row) => row.submission),
+			result: { lines, skipped: skipsOf(result.rows), warning: false }
+		};
+	}
+
+	async function setBidding(ids: SubmissionID[], open: boolean): Promise<BulkOutcome> {
+		if (venue === null) return null;
+		const rows = await handle(db().setSubmissionsOpenForBidding(venue.id, ids, open));
+		if (typeof rows !== 'object') return null;
+		const updated = succeededRows(rows);
+		return {
+			changed: updated.map((row) => row.submission),
+			result: {
+				warning: false,
+				skipped: skipsOf(rows),
+				lines: [
+					updated.length === 0
+						? nothing
+						: {
+								text: (l) =>
+									open
+										? l.page.submissions.bulk.result.biddingOpened
+										: l.page.submissions.bulk.result.biddingClosed,
+								inputs: { ids: idsText(updated.map(rowID)) }
+							}
+				]
+			}
+		};
+	}
+
+	async function deleteChosen(ids: SubmissionID[]): Promise<BulkOutcome> {
+		if (venue === null) return null;
+		const rows = await handle(db().deleteSubmissions(venue.id, ids));
+		if (typeof rows !== 'object') return null;
+		const deleted = succeededRows(rows);
+		return {
+			changed: deleted.map((row) => row.submission),
+			result: {
+				warning: false,
+				skipped: skipsOf(rows),
+				lines: [
+					deleted.length === 0
+						? nothing
+						: {
+								text: (l) => l.page.submissions.bulk.result.deleted,
+								inputs: { ids: idsText(deleted.map(rowID)) }
+							}
+				]
+			}
+		};
+	}
+
+	/** Seat each selected submission's chosen editor, through public.assign_submissions,
+	 * which re-checks every choice. */
+	async function assignEditors(ids: SubmissionID[]): Promise<BulkOutcome> {
+		if (venue === null || editorRole === undefined || submissions === null) return null;
+		const skipped: BulkResult['skipped'] = [];
+		const rows: { externalid: string; person: ScholarID }[] = [];
+		for (const id of ids) {
+			const submission = submissions.find((s) => s.id === id);
+			if (submission === undefined) continue;
+			const person = pickFor(submission);
+			if (submission.status === 'done')
+				skipped.push({
+					id: submission.externalid,
+					reason: locale().page.submissions.bulk.verdict.done
+				});
+			else if (!view.needsEditor(submission))
+				skipped.push({
+					id: submission.externalid,
+					reason: locale().page.submissions.bulk.skip.hasEditor.replaceAll('{role}', editorRoleName)
+				});
+			else if (person === null)
+				skipped.push({
+					id: submission.externalid,
+					reason: locale().page.submissions.bulk.skip.noPick.replaceAll('{role}', editorRoleName)
+				});
+			else rows.push({ externalid: submission.externalid, person });
+		}
+		if (rows.length === 0)
+			return { changed: [], result: { lines: [nothing], skipped, warning: false } };
+
+		const result = await handle(db().assignFromList(venue.id, editorRole.id, rows, false));
+		if (typeof result !== 'object') return null;
+		const seated = result.rows.filter((row) => row.verdict === 'seated');
+		for (const row of result.rows)
+			if (row.verdict !== 'seated')
+				skipped.push({ id: row.externalid, reason: locale().page.assignList.verdict[row.verdict] });
+		const changed = seated.flatMap((row) => (row.submission === null ? [] : [row.submission]));
+		// Seated submissions no longer need an editor; forget their choices.
+		editorPicks = Object.fromEntries(
+			Object.entries(editorPicks).filter(([submission]) => !changed.includes(submission))
+		);
+		return {
+			changed,
+			result: {
+				warning: false,
+				skipped,
+				lines: [
+					seated.length === 0
+						? nothing
+						: {
+								text: (l) => l.page.submissions.bulk.result.editorsAssigned,
+								inputs: { role: editorRoleName, ids: idsText(seated.map((row) => row.externalid)) }
+							}
+				]
+			}
+		};
+	}
+
+	/** Seat the scholar found above in the chosen role on each selected submission the viewer
+	 * may approve that role on, as the per-row buttons this replaced did. One reload at the
+	 * end rather than one per submission. */
+	async function assignInRole(ids: SubmissionID[]): Promise<BulkOutcome> {
+		const role = assignableRoles.find((r) => r.id === batchRole);
+		const person = batchScholarID;
+		if (role === undefined || person === null || uid === null || submissions === null) return null;
+		const skipped: BulkResult['skipped'] = [];
+		const seated: string[] = [];
+		const changed: SubmissionID[] = [];
+		for (const id of ids) {
+			const submission = submissions.find((s) => s.id === id);
+			if (submission === undefined) continue;
+			if (submission.status === 'done')
+				skipped.push({
+					id: submission.externalid,
+					reason: locale().page.submissions.bulk.verdict.done
+				});
+			else if (!canApproveAssignment(submission.id, role, roles, uid, isAdmin, assignments))
+				skipped.push({
+					id: submission.externalid,
+					reason: locale().page.submissions.bulk.skip.notYours
+				});
+			else if (alreadyAssigned(assignments, submission.id, person, role.id))
+				skipped.push({
+					id: submission.externalid,
+					reason: locale().page.submissions.bulk.skip.already
+				});
+			else {
+				const { error } = await db().createAssignment(
+					submission.id,
+					person,
+					role.id,
+					false,
+					true,
+					null,
+					uid
+				);
+				if (error) skipped.push({ id: submission.externalid, reason: error.message });
+				else {
+					seated.push(submission.externalid);
+					changed.push(submission.id);
+				}
+			}
+		}
+		await invalidateAll();
+		const scholar = await db().getScholar(person);
+		const name = scholar?.getName() ?? batchScholar;
+		return {
+			changed,
+			result: {
+				warning: false,
+				skipped,
+				lines: [
+					seated.length === 0
+						? nothing
+						: {
+								text: (l) => l.page.submissions.bulk.result.roleAssigned,
+								inputs: { name, role: role.name, ids: idsText(seated) }
+							}
+				]
+			}
+		};
+	}
+
+	async function applyBulk() {
+		const ids = chosen;
+		if (ids.length === 0 || bulkAction === undefined) return;
+		let outcome: BulkOutcome = null;
+		switch (bulkAction) {
+			case 'assignEditors':
+				outcome = await assignEditors(ids);
+				break;
+			case 'assignRole':
+				outcome = await assignInRole(ids);
+				break;
+			case 'closePayEditors':
+			case 'closePayNobody':
+				outcome = await closeOut(ids, bulkAction === 'closePayEditors');
+				break;
+			case 'closeBidding':
+			case 'openBidding':
+				outcome = await setBidding(ids, bulkAction === 'openBidding');
+				break;
+			case 'delete':
+				outcome = await deleteChosen(ids);
+				break;
+		}
+		if (outcome === null) return;
+		bulkResult = outcome.result;
+		// What was acted on leaves the selection; what was skipped stays, to try again.
+		const changed = new Set(outcome.changed);
+		selected = new Set([...selected].filter((id) => !changed.has(id)));
+	}
+
+	/** Whether the chosen action has what it needs: a role and a scholar found, to assign. */
+	const bulkReady = $derived(
+		chosen.length > 0 &&
+			bulkAction !== undefined &&
+			(bulkAction !== 'assignRole' || (batchRole !== undefined && batchScholarID !== null))
+	);
 </script>
 
 {#if venue && conflicts}
@@ -485,10 +816,10 @@
 		{/snippet}
 
 		<!-- One prompt for bidding, however many roles take bids, with each limited role's
-		     budget beneath it. One per role said the same sentence over again for an admin
-		     who can see every role. -->
+		     budget beneath it, for those who volunteer in a role that takes bids: an editor
+		     or admin who bids on nothing doesn't need it above their tools. -->
 		{#if uid && !done && venue.inactive === null}
-			{@const biddable = visibleRoles.filter((r) => r.biddable)}
+			{@const biddable = visibleRoles.filter((r) => r.biddable && r.hasRole)}
 			{#if biddable.length > 0}
 				<Tip>
 					<Text path={(l) => l.page.submissions.tip.bid} />
@@ -518,150 +849,247 @@
 			{/if}
 		{/if}
 
-		<!-- Active by default: that is what bidders and editors act on, and the done list
-		     only grows. Done submissions are one click away rather than mixed in. -->
-		<div class="modes" onchange={() => setMode(mode)}>
-			<Radio
-				bind:group={mode}
-				value="active"
-				active={!hasSearch}
-				label={(l) => l.page.submissions.mode.active}
-				testid="submissions-mode-active"
-			/>
-			<Radio
-				bind:group={mode}
-				value="done"
-				active={!hasSearch}
-				label={(l) => l.page.submissions.mode.done}
-				testid="submissions-mode-done"
-			/>
-			{#if hasSearch}
-				<span class="note" data-testid="submissions-searches-all">
-					<Text path={(l) => l.page.submissions.note.searchesAll} />
-				</span>
+		<!-- One toolbar: which state, what to look for, and whether to see only submissions
+		     waiting for an editor. Everything done to many submissions at once is an action on
+		     the selected rows, in the bar beneath, so the list stays near the top. -->
+		<div class="toolbar">
+			<!-- Active by default: that is what bidders and editors act on, and the done list
+			     only grows. Done submissions are one click away rather than mixed in. A search
+			     reads both, except "all except these", which keeps to the state chosen. -->
+			<div class="modes" onchange={() => setMode(mode)}>
+				<Radio
+					bind:group={mode}
+					value="active"
+					active={!hasSearch || exceptList}
+					label={(l) => l.page.submissions.mode.active}
+					testid="submissions-mode-active"
+				/>
+				<Radio
+					bind:group={mode}
+					value="done"
+					active={!hasSearch || exceptList}
+					label={(l) => l.page.submissions.mode.done}
+					testid="submissions-mode-done"
+				/>
+				{#if hasSearch && !exceptList}
+					<span class="note" data-testid="submissions-searches-all">
+						<Text path={(l) => l.page.submissions.note.searchesAll} />
+					</span>
+				{/if}
+			</div>
+
+			<!-- Words search titles, IDs and names; a pasted list of manuscript IDs, from a
+			     reviewing system's export, is reformatted one per line so the box shows how it
+			     was read, and grows to a few lines before it scrolls. -->
+			<div class="search">
+				<TextField
+					testid="submissions-filter"
+					strings={(l) => l.page.submissions.field.filter}
+					inline={false}
+					stretch
+					maxLines={6}
+					paste={pastedSearch}
+					bind:text={filter}
+				></TextField>
+				{#if reading.kind === 'ids'}
+					{@const notFound = submissions === null ? [] : view.unmatchedIDs(submissions)}
+					<div class="reading" data-testid="submissions-id-list">
+						<span class="note">
+							<Text
+								path={(l) => l.page.submissions.search.list}
+								inputs={{
+									count: reading.ids.length.toString(),
+									found: (reading.ids.length - notFound.length).toString()
+								}}
+							/>
+						</span>
+						<div class="modes">
+							<Radio
+								bind:group={idListMode}
+								value="only"
+								label={(l) => l.page.submissions.search.only}
+								testid="submissions-id-list-only"
+							/>
+							<Radio
+								bind:group={idListMode}
+								value="except"
+								label={(l) => l.page.submissions.search.except}
+								testid="submissions-id-list-except"
+							/>
+						</div>
+						{#if notFound.length > 0}
+							<Feedback
+								warning
+								testid="submissions-id-list-unmatched"
+								text={(l) => l.page.submissions.search.notFound}
+								inputs={{ count: notFound.length.toString(), ids: notFound.join(', ') }}
+							/>
+						{/if}
+					</div>
+				{/if}
+			</div>
+
+			<!-- Signed in only: a submission waiting for an editor is something an editor
+			     volunteer can claim, and nothing a signed-out reader can act on. -->
+			{#if uid && !done}
+				<Checkbox
+					testid="submissions-needs-editor-filter"
+					label={(l) => l.page.submissions.checkbox.needsEditor.replace('{role}', editorRoleName)}
+					bind:on={needsEditorOnly}
+				/>
 			{/if}
 		</div>
 
-		<TextField
-			testid="submissions-filter"
-			strings={(l) => l.page.submissions.field.filter}
-			bind:text={filter}
-		></TextField>
-
-		<!-- Signed in only: a submission waiting for an editor is something an editor
-		     volunteer can claim, and nothing a signed-out reader can act on. -->
-		{#if uid && !done}
-			<Checkbox
-				testid="submissions-needs-editor-filter"
-				label={(l) => l.page.submissions.checkbox.needsEditor.replace('{role}', editorRoleName)}
-				bind:on={needsEditorOnly}
-			/>
-		{/if}
-
-		<!-- Assign an editor to every submission shown that needs one, choosing each below. -->
-		{#if canAssignEditors && editorRole && submissions?.some( (submission) => view.needsEditor(submission) )}
-			<Form>
-				<Tip>
-					<Text
-						path={(l) => l.page.submissions.tip.assignEditors.replaceAll('{role}', editorRoleName)}
-					/>
-				</Tip>
-				<Button
-					testid="assign-editors"
-					active={editorAssignments.length > 0}
-					strings={(l) => ({
-						tip: l.page.submissions.button.assignEditors.tip.replaceAll('{role}', editorRoleName),
-						label: l.page.submissions.button.assignEditors.label
-							.replaceAll('{role}', editorRoleName)
-							.replaceAll('{count}', editorAssignments.length.toString()),
-						warn: l.page.submissions.button.assignEditors.warn.replaceAll(
-							'{count}',
-							editorAssignments.length.toString()
-						)
-					})}
-					action={assignEditors}
-				/>
-				{#if editorAssignResult !== null}
-					<Feedback
-						testid="editors-assigned"
-						text={(l) =>
-							l.page.submissions.feedback.editorsAssigned
-								.replaceAll('{role}', editorRoleName)
-								.replaceAll('{count}', (editorAssignResult?.seated ?? 0).toString())}
-					/>
-					{@const skipped = editorAssignResult.rows.filter((row) => row.verdict !== 'seated')}
-					{#if skipped.length > 0}
-						<Feedback
-							warning
-							testid="editors-skipped"
-							text={(l) => l.page.submissions.feedback.editorsSkipped}
-						/>
-						<ul data-testid="editors-skipped-list">
-							{#each skipped as row (row.externalid)}
-								<li>{row.externalid}: {locale().page.assignList.verdict[row.verdict]}</li>
-							{/each}
-						</ul>
-					{/if}
-				{/if}
-			</Form>
-		{/if}
-
-		<!-- Assign one scholar across many submissions without opening each one. -->
-		{#if uid && !done && assignableRoles.length > 0}
-			<Form>
-				<Tip><Text path={(l) => l.page.submissions.tip.batchAssign} /></Tip>
-				<!-- The same reminder as above a submission's assignments: this only records the
-				     work for compensation. -->
-				<Feedback
-					testid="compensation-only"
-					text={(l) =>
-						venue.review_system_url
-							? l.page.submission.feedback.compensationOnlyLinked
-							: l.page.submission.feedback.compensationOnly}
-					inputs={{ venue: venueBarName(venue), system: venue.review_system_url ?? '' }}
-				/>
-				<Options
-					strings={(l) => l.page.submissions.options.batchRole}
-					bind:value={batchRole}
-					options={assignableRoles.map((role) => ({ label: role.name, value: role.id }))}
-				/>
-				<TextField
-					testid="batch-assign-scholar"
-					strings={(l) => l.page.submissions.field.batchAssign}
-					bind:text={batchScholar}
-					valid={(emailOrORCID) =>
-						emailOrORCID.length > 0 && !validEmail(emailOrORCID) && !validORCID(emailOrORCID)
-							? (l) => l.page.submissions.field.batchAssign.invalid
-							: undefined}
-				/>
-				<Button
-					testid="batch-assign-find"
-					strings={(l) => l.page.submissions.button.batchFind}
-					active={!batchResolving &&
-						batchScholarID === null &&
-						batchRole !== undefined &&
-						(validEmail(batchScholar) || validORCID(batchScholar))}
-					action={resolveBatchScholar}
-				/>
-				{#if batchError !== undefined}
-					<Feedback error text={batchError} />
-				{:else if batchScholarID !== null}
-					<Feedback text={(l) => l.page.submissions.feedback.batchReady} />
-					{#if batchLoad === 'not-volunteer'}
-						<Feedback testid="batch-load" text={(l) => l.view.load.notVolunteer} />
-					{:else if batchLoad !== undefined}
-						<div data-testid="batch-load"><LoadIndicator load={batchLoad} /></div>
-						{#if batchLoad.cap !== null && atCap(batchLoad)}
-							<Feedback
-								warning
-								testid="batch-over-cap"
-								text={(l) => l.view.load.warning}
-								inputs={{ used: batchLoad.used.toString(), cap: batchLoad.cap.toString() }}
+		<!-- The selection bar, directly above the table: a hint until rows are selected, then
+		     what to do with them and what the last action did. -->
+		{#if canSelect && submissions !== null && submissions.length > 0}
+			<section class="selection" data-testid="bulk-bar" aria-live="polite">
+				{#if chosen.length === 0}
+					<span class="note" data-testid="bulk-hint">
+						<Text path={(l) => l.page.submissions.bulk.hint} />
+					</span>
+				{:else}
+					<div class="row">
+						<strong data-testid="bulk-selected">
+							<Text
+								path={(l) => l.page.submissions.bulk.selected}
+								inputs={{ count: chosen.length.toString() }}
 							/>
+						</strong>
+						<Options
+							strings={(l) => l.page.submissions.bulk.options}
+							bind:value={() => bulkAction, (choice) => (bulkChoice = choice ?? '')}
+							testid="bulk-action"
+							options={bulkActions.map((action) => ({
+								label: locale().page.submissions.bulk.action[action].replaceAll(
+									'{role}',
+									editorRoleName
+								),
+								value: action
+							}))}
+						/>
+					</div>
+
+					{#if bulkAction === 'assignEditors'}
+						<span class="note">
+							<Text
+								path={(l) =>
+									l.page.submissions.bulk.assignEditorsNote.replaceAll('{role}', editorRoleName)}
+							/>
+						</span>
+					{:else if bulkAction === 'assignRole'}
+						<!-- The same reminder as above a submission's assignments: this only records
+						     the work for compensation. -->
+						<Feedback
+							testid="compensation-only"
+							text={(l) =>
+								venue.review_system_url
+									? l.page.submission.feedback.compensationOnlyLinked
+									: l.page.submission.feedback.compensationOnly}
+							inputs={{ venue: venueBarName(venue), system: venue.review_system_url ?? '' }}
+						/>
+						<div class="row">
+							<Options
+								strings={(l) => l.page.submissions.options.batchRole}
+								bind:value={batchRole}
+								options={assignableRoles.map((role) => ({ label: role.name, value: role.id }))}
+							/>
+							<TextField
+								testid="batch-assign-scholar"
+								strings={(l) => l.page.submissions.field.batchAssign}
+								bind:text={batchScholar}
+								valid={(emailOrORCID) =>
+									emailOrORCID.length > 0 && !validEmail(emailOrORCID) && !validORCID(emailOrORCID)
+										? (l) => l.page.submissions.field.batchAssign.invalid
+										: undefined}
+							/>
+							<Button
+								testid="batch-assign-find"
+								strings={(l) => l.page.submissions.button.batchFind}
+								active={!batchResolving &&
+									batchScholarID === null &&
+									batchRole !== undefined &&
+									(validEmail(batchScholar) || validORCID(batchScholar))}
+								action={resolveBatchScholar}
+							/>
+						</div>
+						{#if batchError !== undefined}
+							<Feedback error text={batchError} />
+						{:else if batchScholarID !== null}
+							<Feedback text={(l) => l.page.submissions.feedback.batchReady} />
+							{#if batchLoad === 'not-volunteer'}
+								<Feedback testid="batch-load" text={(l) => l.view.load.notVolunteer} />
+							{:else if batchLoad !== undefined}
+								<div data-testid="batch-load"><LoadIndicator load={batchLoad} /></div>
+								{#if batchLoad.cap !== null && atCap(batchLoad)}
+									<Feedback
+										warning
+										testid="batch-over-cap"
+										text={(l) => l.view.load.warning}
+										inputs={{ used: batchLoad.used.toString(), cap: batchLoad.cap.toString() }}
+									/>
+								{/if}
+							{/if}
 						{/if}
 					{/if}
+
+					{#if bulkAction !== undefined}
+						{@const roleName =
+							bulkAction === 'assignRole'
+								? (assignableRoles.find((role) => role.id === batchRole)?.name ?? '')
+								: editorRoleName}
+						<Button
+							testid="bulk-apply"
+							active={bulkReady}
+							strings={(l) => {
+								const text =
+									bulkAction === 'assignRole'
+										? batchScholarID === uid
+											? l.page.submissions.bulk.button.assignRoleSelf
+											: batchAtCap
+												? l.page.submissions.bulk.button.assignRoleOverCap
+												: l.page.submissions.bulk.button.assignRole
+										: l.page.submissions.bulk.button[bulkAction];
+								const fill = (template: string) =>
+									template
+										.replaceAll('{count}', chosen.length.toString())
+										.replaceAll('{role}', roleName);
+								return {
+									tip: fill(text.tip),
+									label: fill(text.label),
+									warn: text.warn === undefined ? undefined : fill(text.warn)
+								};
+							}}
+							action={applyBulk}
+						/>
+					{/if}
 				{/if}
-			</Form>
+
+				{#if bulkResult !== null}
+					<div class="result" data-testid="bulk-result">
+						{#each bulkResult.lines as line, index (index)}
+							<Feedback
+								warning={bulkResult.warning}
+								testid="bulk-result-line"
+								text={line.text}
+								inputs={line.inputs}
+							/>
+						{/each}
+						{#if bulkResult.skipped.length > 0}
+							<Feedback
+								warning
+								testid="bulk-skipped"
+								text={(l) => l.page.submissions.bulk.feedback.skipped}
+							/>
+							<ul data-testid="bulk-skipped-list">
+								{#each bulkResult.skipped as row, index (index)}
+									<li>{row.id}: {row.reason}</li>
+								{/each}
+							</ul>
+						{/if}
+					</div>
+				{/if}
+			</section>
 		{/if}
 
 		{#if loading}
@@ -692,6 +1120,17 @@
 				<!-- Show a full-width table of all submissions, metadata about each, and bidding buttons if the current scholar is a volunteer. -->
 				<Table full>
 					{#snippet header()}
+						{#if canSelect}
+							<th>
+								<Checkbox
+									hideLabel
+									testid="bulk-select-all"
+									label={(l) => l.page.submissions.bulk.selectAll}
+									on={allShownSelected}
+									toggle={setAllShown}
+								/>
+							</th>
+						{/if}
 						{#if showPayment}
 							<th>
 								{locale().page.submissions.headers.payment}
@@ -773,6 +1212,21 @@
 					{#each sorted as submission, index}
 						{@const status = view.paymentStatus(submission)}
 						<tr data-testid="submission-{index}">
+							{#if canSelect}
+								<td>
+									<Checkbox
+										hideLabel
+										testid="bulk-select-{index}"
+										label={(l) =>
+											l.page.submissions.bulk.selectRow.replace(
+												'{id}',
+												view.canSeeExternalID(submission) ? submission.externalid : submission.title
+											)}
+										on={selected.has(submission.id)}
+										toggle={(on) => setSelected(submission.id, on)}
+									/>
+								</td>
+							{/if}
 							{#if showPayment}
 								<td>
 									{#if status.state === 'unknown'}
@@ -970,33 +1424,6 @@
 												{:else}
 													<span><strong>0</strong> {locale().page.submissions.cell.assigned}</span>
 												{/each}
-
-												<!-- Batch assign: one confirmed click per submission once the scholar
-												     and role are resolved above. The confirmation asks whether they
-												     agreed; seating yourself needs no such question. Hidden where they already hold this
-												     role, since a duplicate would just add a second row. -->
-												{#if batchScholarID !== null && batchRole === role.id && !alreadyAssigned(assignments, submission.id, batchScholarID, role.id)}
-													<Button
-														testid={`batch-assign-${index}-${roleIndex}`}
-														strings={batchScholarID === uid
-															? (l) => l.page.submissions.button.batchAssignSelf
-															: batchAtCap
-																? (l) => l.page.submissions.button.batchAssignOverCap
-																: (l) => l.page.submissions.button.batchAssign}
-														action={() =>
-															handle(
-																db().createAssignment(
-																	submission.id,
-																	batchScholarID!,
-																	role.id,
-																	false,
-																	true,
-																	null,
-																	uid
-																)
-															)}
-													/>
-												{/if}
 											{/if}
 
 											<!-- Show bidding if the role is biddable. Bidding closes when the
@@ -1135,6 +1562,59 @@
 {/if}
 
 <style>
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: var(--spacing) var(--spacing-twice);
+	}
+
+	.search {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-half);
+		flex: 1 1 18em;
+		min-width: 0;
+	}
+
+	.reading {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-half);
+	}
+
+	.selection {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing);
+		padding: var(--spacing);
+		border-radius: var(--roundedness);
+		background: var(--alternating-color);
+		border: var(--border-width) solid var(--border-color);
+	}
+
+	.selection .row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--spacing);
+	}
+
+	.selection ul {
+		margin: 0;
+	}
+
+	.result {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--spacing-half);
+	}
+
+	.reading .note {
+		align-self: flex-start;
+	}
+
 	.modes {
 		display: flex;
 		flex-direction: row;

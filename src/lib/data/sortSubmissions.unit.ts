@@ -31,6 +31,9 @@ function view(over: Partial<SubmissionsViewContext> = {}) {
 		transactions: [],
 		filter: '',
 		needsEditorOnly: false,
+		idList: null,
+		idListMode: 'only',
+		statusOnly: null,
 		sortOrder: ['payment', 'title', 'id', 'created'],
 		paymentSortPendingFirst: true,
 		titleSortIncreasing: true,
@@ -413,5 +416,55 @@ describe('needsEditor', () => {
 				)
 			)
 		).toEqual(['s1']);
+	});
+});
+
+describe('the manuscript ID list', () => {
+	const rows = [
+		sub({ id: 's1', externalid: 'A-1' }),
+		sub({ id: 's2', externalid: 'A-2' }),
+		sub({ id: 's3', externalid: 'A-3' })
+	];
+	const list = new Set(['A-1', 'A-3', 'A-9']);
+
+	test('no list filters nothing', () => {
+		expect(ids(view({ isVenueApprover: true }).sortedAndFiltered(rows))).toHaveLength(3);
+	});
+
+	test('"only" keeps the listed submissions', () => {
+		expect(
+			ids(view({ isVenueApprover: true, idList: list }).sortedAndFiltered(rows)).sort()
+		).toEqual(['s1', 's3']);
+	});
+
+	// The reviewing system's open list, pasted: whatever is left was decided there.
+	test('"except" keeps everything not listed', () => {
+		expect(
+			ids(
+				view({ isVenueApprover: true, idList: list, idListMode: 'except' }).sortedAndFiltered(rows)
+			)
+		).toEqual(['s2']);
+	});
+
+	test('pasted IDs matching nothing here are reported', () => {
+		expect(view({ isVenueApprover: true, idList: list }).unmatchedIDs(rows)).toEqual(['A-9']);
+	});
+
+	// Otherwise pasting guesses and watching which rows survive confirms them.
+	test('an ID the viewer may not see is never matched', () => {
+		const bidder = view({ idList: list });
+		expect(ids(bidder.sortedAndFiltered(rows))).toEqual([]);
+		expect(ids(view({ idList: list, idListMode: 'except' }).sortedAndFiltered(rows))).toHaveLength(
+			3
+		);
+		expect(bidder.unmatchedIDs(rows)).toEqual(['A-1', 'A-3', 'A-9']);
+	});
+});
+
+describe('statusOnly', () => {
+	test('keeps to one state when set', () => {
+		const rows = [sub({ id: 's1' }), sub({ id: 's2', status: 'done' })];
+		expect(ids(view({ statusOnly: 'reviewing' }).sortedAndFiltered(rows))).toEqual(['s1']);
+		expect(ids(view({ statusOnly: null }).sortedAndFiltered(rows))).toHaveLength(2);
 	});
 });

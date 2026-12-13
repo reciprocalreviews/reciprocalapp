@@ -2,6 +2,7 @@
 	import type { Result } from '#lib/data/CRUD.js';
 	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
+	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '../../routes/feedback.svelte';
 
 	let {
@@ -9,6 +10,8 @@
 		change = undefined,
 		active = true,
 		label,
+		hideLabel = false,
+		toggle = undefined,
 		testid = undefined
 	}: {
 		/** Whether the box is selected */
@@ -17,25 +20,35 @@
 		active?: boolean;
 		change?: undefined | ((on: boolean) => Promise<Result>);
 		label: (l: LocaleText) => string;
+		/** Give the label to screen readers only, as the box's accessible name, and drop the
+		 * chip around it: for a checkbox whose meaning its place already shows, such as
+		 * selecting a table row. */
+		hideLabel?: boolean;
+		/** Told the new state on every click, for a box that reflects state kept elsewhere. */
+		toggle?: undefined | ((on: boolean) => void);
 		testid?: string | undefined;
 	} = $props();
+
+	const locale = getLocaleContext();
 </script>
 
-<label>
+<label class:bare={hideLabel}>
 	<input
 		type="checkbox"
 		data-testid={testid}
+		aria-label={hideLabel ? label(locale()) : undefined}
 		aria-checked={on}
 		aria-disabled={!active}
 		disabled={!active}
 		checked={on}
 		onclick={async () => {
 			on = !on;
+			toggle?.(on);
 			if (change) {
 				await handle(change(on));
 			}
 		}}
-	/><span class="text"><Text path={label} markdown /></span>
+	/>{#if !hideLabel}<span class="text"><Text path={label} markdown /></span>{/if}
 </label>
 
 <style>
@@ -70,6 +83,19 @@
 		transform: translate(2px, 3px);
 		transition-duration: 60ms;
 	}
+
+	/* A bare box: the input's own styling, none of the chip around it. */
+	label.bare,
+	label.bare:hover,
+	label.bare:has(input:active),
+	label.bare:has(input:focus) {
+		box-shadow: none;
+		transform: none;
+		background: none;
+		padding: var(--spacing-half);
+	}
+
+	/* Read by screen readers, not drawn. */
 
 	input {
 		display: inline;

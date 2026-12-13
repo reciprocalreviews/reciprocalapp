@@ -27,6 +27,11 @@
 		/** Called on every keystroke with the current text. `done` only fires on
 		 * blur/Enter, which is too late for search-as-you-type. */
 		change?: ((text: string) => void) | undefined;
+		/** Given pasted text, return what to insert instead, or undefined to paste it as is.
+		 * Lets a field show how it read a paste, such as a list put one entry per line. */
+		paste?: ((pasted: string) => string | undefined) | undefined;
+		/** For a multi-line field: the most lines it grows to before it scrolls instead. */
+		maxLines?: number | undefined;
 		testid?: string;
 	};
 
@@ -43,6 +48,8 @@
 		view = $bindable(undefined),
 		done = undefined,
 		change = undefined,
+		paste = undefined,
+		maxLines = undefined,
 		testid = undefined
 	}: Props = $props();
 
@@ -51,6 +58,8 @@
 	let width = $state(0);
 	let height = $state(0);
 	let inputWidth = $state(0);
+	/** Whether a multi-line field has reached `maxLines` and scrolls. */
+	let capped = $state(false);
 
 	let locale = getLocaleContext();
 	let labels = $derived(strings(locale()));
@@ -99,7 +108,17 @@
 		// Reset the textarea height before measuring scroll height.
 		else {
 			view.style.height = '0';
-			height = inline ? (measure?.clientHeight ?? 0) : (view?.scrollHeight ?? 0);
+			let grown = view.scrollHeight;
+			capped = false;
+			if (maxLines !== undefined) {
+				const style = getComputedStyle(view);
+				const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+				const limit =
+					line * maxLines + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+				capped = grown > limit;
+				grown = Math.min(grown, limit);
+			}
+			height = grown;
 			view.style.height = height + 'px';
 		}
 	}
@@ -113,6 +132,26 @@
 			if (view) inputWidth = view.offsetWidth;
 		});
 	});
+
+	/** Insert what `paste` makes of the clipboard at the selection, in place of the paste. */
+	function pasted(
+		event: ClipboardEvent & { currentTarget: HTMLInputElement | HTMLTextAreaElement }
+	) {
+		if (paste === undefined) return;
+		const clip = event.clipboardData?.getData('text');
+		if (clip === undefined) return;
+		const replacement = paste(clip);
+		if (replacement === undefined) return;
+		event.preventDefault();
+		const field = event.currentTarget;
+		const start = field.selectionStart ?? text.length;
+		const end = field.selectionEnd ?? text.length;
+		const next = text.slice(0, start) + replacement + text.slice(end);
+		// Recorded as typed before it is assigned, so the effect above doesn't take it for an
+		// outside change and reset the field.
+		input(next);
+		text = next;
+	}
 
 	function edit(event: Event) {
 		if (done) {
@@ -149,6 +188,7 @@
 						done?.(event);
 					}}
 					oninput={(event) => input(event.currentTarget.value)}
+					onpaste={pasted}
 					style:width={!stretch && size === undefined
 						? width === 0
 							? 'auto'
@@ -170,11 +210,13 @@
 						done?.(event);
 					}}
 					oninput={(event) => input(event.currentTarget.value)}
+					onpaste={pasted}
 					bind:value={text}
 					bind:this={view}
 					cols={size}
 					style:width={size ? undefined : 'auth'}
 					style:height={size ? undefined : height + 'px'}
+					style:overflow-y={capped ? 'auto' : undefined}
 					onkeydown={(event) =>
 						event.key === 'Enter' && event.metaKey && done ? edit(event) : undefined}></textarea>
 			{/if}

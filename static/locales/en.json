@@ -778,9 +778,7 @@
 			"tip": {
 				"bid": "Bid on the submissions you are most qualified to evaluate. Whoever chooses volunteers for each role sees your bids.",
 				"bidBudget": "{role}: {used} of {limit} bids used.",
-				"bidBudgetNote": "Bids on finished submissions don't count; to bid on another submission, withdraw a bid first.",
-				"batchAssign": "Assigning one person to several submissions? Choose a role and find the scholar here, then use the assign buttons that appear in that role's column.",
-				"assignEditors": "Each submission with no {role} has a choice of {role} in its progress column, starting with whoever the venue would assign automatically. Change any you need to, then assign them all at once. Only the submissions shown are assigned, so filter the list to assign some of them."
+				"bidBudgetNote": "Bids on finished submissions don't count; to bid on another submission, withdraw a bid first."
 			},
 			"feedback": {
 				"notLoaded": "Unable to load submissions.",
@@ -791,9 +789,7 @@
 				"loading": "Loading submissions…",
 				"noneDone": "No submissions are done yet (or none visible to you).",
 				"scholarNotFound": "No scholar found with that email or ORCID.",
-				"batchReady": "Found them. Use the assign buttons in that role's column below.",
-				"editorsAssigned": "{count} submission(s) now have their chosen {role}.",
-				"editorsSkipped": "These were not assigned:"
+				"batchReady": "Found them. Assign them to the selected submissions with the button below."
 			},
 			"options": {
 				"batchRole": {
@@ -818,25 +814,6 @@
 				"batchFind": {
 					"tip": "Find this scholar so you can assign them to submissions below",
 					"label": "Find scholar"
-				},
-				"batchAssign": {
-					"tip": "Assign the scholar you found to this submission in this role, once they have agreed",
-					"label": "+ assign",
-					"warn": "Agreed, assign"
-				},
-				"assignEditors": {
-					"tip": "Assign the {role} chosen for each submission shown",
-					"label": "Assign chosen {role}s ({count})",
-					"warn": "Assign {count}"
-				},
-				"batchAssignSelf": {
-					"tip": "Assign yourself to this submission in this role",
-					"label": "+ assign"
-				},
-				"batchAssignOverCap": {
-					"tip": "Assign the scholar you found past the papers cap they set, once they have agreed to more",
-					"label": "+ assign",
-					"warn": "Over cap, agreed, assign"
 				},
 				"sortPaymentFirst": {
 					"tip": "Sort by pending first",
@@ -917,7 +894,7 @@
 				},
 				"filter": {
 					"label": "filter submissions $filter",
-					"placeholder": "title, id, author, reviewer..."
+					"placeholder": "title, id, author, reviewer, or a pasted list of IDs"
 				},
 				"batchAssign": {
 					"label": "scholar to assign",
@@ -960,6 +937,112 @@
 				"match": "Match imported names",
 				"checkPayments": "Check payments",
 				"assignList": "Bulk assign"
+			},
+			"search": {
+				"list": "Reading this as a list of {count} manuscript IDs, {found} of them here.",
+				"notFound": "{count} not found here: {ids}",
+				"only": "Only these",
+				"except": "All except these"
+			},
+			"bulk": {
+				"hint": "Select submissions to act on several at once.",
+				"selectAll": "Select every submission shown",
+				"selectRow": "Select {id}",
+				"selected": "{count} selected",
+				"options": {
+					"label": "With the selected submissions"
+				},
+				"action": {
+					"assignEditors": "Assign each its chosen {role}",
+					"assignRole": "Assign someone in a role",
+					"closePayEditors": "Close out, paying editors",
+					"closePayNobody": "Close out, paying no one",
+					"closeBidding": "Close bidding",
+					"openBidding": "Open bidding",
+					"delete": "Delete"
+				},
+				"button": {
+					"assignEditors": {
+						"tip": "Seat the {role} chosen in each selected row",
+						"label": "Assign {count}",
+						"warn": "Assign the chosen {role} to {count} submissions? Each has agreed to this."
+					},
+					"assignRole": {
+						"tip": "Assign the scholar you found to the selected submissions",
+						"label": "Assign to {count}",
+						"warn": "Have they agreed to take on {count} submissions as {role}?"
+					},
+					"assignRoleSelf": {
+						"tip": "Assign yourself to the selected submissions",
+						"label": "Assign me to {count}"
+					},
+					"assignRoleOverCap": {
+						"tip": "Assign the scholar you found to the selected submissions, over their cap",
+						"label": "Assign to {count}",
+						"warn": "They are at their cap. Have they agreed to take on {count} more as {role}?"
+					},
+					"closePayEditors": {
+						"tip": "Mark these submissions done, paying their editors and removing any other unpaid assignments",
+						"label": "Close {count}",
+						"warn": "Close {count} submissions? Their editors are paid. Anyone else assigned and not yet paid is removed without pay, and told."
+					},
+					"closePayNobody": {
+						"tip": "Mark these submissions done without paying anyone, removing every unpaid assignment",
+						"label": "Close {count}",
+						"warn": "Close {count} submissions without paying anyone? Everyone assigned and not yet paid, editors included, is removed and told."
+					},
+					"closeBidding": {
+						"tip": "Stop taking bids on these submissions",
+						"label": "Close bidding on {count}",
+						"warn": "Close bidding on {count} submissions?"
+					},
+					"openBidding": {
+						"tip": "Take bids on these submissions again",
+						"label": "Open bidding on {count}",
+						"warn": "Open bidding on {count} submissions?"
+					},
+					"delete": {
+						"tip": "Remove these submissions, if nothing has been charged or paid on them",
+						"label": "Delete {count}",
+						"warn": "Delete {count} submissions permanently? Their assignments go with them. Any with charges or payments are kept."
+					}
+				},
+				"assignEditorsNote": "In each selected row's Progress column, choose who should be its {role}, then assign them all at once.",
+				"result": {
+					"closedPaid": "Closed {ids} and paid their editors {tokens} tokens.",
+					"closedNoEditors": "Closed {ids}. None had an editor to pay.",
+					"closedUnpaid": "Closed {ids} without paying anyone.",
+					"removed": "Removed {count} unpaid assignments, and told each person.",
+					"removedOne": "Removed 1 unpaid assignment, and told the person.",
+					"biddingClosed": "Closed bidding on {ids}.",
+					"biddingOpened": "Opened bidding on {ids}.",
+					"deleted": "Deleted {ids}.",
+					"editorsAssigned": "Assigned the chosen {role} to {ids}.",
+					"roleAssigned": "{name} is now {role} on {ids}.",
+					"none": "Nothing changed.",
+					"more": "and {count} more"
+				},
+				"skip": {
+					"hasEditor": "it already has a {role}",
+					"noPick": "no {role} was chosen in its row",
+					"notYours": "you can't approve this role on it",
+					"already": "they already hold this role on it"
+				},
+				"feedback": {
+					"skipped": "Not changed:",
+					"insufficient": "The venue's reserve is {shortfall} tokens short of paying these editors, so nothing was closed. A mint has been proposed to the currency's minters. Close them again once it's approved."
+				},
+				"verdict": {
+					"missing": "not a submission at this venue",
+					"recused": "you wrote it or have a conflict with it",
+					"done": "already done",
+					"unpriced": "no pay is configured for its editor",
+					"closed": "closed",
+					"updated": "updated",
+					"charged": "an author charge on it is paid or pending",
+					"paid": "someone has been paid for work on it",
+					"deleted": "deleted"
+				}
 			}
 		},
 		"submissionPayments": {
@@ -2297,7 +2380,8 @@
 			},
 			"purposeTemplate": {
 				"compensation": "Compensation for completing the {role} role for \"{title}\"",
-				"mint": "Mint to cover {amount}-token compensation for {role} work on \"{title}\" (venue is short {shortfall} tokens)"
+				"mint": "Mint to cover {amount}-token compensation for {role} work on \"{title}\" (venue is short {shortfall} tokens)",
+				"mintBatch": "Mint to cover {amount}-token compensation for editors closing {count} submissions (venue is short {shortfall} tokens)"
 			},
 			"button": {
 				"approve": {
@@ -2864,6 +2948,9 @@
 		"LoadUnmatchedAssignments": "Unable to load unmatched assignments",
 		"MatchAssignments": "Unable to match these assignments",
 		"AssignFromList": "Unable to assign from this list",
+		"CloseSubmissions": "Unable to close these submissions",
+		"SetSubmissionsOpenForBidding": "Unable to change bidding on these submissions",
+		"DeleteSubmissions": "Unable to delete these submissions",
 		"MatchAssignmentsNotVolunteer": "That scholar must accept this role before they can be matched to it.",
 		"DismissUnmatchedAssignment": "Unable to dismiss this assignment",
 		"CompleteAssignmentNotFound": "Unable to find this assignment",

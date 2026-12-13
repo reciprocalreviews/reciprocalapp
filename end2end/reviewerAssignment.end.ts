@@ -138,10 +138,15 @@ test('approvers are reminded that assigning is only for compensation, linked to 
 		await expect(page.getByRole('cell', { name: /token balance$/ }).first()).toBeVisible();
 		await logout(page);
 
-		// The batch-assign form on the submissions list carries it too.
+		// Assigning someone in a role to selected submissions carries it too.
 		await login('editor@uni.edu', page, context);
 		await page.goto(`/venue/${VENUE_PATH}/submissions`);
 		await page.waitForLoadState('networkidle');
+		await page
+			.getByTestId(/^bulk-select-\d/)
+			.first()
+			.check();
+		await page.getByTestId('bulk-action').selectOption('assignRole');
 		await expect(page.getByTestId('compensation-only')).toBeVisible();
 		await logout(page);
 
