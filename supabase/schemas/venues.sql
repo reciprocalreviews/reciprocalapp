@@ -287,5 +287,37 @@ from
 	authenticated,
 	anon;
 
+-- Signed-in users may update every column except id and currency. A venue's currency changes
+-- only through a currency merger (_finish_merger, a definer function); venue_currency_is_fixed
+-- (RR037) remains as a second guard. A column-level revoke alone would be a no-op under the
+-- table-wide grant, so table UPDATE is revoked and the other columns re-granted.
+revoke
+update on table public.venues
+from
+	anon,
+	authenticated;
+
+grant
+update (
+	title,
+	description,
+	url,
+	welcome_amount,
+	admins,
+	inactive,
+	anonymous_assignments,
+	transaction_reminder_frequency_days,
+	transaction_reminder_time,
+	payment_free,
+	vet_thanks,
+	slug,
+	short_title,
+	review_system_url,
+	relevant_venues,
+	default_editor,
+	role_expertise_prompt,
+	offer_expertise_prompt
+) on public.venues to authenticated;
+
 alter publication supabase_realtime
 add table venues;
