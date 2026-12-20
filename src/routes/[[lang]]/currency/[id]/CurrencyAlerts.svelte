@@ -6,7 +6,16 @@
 
 	/** A currency's alerts, worst first, for its minters. Each is worded from the locale with
 	 * its own figures; the digest email words the same alerts in English. */
-	let { alerts, currency }: { alerts: CurrencyAlert[]; currency: string } = $props();
+	let {
+		alerts,
+		currency,
+		proposals = 0
+	}: {
+		alerts: CurrencyAlert[];
+		currency: string;
+		/** How many exchange proposals wait on this minter's answer. */
+		proposals?: number;
+	} = $props();
 
 	function view(alert: CurrencyAlert): {
 		text: (l: LocaleText) => string;
@@ -61,6 +70,22 @@
 	}
 </script>
 
+{#if proposals > 0}
+	<Alert
+		tone="attention"
+		text={(l) => l.page.currency.alert.proposals}
+		inputs={{ count: proposals.toLocaleString() }}
+		testid="currency-alert-proposals"
+	>
+		{#snippet action()}
+			<Action
+				to="/currency/{currency}/exchange#proposals"
+				label={(l) => l.page.currency.alert.reviewProposals}
+				group="minter"
+			/>
+		{/snippet}
+	</Alert>
+{/if}
 {#each alerts as alert, index (index)}
 	{@const { text, inputs } = view(alert)}
 	{#if alert.kind === 'pendingMints'}

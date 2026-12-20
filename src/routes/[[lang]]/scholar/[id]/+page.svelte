@@ -20,6 +20,8 @@
 		minting,
 		pending,
 		outgoingPending,
+		rates,
+		exchangeTasks,
 		tasks,
 		approvals,
 		compensating,
@@ -90,6 +92,8 @@
 		{minting}
 		{pending}
 		{outgoingPending}
+		{rates}
+		{exchangeTasks}
 		{giftVenues}
 		{tasks}
 		{approvals}

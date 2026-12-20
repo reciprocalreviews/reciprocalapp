@@ -217,6 +217,8 @@ describe('digest wording', () => {
 				paid_out: 40,
 				charged: 25,
 				gifted: 0,
+				converted_in: 0,
+				converted_out: 0,
 				circulating_end: 0
 			})
 		).toBe('In October, venues paid out 40 tokens, and scholars paid 25 in charges.');
@@ -228,6 +230,8 @@ describe('digest wording', () => {
 				paid_out: 1,
 				charged: 0,
 				gifted: 0,
+				converted_in: 0,
+				converted_out: 0,
 				circulating_end: 0
 			})
 		).toBe(
@@ -244,6 +248,8 @@ describe('digest wording', () => {
 				paid_out: 0,
 				charged: 0,
 				gifted: 0,
+				converted_in: 0,
+				converted_out: 0,
 				circulating_end: 5
 			})
 		).toBe('In September, no tokens moved.');
@@ -347,6 +353,8 @@ describe('the digest months', () => {
 		paid_out: 1,
 		charged: 0,
 		gifted: 0,
+		converted_in: 0,
+		converted_out: 0,
 		circulating_end: 0
 	});
 

@@ -21,6 +21,8 @@ import type {
 	ConflictRow,
 	CurrencyID,
 	CurrencyRow,
+	ExchangeID,
+	ExchangeRow,
 	PreferenceLevelID,
 	PreferenceLevelRow,
 	DeclineReasonID,
@@ -417,7 +419,7 @@ export type AssignmentAwaitingCompensation = QueryData<
  * generated column — so selecting `*` meant detoasting and shipping tens of
  * thousands of UUIDs per page to draw a number the row already carries. */
 const TRANSACTION_LIST_COLUMNS =
-	'id, created_at, creator, from_scholar, from_venue, to_scholar, to_venue, currency, purpose, status, decliner, decline_reason, seq, amount';
+	'id, created_at, creator, from_scholar, from_venue, to_scholar, to_venue, currency, purpose, status, decliner, decline_reason, seq, amount, exchange';
 
 /** The three paginated transaction lists, which differ only in their filter.
  *
@@ -1228,7 +1230,9 @@ export default class SupabaseCRUD extends CRUD {
 			'LoadSubmission',
 			this.client
 				.rpc('my_submissions')
-				.select('id, externalid, title, submission_type')
+				// `venue` is selected because it is filtered on: PostgREST refuses a filter on
+				// a function's column that the select leaves out ("column does not exist").
+				.select('id, venue, externalid, title, submission_type')
 				.eq('venue', venue)
 		);
 	}
@@ -2272,6 +2276,151 @@ export default class SupabaseCRUD extends CRUD {
 		return {
 			data: undefined,
 			notified: [{ message: (data === 1 ? holders.sent : holders.notSent).replace('{name}', name) }]
+		};
+	}
+
+	// ─────────────────────────────────────────────────────────────────────────
+	// Exchange rates (#34)
+	// ─────────────────────────────────────────────────────────────────────────
+
+	async getCurrencyExchanges(currency: CurrencyID): Promise<ReadResult<ExchangeRow[] | null>> {
+		return this.rows(
+			'LoadExchange',
+			this.client
+				.from('exchanges')
+				.select()
+				.or(`currency_from.eq.${currency},currency_to.eq.${currency}`)
+				.order('proposed', { ascending: false })
+		);
+	}
+
+	async getActiveExchanges(): Promise<ReadResult<ExchangeRow[] | null>> {
+		return this.rows(
+			'LoadExchange',
+			this.client
+				.from('exchanges')
+				.select()
+				.eq('kind', 'rate')
+				.eq('status', 'active')
+				.order('decided_at', { ascending: false })
+		);
+	}
+
+	async getOpenExchanges(currencies: CurrencyID[]): Promise<ReadResult<ExchangeRow[] | null>> {
+		if (currencies.length === 0) return { data: [] };
+		const ids = currencies.join(',');
+		return this.rows(
+			'LoadExchange',
+			this.client
+				.from('exchanges')
+				.select()
+				.eq('status', 'proposed')
+				.or(`currency_from.in.(${ids}),currency_to.in.(${ids})`)
+				.order('proposed')
+		);
+	}
+
+	async getExchangeVolumes(currency: CurrencyID): Promise<ReadResult<Record<string, number>>> {
+		const { data, error } = await this.client.rpc('exchange_volumes', { _currency: currency });
+		if (error) return { data: {}, ...this.error('LoadExchange', error) };
+		return { data: Object.fromEntries(data.map((row) => [row.exchange, row.converted_90d])) };
+	}
+
+	async proposeExchange(
+		from: CurrencyID,
+		to: CurrencyID,
+		amountFrom: number,
+		amountTo: number,
+		note: string
+	): Promise<Result<{ id: ExchangeID; active: boolean }>> {
+		const { data, error } = await this.client.rpc('propose_exchange', {
+			_from: from,
+			_to: to,
+			_amount_from: amountFrom,
+			_amount_to: amountTo,
+			_note: note
+		});
+		if (error) return rpcError(this, error, 'ProposeExchange', { RR038: 'ExchangeProposalExists' });
+		if (
+			typeof data !== 'object' ||
+			data === null ||
+			Array.isArray(data) ||
+			typeof data.id !== 'string' ||
+			typeof data.active !== 'boolean'
+		)
+			return this.error('ProposeExchange');
+		const feedback = this.locale.page.currencyExchange.feedback;
+		return {
+			data: { id: data.id, active: data.active },
+			notified: [{ message: data.active ? feedback.proposedActive : feedback.proposed }]
+		};
+	}
+
+	async approveExchange(exchange: ExchangeID): Promise<Result<boolean>> {
+		const { data, error } = await this.client.rpc('approve_exchange', { _exchange: exchange });
+		if (error) return rpcError(this, error, 'ApproveExchange', { RR039: 'ExchangeNotOpen' });
+		const feedback = this.locale.page.currencyExchange.feedback;
+		return {
+			data,
+			notified: [{ message: data ? feedback.approvedActive : feedback.approved }]
+		};
+	}
+
+	async declineExchange(exchange: ExchangeID, reason: string): Promise<Result> {
+		const { error } = await this.client.rpc('decline_exchange', {
+			_exchange: exchange,
+			_reason: reason
+		});
+		if (error) return rpcError(this, error, 'DeclineExchange', { RR039: 'ExchangeNotOpen' });
+		return { notified: [{ message: this.locale.page.currencyExchange.feedback.declined }] };
+	}
+
+	async withdrawExchange(exchange: ExchangeID): Promise<Result> {
+		const { error } = await this.client.rpc('withdraw_exchange', { _exchange: exchange });
+		if (error) return rpcError(this, error, 'WithdrawExchange', { RR039: 'ExchangeNotOpen' });
+		return { notified: [{ message: this.locale.page.currencyExchange.feedback.withdrawn }] };
+	}
+
+	async endExchange(exchange: ExchangeID, reason: string): Promise<Result> {
+		const { error } = await this.client.rpc('end_exchange', {
+			_exchange: exchange,
+			_reason: reason
+		});
+		if (error) return rpcError(this, error, 'EndExchange', { RR041: 'ExchangeNotActive' });
+		return { notified: [{ message: this.locale.page.currencyExchange.feedback.ended }] };
+	}
+
+	async convertTokens(
+		exchange: ExchangeID,
+		bundles: number
+	): Promise<Result<{ given: number; received: number }>> {
+		const { data, error } = await this.client.rpc('convert_tokens', {
+			_exchange: exchange,
+			_bundles: bundles
+		});
+		if (error)
+			return rpcError(this, error, 'ConvertTokens', {
+				RR003: 'TransferTokensInsufficient',
+				RR040: 'ConversionTooLarge',
+				RR041: 'ExchangeNotActive'
+			});
+		if (
+			typeof data !== 'object' ||
+			data === null ||
+			Array.isArray(data) ||
+			typeof data.given !== 'number' ||
+			typeof data.received !== 'number'
+		)
+			return this.error('ConvertTokens');
+		return {
+			data: { given: data.given, received: data.received },
+			notified: [
+				{
+					message: this.locale.page.currencyExchange.feedback.converted
+						.replace('{given}', data.given.toLocaleString())
+						.replace('{received}', data.received.toLocaleString())
+				}
+			]
 		};
 	}
 

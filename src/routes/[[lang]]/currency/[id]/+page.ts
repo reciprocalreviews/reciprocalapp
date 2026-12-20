@@ -14,15 +14,19 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// truncated at `max_rows`. A currency serving a real community reported a
 	// supply of exactly 1000, with holder counts drawn from an arbitrary thousand
 	// of its tokens.
-	const [currency, venues, counts, health, flows, reserves, reciprocity] = await Promise.all([
-		db.getCurrency(params.id),
-		db.getCurrencyVenues(params.id),
-		db.getCurrencyHolderCounts(params.id),
-		signedIn ? db.getCurrencyHealth(params.id) : undefined,
-		signedIn ? db.getCurrencyFlows(params.id) : undefined,
-		signedIn ? db.getCurrencyReserves(params.id) : undefined,
-		signedIn ? db.getCurrencyReciprocity(params.id) : undefined
-	]);
+	const [currency, exchanges, currencies, venues, counts, health, flows, reserves, reciprocity] =
+		await Promise.all([
+			db.getCurrency(params.id),
+			// Rates are as public as the supply; the names are for the other side of each.
+			db.getCurrencyExchanges(params.id),
+			db.getCurrencies(),
+			db.getCurrencyVenues(params.id),
+			db.getCurrencyHolderCounts(params.id),
+			signedIn ? db.getCurrencyHealth(params.id) : undefined,
+			signedIn ? db.getCurrencyFlows(params.id) : undefined,
+			signedIn ? db.getCurrencyReserves(params.id) : undefined,
+			signedIn ? db.getCurrencyReciprocity(params.id) : undefined
+		]);
 
 	// The largest holders are for the currency's minters alone, and the RPC refuses anyone
 	// else, so it is only asked on a minter's behalf.
@@ -31,6 +35,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 
 	return {
 		currency: currency.data,
+		exchanges: exchanges.data ?? [],
+		currencies: currencies.data ?? [],
 		venues: venues.data,
 		count: counts.data?.supply ?? null,
 		scholarCount: counts.data?.scholars ?? null,

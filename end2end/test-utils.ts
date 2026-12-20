@@ -71,6 +71,10 @@ export const SEED = {
 	currency: 'c60c9fca-ad37-11f0-a9a1-57b72e1e85ac',
 	/** The currency's name, as it renders. */
 	currencyName: 'Epistemology',
+	/** The seed's second currency, used by the closed venue below. Nobody holds any, and
+	 * its only minter is r1, who also mints `currency`. */
+	otherCurrency: '5e8a0c2e-bd41-11f1-9b6e-3f0c2a7d4e51',
+	otherCurrencyName: 'Open Review Credit',
 	/** The seed's one closed venue: inactive, with no roles or submissions. */
 	inactiveVenue: {
 		id: '5e8a0c2f-bd41-11f1-9b6e-3f0c2a7d4e51',

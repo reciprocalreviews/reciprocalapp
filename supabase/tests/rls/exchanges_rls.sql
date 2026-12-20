@@ -24,8 +24,8 @@ select tests.create_currency(array[:'minter_from']::uuid[]) as cur_from \gset
 select tests.create_currency(array[:'minter_to']::uuid[]) as cur_to \gset
 
 -- An exchange between cur_from and cur_to (inserted in owner context).
-insert into public.exchanges (currency_from, currency_to, ratio)
-values (:'cur_from', :'cur_to', 2)
+insert into public.exchanges (currency_from, currency_to, amount_from, amount_to, proposer)
+values (:'cur_from', :'cur_to', 2, 1, :'minter_from')
 returning id as xch \gset
 
 -- ---- Policy shape -------------------------------------------------------------
@@ -61,20 +61,21 @@ select isnt_empty(
 -- ---- Writes: refused for everyone, minters included ------------------------------
 select tests.authenticate_as(:'minter_from');
 select throws_ok(
-	$$ insert into public.exchanges (currency_from, currency_to, ratio, approved)
-	   values ($$ || quote_literal(:'cur_to') || $$, $$ || quote_literal(:'cur_from') || $$, 1, now()) $$,
+	$$ insert into public.exchanges (currency_from, currency_to, amount_from, amount_to, proposer, status)
+	   values ($$ || quote_literal(:'cur_to') || $$, $$ || quote_literal(:'cur_from') || $$, 1, 1, $$
+		|| quote_literal(:'minter_from') || $$, 'active') $$,
 	'42501', null,
 	'a minter cannot insert an exchange directly, approved or otherwise'
 );
 select throws_ok(
-	$$ update public.exchanges set ratio = 7 where id = $$ || quote_literal(:'xch'),
+	$$ update public.exchanges set amount_to = 7 where id = $$ || quote_literal(:'xch'),
 	'42501', null,
 	'a minter of currency_from cannot rewrite the exchange'
 );
 
 select tests.authenticate_as(:'minter_to');
 select throws_ok(
-	$$ update public.exchanges set approved = now() where id = $$ || quote_literal(:'xch'),
+	$$ update public.exchanges set status = 'active' where id = $$ || quote_literal(:'xch'),
 	'42501', null,
 	'a minter of currency_to cannot approve the exchange on their own'
 );
@@ -86,8 +87,9 @@ select throws_ok(
 
 select tests.authenticate_as_anon();
 select throws_ok(
-	$$ insert into public.exchanges (currency_from, currency_to, ratio)
-	   values ($$ || quote_literal(:'cur_from') || $$, $$ || quote_literal(:'cur_to') || $$, 1) $$,
+	$$ insert into public.exchanges (currency_from, currency_to, amount_from, amount_to, proposer)
+	   values ($$ || quote_literal(:'cur_from') || $$, $$ || quote_literal(:'cur_to') || $$, 1, 1, $$
+		|| quote_literal(:'outsider') || $$) $$,
 	'42501', null,
 	'an anonymous visitor cannot create an exchange'
 );

@@ -7,8 +7,10 @@
 	import Dashboard from '#lib/components/Dashboard.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
+	import Link from '#lib/components/Link.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import {
+		ExchangeLabel,
 		HealthLabel,
 		MinterLabel,
 		plural,
@@ -54,6 +56,8 @@
 
 	let {
 		currency,
+		exchanges,
+		currencies,
 		venues,
 		count,
 		scholarCount,
@@ -83,6 +87,19 @@
 		isMinter && health && reserves ? currencyAlerts(health, reserves, targets) : []
 	);
 
+	/** The rates scholars can convert at now, into or out of this currency. */
+	const rates = $derived(exchanges.filter((x) => x.kind === 'rate' && x.status === 'active'));
+	/** Proposals this minter hasn't answered. Everyone's approval is needed, so each waits
+	 * on them. */
+	const awaiting = $derived(
+		isMinter && user
+			? exchanges.filter((x) => x.status === 'proposed' && !x.approvers.includes(user)).length
+			: 0
+	);
+	function currencyName(id: string) {
+		return currencies.find((c) => c.id === id)?.name ?? '';
+	}
+
 	let newMinter = $state('');
 	let newTokenOwner = $state<string | undefined>(undefined);
 	let newTokenCount = $state(1);
@@ -99,7 +116,7 @@
 </script>
 
 {#snippet alertsZone()}
-	{#if currency}<CurrencyAlerts {alerts} currency={currency.id} />{/if}
+	{#if currency}<CurrencyAlerts {alerts} currency={currency.id} proposals={awaiting} />{/if}
 {/snippet}
 
 <Page
@@ -112,7 +129,7 @@
 				update: (text) => db().updateCurrencyName(currency.id, text)
 			}
 		: undefined}
-	alerts={alerts.length > 0 ? alertsZone : undefined}
+	alerts={alerts.length > 0 || awaiting > 0 ? alertsZone : undefined}
 >
 	{#snippet subtitle()}<Text path={(l) => l.page.currency.subtitle} />{/snippet}
 	{#if currency === null}
@@ -171,6 +188,36 @@
 			]}
 		/>
 
+		<Subheader icon={ExchangeLabel} id="exchange" text={(l) => l.page.currency.header.exchange} />
+		{#if rates.length === 0}
+			<Paragraph text={(l) => l.page.currency.paragraph.noRates} />
+		{:else}
+			<Paragraph text={(l) => l.page.currency.paragraph.rates} />
+			<ul>
+				{#each rates as rate, index (rate.id)}
+					<li data-testid="rate-{index}">
+						<Text
+							path={(l) => l.page.currencyExchange.rate}
+							inputs={{
+								from: rate.amount_from.toString(),
+								fromName: currencyName(rate.currency_from),
+								to: rate.amount_to.toString(),
+								toName: currencyName(rate.currency_to)
+							}}
+						/>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<p>
+			<Link to="/currency/{currency.id}/exchange" testid="exchange-link">
+				<Text
+					path={(l) =>
+						rates.length > 0 ? l.page.currency.link.convert : l.page.currency.link.exchange}
+				/>
+			</Link>
+		</p>
+
 		<Subheader icon={HealthLabel} id="health" text={(l) => l.page.currency.health.header} />
 		{#if health === null}
 			<Feedback
@@ -183,7 +230,7 @@
 			{#if flows}
 				<Subheader sub icon={TokenLabel} text={(l) => l.page.currency.health.flows.header} />
 				<Paragraph text={(l) => l.page.currency.health.flows.about} />
-				{#if flows.some((f) => f.paid_out + f.welcomed + f.charged > 0)}
+				{#if flows.some((f) => f.paid_out + f.welcomed + f.charged + f.converted_in + f.converted_out > 0)}
 					<FlowChart {flows} {health} />
 				{:else}
 					<Feedback text={(l) => l.page.currency.health.flows.quiet} />

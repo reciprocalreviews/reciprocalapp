@@ -38,7 +38,9 @@
 		submissionTypes,
 		priorSubmissions = [],
 		initialManuscript = '',
-		scholarORCID = null
+		scholarORCID = null,
+		conversions = [],
+		currencyName = ''
 	}: {
 		venue: VenueRow;
 		submissionTypes: SubmissionType[];
@@ -57,6 +59,11 @@
 		/** The submitter's own ORCID, used to list them as the first author —
 		 * unless they administer the venue, who start with an empty row. */
 		scholarORCID?: string | null;
+		/** Other currencies the submitter holds that convert into this venue's (#34), with
+		 * how many of this venue's tokens each would become. */
+		conversions?: { currency: string; name: string; held: number; gets: number }[];
+		/** This venue's currency's name, for that offer. */
+		currencyName?: string;
 	} = $props();
 
 	const db = getDB();
@@ -441,6 +448,21 @@
 					text={(l) => l.page.newSubmission.note.earnTokens}
 					inputs={{ venue: `/venue/${venuePath(venue)}` }}
 				/>
+				<!-- Or they may already hold the tokens, in another community's currency. -->
+				{#each conversions as conversion, index (conversion.currency)}
+					<div data-testid="convert-offer-{index}">
+						<Paragraph
+							text={(l) => l.page.newSubmission.note.convert}
+							inputs={{
+								held: conversion.held.toLocaleString(),
+								name: conversion.name,
+								gets: conversion.gets.toLocaleString(),
+								currency: currencyName,
+								link: `/currency/${conversion.currency}/exchange#convert`
+							}}
+						/>
+					</div>
+				{/each}
 			{:else if affordable === true}
 				<Feedback text={(l) => l.page.newSubmission.feedback.sufficientBalance} />
 			{/if}

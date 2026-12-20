@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { CurrencyRow, ScholarID, TransactionRow } from '#data/types.js';
+	import type { CurrencyRow, ExchangeTask, ScholarID, TransactionRow } from '#data/types.js';
 	import type {
 		AssignmentAwaitingCompensation,
 		AssignmentForApproval,
@@ -27,6 +27,7 @@
 		commitments,
 		pending,
 		outgoingPending,
+		exchangeTasks,
 		minting,
 		scholar,
 		tasks,
@@ -44,6 +45,8 @@
 		minting: CurrencyRow[] | null;
 		pending: TransactionRow[] | null;
 		outgoingPending: TransactionRow[] | null;
+		/** Exchange proposals waiting on this minter's approval (#34). */
+		exchangeTasks: ExchangeTask[];
 		scholar: ScholarID;
 		tasks: ScholarTask[] | null;
 		approvals: AssignmentForApproval[] | null;
@@ -61,7 +64,7 @@
 
 <Subheader icon={TaskLabel} text={(l) => l.page.scholar.header.tasks}></Subheader>
 
-{#if invitedCommitments.length === 0 && (pending === null || pending.length === 0) && (outgoingPending === null || outgoingPending.length === 0) && (tasks === null || tasks.length === 0) && (approvals === null || approvals.length === 0) && (compensating === null || compensating.length === 0)}
+{#if invitedCommitments.length === 0 && (pending === null || pending.length === 0) && (outgoingPending === null || outgoingPending.length === 0) && exchangeTasks.length === 0 && (tasks === null || tasks.length === 0) && (approvals === null || approvals.length === 0) && (compensating === null || compensating.length === 0)}
 	<Feedback text={(l) => l.page.scholar.feedback.noTasks}></Feedback>
 {:else}
 	<Tip><Text path={(l) => l.view.tasks.tip.tasks} /></Tip>
@@ -108,6 +111,27 @@
 					</td>
 				</tr>
 			{/if}
+		{/each}
+
+		<!-- Exchange proposals a minter has yet to decide. -->
+		{#each exchangeTasks as task, index (task.exchange.id)}
+			<tr data-testid="exchange-{index}">
+				<td>{locale().view.tasks.cell.kind.exchange}</td>
+				<td>
+					<Link to="/currency/{task.currency}/exchange#proposals">
+						<Text
+							path={(l) => l.page.currencyExchange.rate}
+							inputs={{
+								from: task.exchange.amount_from.toString(),
+								fromName: task.fromName,
+								to: task.exchange.amount_to.toString(),
+								toName: task.toName
+							}}
+						/>
+					</Link>
+					{locale().view.tasks.cell.exchangeAfter}
+				</td>
+			</tr>
 		{/each}
 
 		<!-- Show outstanding work. The Kind cell is the venue's own role name rather than a
