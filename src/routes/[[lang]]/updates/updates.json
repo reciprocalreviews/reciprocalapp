@@ -1,12 +1,429 @@
 [
 	{
-		"version": "0.5.15",
-		"date": "2026-10-11",
+		"version": "0.6.9",
+		"date": "2026-12-20",
 		"changes": {
 			"added": [],
 			"fixed": [],
 			"changed": [
-				"Updated dependencies, including SvelteKit, Svelte, Vite, Playwright, and the Supabase and Vercel CLIs."
+				"Updated dependencies, including Svelte 5.62, the Supabase CLI 3.7 and the Vercel CLI 69.6."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.8",
+		"date": "2026-12-12",
+		"changes": {
+			"added": [
+				"**Editors can now act on many submissions at once.** Tick the submissions on a venue's list, then assign people, close them, open or close them to volunteers, refund them, or delete them; you can also paste a list of manuscript IDs into the search box to find those submissions, or everything except them.",
+				"**When you offer to review a submission, you'll be asked what topics and methods you can evaluate in it.** Editors see your answer when deciding whom to accept, and each venue can reword the question.",
+				"**Your profile now lists the topics and methods you can evaluate**, so editors can see where your expertise lies.",
+				"**Authors can now fix mistakes in a submission's details**, such as its manuscript ID, previous manuscript ID or title, until it is done. Its editor is emailed if the manuscript ID changes.",
+				"**Editors can now pay someone whose work was left out when a submission was closed**, in one step from the submission's page.",
+				"**Editors can now refund authors and remove a submission that shouldn't be here**, for example one sent in for a special issue that turned out not to charge. Each author gets back what they paid and is emailed.",
+				"**Several people who share one job on a submission, such as two guest editors, can now split its pay.** A 5-token job shared by two pays 3 and 2, with the extra token decided by coin toss; venues turn this on for a role in its settings."
+			],
+			"fixed": [
+				"Authors can edit a submission's note again.",
+				"Clicking a pay button twice, or two editors closing the same submission at the same moment, no longer pays anyone twice.",
+				"Text other people type, such as a manuscript ID or a name, can no longer turn into a harmful link on your screen.",
+				"Pages left open now update after a lost connection, such as when you wake a laptop, instead of staying out of date until you click something."
+			],
+			"changed": [
+				"**\"Bids\" are now called \"offers to review\".** You volunteer to review a submission and an editor accepts or declines your offer, which is all a bid ever meant here.",
+				"**Volunteering for a role now asks two questions**: what you can evaluate, and the most papers you'll review at a time. If you volunteered before without answering, the venue's page asks you to.",
+				"**The form for a paper is now called \"Pay for a submission\"**, since the paper has already been submitted to the venue. A sole author no longer has to drag a slider to pay the full amount, and the balance check now says it only checks the authors who are paying."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.7",
+		"date": "2026-12-12",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"The venue page's token count now reads \"tokens in the venue's reserve\", so it isn't mistaken for the reader's own balance."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.6",
+		"date": "2026-12-10",
+		"changes": {
+			"added": [],
+			"fixed": [
+				"A scholar can now gift tokens to any venue that takes their currency. The gift form listed only the venues they volunteer at, so someone assigned and paid without volunteering had nowhere to give tokens back."
+			],
+			"changed": [
+				"**Closing out a submission now asks whether each person's work was done**, and waits until every one is answered. It used to assume the work was done and pay everyone, so a hurried close could pay for a review that wasn't finished."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.5",
+		"date": "2026-12-10",
+		"changes": {
+			"added": [],
+			"fixed": [
+				"**Searching the submissions list now finds done submissions as well as active ones.** Before, a done submission searched for from the default Active list simply didn't appear.",
+				"Switching the submissions list between Active and Done now says it is loading, instead of leaving the previous list's rows on screen until the new ones arrive.",
+				"At venues with more than 1,000 assignments, the submissions list no longer leaves some assigned reviewers out of its role columns and name search."
+			],
+			"changed": [
+				"**Opening a venue's submissions list, or a submission from it, is much faster on slow connections.** A submission used to wait on eighteen reads in a row, and the list fetched each scholar named in it separately.",
+				"The dots at the right of the header now animate while a page is loading, not only while a change is being saved."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.4",
+		"date": "2026-12-06",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"The transaction reminder setting now says it also reminds authors to approve their share of a submission charge, not only admins and minters."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.3",
+		"date": "2026-12-06",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"Updated internal tooling so automated checks and deploys run on Node 24, the version production runs on."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.2",
+		"date": "2026-12-06",
+		"changes": {
+			"added": [
+				"**Venues can now name a default editor, who is assigned every new submission they could edit.** This suits an editor-in-chief with an acting editor for conflicts, where every submission used to arrive unassigned because the venue had two editors.",
+				"**Editors and admins can assign editors to many submissions at once on the submissions list.** Each submission waiting for an editor offers a choice, preset to whoever the venue would assign, and one button assigns them all.",
+				"An editor can now declare a conflict with a submission they are editing, which hands it to the default editor or the venue's only other editor, or tells the editors it needs one.",
+				"**Venue admins can remind a co-author to approve their share of a submission charge**, from the venue's transactions table. Only the co-author can approve it, so this was previously left to the scheduled reminder, which venues can turn off.",
+				"**Dark mode.** The emoji at the right end of the header switches between light, dark, and following your device, and is remembered in your browser.",
+				"**A help article, What submitting costs**, works through what tokens mean for one author, many papers, co-authors and an advisor's lab. The landing page now links it and the other articles that answer adoption questions."
+			],
+			"fixed": [
+				"At a venue with two editors, a submission by one of them is now assigned to the other instead of to nobody.",
+				"Volunteers can no longer record a conflict of interest in another volunteer's name.",
+				"A co-author's unapproved charge now says it is waiting for them, rather than \"Pending approval by editor or minter\", and minters are no longer offered an Approve button that could only fail."
+			],
+			"changed": [],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.1",
+		"date": "2026-12-05",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"Updated dependencies, including SvelteKit 3.5, Svelte 5.60, the Supabase CLI 3.5 and the Vercel CLI 68.6."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.6.0",
+		"date": "2026-11-29",
+		"changes": {
+			"added": [
+				"**Currency pages now show how the currency is doing.** Any signed-in scholar can see how many submissions the average active scholar could pay for, tokens moving into and out of scholars' hands each month, how balances are spread, whether scholars earn by reviewing what they spend on submitting, and each venue's reserve against what it owes.",
+				"**Minters now set a target range for their currency, are alerted when it is off course, and get advice when minting.** Alerts flag scarcity, abundance, hoarding, scholars who can't afford a submission, and reserves that are short or running low; the mint card shows what a mint would do and suggests a size.",
+				"Minters now get a monthly email summarising each currency they mint, which they can turn off in their notification settings.",
+				"**Minters can now see their currency's largest holders and ask them to give tokens back (#70).** The request is an email that replies to the minter, sent at most once every 90 days per holder; nothing moves unless the holder chooses to give.",
+				"Added a **Managing a currency** help article for minters, linked from the currency page: how to read a currency's health, set its target, and respond when it has too few or too many tokens."
+			],
+			"fixed": [],
+			"changed": [
+				"A single mint is now limited to 20 tokens on the server as well as in the mint form."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.33",
+		"date": "2026-11-29",
+		"changes": {
+			"added": [],
+			"fixed": [
+				"Associate Editors and others assigned to a submission who aren't venue admins now see whether each author paid, on the submission page and in the submissions list, instead of \"unknown transaction\" or a lock. On a submission with several authors, each payment also now appears beside the right author."
+			],
+			"changed": [
+				"Updated dependencies, including SvelteKit 3.4.1, Vite 8.4, the Supabase CLI 3.4 and the Vercel CLI 68.",
+				"The Monday bidding digest and calls for bids no longer go to volunteers who also hold a role at that venue that takes no bids, such as an Associate Editor who also volunteers to review. They still hear about venues where they only review."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.32",
+		"date": "2026-11-22",
+		"changes": {
+			"added": [
+				"**The Compensation step of venue setup now has a token planner (#57).** For each submission type it shows what each role is paid, times how many of that role a paper needs, against what the type costs, with every number editable in place, and it warns when a type pays out more than it costs."
+			],
+			"fixed": [
+				"Validation messages under short fields, like a number being edited in place, are now wide enough to read, instead of wrapping a word or two per line."
+			],
+			"changed": [
+				"New venues' default submission type now costs 20 tokens instead of 10, matching the planner's suggestion that a token is worth about an hour of work."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.31",
+		"date": "2026-11-22",
+		"changes": {
+			"added": [
+				"**Editors can now add someone who was invited to a role but never replied, once that person has told them yes.** On the role's invite form, check **They already agreed** and choose them; they're added and emailed, so they can be assigned to submissions right away."
+			],
+			"fixed": [
+				"The progress tags on the submissions page now stack with space between them, instead of touching when they wrap."
+			],
+			"changed": [
+				"Updated dependencies, including SvelteKit 3.4, Svelte 5.59, the Supabase CLI 3.2 and the Vercel CLI 66."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.30",
+		"date": "2026-11-15",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"**Assign from a list is now called Bulk assign, and reads lines in either order, separated by tabs, commas or spaces.** A first or last name alone now matches when only one volunteer in the role has it, and you choose when several do."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.29",
+		"date": "2026-11-15",
+		"changes": {
+			"added": [
+				"**Admins and editors can now assign people to submissions already at the venue by pasting a list of manuscript IDs and names or emails, checking it, and confirming once.** Each person assigned gets one email saying how many submissions they now have."
+			],
+			"fixed": [],
+			"changed": [],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.28",
+		"date": "2026-11-15",
+		"changes": {
+			"added": [],
+			"fixed": [
+				"**Check payments now finds a paid submission whose manuscript ID was entered with a stray space, instead of calling it not submitted.** Manuscript IDs are now stored without leading or trailing spaces, and the two existing IDs that had them were repaired."
+			],
+			"changed": [
+				"Updated dependencies, including SvelteKit to 3.2, the Supabase CLI to 3.1, and the Vercel CLI to 65.16."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.27",
+		"date": "2026-11-08",
+		"changes": {
+			"added": [],
+			"fixed": [
+				"Two tips in venue settings, on compensation and on bid preference levels, now show their bold text and link instead of raw formatting marks."
+			],
+			"changed": [
+				"**The submissions list now shows active submissions by default, with a switch to see done ones instead.** This replaces the venue setting that kept done submissions in the list for a number of days after they finished.",
+				"**The venues page now lists inactive venues in their own section, each with its admins' message, instead of among the active ones.** Thanks to Drew Pickett (#42).",
+				"**An inactive venue no longer takes new submissions, volunteers, bids, or calls for bids, and its bidding can't be reopened.** Its admins can still configure it and invite people to roles, and anyone with work still under way there can get in to finish it (#42)."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.26",
+		"date": "2026-11-08",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"Updated dependencies, including the Supabase CLI to 3.0 and the Vercel CLI to 65.12, and updated internal tooling so the schema drift check still catches drift under the new CLI."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.25",
+		"date": "2026-11-05",
+		"changes": {
+			"added": [
+				"**Venue admins can now paste a list of manuscript IDs to see which have been paid for, with the name and email of each author whose charge is unpaid, and copy all of those emails at once.** IDs never submitted or only imported are flagged too, so the authors can be reached through the reviewing system."
+			],
+			"fixed": [
+				"**The submissions list now shows a submission as paid only once every author's charge is approved.** Before, admins saw it as paid while a co-author's charge was still waiting for their approval."
+			],
+			"changed": [],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.24",
+		"date": "2026-11-01",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"**The Suggested view of a venue's volunteers now also lists those who hold or have held one of its invite-only roles or its top role, or administer it, with a badge naming the role.** Before, an associate editor with no finished reviews was listed as having no track record."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.23",
+		"date": "2026-11-01",
+		"changes": {
+			"added": [
+				"**A venue's admins and the holders of its top role can now remove a volunteer from a role on the volunteers page.** The volunteer is marked inactive and emailed, and can resume volunteering later.",
+				"**Venue admins, holders of a venue's top role, and whoever approves a role can now invite people to that role, or add them directly after confirming they agreed.** On the unmatched assignments page, they can also add someone named in an import to the role and match them in one step, and holders of the top role now see every unmatched name at the venue.",
+				"**When someone sets a name with the same words as an unmatched name from an import, whoever could match that name is emailed.** Before, the venue only found out when the person told them.",
+				"**Editors can now close a submission out in one step, paying the work that was done and removing the rest, without waiting for each reviewer to request compensation.** A new decision-letter email template links back to the close-out, and anyone removed is emailed.",
+				"**Those who assign reviewers now see a Suggested view of a venue's volunteers, listing first those who have completed work there or published in venues it lists as relevant in settings.** Everyone else is one click away, and the ranking is shown to no one else."
+			],
+			"fixed": [],
+			"changed": [
+				"Updated dependencies, including SvelteKit 3.1.1 and the Vercel CLI to 65.9, and updated internal tooling to stop a SvelteKit deprecation warning."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.22",
+		"date": "2026-10-27",
+		"changes": {
+			"added": [],
+			"fixed": [
+				"**The volunteers page now shows unanswered invitations as \"invited\" and declined ones as \"declined\", and lists them after active and inactive volunteers.** Before, a pending invitation read as \"inactive\" and a declined one as \"active\"."
+			],
+			"changed": [],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.21",
+		"date": "2026-10-24",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"Updated dependencies, including the Vercel CLI to 65 and the Supabase CLI to 2.122.",
+				"`npm install` and `npm run check:now` now run `svelte-kit sync` first, so type checking no longer fails with \"File '$app/tsconfig' not found\" after a fresh install.",
+				"**The button for taking on a submission no one is editing now reads \"Serve as\" followed by the venue's name for its top role, such as \"Serve as Program Chair\", instead of \"edit this submission\".** The notices and filter for those submissions use the venue's role name too, instead of \"editor\"."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.20",
+		"date": "2026-10-18",
+		"changes": {
+			"added": [
+				"**Venues now have decline reasons: when declining a bid or compensation request, approvers pick one of the venue's reasons or write their own.** Every venue starts with five neutral defaults that admins can edit, reorder, or delete in settings, and a venue with none still requires a written reason (#218)."
+			],
+			"fixed": [],
+			"changed": [
+				"Updated dependencies, including SvelteKit 3.1, the Supabase CLI, and the Vercel CLI to 64.",
+				"**Anyone who chooses reviewers now sees each scholar's email, ORCID iD, and ORCID affiliation in one consistent preview, on a submission's bids, the volunteers page, and the import pages.** Declined bids now show these too, and the volunteers page shows every volunteer's ORCID iD to anyone who can view it.",
+				"**Each biddable role now has a fixed max bids, by default 5, and the submissions page asks volunteers to bid on what they are most qualified to evaluate.** It replaces the percent, minimum, and papers caps; roles with no limit keep none, and existing limits become 5.",
+				"**Anyone who chooses reviewers now sees each scholar's active assignments against their papers cap before assigning them: in \"+ assignee\", in batch assign, and on the volunteers page, and assigning past the cap asks for confirmation that they agreed.** The counts now include submissions the viewer doesn't handle, which associate editors couldn't see before, and volunteers now see their own count with a reminder to lower their cap if invitations from the reviewing system aren't counted.",
+				"**Every page now opens the same way: a teal bar naming where you are, the page's title, what you can do there, and anything that needs your attention.** Tools such as settings, bulk import, and matching imported names are now buttons instead of notices, and alerts like an inactive venue or a submission with no editor appear at the top only while they apply."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.19",
+		"date": "2026-10-13",
+		"changes": {
+			"added": [],
+			"fixed": [],
+			"changed": [
+				"**Compensation request emails and their weekly reminders now say why they reached you.** Each one says whether you hold the role that approves the work, or whether it fell to you as an editor or admin because no one in that role is assigned to the submission."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.18",
+		"date": "2026-10-12",
+		"changes": {
+			"added": [],
+			"fixed": [
+				"Updated internal backup tooling so that a container registry's rate or data limits no longer fail a scheduled backup."
+			],
+			"changed": [
+				"**The note under a submission's Assign buttons now says to assign in the reviewing system first, and only after the scholar has agreed.** Each candidate's token count now reads as their current balance (\"25 token balance\"), since editors were taking it for what assigning would pay (#217)."
+			],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.17",
+		"date": "2026-10-12",
+		"changes": {
+			"added": [
+				"**Admins, editors, and anyone whose role assigns others now see each volunteer's verified email on the volunteers page,** so they can reach a reviewer who hasn't bid. The roster's CSV export now includes emails only for them."
+			],
+			"fixed": [],
+			"changed": [],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.16",
+		"date": "2026-10-12",
+		"changes": {
+			"added": [],
+			"fixed": [
+				"**Whoever can approve bids on a submission now sees a bidder's verified email before accepting the bid,** not only after, so they can ask the bidder about it first."
+			],
+			"changed": [],
+			"removed": []
+		}
+	},
+	{
+		"version": "0.5.15",
+		"date": "2026-10-11",
+		"changes": {
+			"added": [
+				"**A venue's editors can now bulk import submissions, not just its admins, and always see manuscript IDs in the submissions list.** The mint an import proposes still needs a minter's approval.",
+				"**Volunteers now have a bid limit per role, by default 20% of the submissions under review and never fewer than 10 bids,** which editors can change or turn off in role settings. Every bid counts until its submission is done, so volunteers withdraw a bid to bid elsewhere, and bids already placed stay."
+			],
+			"fixed": [
+				"**A pending bid can now be withdrawn after an editor closes bidding on its submission.** The database also now refuses bids the submissions page never offered, such as on a done submission or a second bid on the same one.",
+				"**Venues with more than 1,000 volunteers now see all of them** on the volunteers and settings pages, when bulk importing, and when matching unmatched assignments. Before, everyone past the first thousand was silently left out."
+			],
+			"changed": [
+				"**Assigning someone who didn't bid now takes a second click confirming they agreed**, for example \"Scholar agreed, assign\", and so does a bulk import that names people. Approving a bid or assigning yourself still takes one click.",
+				"**Matching an imported name to a scholar now suggests up to three volunteers whose names are within a couple of typos, and lets you search a role's volunteers by name, email, or ORCID iD,** with a profile link that opens in a new tab and full details for whoever you choose. This replaces an unsorted dropdown on the unmatched assignments page, and also helps choose between same-named people in a bulk import.",
+				"Updated dependencies, including SvelteKit, Svelte, Vite, Playwright, and the Supabase and Vercel CLIs.",
+				"Updated internal backup tooling so that Docker Hub's rate limits no longer cause scheduled backups to fail."
 			],
 			"removed": []
 		}
