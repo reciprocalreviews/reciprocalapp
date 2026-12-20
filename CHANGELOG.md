@@ -10,6 +10,10 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **Minters can propose, approve, decline, change and end exchange rates** on that page, and are emailed at each step. Any one minter of either currency can end a rate at once.
 - **Your profile and the form that pays for a submission now point to a conversion** when you hold another currency that can be converted into the one you need.
 
+### Fixed
+
+- The form that pays for a submission lists your earlier submissions again, so you can link a resubmission to the one it revises.
+
 ## 0.6.9 - 2026-12-20
 
 ### Changed
@@ -18,6 +22,10 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **Emails about compensation requests now name the submission by its manuscript ID and title.** The weekly reminder lists each one with a link to its page, instead of only a count, and that page now shows who has requested compensation and who has already been compensated.
 - **Emails about assignments now say that the manuscript is in the venue's own reviewing system, and that Reciprocal Reviews only handles compensation.** They link to that system when the venue has given its address, and so does the submission's page for anyone assigned to it.
 - Updated dependencies, including Svelte 5.62, the Supabase CLI 3.7 and the Vercel CLI 69.6.
+
+### Fixed
+
+- **Who wrote a submission is now private** to its authors, the venue's admins and editors, and reviewers in roles that show authors, and your own submissions appear only on your own profile, under review and past. Reviewers could previously learn who wrote a submission from the author's profile, or by asking the database directly, even at venues that hide authors (#254).
 
 ## 0.6.8 - 2026-12-12
 

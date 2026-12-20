@@ -71,7 +71,6 @@
 		{ table: 'transactions', filter: `from_scholar=eq.${page.params.id}` },
 		{ table: 'transactions', filter: `to_scholar=eq.${page.params.id}` },
 		{ table: 'assignments', filter: `scholar=eq.${page.params.id}` },
-		{ table: 'submissions', filter: `authors=in.(${page.params.id})` },
 		{ table: 'venues', filter: `admins=in.(${page.params.id})` },
 		{ table: 'currencies', filter: `minters=in.(${page.params.id})` }
 	]);

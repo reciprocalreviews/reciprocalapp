@@ -53,7 +53,7 @@ import type {
 	VolunteerVisibility,
 	VolunteerRow,
 	ThanksID,
-	ThanksRow,
+	VisibleThanks,
 	NotificationSettingRow,
 	ThanksStatus
 } from '../../data/types';
@@ -366,11 +366,19 @@ function proposalSupportersQuery(client: SupabaseClient<Database>, proposal: Pro
 }
 export type ProposalSupporter = QueryData<ReturnType<typeof proposalSupportersQuery>>[number];
 
+/** Every column of a submission a client may select. `authors`, `payments` and
+ * `transactions` are not among them: who wrote a submission is what anonymous review
+ * hides, and the database refuses those columns to clients (#254). `withAuthors` fills
+ * them in for whoever public.can_see_submission_authors admits. Selecting `*` is refused
+ * outright, since it names them. */
+const SUBMISSION_COLUMNS =
+	'id, venue, externalid, previousid, previous, submission_type, title, expertise, status, completed_at, offers_closed, imported, note, created_at';
+
 function assignmentsForApprovalQuery(client: SupabaseClient<Database>, roleIDs: RoleID[]) {
 	return (
 		client
 			.from('assignments')
-			.select('*, scholars!assignments_scholar_fkey(*), submissions(*)')
+			.select(`*, scholars!assignments_scholar_fkey(*), submissions(${SUBMISSION_COLUMNS})`)
 			.in('role', roleIDs)
 			.eq('approved', false)
 			// A declined offer has been answered, so it is not waiting on the approver.
@@ -388,7 +396,7 @@ export type AssignmentForApproval = QueryData<
 function assignmentsAwaitingCompensationQuery(client: SupabaseClient<Database>, roleIDs: RoleID[]) {
 	return client
 		.from('assignments')
-		.select('*, scholars!assignments_scholar_fkey(*), submissions(*)')
+		.select(`*, scholars!assignments_scholar_fkey(*), submissions(${SUBMISSION_COLUMNS})`)
 		.in('role', roleIDs)
 		.eq('completed', false)
 		.is('declined_at', null)
@@ -592,6 +600,43 @@ export default class SupabaseCRUD extends CRUD {
 			all.push(...(data ?? []));
 		}
 		return { data: all };
+	}
+
+	/** Fill in each submission's `authors`, `payments` and `transactions` where the viewer
+	 * may see them, and leave them empty where they may not. Clients cannot select those
+	 * columns (#254); public.submission_authors answers for exactly the people the
+	 * submission page shows the authors to, and returns nothing for anyone else. Empty is
+	 * therefore "hidden from you", which callers already treat as "not an author". */
+	private async withAuthors<Row extends { id: SubmissionID }>(
+		rows: Row[]
+	): Promise<
+		ReadResult<(Row & Pick<SubmissionRow, 'authors' | 'payments' | 'transactions'>)[] | null>
+	> {
+		// Chunks of max_rows (supabase/config.toml), not inChunks' hundred: an RPC's array
+		// travels in a POST body, so only the response cap limits it, and a venue's whole list
+		// passes through here. In parallel, since the chunks are independent.
+		const size = 1000;
+		const chunks: SubmissionID[][] = [];
+		for (let from = 0; from < rows.length; from += size)
+			chunks.push(rows.slice(from, from + size).map((r) => r.id));
+		const results = await Promise.all(
+			chunks.map((chunk) => this.client.rpc('submission_authors', { _submissions: chunk }))
+		);
+		const failed = results.find((r) => r.error);
+		if (failed?.error) return { data: null, ...this.error('LoadSubmission', failed.error) };
+		const visible = results.flatMap((r) => r.data ?? []);
+		const byID = new Map(visible.map((v) => [v.id, v]));
+		return {
+			data: rows.map((row) => {
+				const v = byID.get(row.id);
+				return {
+					...row,
+					authors: v?.authors ?? [],
+					payments: v?.payments ?? [],
+					transactions: v?.transactions ?? []
+				};
+			})
+		};
 	}
 
 	/** Run a single-row read (`.maybeSingle()`), log on failure, and resolve with
@@ -1108,10 +1153,12 @@ export default class SupabaseCRUD extends CRUD {
 		);
 	}
 
-	async getScholarSubmissions(scholar: ScholarID): Promise<ReadResult<SubmissionRow[] | null>> {
+	async getMySubmissions(): Promise<ReadResult<SubmissionRow[] | null>> {
 		return this.rows(
 			'LoadSubmission',
-			this.client.from('submissions').select('*').contains('authors', [scholar])
+			// Only ever your own (#254): my_submissions answers for auth.uid(), and the
+			// profile asks only when you are looking at yourself.
+			this.client.rpc('my_submissions').order('created_at', { ascending: false })
 		);
 	}
 
@@ -1174,19 +1221,19 @@ export default class SupabaseCRUD extends CRUD {
 		);
 	}
 
-	async getScholarPriorSubmissions(
-		venue: VenueID,
-		scholar: ScholarID
+	async getMyPriorSubmissions(
+		venue: VenueID
 	): Promise<
 		ReadResult<Pick<SubmissionRow, 'id' | 'externalid' | 'title' | 'submission_type'>[] | null>
 	> {
 		return this.rows(
 			'LoadSubmission',
 			this.client
-				.from('submissions')
-				.select('id, externalid, title, submission_type')
+				.rpc('my_submissions')
+				// `venue` is selected because it is filtered on: PostgREST refuses a filter on
+				// a function's column that the select leaves out ("column does not exist").
+				.select('id, venue, externalid, title, submission_type')
 				.eq('venue', venue)
-				.contains('authors', [scholar])
 		);
 	}
 
@@ -1442,11 +1489,9 @@ export default class SupabaseCRUD extends CRUD {
 			this.count(
 				'LoadSubmission',
 				this.client
-					.from('submissions')
-					.select('id', { count: 'exact', head: true })
+					.rpc('my_submissions', {}, { count: 'exact', head: true })
 					.eq('venue', venue)
 					.eq('status', 'reviewing')
-					.contains('authors', [scholar])
 			)
 		]);
 		if (assigned.error) return { data: null, error: assigned.error };
@@ -1474,10 +1519,11 @@ export default class SupabaseCRUD extends CRUD {
 	): Promise<ReadResult<SubmissionRow[] | null>> {
 		// Paged: a venue's done submissions only accumulate, and an unpaged read
 		// would silently stop at max_rows.
-		return this.allRows('LoadSubmission', (from, to) => {
-			const query = this.client.from('submissions').select('*').eq('venue', venue);
+		const rows = await this.allRows('LoadSubmission', (from, to) => {
+			const query = this.client.from('submissions').select(SUBMISSION_COLUMNS).eq('venue', venue);
 			return (status === null ? query : query.eq('status', status)).order('id').range(from, to);
 		});
+		return rows.data === null ? { data: null, error: rows.error } : this.withAuthors(rows.data);
 	}
 
 	/** Enough of every submission in the venue to recognize one by its manuscript
@@ -1529,13 +1575,16 @@ export default class SupabaseCRUD extends CRUD {
 	): Promise<ReadResult<SubmissionPayments | null>> {
 		// Each manuscript ID is unique within a venue (submissions_venue_externalid_unique),
 		// so a chunk of IDs matches at most that many rows.
-		const submissions = await this.inChunks('LoadSubmission', externalIDs, (chunk) =>
+		const found = await this.inChunks('LoadSubmission', externalIDs, (chunk) =>
 			this.client
 				.from('submissions')
-				.select('id, venue, externalid, title, imported, authors, transactions')
+				.select('id, venue, externalid, title, imported')
 				.eq('venue', venue)
 				.in('externalid', chunk)
 		);
+		if (found.data === null) return { data: null, error: found.error };
+		// The authors and their charges, for the admins and editors this page is for (#254).
+		const submissions = await this.withAuthors(found.data);
 		if (submissions.data === null) return { data: null, error: submissions.error };
 
 		const chargeIDs = [
@@ -1586,7 +1635,7 @@ export default class SupabaseCRUD extends CRUD {
 		// Only active submissions: the tile links to the list's default mode.
 		let query = this.client
 			.from('submissions')
-			.select('*', { count: 'exact', head: true })
+			.select('id', { count: 'exact', head: true })
 			.eq('venue', venue)
 			.eq('status', 'reviewing');
 
@@ -3018,11 +3067,14 @@ export default class SupabaseCRUD extends CRUD {
 		settle?: { pay: AssignmentID[]; remove: AssignmentID[]; closer: ScholarID }
 	): Promise<Result<MarkSubmissionDoneOutcome>> {
 		// Read the authors and title before the RPC, so the notice below can name the paper.
-		const { data: submission } = await this.client
+		// The authors come through withAuthors (#254): whoever may close a submission is
+		// someone public.can_see_submission_authors admits.
+		const { data: read } = await this.client
 			.from('submissions')
-			.select('title, authors, venues!venue(title)')
+			.select('id, title, venues!venue(title)')
 			.eq('id', submissionID)
 			.single();
+		const submission = read === null ? null : ((await this.withAuthors([read])).data?.[0] ?? null);
 
 		// Authorization, blocker validation, atomic compensation of every
 		// uncompleted priority-0 editor assignment, and the status flip all
@@ -3194,10 +3246,12 @@ export default class SupabaseCRUD extends CRUD {
 		closer: ScholarID
 	): Promise<Result<CloseSubmissionsOutcome>> {
 		// Read the titles and authors before the RPC, so the notices can name each paper.
-		const { data: details } = await this.client
+		// The authors come through withAuthors (#254), as in finishSubmission.
+		const { data: read } = await this.client
 			.from('submissions')
-			.select('id, title, authors, venues!venue(title)')
+			.select('id, title, venues!venue(title)')
 			.in('id', submissions);
+		const details = read === null ? null : (await this.withAuthors(read)).data;
 
 		const { data, error } = await this.client.rpc('close_submissions', {
 			_venue: venue,
@@ -3359,12 +3413,20 @@ export default class SupabaseCRUD extends CRUD {
 	async getSubmission(id: SubmissionID): Promise<ReadResult<SubmissionRow | null>> {
 		return this.row(
 			'LoadSubmission',
-			this.client.from('submissions').select('*').eq('id', id).maybeSingle()
-		);
+			this.client.from('submissions').select(SUBMISSION_COLUMNS).eq('id', id).maybeSingle()
+		).then(async (result) => {
+			if (!result.data) return result as ReadResult<SubmissionRow | null>;
+			const full = await this.withAuthors([result.data]);
+			return full.data === null ? { data: null, error: full.error } : { data: full.data[0] };
+		});
 	}
 
 	async getPreviousSubmissionByID(id: SubmissionID): Promise<ReadResult<SubmissionRow[] | null>> {
-		return this.rows('LoadSubmission', this.client.from('submissions').select('*').eq('id', id));
+		const rows = await this.rows(
+			'LoadSubmission',
+			this.client.from('submissions').select(SUBMISSION_COLUMNS).eq('id', id)
+		);
+		return rows.data === null ? { data: null, error: rows.error } : this.withAuthors(rows.data);
 	}
 
 	// ─────────────────────────────────────────────────────────────────────────
@@ -3424,27 +3486,40 @@ export default class SupabaseCRUD extends CRUD {
 		return { error: undefined, data: undefined };
 	}
 
-	async getSubmissionThanks(submission: SubmissionID): Promise<ReadResult<ThanksRow[] | null>> {
+	async getSubmissionThanks(submission: SubmissionID): Promise<ReadResult<VisibleThanks[] | null>> {
 		// RLS returns only what the viewer may see: the author's own notes, all
-		// notes for a vetter, and approved notes for a recipient reviewer.
-		return this.rows(
-			'LoadThanks',
-			this.client
-				.from('thanks')
-				.select('*')
-				.eq('submission', submission)
-				.order('created_at', { ascending: true })
-		);
+		// notes for a vetter, and approved notes for a recipient reviewer. Without the
+		// author column (#254); my_thanks says which, if any, the viewer wrote.
+		const [notes, mine] = await Promise.all([
+			this.rows(
+				'LoadThanks',
+				this.client
+					.from('thanks')
+					.select('id, submission, venue, message, status, approver, decline_reason, created_at')
+					.eq('submission', submission)
+					.order('created_at', { ascending: true })
+			),
+			this.rows('LoadThanks', this.client.rpc('my_thanks', { _submission: submission }))
+		]);
+		if (notes.data === null) return { data: null, error: notes.error };
+		if (mine.data === null) return { data: null, error: mine.error };
+		const own = new Set(mine.data.map((m) => m.id));
+		return { data: notes.data.map((note) => ({ ...note, mine: own.has(note.id) })) };
 	}
 
 	async getPreviousSubmissionByExternalID(
 		venue: VenueID,
 		externalID: string
 	): Promise<ReadResult<SubmissionRow[] | null>> {
-		return this.rows(
+		const rows = await this.rows(
 			'LoadSubmission',
-			this.client.from('submissions').select('*').eq('venue', venue).eq('externalid', externalID)
+			this.client
+				.from('submissions')
+				.select(SUBMISSION_COLUMNS)
+				.eq('venue', venue)
+				.eq('externalid', externalID)
 		);
+		return rows.data === null ? { data: null, error: rows.error } : this.withAuthors(rows.data);
 	}
 
 	// ─────────────────────────────────────────────────────────────────────────

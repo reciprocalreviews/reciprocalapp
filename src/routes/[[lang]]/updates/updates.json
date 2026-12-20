@@ -8,7 +8,9 @@
 				"**Minters can propose, approve, decline, change and end exchange rates** on that page, and are emailed at each step. Any one minter of either currency can end a rate at once.",
 				"**Your profile and the form that pays for a submission now point to a conversion** when you hold another currency that can be converted into the one you need."
 			],
-			"fixed": [],
+			"fixed": [
+				"The form that pays for a submission lists your earlier submissions again, so you can link a resubmission to the one it revises."
+			],
 			"changed": [],
 			"removed": []
 		}
@@ -18,7 +20,9 @@
 		"date": "2026-12-20",
 		"changes": {
 			"added": [],
-			"fixed": [],
+			"fixed": [
+				"**Who wrote a submission is now private** to its authors, the venue's admins and editors, and reviewers in roles that show authors, and your own submissions appear only on your own profile, under review and past. Reviewers could previously learn who wrote a submission from the author's profile, or by asking the database directly, even at venues that hide authors (#254)."
+			],
 			"changed": [
 				"**Venue settings now show one step at a time**, with tabs and Next and Previous buttons, instead of one long page. The ten steps are now seven, each opening with a sentence or two and keeping longer advice in cards you can expand.",
 				"**Emails about compensation requests now name the submission by its manuscript ID and title.** The weekly reminder lists each one with a link to its page, instead of only a count, and that page now shows who has requested compensation and who has already been compensated.",

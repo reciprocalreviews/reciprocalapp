@@ -1000,6 +1000,9 @@ isOneToOne: false
 "can_see_balances":
 { Args: { "_currency": string }; Returns: boolean
                            },
+"can_see_submission_authors":
+{ Args: { "_submission": string }; Returns: boolean
+                           },
 "can_see_volunteer":
 { Args: { "_volunteer": string }; Returns: boolean
                            },
@@ -1161,6 +1164,37 @@ isOneToOne: false
               "offer_limit": number,"used": number
             }[]
                            },
+"my_submissions":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "authors": (string)[],
+"completed_at": string | null,
+"created_at": string,
+"expertise": string | null,
+"externalid": string,
+"id": string,
+"imported": boolean,
+"note": string | null,
+"offers_closed": boolean,
+"payments": (number)[],
+"previous": string | null,
+"previousid": string | null,
+"status": Database["public"]['Enums']["submission_status"],
+"submission_type": string,
+"title": string,
+"transactions": (string)[],
+"venue": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "submissions"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"my_thanks":
+{ Args: { "_submission": string }; Returns: {
+              "id": string
+            }[]
+                           },
 "notification_allowed":
 { Args: { "_event": string,"_scholar": string }; Returns: boolean
                            },
@@ -1276,6 +1310,11 @@ isOneToOne: false
                            },
 "steward_inbox":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"submission_authors":
+{ Args: { "_submissions": (string)[] }; Returns: {
+              "authors": (string)[],"id": string,"payments": (number)[],"transactions": (string)[]
+            }[]
                            },
 "submission_charges":
 { Args: { "_submissions": (string)[] }; Returns: {

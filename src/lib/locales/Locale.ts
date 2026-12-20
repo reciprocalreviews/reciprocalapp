@@ -1738,6 +1738,9 @@ export type LocaleText = {
 			title: string;
 			tip: {
 				status: string;
+				/** Under the owner's submissions. Authorship is never shown to anyone else,
+				 * since a venue's reviewers may be browsing profiles (#254). */
+				submissions: string;
 			};
 			/** The owner's summary tiles. `tokens` takes {count}, the number of currencies;
 			 * `tokensOne` is its singular. */
@@ -1751,6 +1754,8 @@ export type LocaleText = {
 			header: {
 				orcid: string;
 				submissions: string;
+				activeSubmissions: string;
+				pastSubmissions: string;
 				tokens: string;
 				settings: string;
 				tasks: string;
@@ -1762,6 +1767,8 @@ export type LocaleText = {
 				addEmail: string;
 				noStatus: string;
 				submissionsNotLoaded: string;
+				noActiveSubmissions: string;
+				noPastSubmissions: string;
 				tokensNotLoaded: string;
 				noTasks: string;
 				commitmentsNotLoaded: string;

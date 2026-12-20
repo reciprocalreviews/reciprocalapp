@@ -15,7 +15,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// Find the submissions in this venue the authenticated scholar authored, so
 	// they can link a new submission to an on-platform predecessor (#124).
 	const { data: priorSubmissions } = scholar?.id
-		? await db.getScholarPriorSubmissions(venueid, scholar.id)
+		? await db.getMyPriorSubmissions(venueid)
 		: { data: [] };
 
 	// What the submitter could convert into this venue's currency (#34): each other
