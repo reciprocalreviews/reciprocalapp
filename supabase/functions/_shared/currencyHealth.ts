@@ -56,6 +56,10 @@ export type CurrencyFlow = {
 	paid_out: number;
 	charged: number;
 	gifted: number;
+	/** Tokens created in scholars' hands by conversion from another currency. */
+	converted_in: number;
+	/** Tokens scholars gave up to convert into another currency. */
+	converted_out: number;
 	circulating_end: number;
 };
 

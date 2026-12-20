@@ -39,9 +39,10 @@ describe('bars', () => {
 		expect(scholarBar({ id: 'a', name: 'A', orcid: null }, locale).links[0].href).toBe(
 			'/scholar/a/transactions'
 		);
-		expect(currencyBar({ id: 'c', name: 'C' }, locale).links[0].href).toBe(
-			'/currency/c/transactions'
-		);
+		expect(currencyBar({ id: 'c', name: 'C' }, locale).links.map((l) => l.href)).toEqual([
+			'/currency/c/transactions',
+			'/currency/c/exchange'
+		]);
 	});
 
 	test('the site bar goes home', () => {

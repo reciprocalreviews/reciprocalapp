@@ -16,6 +16,7 @@ export const TaskLabel = monoEmoji('☑️');
 export const SettingsLabel = monoEmoji('⛭');
 export const MinterLabel = monoEmoji('💰');
 export const HealthLabel = monoEmoji('⚖️');
+export const ExchangeLabel = '⇄';
 export const VenueLabel = monoEmoji('📚');
 export const ScholarLabel = monoEmoji('👤');
 export const IdeaLabel = monoEmoji('💡');

@@ -524,6 +524,55 @@ describe('SubmissionsAssignedEditor', () => {
 	});
 });
 
+describe('exchange rate emails', () => {
+	// The arguments public._notify_exchange writes, for a reader who mints `beta-id`.
+	const args = ['Ada Minter', 'Alpha', 'Beta', '3', '2', 'A Beta review is longer.', 'beta-id'];
+	const events = [
+		'ExchangeProposed',
+		'ExchangePending',
+		'ExchangeApproved',
+		'ExchangeDeclined',
+		'ExchangeWithdrawn',
+		'ExchangeEnded'
+	] satisfies EmailType[];
+
+	it('substitutes every placeholder', () => {
+		for (const event of events) {
+			const { subject, message } = renderEmail(event, args);
+			expect(subject, event).not.toMatch(/\$\d/);
+			expect(message, event).not.toMatch(/\$\d/);
+		}
+	});
+
+	it('states the rate as whole numbers of each currency', () => {
+		for (const event of events) {
+			const { message } = renderEmail(event, args);
+			expect(message, event).toContain('3 Alpha');
+			expect(message, event).toContain('2 Beta');
+		}
+	});
+
+	it('sends the reader to the exchange page of a currency they mint', () => {
+		const origin = 'http://localhost:5173';
+		expect(renderEmail('ExchangeProposed', args, origin).message).toContain(
+			signInUrl(origin, '/currency/beta-id/exchange#proposals')
+		);
+		expect(renderEmail('ExchangeEnded', args, origin).message).toContain(
+			signInUrl(origin, '/currency/beta-id/exchange')
+		);
+	});
+
+	it('quotes the note or reason, and leaves no gap without one', () => {
+		expect(renderEmail('ExchangeDeclined', args).message).toContain('A Beta review is longer.');
+		const blank = renderEmail('ExchangeDeclined', [...args.slice(0, 5), '', 'beta-id']);
+		expect(blank.message).not.toContain('<p></p>');
+	});
+
+	it('cannot be switched off: each is a decision or a change to a currency', () => {
+		for (const event of events) expect(OptionalEmails).not.toContain(event);
+	});
+});
+
 describe('optional notices', () => {
 	// The registry decides what a scholar may silence, and the settings interface is
 	// generated from it. A template marked optional with no label would render a control

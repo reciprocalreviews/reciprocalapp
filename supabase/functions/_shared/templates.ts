@@ -915,6 +915,72 @@ export const Emails = {
 		]
 	},
 
+	// ---- Exchange rates ------------------------------------------------------------
+	//
+	// All six take the arguments public._notify_exchange writes:
+	//   $1 who acted (the proposer, for ExchangePending)   $2 the currency converted from
+	//   $3 the currency converted to   $4 amount_from   $5 amount_to
+	//   $6 their note or reason, omitted when blank   $7 a currency the reader mints
+	//
+	// Consequential, all of them: a proposal waits on every minter of both currencies, so
+	// one who never hears of it holds it open for the rest, and the others change what the
+	// reader's currency can be converted into.
+	ExchangeProposed: {
+		subject: '$1 proposed an exchange rate between $2 and $3',
+		paragraphs: [
+			'$1 proposed that scholars be able to convert <strong>$4 $2</strong> tokens into <strong>$5 $3</strong> tokens.',
+			'$6',
+			'You are a minter of one of these currencies, so this needs your answer. A rate takes effect only when every minter of both currencies approves it, and you can decline it with a reason.',
+			'<rr-button href="{origin}/currency/$7/exchange#proposals">Review the proposal</rr-button>'
+		],
+		omitWhenBlank: [6]
+	},
+	ExchangePending: {
+		subject: 'An exchange rate between $2 and $3 is waiting for you',
+		paragraphs: [
+			'$1 proposed that scholars be able to convert <strong>$4 $2</strong> tokens into <strong>$5 $3</strong> tokens, and it is still waiting for your answer.',
+			'$6',
+			'A rate takes effect only when every minter of both currencies approves it, so the other minters are waiting on you. You can approve it, or decline it with a reason.',
+			'<rr-button href="{origin}/currency/$7/exchange#proposals">Review the proposal</rr-button>'
+		],
+		omitWhenBlank: [6]
+	},
+	ExchangeApproved: {
+		subject: 'Scholars can now convert $2 to $3',
+		paragraphs: [
+			'Every minter of $2 and $3 has approved the exchange rate, so it is now in effect: scholars can convert <strong>$4 $2</strong> tokens into <strong>$5 $3</strong> tokens.',
+			'Converting destroys the $2 tokens and creates $3 tokens, so the supply of each currency will change as scholars convert. Any minter of either currency can end the rate at any time.',
+			'<rr-button href="{origin}/currency/$7/exchange">See the rate</rr-button>'
+		]
+	},
+	ExchangeDeclined: {
+		subject: '$1 declined the exchange rate between $2 and $3',
+		paragraphs: [
+			'$1 declined the proposal to let scholars convert <strong>$4 $2</strong> tokens into <strong>$5 $3</strong> tokens, so it will not take effect.',
+			'$6',
+			'Any minter of either currency can propose a different rate.',
+			'<rr-button href="{origin}/currency/$7/exchange">Open the exchange page</rr-button>'
+		],
+		omitWhenBlank: [6]
+	},
+	ExchangeWithdrawn: {
+		subject: '$1 withdrew the exchange rate proposed between $2 and $3',
+		paragraphs: [
+			'$1 withdrew their proposal to let scholars convert <strong>$4 $2</strong> tokens into <strong>$5 $3</strong> tokens. Nothing changed, and you no longer need to answer it.',
+			'<rr-button href="{origin}/currency/$7/exchange">Open the exchange page</rr-button>'
+		]
+	},
+	ExchangeEnded: {
+		subject: '$1 ended the exchange rate from $2 to $3',
+		paragraphs: [
+			'$1 ended the rate that let scholars convert <strong>$4 $2</strong> tokens into <strong>$5 $3</strong> tokens. Scholars can no longer convert at it; tokens already converted stay as they are.',
+			'$6',
+			'Any minter of either currency can end a rate. Agreeing a new one takes every minter of both.',
+			'<rr-button href="{origin}/currency/$7/exchange">Open the exchange page</rr-button>'
+		],
+		omitWhenBlank: [6]
+	},
+
 	// ---- Venue governance ------------------------------------------------------------
 	//
 	// Things that change what somebody holds, is paid, or is responsible for. The platform

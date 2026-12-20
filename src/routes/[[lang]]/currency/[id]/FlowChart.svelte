@@ -16,6 +16,8 @@
 	const locale = getLocaleContext();
 
 	let width = $state(640);
+	/** Conversions get their own figures only once a currency has had one: most never will. */
+	const converts = $derived(flows.some((f) => f.converted_in + f.converted_out > 0));
 	let hovered = $state<number | undefined>(undefined);
 
 	const LineHeight = 96;
@@ -193,6 +195,16 @@
 					{tip.gifted}
 					<Text path={(l) => l.page.currency.health.flows.gifted} />
 				</span>
+				{#if converts}
+					<span class="aside">
+						{tip.converted_in}
+						<Text path={(l) => l.page.currency.health.flows.convertedIn} />
+					</span>
+					<span class="aside">
+						{tip.converted_out}
+						<Text path={(l) => l.page.currency.health.flows.convertedOut} />
+					</span>
+				{/if}
 				<span class="aside">
 					{tip.circulating_end.toLocaleString()}
 					<Text path={(l) => l.page.currency.health.flows.heldEnd} />
@@ -211,6 +223,14 @@
 				<th class="number"><Text path={(l) => l.page.currency.health.flows.legend.charged} /></th>
 				<th class="number"><Text path={(l) => l.page.currency.health.flows.minted} /></th>
 				<th class="number"><Text path={(l) => l.page.currency.health.flows.gifted} /></th>
+				{#if converts}
+					<th class="number">
+						<Text path={(l) => l.page.currency.health.flows.convertedIn} />
+					</th>
+					<th class="number">
+						<Text path={(l) => l.page.currency.health.flows.convertedOut} />
+					</th>
+				{/if}
 				<th class="number"><Text path={(l) => l.page.currency.health.flows.heldEnd} /></th>
 			{/snippet}
 			{#each flows as f (f.month)}
@@ -221,6 +241,10 @@
 					<td class="number">{f.charged}</td>
 					<td class="number">{f.minted}</td>
 					<td class="number">{f.gifted}</td>
+					{#if converts}
+						<td class="number">{f.converted_in}</td>
+						<td class="number">{f.converted_out}</td>
+					{/if}
 					<td class="number">{f.circulating_end}</td>
 				</tr>
 			{/each}

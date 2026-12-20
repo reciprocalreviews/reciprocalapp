@@ -92,6 +92,11 @@ export function currencyBar(currency: { id: string; name: string }, locale: Loca
 				href: `${href}/transactions`,
 				label: locale.page.currencyTransactions.title,
 				external: false
+			},
+			{
+				href: `${href}/exchange`,
+				label: locale.page.currencyExchange.title,
+				external: false
 			}
 		]
 	};

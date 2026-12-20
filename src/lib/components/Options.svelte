@@ -48,6 +48,12 @@
 {/if}
 
 <style>
+	/* Inside a form, which shrinks its children to their content, a long option would
+	   otherwise push the select past the form's edge on a phone. */
+	label {
+		max-width: 100%;
+	}
+
 	select {
 		font-family: var(--font-face);
 		font-size: var(--small-font-size);

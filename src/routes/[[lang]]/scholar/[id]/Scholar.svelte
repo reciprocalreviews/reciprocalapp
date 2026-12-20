@@ -4,6 +4,8 @@
 		PublicORCIDProfile,
 		CurrencyID,
 		CurrencyRow,
+		ExchangeRow,
+		ExchangeTask,
 		NotificationSettingRow,
 		ScholarRow,
 		SubmissionRow,
@@ -46,6 +48,7 @@
 	import { getDB, type PendingEmailVerification } from '#lib/data/CRUD.js';
 	import { handle } from '#routes/feedback.svelte.js';
 	import type Scholar from '#lib/data/Scholar.svelte.js';
+	import Link from '#lib/components/Link.svelte';
 	import Text from '#lib/locales/Text.svelte';
 	import { getAuth } from '#routes/Auth.svelte.js';
 	import { page } from '$app/state';
@@ -64,6 +67,8 @@
 		currencies,
 		pending,
 		outgoingPending,
+		rates,
+		exchangeTasks,
 		giftVenues,
 		tasks,
 		approvals,
@@ -92,6 +97,10 @@
 		minting: CurrencyRow[] | null;
 		pending: TransactionRow[] | null;
 		outgoingPending: TransactionRow[] | null;
+		/** Every active exchange rate, for the Convert link beside a balance (#34). */
+		rates: ExchangeRow[];
+		/** Exchange proposals waiting on this scholar's approval as a minter. */
+		exchangeTasks: ExchangeTask[];
 		/** The venues that take a currency this scholar holds, for the gift form. */
 		giftVenues: VenueRow[] | null;
 		tasks: ScholarTask[] | null;
@@ -355,6 +364,7 @@
 			{minting}
 			{pending}
 			{outgoingPending}
+			{exchangeTasks}
 			{tasks}
 			{approvals}
 			{compensating}
@@ -393,6 +403,13 @@
 				{#each currencies as currency, index}
 					<li data-testid={'currency-' + index}>
 						<Tokens amount={balances[currency.id] ?? 0} {currency}></Tokens>
+						<!-- Offered when a rate leaves this currency, whatever the balance: the
+						     exchange page says how many it takes. -->
+						{#if rates.some((rate) => rate.currency_from === currency.id)}
+							<Link to="/currency/{currency.id}/exchange#convert" testid="convert-{index}">
+								<Text path={(l) => l.page.scholar.paragraph.convert} />
+							</Link>
+						{/if}
 					</li>
 				{:else}
 					<Tokens amount={0}></Tokens>

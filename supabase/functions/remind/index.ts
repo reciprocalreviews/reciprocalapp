@@ -772,6 +772,14 @@ const handler = async (request: Request): Promise<Response> => {
 			}
 		}
 
+		// Exchange proposals still waiting on a minter. The database decides who is due and
+		// stamps them, so a second run the same day queues nothing.
+		const exchange = await supabase.rpc('queue_exchange_reminders');
+		if (exchange.error) {
+			rejected++;
+			console.error('Could not queue exchange proposal reminders', exchange.error);
+		} else queued += exchange.data ?? 0;
+
 		const attempted = statusReminders.length + venueReminders.length;
 		if (rejected > 0) {
 			return new Response(

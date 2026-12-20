@@ -577,7 +577,8 @@
 				"onBehalf": "You administer this venue, so you can record a submission on behalf of its authors. List the authors themselves, not yourself — the author list is what conflict of interest checks read. Each paying author will be emailed to approve their charge.",
 				"balance": "Check the paying authors' balances to enable submission.",
 				"approve": "Each paying author will need to approve their payment. Non-paying co-authors don't owe anything, so no approval is needed from them.",
-				"earnTokens": "Short on tokens? [Volunteer to review for this venue]({venue}) to earn them — reviewing is how tokens enter the community."
+				"earnTokens": "Short on tokens? [Volunteer to review for this venue]({venue}) to earn them — reviewing is how tokens enter the community.",
+				"convert": "You hold {held} {name} tokens, which convert to as many as {gets} {currency} tokens. [Convert them]({link}), then check again."
 			},
 			"field": {
 				"authorOrcid": {
@@ -2005,7 +2006,8 @@
 				"status": "Your status is public."
 			},
 			"paragraph": {
-				"youHave": "You have:"
+				"youHave": "You have:",
+				"convert": "Convert"
 			},
 			"privacy": {
 				"header": "Your data",
@@ -2041,7 +2043,8 @@
 			"header": {
 				"minters": "Minters",
 				"venues": "Venues",
-				"tokens": "Tokens"
+				"tokens": "Tokens",
+				"exchange": "Exchange"
 			},
 			"button": {
 				"mint": {
@@ -2106,7 +2109,9 @@
 			},
 			"paragraph": {
 				"mintersDescription": "These scholars are the minters for this currency. They can see and approve all transactions.",
-				"venuesDescription": "These are the venues that use this currency:"
+				"venuesDescription": "These are the venues that use this currency:",
+				"rates": "Scholars can convert tokens at these rates, agreed by the minters of both currencies.",
+				"noRates": "This currency has no exchange rate with another yet, so its tokens can't be converted."
 			},
 			"subtitle": "Currency",
 			"health": {
@@ -2138,6 +2143,8 @@
 					},
 					"minted": "minted into reserves",
 					"gifted": "gifted between scholars",
+					"convertedIn": "converted in",
+					"convertedOut": "converted out",
 					"numbers": "Show the numbers",
 					"month": "month",
 					"heldEnd": "held at month's end",
@@ -2202,7 +2209,9 @@
 				"underfunded": "**{venue}** owes {owed} tokens for work in progress, but its reserve holds {reserve}.",
 				"runway": "**{venue}**'s reserve will run out in about {weeks} weeks at its recent rate.",
 				"pendingMints": "Proposed mints waiting for a minter: **{count}**, for {tokens} tokens in all.",
-				"review": "Review proposed mints"
+				"review": "Review proposed mints",
+				"proposals": "Exchange proposals waiting for your answer: **{count}**. A proposal takes effect only when every minter of both currencies approves.",
+				"reviewProposals": "Review proposals"
 			},
 			"planner": {
 				"supply": "Supply per active scholar, reserves included: **{before}** → **{after}** submissions' worth.",
@@ -2257,6 +2266,10 @@
 				"sent": "Asked {name} to give tokens back.",
 				"notSent": "{name} wasn't emailed: they were asked in the last 90 days, or have no verified address.",
 				"unnamed": "Unnamed scholar"
+			},
+			"link": {
+				"convert": "Convert tokens or see proposals",
+				"exchange": "See proposals or propose a rate"
 			}
 		},
 		"about": {
@@ -2404,6 +2417,185 @@
 				"privacyChanges": "We may update this privacy section to reflect new practices or legal requirements. Material changes will be noted on the [Updates](/updates) page."
 			}
 		},
+		"currencyExchange": {
+			"title": "Exchange",
+			"paragraph": {
+				"intro": "The minters of two currencies can agree a rate at which scholars convert tokens from one to the other. A rate takes effect only when **every minter of both currencies** approves it, and any one of them can end it.",
+				"signIn": "Sign in to convert tokens.",
+				"noRates": "No exchange rate involves this currency yet.",
+				"noProposals": "No proposals are waiting.",
+				"noHistory": "No rate has ended and no proposal has been declined."
+			},
+			"header": {
+				"convert": "Convert tokens",
+				"rates": "Rates",
+				"proposals": "Proposals",
+				"history": "History"
+			},
+			"rate": "{from} {fromName} for {to} {toName}",
+			"short": "{from} for {to}",
+			"convert": {
+				"card": {
+					"header": "Convert your tokens",
+					"note": "Tokens are converted in whole bundles, so nothing is rounded."
+				},
+				"rate": {
+					"label": "Rate"
+				},
+				"option": "{fromName} to {toName}, {from} for {to}",
+				"bundles": {
+					"label": "Bundles of {from} for {to}"
+				},
+				"balance": "You hold **{balance}** {currency} tokens.",
+				"tooFew": "This rate converts {from} {currency} tokens at a time, and you hold {balance}.",
+				"summary": "You give **{give}** {fromName} tokens and get **{get}** {toName} tokens. Afterward you'll hold {leftFrom} {fromName} and {afterTo} {toName}.",
+				"limit": "One conversion moves at most 100 tokens. Convert again for more.",
+				"button": {
+					"label": "Convert",
+					"tip": "Convert these tokens at this rate",
+					"warn": "A conversion can't be undone. Convert?"
+				}
+			},
+			"rates": {
+				"headers": {
+					"rate": "Rate",
+					"since": "Since",
+					"converted": "Last 90 days",
+					"action": "Actions"
+				},
+				"buys": "for",
+				"converted": "{count} converted",
+				"change": {
+					"label": "Change",
+					"tip": "Propose a different rate for this pair"
+				},
+				"end": {
+					"label": "End",
+					"tip": "Stop conversions at this rate"
+				},
+				"endExplanation": "Ending a rate stops conversions at once, and the other minters are told. Starting it again needs every minter's approval.",
+				"endReason": {
+					"label": "Reason",
+					"placeholder": "Why are you ending it?"
+				},
+				"endConfirm": {
+					"label": "End this rate",
+					"tip": "Stop conversions at this rate now"
+				}
+			},
+			"proposals": {
+				"proposedBy": "Proposed by",
+				"replaces": "This would replace the current rate of {from} for {to}.",
+				"approvals": "**{approved} of {total}** minters have approved.",
+				"waiting": "Waiting for",
+				"youApproved": "You've approved this.",
+				"approve": {
+					"label": "Approve",
+					"tip": "Approve this proposal"
+				},
+				"approveLast": {
+					"label": "Approve",
+					"tip": "Approve this proposal",
+					"warn": "Yours is the last approval needed, so this takes effect now. Approve?"
+				},
+				"decline": {
+					"label": "Decline…",
+					"tip": "Decline this proposal"
+				},
+				"declineExplanation": "It takes every minter to agree, so declining settles it. The other minters are told your reason, and anyone can propose a different rate.",
+				"declineReason": {
+					"label": "Reason",
+					"placeholder": "Why are you declining?"
+				},
+				"declineConfirm": {
+					"label": "Decline this proposal",
+					"tip": "Decline and tell the other minters why"
+				},
+				"withdraw": {
+					"label": "Withdraw",
+					"tip": "Withdraw your proposal",
+					"warn": "Withdraw this proposal?"
+				}
+			},
+			"propose": {
+				"card": {
+					"header": "Propose a rate",
+					"note": "A rate goes one way. Propose the other direction separately."
+				},
+				"other": {
+					"label": "Other currency"
+				},
+				"direction": {
+					"label": "Direction"
+				},
+				"directionOption": "{from} to {to}",
+				"amountFrom": {
+					"label": "Tokens given",
+					"placeholder": "1"
+				},
+				"amountTo": {
+					"label": "Tokens received",
+					"placeholder": "1"
+				},
+				"invalidAmount": "A whole number from 1 to 100.",
+				"note": {
+					"label": "Why this rate?",
+					"placeholder": "What the other minters should know"
+				},
+				"preview": "**{from}** {fromName} tokens would buy **{to}** {toName} tokens.",
+				"replaces": "This would replace the current rate of {from} for {to}.",
+				"sole": "You're the only minter of both currencies, so this takes effect as soon as you propose it.",
+				"needs": "It takes effect once the other {count} minters of the two currencies approve. They'll be emailed.",
+				"needsOne": "It takes effect once the other minter of the two currencies approves. They'll be emailed.",
+				"open": "A proposal for this pair and direction is already open. Decide that one first.",
+				"noOthers": "There's no other currency to exchange with yet.",
+				"button": {
+					"label": "Propose",
+					"tip": "Propose this rate to the other minters"
+				},
+				"buttonSole": {
+					"label": "Propose",
+					"tip": "Put this rate into effect",
+					"warn": "You're the only minter of both currencies, so this takes effect now. Continue?"
+				}
+			},
+			"planner": {
+				"units": "A typical submission costs **{fromUnit}** {fromName} tokens and **{toUnit}** {toName} tokens.",
+				"noUnits": "One of these currencies has no venue that charges, so there's no typical cost to compare.",
+				"parity": "At {from} for {to}, a submission would cost the same in both.",
+				"suggest": {
+					"label": "Use {from} for {to}",
+					"tip": "Fill in the rate at which a submission costs the same in both"
+				},
+				"generous": "This rate gives {fromName} holders {percent}% more than that.",
+				"stingy": "This rate gives {fromName} holders {percent}% less than that."
+			},
+			"history": {
+				"headers": {
+					"rate": "Rate",
+					"outcome": "Outcome",
+					"when": "When",
+					"reason": "Reason"
+				},
+				"status": {
+					"ended": "Ended",
+					"replaced": "Replaced",
+					"declined": "Declined",
+					"withdrawn": "Withdrawn"
+				}
+			},
+			"feedback": {
+				"notLoaded": "Unable to load this currency's exchange rates.",
+				"proposed": "Proposed. The other minters have been emailed.",
+				"proposedActive": "This rate is now in effect.",
+				"approved": "Approved. It takes effect once every minter has approved.",
+				"approvedActive": "Approved. This rate is now in effect.",
+				"declined": "Declined. The other minters have been told.",
+				"withdrawn": "Withdrawn.",
+				"ended": "This rate has ended.",
+				"converted": "Converted {given} tokens to {received}."
+			}
+		},
 		"currencyTransactions": {
 			"title": "Transactions",
 			"paragraph": {
@@ -2530,6 +2722,8 @@
 			},
 			"cell": {
 				"minted": "minted",
+				"convertedIn": "converted from another currency",
+				"convertedOut": "converted to another currency",
 				"pendingApproval": "Waiting for a venue admin or minter to approve.",
 				"pendingPayer": "Waiting for the payer to approve.",
 				"reminded": "Reminder sent.",
@@ -2789,13 +2983,15 @@
 					"transaction": "Transaction",
 					"pendingAssignment": "Pending assignment",
 					"pendingCompensation": "Compensation to approve",
-					"outgoingTransaction": "Pending approval"
+					"outgoingTransaction": "Pending approval",
+					"exchange": "Exchange rate"
 				},
 				"editor": {
 					"unstaffed": "needs reviewers",
 					"ready": "ready to be marked done"
 				},
-				"pendingTransactionsAfter": "pending transactions to approve"
+				"pendingTransactionsAfter": "pending transactions to approve",
+				"exchangeAfter": "is proposed and awaits your approval"
 			},
 			"tip": {
 				"tasks": "These are tasks you need to complete."
@@ -3184,6 +3380,17 @@
 		"CallForVolunteersUnverified": "A call for volunteers replies to you, so it needs a verified contact address.",
 		"CallForVolunteersStatus": "Unable to check who would receive a call for volunteers.",
 		"LoadLargestHolders": "Unable to load the currency's largest holders.",
+		"LoadExchange": "Unable to load exchange rates.",
+		"ProposeExchange": "Unable to propose this rate.",
+		"ExchangeProposalExists": "A proposal for this pair and direction is already open.",
+		"ApproveExchange": "Unable to approve this proposal.",
+		"DeclineExchange": "Unable to decline this proposal.",
+		"WithdrawExchange": "Unable to withdraw this proposal.",
+		"ExchangeNotOpen": "This proposal was already approved, declined or withdrawn.",
+		"EndExchange": "Unable to end this rate.",
+		"ExchangeNotActive": "This exchange rate is no longer in effect.",
+		"ConvertTokens": "Unable to convert these tokens.",
+		"ConversionTooLarge": "One conversion can move at most 100 tokens.",
 		"RequestTokenReturn": "Unable to send the request.",
 		"RequestTokenReturnUnverified": "A request replies to you, so verify your contact email on your profile first.",
 		"MintTooLarge": "A single mint can create at most 20 tokens.",

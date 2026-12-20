@@ -380,6 +380,9 @@
             "ApproveAssignment": {
               "type": "string"
             },
+            "ApproveExchange": {
+              "type": "string"
+            },
             "ApproveProposalCannotUpdateVenue": {
               "type": "string"
             },
@@ -466,6 +469,13 @@
             "CompleteAssignmentVenueNotFound": {
               "type": "string"
             },
+            "ConversionTooLarge": {
+              "description": "RR040: a conversion may destroy or create at most 100 tokens.",
+              "type": "string"
+            },
+            "ConvertTokens": {
+              "type": "string"
+            },
             "CreateAssignment": {
               "type": "string"
             },
@@ -505,6 +515,9 @@
               "type": "string"
             },
             "DeclareConflict": {
+              "type": "string"
+            },
+            "DeclineExchange": {
               "type": "string"
             },
             "DeclineOffer": {
@@ -661,11 +674,26 @@
             "EmailScholar": {
               "type": "string"
             },
+            "EndExchange": {
+              "type": "string"
+            },
             "EnsureScholar": {
               "type": "string"
             },
             "EraseScholar": {
               "description": "Erasing a scholar's account failed.",
+              "type": "string"
+            },
+            "ExchangeNotActive": {
+              "description": "RR041: the rate ended or was replaced.",
+              "type": "string"
+            },
+            "ExchangeNotOpen": {
+              "description": "RR039: the proposal was already approved, declined or withdrawn.",
+              "type": "string"
+            },
+            "ExchangeProposalExists": {
+              "description": "RR038: a proposal for the same pair and direction is already open.",
               "type": "string"
             },
             "ExpertiseRequired": {
@@ -707,6 +735,9 @@
               "type": "string"
             },
             "LoadDeclineReason": {
+              "type": "string"
+            },
+            "LoadExchange": {
               "type": "string"
             },
             "LoadLargestHolders": {
@@ -826,6 +857,9 @@
             },
             "PromoteSteward": {
               "description": "Promoting a scholar to steward failed.",
+              "type": "string"
+            },
+            "ProposeExchange": {
               "type": "string"
             },
             "ProposeThanks": {
@@ -994,6 +1028,9 @@
               "type": "string"
             },
             "VerifyEmail": {
+              "type": "string"
+            },
+            "WithdrawExchange": {
               "type": "string"
             }
           },
@@ -1184,6 +1221,17 @@
             "LoadToken",
             "LoadCurrencyHealth",
             "LoadLargestHolders",
+            "LoadExchange",
+            "ProposeExchange",
+            "ExchangeProposalExists",
+            "ApproveExchange",
+            "DeclineExchange",
+            "WithdrawExchange",
+            "ExchangeNotOpen",
+            "EndExchange",
+            "ExchangeNotActive",
+            "ConvertTokens",
+            "ConversionTooLarge",
             "MintTooLarge",
             "CurrencyMerged",
             "CurrencyMerging",
@@ -2504,8 +2552,15 @@
                     "pendingMints": {
                       "type": "string"
                     },
+                    "proposals": {
+                      "description": "Exchange proposals waiting on this minter: `{count}`.",
+                      "type": "string"
+                    },
                     "review": {
                       "description": "The link on the pending-mints alert, to the currency's transactions.",
+                      "type": "string"
+                    },
+                    "reviewProposals": {
                       "type": "string"
                     },
                     "runway": {
@@ -2530,7 +2585,9 @@
                     "underfunded",
                     "runway",
                     "pendingMints",
-                    "review"
+                    "review",
+                    "proposals",
+                    "reviewProposals"
                   ],
                   "type": "object"
                 },
@@ -2662,6 +2719,9 @@
                 "header": {
                   "additionalProperties": false,
                   "properties": {
+                    "exchange": {
+                      "type": "string"
+                    },
                     "minters": {
                       "type": "string"
                     },
@@ -2675,7 +2735,8 @@
                   "required": [
                     "minters",
                     "venues",
-                    "tokens"
+                    "tokens",
+                    "exchange"
                   ],
                   "type": "object"
                 },
@@ -2763,6 +2824,13 @@
                         "about": {
                           "type": "string"
                         },
+                        "convertedIn": {
+                          "description": "Shown only for a currency that has had conversions.",
+                          "type": "string"
+                        },
+                        "convertedOut": {
+                          "type": "string"
+                        },
                         "gifted": {
                           "type": "string"
                         },
@@ -2824,6 +2892,8 @@
                         "legend",
                         "minted",
                         "gifted",
+                        "convertedIn",
+                        "convertedOut",
                         "heldEnd",
                         "quiet",
                         "numbers",
@@ -3151,6 +3221,25 @@
                   ],
                   "type": "object"
                 },
+                "link": {
+                  "additionalProperties": false,
+                  "description": "Links to the currency's Exchange page.",
+                  "properties": {
+                    "convert": {
+                      "description": "When a rate is active.",
+                      "type": "string"
+                    },
+                    "exchange": {
+                      "description": "When none is.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "convert",
+                    "exchange"
+                  ],
+                  "type": "object"
+                },
                 "note": {
                   "additionalProperties": false,
                   "properties": {
@@ -3181,13 +3270,22 @@
                     "mintersDescription": {
                       "type": "string"
                     },
+                    "noRates": {
+                      "type": "string"
+                    },
+                    "rates": {
+                      "description": "Above the list of active rates.",
+                      "type": "string"
+                    },
                     "venuesDescription": {
                       "type": "string"
                     }
                   },
                   "required": [
                     "mintersDescription",
-                    "venuesDescription"
+                    "venuesDescription",
+                    "rates",
+                    "noRates"
                   ],
                   "type": "object"
                 },
@@ -3262,6 +3360,7 @@
                 "feedback",
                 "tip",
                 "header",
+                "link",
                 "button",
                 "note",
                 "field",
@@ -3274,6 +3373,493 @@
                 "alert",
                 "holders",
                 "planner"
+              ],
+              "type": "object"
+            },
+            "currencyExchange": {
+              "additionalProperties": false,
+              "description": "The exchange page of a currency (#34): rates with other currencies, converting at them, and the proposals minters are deciding.",
+              "properties": {
+                "convert": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balance": {
+                      "description": "`{balance}` `{currency}`.",
+                      "type": "string"
+                    },
+                    "bundles": {
+                      "$ref": "#/definitions/SliderText",
+                      "description": "How many bundles; `{from}` and `{to}` are one bundle."
+                    },
+                    "button": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "card": {
+                      "$ref": "#/definitions/CardText"
+                    },
+                    "limit": {
+                      "description": "The 100-token bound is what stops the slider, not the balance.",
+                      "type": "string"
+                    },
+                    "option": {
+                      "description": "One option: `{fromName}`, `{toName}`, `{from}`, `{to}`.",
+                      "type": "string"
+                    },
+                    "rate": {
+                      "$ref": "#/definitions/OptionsText",
+                      "description": "Which rate to convert at."
+                    },
+                    "summary": {
+                      "description": "`{give}` `{fromName}`, `{get}` `{toName}`, `{leftFrom}`, `{afterTo}`.",
+                      "type": "string"
+                    },
+                    "tooFew": {
+                      "description": "Too few to convert once: `{from}`, `{currency}`, `{balance}`.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "card",
+                    "rate",
+                    "option",
+                    "bundles",
+                    "balance",
+                    "tooFew",
+                    "summary",
+                    "limit",
+                    "button"
+                  ],
+                  "type": "object"
+                },
+                "feedback": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "approved": {
+                      "type": "string"
+                    },
+                    "approvedActive": {
+                      "type": "string"
+                    },
+                    "converted": {
+                      "description": "`{given}` and `{received}`.",
+                      "type": "string"
+                    },
+                    "declined": {
+                      "type": "string"
+                    },
+                    "ended": {
+                      "type": "string"
+                    },
+                    "notLoaded": {
+                      "type": "string"
+                    },
+                    "proposed": {
+                      "type": "string"
+                    },
+                    "proposedActive": {
+                      "type": "string"
+                    },
+                    "withdrawn": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "notLoaded",
+                    "proposed",
+                    "proposedActive",
+                    "approved",
+                    "approvedActive",
+                    "declined",
+                    "withdrawn",
+                    "ended",
+                    "converted"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "convert": {
+                      "type": "string"
+                    },
+                    "history": {
+                      "type": "string"
+                    },
+                    "proposals": {
+                      "type": "string"
+                    },
+                    "rates": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "convert",
+                    "rates",
+                    "proposals",
+                    "history"
+                  ],
+                  "type": "object"
+                },
+                "history": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "headers": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "outcome": {
+                          "type": "string"
+                        },
+                        "rate": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "rate",
+                        "outcome",
+                        "when",
+                        "reason"
+                      ],
+                      "type": "object"
+                    },
+                    "status": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "declined": {
+                          "type": "string"
+                        },
+                        "ended": {
+                          "type": "string"
+                        },
+                        "replaced": {
+                          "type": "string"
+                        },
+                        "withdrawn": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ended",
+                        "replaced",
+                        "declined",
+                        "withdrawn"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "headers",
+                    "status"
+                  ],
+                  "type": "object"
+                },
+                "paragraph": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "intro": {
+                      "description": "What a rate is and who decides it.",
+                      "type": "string"
+                    },
+                    "noHistory": {
+                      "type": "string"
+                    },
+                    "noProposals": {
+                      "type": "string"
+                    },
+                    "noRates": {
+                      "description": "No active rate involves this currency.",
+                      "type": "string"
+                    },
+                    "signIn": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "intro",
+                    "signIn",
+                    "noRates",
+                    "noProposals",
+                    "noHistory"
+                  ],
+                  "type": "object"
+                },
+                "planner": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "generous": {
+                      "description": "The proposed rate values `{fromName}` above parity: `{percent}`.",
+                      "type": "string"
+                    },
+                    "noUnits": {
+                      "description": "One of the currencies has no venue that charges.",
+                      "type": "string"
+                    },
+                    "parity": {
+                      "description": "`{from}` for `{to}`.",
+                      "type": "string"
+                    },
+                    "stingy": {
+                      "description": "The proposed rate values `{fromName}` below parity: `{percent}`.",
+                      "type": "string"
+                    },
+                    "suggest": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "Label carries `{from}` and `{to}`."
+                    },
+                    "units": {
+                      "description": "`{fromUnit}` `{fromName}`, `{toUnit}` `{toName}`.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "units",
+                    "noUnits",
+                    "parity",
+                    "suggest",
+                    "generous",
+                    "stingy"
+                  ],
+                  "type": "object"
+                },
+                "proposals": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "approvals": {
+                      "description": "`{approved}` of `{total}`.",
+                      "type": "string"
+                    },
+                    "approve": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "approveLast": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "Approve, when the viewer's is the last approval needed."
+                    },
+                    "decline": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "declineConfirm": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "declineExplanation": {
+                      "type": "string"
+                    },
+                    "declineReason": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "proposedBy": {
+                      "description": "Followed by a link to the proposer.",
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "description": "The proposal changes a rate: `{from}` for `{to}` is the current one.",
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "type": "string"
+                    },
+                    "withdraw": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "youApproved": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "proposedBy",
+                    "replaces",
+                    "approvals",
+                    "waiting",
+                    "youApproved",
+                    "approve",
+                    "approveLast",
+                    "decline",
+                    "declineExplanation",
+                    "declineReason",
+                    "declineConfirm",
+                    "withdraw"
+                  ],
+                  "type": "object"
+                },
+                "propose": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amountFrom": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "amountTo": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "button": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "buttonSole": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "Propose, when it takes effect at once."
+                    },
+                    "card": {
+                      "$ref": "#/definitions/CardText"
+                    },
+                    "direction": {
+                      "$ref": "#/definitions/OptionsText"
+                    },
+                    "directionOption": {
+                      "description": "`{from}` to `{to}`, both currency names.",
+                      "type": "string"
+                    },
+                    "invalidAmount": {
+                      "description": "A number field's error.",
+                      "type": "string"
+                    },
+                    "needs": {
+                      "description": "`{count}` other minters must approve.",
+                      "type": "string"
+                    },
+                    "needsOne": {
+                      "description": "Exactly one other minter must approve.",
+                      "type": "string"
+                    },
+                    "noOthers": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "open": {
+                      "description": "A proposal for this pair and direction is already open.",
+                      "type": "string"
+                    },
+                    "other": {
+                      "$ref": "#/definitions/OptionsText"
+                    },
+                    "preview": {
+                      "description": "`{from}` `{fromName}`, `{to}` `{toName}`.",
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "description": "`{from}` for `{to}` is the active rate this would replace.",
+                      "type": "string"
+                    },
+                    "sole": {
+                      "description": "The viewer is the only minter of both currencies.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "card",
+                    "other",
+                    "direction",
+                    "directionOption",
+                    "amountFrom",
+                    "amountTo",
+                    "invalidAmount",
+                    "note",
+                    "preview",
+                    "replaces",
+                    "sole",
+                    "needs",
+                    "needsOne",
+                    "open",
+                    "noOthers",
+                    "button",
+                    "buttonSole"
+                  ],
+                  "type": "object"
+                },
+                "rate": {
+                  "description": "A rate in full: `{from}` `{fromName}` tokens for `{to}` `{toName}` tokens.",
+                  "type": "string"
+                },
+                "rates": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "buys": {
+                      "description": "Between the two halves of a rate in the table: 3 A `for` 2 B.",
+                      "type": "string"
+                    },
+                    "change": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "converted": {
+                      "description": "`{count}` tokens converted in the last 90 days.",
+                      "type": "string"
+                    },
+                    "end": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "endConfirm": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "endExplanation": {
+                      "description": "Shown in the dialog before a minter ends a rate.",
+                      "type": "string"
+                    },
+                    "endReason": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "headers": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "converted": {
+                          "type": "string"
+                        },
+                        "rate": {
+                          "type": "string"
+                        },
+                        "since": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "rate",
+                        "since",
+                        "converted",
+                        "action"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "headers",
+                    "buys",
+                    "converted",
+                    "change",
+                    "end",
+                    "endExplanation",
+                    "endReason",
+                    "endConfirm"
+                  ],
+                  "type": "object"
+                },
+                "short": {
+                  "description": "A rate in brief: `{from}` for `{to}`.",
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "paragraph",
+                "header",
+                "rate",
+                "short",
+                "convert",
+                "rates",
+                "proposals",
+                "propose",
+                "planner",
+                "history",
+                "feedback"
               ],
               "type": "object"
             },
@@ -3742,6 +4328,10 @@
                     "balance": {
                       "type": "string"
                     },
+                    "convert": {
+                      "description": "The submitter holds another currency that converts into this venue's: `{held}` `{name}`, `{gets}` `{currency}`, `{link}`.",
+                      "type": "string"
+                    },
                     "earnTokens": {
                       "description": "Shown when a balance check fails: how to earn the tokens. {venue} is the venue's URL.",
                       "type": "string"
@@ -3760,7 +4350,8 @@
                     "onBehalf",
                     "balance",
                     "approve",
-                    "earnTokens"
+                    "earnTokens",
+                    "convert"
                   ],
                   "type": "object"
                 },
@@ -4625,12 +5216,17 @@
                 "paragraph": {
                   "additionalProperties": false,
                   "properties": {
+                    "convert": {
+                      "description": "A link beside a balance, to the currency's exchange page.",
+                      "type": "string"
+                    },
                     "youHave": {
                       "type": "string"
                     }
                   },
                   "required": [
-                    "youHave"
+                    "youHave",
+                    "convert"
                   ],
                   "type": "object"
                 },
@@ -8786,6 +9382,7 @@
             "settings",
             "scholar",
             "currency",
+            "currencyExchange",
             "currencyTransactions",
             "scholarTransactions",
             "login",
@@ -9945,9 +10542,17 @@
                       ],
                       "type": "object"
                     },
+                    "exchangeAfter": {
+                      "description": "After a link naming a proposed exchange rate.",
+                      "type": "string"
+                    },
                     "kind": {
                       "additionalProperties": false,
                       "properties": {
+                        "exchange": {
+                          "description": "An exchange rate proposal awaiting this minter.",
+                          "type": "string"
+                        },
                         "invitation": {
                           "type": "string"
                         },
@@ -9970,7 +10575,8 @@
                         "transaction",
                         "pendingAssignment",
                         "pendingCompensation",
-                        "outgoingTransaction"
+                        "outgoingTransaction",
+                        "exchange"
                       ],
                       "type": "object"
                     },
@@ -9981,7 +10587,8 @@
                   "required": [
                     "kind",
                     "editor",
-                    "pendingTransactionsAfter"
+                    "pendingTransactionsAfter",
+                    "exchangeAfter"
                   ],
                   "type": "object"
                 },
@@ -10061,6 +10668,14 @@
                     "allLoaded": {
                       "type": "string"
                     },
+                    "convertedIn": {
+                      "description": "In the From column: tokens created by converting from another currency.",
+                      "type": "string"
+                    },
+                    "convertedOut": {
+                      "description": "In the To column: tokens destroyed by converting to another currency.",
+                      "type": "string"
+                    },
                     "minted": {
                       "type": "string"
                     },
@@ -10079,6 +10694,8 @@
                   },
                   "required": [
                     "minted",
+                    "convertedIn",
+                    "convertedOut",
                     "pendingApproval",
                     "pendingPayer",
                     "reminded",

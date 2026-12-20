@@ -248,7 +248,9 @@
 					slug={venues.find((v) => v.id === transaction.from_venue)?.slug ?? null}
 					name={venues.find((v) => v.id === transaction.from_venue)?.title ??
 						locale().view.transactions.error.unknownVenue}
-				></VenueLink>{:else}<em>{locale().view.transactions.cell.minted}</em>{/if}
+				></VenueLink>{:else if transaction.exchange !== null}<em>
+					{locale().view.transactions.cell.convertedIn}
+				</em>{:else}<em>{locale().view.transactions.cell.minted}</em>{/if}
 		</td>
 		<td>
 			{#if transaction.to_scholar}<ScholarLink
@@ -260,7 +262,9 @@
 					slug={venues.find((v) => v.id === transaction.to_venue)?.slug ?? null}
 					name={venues.find((v) => v.id === transaction.to_venue)?.title ??
 						locale().view.transactions.error.unknownVenue}
-				></VenueLink>{/if}
+				></VenueLink>{:else if transaction.exchange !== null}<em>
+					{locale().view.transactions.cell.convertedOut}
+				</em>{/if}
 		</td>
 		<td>
 			<Note path={() => transaction.purpose} />

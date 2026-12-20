@@ -18,6 +18,19 @@ export type SupporterRow = Tables['supporters']['Row'];
 export type SupporterID = SupporterRow['id'];
 export type CurrencyRow = Tables['currencies']['Row'];
 export type CurrencyID = CurrencyRow['id'];
+/** An exchange rate between two currencies, or a merger of one into the other, from
+ * proposal to its end (supabase/schemas/exchanges.sql). */
+export type ExchangeRow = Tables['exchanges']['Row'];
+export type ExchangeID = ExchangeRow['id'];
+export type ExchangeStatus = Database['public']['Enums']['exchange_status'];
+/** An open exchange proposal waiting on a minter, with the names its task row shows and
+ * the currency, one they mint, whose exchange page decides it. */
+export type ExchangeTask = {
+	exchange: ExchangeRow;
+	fromName: string;
+	toName: string;
+	currency: CurrencyID;
+};
 export type VenueRow = Tables['venues']['Row'];
 export type VenueID = VenueRow['id'];
 export type RoleRow = Tables['roles']['Row'];

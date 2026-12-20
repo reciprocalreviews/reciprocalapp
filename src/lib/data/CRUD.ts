@@ -8,6 +8,8 @@ import type {
 import {
 	type CurrencyID,
 	type CurrencyRow,
+	type ExchangeID,
+	type ExchangeRow,
 	type ConflictRow,
 	type ProposalID,
 	type ProposalRow,
@@ -1177,6 +1179,39 @@ export default abstract class CRUD {
 		name: string,
 		note: string
 	): Promise<Result>;
+	/** Every exchange rate and merger a currency is part of, on either side, newest first:
+	 * open proposals, active rates and their history. */
+	abstract getCurrencyExchanges(currency: CurrencyID): Promise<ReadResult<ExchangeRow[] | null>>;
+	/** Every active exchange rate on the platform. */
+	abstract getActiveExchanges(): Promise<ReadResult<ExchangeRow[] | null>>;
+	/** The open proposals waiting on a minter of any of these currencies. */
+	abstract getOpenExchanges(currencies: CurrencyID[]): Promise<ReadResult<ExchangeRow[] | null>>;
+	/** Tokens converted through each of a currency's exchanges in the last 90 days, counted in
+	 * the currency converted from, keyed by exchange id. Signed-in scholars only. */
+	abstract getExchangeVolumes(currency: CurrencyID): Promise<ReadResult<Record<string, number>>>;
+	/** A minter proposes that `amountFrom` tokens of one currency buy `amountTo` of another.
+	 * Resolves with whether it took effect at once, which it does when the proposer is the
+	 * only minter of both. */
+	abstract proposeExchange(
+		from: CurrencyID,
+		to: CurrencyID,
+		amountFrom: number,
+		amountTo: number,
+		note: string
+	): Promise<Result<{ id: ExchangeID; active: boolean }>>;
+	/** A minter approves a proposal. Resolves with whether that put it into effect. */
+	abstract approveExchange(exchange: ExchangeID): Promise<Result<boolean>>;
+	/** A minter declines a proposal, saying why. */
+	abstract declineExchange(exchange: ExchangeID, reason: string): Promise<Result>;
+	/** The proposer withdraws a proposal. */
+	abstract withdrawExchange(exchange: ExchangeID): Promise<Result>;
+	/** One minter of either currency ends an active rate at once. */
+	abstract endExchange(exchange: ExchangeID, reason: string): Promise<Result>;
+	/** The signed-in scholar converts `bundles` bundles of their own tokens at an active rate. */
+	abstract convertTokens(
+		exchange: ExchangeID,
+		bundles: number
+	): Promise<Result<{ given: number; received: number }>>;
 	/** How many tokens the scholar holds, keyed by currency id. */
 	abstract getScholarBalances(scholar: ScholarID): Promise<ReadResult<Record<string, number>>>;
 	/** The scholar's total token count across every currency, for the header balance. */

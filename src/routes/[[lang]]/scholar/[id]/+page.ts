@@ -67,6 +67,30 @@ export const load: PageLoad = async ({ parent, params }) => {
 		minting ? minting.map((c) => c.id) : []
 	);
 
+	// Exchange rates (#34). The rates a scholar could convert their own tokens at, for the
+	// Convert link beside each balance; and, for a minter, the proposals still waiting on
+	// their approval, which are tasks. Both are the viewer's own business only.
+	const mintingIDs = minting ? minting.map((c) => c.id) : [];
+	const [{ data: rates }, { data: openExchanges }] = viewingSelf
+		? await Promise.all([db.getActiveExchanges(), db.getOpenExchanges(mintingIDs)])
+		: [{ data: [] }, { data: [] }];
+	const awaiting = (openExchanges ?? []).filter((x) => !x.approvers.includes(scholarID));
+	const { data: exchangeCurrencies } =
+		awaiting.length > 0
+			? await db.getCurrenciesByIDs([
+					...new Set(awaiting.flatMap((x) => [x.currency_from, x.currency_to]))
+				])
+			: { data: [] };
+	const currencyName = (id: string) => exchangeCurrencies?.find((c) => c.id === id)?.name ?? '';
+	const exchangeTasks = awaiting.map((exchange) => ({
+		exchange,
+		fromName: currencyName(exchange.currency_from),
+		toName: currencyName(exchange.currency_to),
+		currency: mintingIDs.includes(exchange.currency_from)
+			? exchange.currency_from
+			: exchange.currency_to
+	}));
+
 	// Get proposed transactions where the scholar is the source
 	const { data: outgoingPending } = await db.getOutgoingPendingTransactions(scholarID);
 
@@ -126,6 +150,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		minting: minting,
 		pending: pending,
 		outgoingPending: outgoingPending,
+		rates: rates ?? [],
+		exchangeTasks,
 		tasks: tasks,
 		approvals: approvals,
 		compensating: compensating,

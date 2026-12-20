@@ -31,8 +31,8 @@ select tests.create_currency(array[:'minter']::uuid[]) as other \gset
 select tests.create_venue(:'cur', array[:'admin']::uuid[]) as ven \gset
 select tests.create_venue(:'other', array[:'admin']::uuid[]) as other_ven \gset
 
-insert into public.exchanges (currency_from, currency_to, ratio)
-values (:'cur', :'other', 1)
+insert into public.exchanges (currency_from, currency_to, amount_from, amount_to, proposer)
+values (:'cur', :'other', 1, 1, :'minter')
 returning id as xch \gset
 
 select tests.authenticate_as(:'minter');

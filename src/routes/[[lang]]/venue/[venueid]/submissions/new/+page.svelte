@@ -37,7 +37,14 @@
 	</Page>
 {:else}
 	<Page {title} context={venueBarName(venue)}>
-		<NewSubmission {venue} {submissionTypes} {priorSubmissions} {initialManuscript} {scholarORCID}
+		<NewSubmission
+			{venue}
+			{submissionTypes}
+			{priorSubmissions}
+			{initialManuscript}
+			{scholarORCID}
+			conversions={data.conversions}
+			currencyName={data.currencyName}
 		></NewSubmission>
 	</Page>
 {/if}

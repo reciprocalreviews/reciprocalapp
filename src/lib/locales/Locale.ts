@@ -508,6 +508,9 @@ export type LocaleText = {
 				/** Shown when a balance check fails: how to earn the tokens.
 				 * {venue} is the venue's URL. */
 				earnTokens: string;
+				/** The submitter holds another currency that converts into this venue's: `{held}`
+				 * `{name}`, `{gets}` `{currency}`, `{link}`. */
+				convert: string;
 			};
 			field: {
 				authorOrcid: TextFieldText & {
@@ -1847,6 +1850,8 @@ export type LocaleText = {
 			};
 			paragraph: {
 				youHave: string;
+				/** A link beside a balance, to the currency's exchange page. */
+				convert: string;
 			};
 			/** The scholar's own data-rights controls: export and erasure. Only ever
 			 * shown to the scholar themselves. */
@@ -1873,6 +1878,14 @@ export type LocaleText = {
 				minters: string;
 				venues: string;
 				tokens: string;
+				exchange: string;
+			};
+			/** Links to the currency's Exchange page. */
+			link: {
+				/** When a rate is active. */
+				convert: string;
+				/** When none is. */
+				exchange: string;
 			};
 			button: {
 				mint: ButtonText;
@@ -1904,6 +1917,9 @@ export type LocaleText = {
 			paragraph: {
 				mintersDescription: string;
 				venuesDescription: string;
+				/** Above the list of active rates. */
+				rates: string;
+				noRates: string;
 			};
 			/** The health section: whether the currency is doing its job. Visible to every
 			 * signed-in scholar; per-scholar breakdowns are withheld below a privacy floor. */
@@ -1937,6 +1953,9 @@ export type LocaleText = {
 					/** The tooltip and table row for a month. */
 					minted: string;
 					gifted: string;
+					/** Shown only for a currency that has had conversions. */
+					convertedIn: string;
+					convertedOut: string;
 					heldEnd: string;
 					/** In place of the chart when nothing moved all year. */
 					quiet: string;
@@ -2016,6 +2035,9 @@ export type LocaleText = {
 				pendingMints: string;
 				/** The link on the pending-mints alert, to the currency's transactions. */
 				review: string;
+				/** Exchange proposals waiting on this minter: `{count}`. */
+				proposals: string;
+				reviewProposals: string;
 			};
 			/** The minters' card listing the largest holders, and asking them to give tokens back (#70). */
 			holders: {
@@ -2060,6 +2082,147 @@ export type LocaleText = {
 				suggest: ButtonText;
 				/** `{max}` the target's high end. */
 				exceeds: string;
+			};
+		};
+		/** The exchange page of a currency (#34): rates with other currencies, converting at
+		 * them, and the proposals minters are deciding. */
+		currencyExchange: {
+			title: string;
+			paragraph: {
+				/** What a rate is and who decides it. */
+				intro: string;
+				signIn: string;
+				/** No active rate involves this currency. */
+				noRates: string;
+				noProposals: string;
+				noHistory: string;
+			};
+			header: {
+				convert: string;
+				rates: string;
+				proposals: string;
+				history: string;
+			};
+			/** A rate in full: `{from}` `{fromName}` tokens for `{to}` `{toName}` tokens. */
+			rate: string;
+			/** A rate in brief: `{from}` for `{to}`. */
+			short: string;
+			convert: {
+				card: CardText;
+				/** Which rate to convert at. */
+				rate: OptionsText;
+				/** One option: `{fromName}`, `{toName}`, `{from}`, `{to}`. */
+				option: string;
+				/** How many bundles; `{from}` and `{to}` are one bundle. */
+				bundles: SliderText;
+				/** `{balance}` `{currency}`. */
+				balance: string;
+				/** Too few to convert once: `{from}`, `{currency}`, `{balance}`. */
+				tooFew: string;
+				/** `{give}` `{fromName}`, `{get}` `{toName}`, `{leftFrom}`, `{afterTo}`. */
+				summary: string;
+				/** The 100-token bound is what stops the slider, not the balance. */
+				limit: string;
+				button: ConfirmButtonText;
+			};
+			rates: {
+				headers: {
+					rate: string;
+					since: string;
+					converted: string;
+					action: string;
+				};
+				/** Between the two halves of a rate in the table: 3 A `for` 2 B. */
+				buys: string;
+				/** `{count}` tokens converted in the last 90 days. */
+				converted: string;
+				change: ButtonText;
+				end: ButtonText;
+				/** Shown in the dialog before a minter ends a rate. */
+				endExplanation: string;
+				endReason: TextFieldText;
+				endConfirm: ButtonText;
+			};
+			proposals: {
+				/** Followed by a link to the proposer. */
+				proposedBy: string;
+				/** The proposal changes a rate: `{from}` for `{to}` is the current one. */
+				replaces: string;
+				/** `{approved}` of `{total}`. */
+				approvals: string;
+				waiting: string;
+				youApproved: string;
+				approve: ButtonText;
+				/** Approve, when the viewer's is the last approval needed. */
+				approveLast: ConfirmButtonText;
+				decline: ButtonText;
+				declineExplanation: string;
+				declineReason: TextFieldText;
+				declineConfirm: ButtonText;
+				withdraw: ConfirmButtonText;
+			};
+			propose: {
+				card: CardText;
+				other: OptionsText;
+				direction: OptionsText;
+				/** `{from}` to `{to}`, both currency names. */
+				directionOption: string;
+				amountFrom: TextFieldText;
+				amountTo: TextFieldText;
+				/** A number field's error. */
+				invalidAmount: string;
+				note: TextFieldText;
+				/** `{from}` `{fromName}`, `{to}` `{toName}`. */
+				preview: string;
+				/** `{from}` for `{to}` is the active rate this would replace. */
+				replaces: string;
+				/** The viewer is the only minter of both currencies. */
+				sole: string;
+				/** `{count}` other minters must approve. */
+				needs: string;
+				/** Exactly one other minter must approve. */
+				needsOne: string;
+				/** A proposal for this pair and direction is already open. */
+				open: string;
+				noOthers: string;
+				button: ButtonText;
+				/** Propose, when it takes effect at once. */
+				buttonSole: ConfirmButtonText;
+			};
+			planner: {
+				/** `{fromUnit}` `{fromName}`, `{toUnit}` `{toName}`. */
+				units: string;
+				/** One of the currencies has no venue that charges. */
+				noUnits: string;
+				/** `{from}` for `{to}`. */
+				parity: string;
+				/** Label carries `{from}` and `{to}`. */
+				suggest: ButtonText;
+				/** The proposed rate values `{fromName}` above parity: `{percent}`. */
+				generous: string;
+				/** The proposed rate values `{fromName}` below parity: `{percent}`. */
+				stingy: string;
+			};
+			history: {
+				headers: { rate: string; outcome: string; when: string; reason: string };
+				status: {
+					ended: string;
+					replaced: string;
+					declined: string;
+					withdrawn: string;
+				};
+			};
+			feedback: {
+				notLoaded: string;
+				proposed: string;
+				proposedActive: string;
+				approved: string;
+				approvedActive: string;
+				declined: string;
+				withdrawn: string;
+				ended: string;
+				/** `{given}` and `{received}`. */
+				converted: string;
 			};
 		};
 		currencyTransactions: {
@@ -2461,6 +2624,10 @@ export type LocaleText = {
 			};
 			cell: {
 				minted: string;
+				/** In the From column: tokens created by converting from another currency. */
+				convertedIn: string;
+				/** In the To column: tokens destroyed by converting to another currency. */
+				convertedOut: string;
 				/** A proposed payout from a venue's reserve, or a mint. */
 				pendingApproval: string;
 				/** A proposed charge to a scholar's own tokens, which only they can approve —
@@ -2736,6 +2903,8 @@ export type LocaleText = {
 					/** Completed work whose compensation awaits this approver. */
 					pendingCompensation: string;
 					outgoingTransaction: string;
+					/** An exchange rate proposal awaiting this minter. */
+					exchange: string;
 				};
 				/** Why an editor's submission is on their list. An editor is seated on every
 				 * submission their venue receives, so the seat alone is not a task; these say
@@ -2747,6 +2916,8 @@ export type LocaleText = {
 					ready: string;
 				};
 				pendingTransactionsAfter: string;
+				/** After a link naming a proposed exchange rate. */
+				exchangeAfter: string;
 			};
 		};
 		commitments: {
@@ -3028,6 +3199,21 @@ export type LocaleText = {
 		LoadToken: string;
 		LoadCurrencyHealth: string;
 		LoadLargestHolders: string;
+		LoadExchange: string;
+		ProposeExchange: string;
+		/** RR038: a proposal for the same pair and direction is already open. */
+		ExchangeProposalExists: string;
+		ApproveExchange: string;
+		DeclineExchange: string;
+		WithdrawExchange: string;
+		/** RR039: the proposal was already approved, declined or withdrawn. */
+		ExchangeNotOpen: string;
+		EndExchange: string;
+		/** RR041: the rate ended or was replaced. */
+		ExchangeNotActive: string;
+		ConvertTokens: string;
+		/** RR040: a conversion may destroy or create at most 100 tokens. */
+		ConversionTooLarge: string;
 		MintTooLarge: string;
 		/** RR034: the currency was merged into another, so nothing mints or moves in it. */
 		CurrencyMerged: string;
