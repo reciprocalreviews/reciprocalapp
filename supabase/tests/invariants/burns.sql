@@ -20,7 +20,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 select tests.clear_authentication();
 select tests.create_scholar('burn_minter@test.local') as minter \gset
@@ -202,10 +202,15 @@ select lives_ok(
 select tests.authenticate_as(:'admin');
 select throws_ok(
 	format($$ update public.venues set currency = %L where id = %L $$, :'other', :'ven'),
-	'RR037', null,
-	'a venue admin cannot change the venue''s currency'
+	'42501', null,
+	'a venue admin has no privilege to change the venue''s currency'
 );
 select tests.clear_authentication();
+select throws_ok(
+	format($$ update public.venues set currency = %L where id = %L $$, :'other', :'ven'),
+	'RR037', null,
+	'outside a merger, the trigger refuses even a role that holds the privilege'
+);
 select set_config('app.merger', 'on', true) \gset _
 select lives_ok(
 	format($$ update public.venues set currency = %L where id = %L $$, :'other', :'ven'),

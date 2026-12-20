@@ -356,5 +356,7 @@ schema_paths = [
     "./schemas/audit_log.sql",
     "./schemas/reconciliations.sql",
     "./schemas/erasures.sql",
+    # Last: revokes privileges on objects declared in every file above.
+    "./schemas/privileges.sql",
     "./schemas/*.sql"
 ]

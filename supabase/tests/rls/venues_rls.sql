@@ -3,7 +3,7 @@
 -- Authorization model under test:
 --   SELECT  anyone (authenticated + anon).
 --   INSERT  stewards only.
---   UPDATE  stewards or the venue's own admins.
+--   UPDATE  stewards or the venue's own admins, on every column but id and currency.
 --   DELETE  no one (denied by policy AND the table privilege is revoked, since
 --           deletion would cascade away roles, volunteers, assignments,
 --           compensation, preference levels, and thanks).
@@ -14,7 +14,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(21);
 
 -- ---- Fixtures (owner context) -------------------------------------------------
 select tests.clear_authentication();
@@ -186,6 +186,29 @@ select lives_ok(
 	$$ update public.venues set admins = array[ $$ || quote_literal(:'minter') || $$ ]::uuid[]
 	   where id = $$ || quote_literal(:'ven_trig'),
 	'a venue may take on an admin who mints its currency (update)'
+);
+
+-- ---- Column privileges ------------------------------------------------------
+-- A venue's currency changes only in a merger, so no client holds UPDATE on it; the
+-- venue_currency_is_fixed trigger is a second guard (tests/invariants/burns.sql).
+select ok(
+	not has_column_privilege('authenticated', 'public.venues', 'currency', 'UPDATE')
+	and not has_column_privilege('anon', 'public.venues', 'currency', 'UPDATE'),
+	'no client may update a venue''s currency'
+);
+select is(
+	(select array_agg(c order by c) from unnest(array[
+		'title', 'description', 'url', 'short_title', 'slug', 'admins', 'inactive',
+		'welcome_amount', 'payment_free', 'vet_thanks', 'anonymous_assignments',
+		'default_editor', 'relevant_venues', 'review_system_url', 'role_expertise_prompt',
+		'offer_expertise_prompt', 'transaction_reminder_frequency_days'
+	]) c where not has_column_privilege('authenticated', 'public.venues', c, 'UPDATE')),
+	null,
+	'signed-in users may update every column the app writes'
+);
+select ok(
+	not has_table_privilege('anon', 'public.venues', 'UPDATE'),
+	'signed-out visitors may not update venues'
 );
 
 select * from finish();
