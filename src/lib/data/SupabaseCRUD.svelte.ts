@@ -2598,6 +2598,17 @@ export default class SupabaseCRUD extends CRUD {
 		return data?.title ?? '';
 	}
 
+	/** A submission's manuscript ID and title, for someone who must find it in the venue's own
+	 * reviewing system. Empty when it can't be read, and the notice leaves it out. */
+	private async submissionLabelOf(submission: SubmissionID): Promise<string> {
+		const { data } = await this.client
+			.from('submissions')
+			.select('externalid, title')
+			.eq('id', submission)
+			.single();
+		return data === null ? '' : submissionLabel(data.externalid, data.title);
+	}
+
 	/** Email a venue's editors and admins, resolving the venue itself. */
 	private async emailVenueEditors(
 		venue: VenueID,
@@ -3933,7 +3944,8 @@ export default class SupabaseCRUD extends CRUD {
 				assigner.getEmail() ?? '',
 				role.name,
 				await this.venuePathOf(role.venueid),
-				submission
+				submission,
+				await this.submissionLabelOf(submission)
 			],
 			role.venueid
 		);
@@ -3965,7 +3977,9 @@ export default class SupabaseCRUD extends CRUD {
 					scholar.getEmail() ?? '',
 					role.name,
 					await this.venuePathOf(assignment.venue),
-					assignment.submission
+					assignment.submission,
+					// Only the assignment names it: they need the ID to find the manuscript.
+					...(approved ? [await this.submissionLabelOf(assignment.submission)] : [])
 				],
 				assignment.venue
 			);

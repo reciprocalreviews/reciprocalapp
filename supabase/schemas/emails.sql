@@ -328,7 +328,12 @@ begin
         -- venue bar shows it (venueBarName). Both null for mail that is not about a venue,
         -- which keeps the steward footer.
         'venue_title', (select coalesce(nullif(btrim(v.short_title), ''), v.title) from public.venues v where v.id = new.venue),
-        'venue_path', (select coalesce(v.slug, v.id::text) from public.venues v where v.id = new.venue)
+        'venue_path', (select coalesce(v.slug, v.id::text) from public.venues v where v.id = new.venue),
+        -- Where the venue's reviewing happens, for the notices that tell someone assigned that
+        -- the manuscript is there and not here, and whether it pays for the work at all. Read
+        -- here, not passed as arguments, so no caller can choose a link in branded mail.
+        'venue_review_system_url', (select v.review_system_url from public.venues v where v.id = new.venue),
+        'venue_payment_free', (select v.payment_free from public.venues v where v.id = new.venue)
       )
     ) into _request_id;
 

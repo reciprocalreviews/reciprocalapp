@@ -22,7 +22,7 @@ with
 	schema extensions;
 
 select
-	plan (12);
+	plan (15);
 
 select
 	tests.clear_authentication ();
@@ -212,6 +212,44 @@ where
 		where
 			name = 'secret_key'
 	);
+
+-- ---- send_email: what it says about the venue ------------------------------------
+-- Assignment notices link to the venue's reviewing system, so its address must come from the
+-- venue's row and not from whoever queued the mail. Read from pg_net's queue: the request is
+-- only sent on commit, and this test rolls back.
+select tests.create_scholar ('ed_minter@test.local') as minter \gset
+select tests.create_currency (array[:'minter']::uuid[]) as cur \gset
+select tests.create_venue (:'cur', array[:'minter']::uuid[]) as ven \gset
+update public.venues set review_system_url = 'https://mc.example.org/tok', payment_free = true
+where id = :'ven';
+
+insert into
+	public.emails (id, event, email, args, venue)
+values
+	('00000000-0000-4000-8000-0000000000c1', 'SubmissionsAssigned', 'a@test.local', '["1", "V", "v"]', :'ven'),
+	('00000000-0000-4000-8000-0000000000c2', 'SubmissionsAssigned', 'b@test.local', '["1", "V", "v"]', null);
+
+create function pg_temp.posted (_email uuid, _key text) returns text language sql as $$
+	select convert_from(q.body, 'UTF8')::jsonb ->> _key
+	from public.emails e join net.http_request_queue q on q.id = e.request_id
+	where e.id = _email;
+$$;
+
+select is (
+	pg_temp.posted ('00000000-0000-4000-8000-0000000000c1', 'venue_review_system_url'),
+	'https://mc.example.org/tok',
+	'mail about a venue carries its reviewing system address'
+);
+select is (
+	pg_temp.posted ('00000000-0000-4000-8000-0000000000c1', 'venue_payment_free'),
+	'true',
+	'and whether it pays for reviewing'
+);
+select is (
+	pg_temp.posted ('00000000-0000-4000-8000-0000000000c2', 'venue_review_system_url'),
+	null,
+	'mail about no venue carries no address'
+);
 
 -- Now remove exactly one, so the message has to name that one.
 delete from vault.secrets

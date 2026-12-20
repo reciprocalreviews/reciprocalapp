@@ -423,6 +423,9 @@
 	 * the page's data has loaded, so every check built on it was vacuous. */
 	let isAssigned = $derived(scholarAssignments !== undefined && scholarAssignments.length > 0);
 
+	/** Whether the current scholar still has work to finish on this submission. */
+	let awaitingWork = $derived(!done && (scholarAssignments ?? []).some((a) => !a.completed));
+
 	/** Whether the current scholar may see this submission at all, mirroring the
 	 * submissions SELECT policy. RLS is the enforcing layer — a row the viewer
 	 * may not see never arrives — and this is the second layer, so an unexpected
@@ -834,6 +837,24 @@
 		{/snippet}
 
 		{#snippet alerts()}
+			<!-- Assignees arrive from an email expecting the manuscript, which is never here. Until
+			     their work is finished, say where it is. -->
+			{#if awaitingWork && venue !== null}
+				<Alert
+					tone="info"
+					text={(l) =>
+						venue.payment_free
+							? venue.review_system_url
+								? l.page.submission.feedback.manuscriptElsewhereUnpaidLinked
+								: l.page.submission.feedback.manuscriptElsewhereUnpaid
+							: venue.review_system_url
+								? l.page.submission.feedback.manuscriptElsewhereLinked
+								: l.page.submission.feedback.manuscriptElsewhere}
+					inputs={{ venue: venueBarName(venue), system: venue.review_system_url ?? '' }}
+					testid="manuscript-elsewhere"
+				/>
+			{/if}
+
 			{#if completionFeedback}
 				<Alert tone="problem" text={completionFeedback} testid="completion-insufficient" />
 			{/if}

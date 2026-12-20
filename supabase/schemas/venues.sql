@@ -9,10 +9,11 @@ create table if not exists public.venues (
 	description text default ''::text not null,
 	-- A link to the venue's official web page
 	url text default ''::text not null,
-	-- An optional link to the system where the venue's editors assign reviewers to
-	-- manuscripts (ScholarOne, OpenReview, ...). Assigning someone in RR only records the
-	-- work for compensation, so the pages where approvers assign link here to remind them
-	-- to assign the person there too. Null when the venue has not given one.
+	-- An optional link to the system where the venue's reviewing happens (ScholarOne,
+	-- OpenReview, ...). Assigning someone in RR only records the work for compensation, so
+	-- the pages where approvers assign link here to remind them to assign the person there
+	-- too, and assignees are linked here, by email and on the submission, to find the
+	-- manuscript. Null when the venue has not given one.
 	review_system_url text default null,
 	-- The editor seated on each new submission when the venue has several who could take
 	-- it: an editor-in-chief with an acting editor for conflicts, say. Optional. Without

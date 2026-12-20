@@ -50,7 +50,11 @@ const ResendBodySchema = z.object({
 	// of its page, read by send_email() from the row's `venue`. Used only by the footer, which
 	// names the venue and sends questions about it to its editors.
 	venue_title: z.string().nullish(),
-	venue_path: z.string().nullish()
+	venue_path: z.string().nullish(),
+	// Where that venue's reviewing happens, if it has said, and whether it pays nothing for it.
+	// Read from the venue's row like the two above, which is what makes the address safe to link.
+	venue_review_system_url: z.string().nullish(),
+	venue_payment_free: z.boolean().nullish()
 });
 
 export type ResendBody = z.infer<typeof ResendBodySchema>;
@@ -93,7 +97,12 @@ const handler = async (request: Request): Promise<Response> => {
 			const rendered = renderEmail(
 				parsed.event as EmailType,
 				parsed.args ?? [],
-				parsed.origin ?? undefined
+				parsed.origin ?? undefined,
+				{
+					venue: parsed.venue_title ?? undefined,
+					reviewSystemURL: parsed.venue_review_system_url ?? undefined,
+					paymentFree: parsed.venue_payment_free ?? undefined
+				}
 			);
 			subject = rendered.subject;
 			message = rendered.message;
