@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ScholarID, SubmissionRow, ThanksRow } from '#data/types.js';
+	import type { SubmissionRow, VisibleThanks } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
@@ -21,15 +21,13 @@
 	let {
 		submission,
 		thanks,
-		scholarID,
 		isAuthor,
 		isAssigned,
 		isVetter,
 		done
 	}: {
 		submission: SubmissionRow;
-		thanks: ThanksRow[] | null;
-		scholarID: ScholarID;
+		thanks: VisibleThanks[] | null;
 		isAuthor: boolean;
 		isAssigned: boolean;
 		isVetter: boolean;
@@ -39,7 +37,7 @@
 	const db = getDB();
 
 	/** This author's own note for this submission, if any. */
-	const myThanks = $derived(thanks?.find((t) => t.author === scholarID) ?? null);
+	const myThanks = $derived(thanks?.find((t) => t.mine) ?? null);
 	/** Proposed notes awaiting a vetter's decision. */
 	const proposedThanks = $derived(thanks?.filter((t) => t.status === 'proposed') ?? []);
 	/** Approved notes a recipient reviewer may read. */

@@ -3,7 +3,7 @@ import type {
 	AssignmentForApproval,
 	ScholarTask
 } from '#lib/data/SupabaseCRUD.svelte.js';
-import type { RoleID } from '#data/types.js';
+import type { RoleID, SubmissionRow } from '#data/types.js';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ parent, params }) => {
@@ -70,8 +70,13 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// Get proposed transactions where the scholar is the source
 	const { data: outgoingPending } = await db.getOutgoingPendingTransactions(scholarID);
 
-	// Get the scholar's submissions
-	const { data: submissions } = await db.getScholarSubmissions(scholarID);
+	// The scholar's submissions, and ONLY on their own profile (#254). Authorship is the
+	// secret of anonymous review: the submissions RLS policy lets a venue's admins and
+	// volunteers read its submissions, so asking "what did this scholar write?" on someone
+	// else's profile answered it for every reviewer who looked. Not asking is the fix.
+	const { data: submissions } = viewingSelf
+		? await db.getMySubmissions()
+		: { data: [] as SubmissionRow[] };
 
 	// The work actually waiting on this scholar. The four reads below all answer for
 	// auth.uid(), not for the profile being viewed, and Scholar.svelte draws the Tasks

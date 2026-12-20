@@ -534,3 +534,36 @@ test('a scholar who volunteers nowhere can gift tokens back to the venue', async
 		);
 	}
 });
+
+test("a scholar's submissions are visible only on their own profile (#254)", async ({
+	page,
+	context
+}) => {
+	// Who wrote a submission is what anonymous review hides. author1 wrote tok001 and
+	// tok004; the editor administers their venue, so RLS lets the editor read both rows —
+	// which is exactly why the profile must not ask on anyone else's behalf.
+	const titles = [SEED.submissions.tok001.title, SEED.submissions.tok004.title];
+
+	// The author sees their own, under review, with the note that nobody else can.
+	await login(AUTHOR1_EMAIL, page, context);
+	await page.goto(`/scholar/${AUTHOR1_ID}`);
+	await expect(page.locator('#submissions')).toBeVisible();
+	await expect(page.getByText('Only you can see your submissions.')).toBeVisible();
+	const active = page.getByTestId('active-submissions');
+	for (const title of titles) await expect(active.getByText(title)).toBeVisible();
+	await logout(page);
+
+	// The venue's editor, who can read those submissions, sees none of them on the profile.
+	await login(SEED.scholars.editor.email, page, context);
+	await page.goto(`/scholar/${AUTHOR1_ID}`);
+	await expect(page.getByTestId('scholar-orcid')).toBeVisible();
+	await expect(page.locator('#submissions')).toHaveCount(0);
+	for (const title of titles) await expect(page.getByText(title)).toHaveCount(0);
+	await logout(page);
+
+	// Nor does an anonymous visitor.
+	await page.goto(`/scholar/${AUTHOR1_ID}`);
+	await expect(page.getByTestId('scholar-orcid')).toBeVisible();
+	await expect(page.locator('#submissions')).toHaveCount(0);
+	for (const title of titles) await expect(page.getByText(title)).toHaveCount(0);
+});

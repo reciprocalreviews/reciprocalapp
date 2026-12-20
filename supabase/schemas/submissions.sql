@@ -111,6 +111,40 @@ update (
 	note
 ) on public.submissions to authenticated;
 
+-- Who wrote a submission is private to the people can_see_submission_authors admits (#254),
+-- and row-level security cannot hide a column. So, as with UPDATE above, the table-level
+-- SELECT goes and every column but `authors`, `payments` and `transactions` is granted
+-- back. Those three are read through submission_authors and my_submissions. A filter on a
+-- revoked column is refused too (42501), which is what stops a client asking "which
+-- submissions did this scholar write?". Policies may still read them: privilege checks
+-- apply to the query's columns, not to a policy's.
+revoke
+select
+	on public.submissions
+from
+	anon,
+	authenticated;
+
+grant
+select
+	(
+		id,
+		venue,
+		externalid,
+		previousid,
+		previous,
+		submission_type,
+		title,
+		expertise,
+		status,
+		completed_at,
+		offers_closed,
+		imported,
+		note,
+		created_at
+	) on public.submissions to anon,
+	authenticated;
+
 -- `grant all` above also confers TABLE-level DELETE; deletion is denied to
 -- clients (see the deny policy above), so remove the privilege as well.
 revoke delete on public.submissions
