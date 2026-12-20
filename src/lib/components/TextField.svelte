@@ -133,6 +133,25 @@
 		});
 	});
 
+	/** Measure again when the field is first shown. One mounted inside something hidden, such as a
+	 * settings step that isn't open, measures zero, and nothing else would correct it. */
+	$effect(() => {
+		if (labelView === undefined) return;
+		let shown = labelView.offsetWidth > 0;
+		const observer = new ResizeObserver(([entry]) => {
+			const visible = entry.contentRect.width > 0;
+			if (visible && !shown) {
+				resize();
+				tick().then(() => {
+					if (view) inputWidth = view.offsetWidth;
+				});
+			}
+			shown = visible;
+		});
+		observer.observe(labelView);
+		return () => observer.disconnect();
+	});
+
 	/** Insert what `paste` makes of the clipboard at the selection, in place of the paste. */
 	function pasted(
 		event: ClipboardEvent & { currentTarget: HTMLInputElement | HTMLTextAreaElement }

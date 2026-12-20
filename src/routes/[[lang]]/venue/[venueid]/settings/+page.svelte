@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import { venuePath } from '#lib/data/venuePath.js';
 	import Action from '#lib/components/Action.svelte';
 	import Alert from '#lib/components/Alert.svelte';
@@ -20,11 +22,14 @@
 	import Options from '#lib/components/Options.svelte';
 	import Page from '#lib/components/Page.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
+	import Steps from '#lib/components/Steps.svelte';
 	import Subheader from '#lib/components/Subheader.svelte';
 	import Tip from '#lib/components/Tip.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
 	import { PLATFORMS } from '#lib/data/reviewingPlatforms.js';
+	import { hashForStep, SETUP_STEPS, stepForHash, type SetupStep } from '#lib/data/setupSteps.js';
 	import { parseRelevantVenues, previewRelevantVenues } from '#lib/data/trackRecord.js';
+	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { isntEmpty, validInteger, validReviewSystemURL, validURL } from '#lib/validation.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
@@ -72,37 +77,41 @@
 			.replaceAll('{manuscriptVar}', selectedPlatform.submissionVar);
 	}
 
-	/** Section ids declared once; reused throughout so typos at use sites are
-	 * caught at compile time. */
-	const ADDRESS = 'address';
-	const POLICIES = 'policies';
-	const COMPENSATION = 'compensation';
-	const ROLES = 'roles';
-	const VISIBILITY = 'visibility';
-	const PREFERENCE_LEVELS = 'preferenceLevels';
-	const DECLINE_REASONS = 'declineReasons';
-	const TEMPLATES = 'templates';
-	const BULK_IMPORT = 'bulkImport';
-	const STATUS = 'status';
-	/** Display order. Numbering is derived from this list filtered by
-	 * `visibleSteps` so hiding a section (e.g. preference levels when nothing
-	 * takes offers) renumbers the rest. */
-	const STEPS_IN_ORDER = [
-		// First, because every step below it renders links and copy-paste snippets built
-		// from the address, and because a venue cannot be activated without one.
-		ADDRESS,
-		POLICIES,
-		COMPENSATION,
-		ROLES,
-		VISIBILITY,
-		PREFERENCE_LEVELS,
-		// Not hidden with preference levels: claims are declined too, roles that take offers or not.
-		DECLINE_REASONS,
-		TEMPLATES,
-		BULK_IMPORT,
-		STATUS
-	] as const;
-	type StepId = (typeof STEPS_IN_ORDER)[number];
+	const steps = SETUP_STEPS.map(({ id }) => ({
+		id,
+		href: hashForStep(id),
+		label: (l: LocaleText) => l.page.settings.step[id]
+	}));
+	const anchorFor = (id: SetupStep) => hashForStep(id).slice(1);
+	const numberOf = (id: SetupStep) => SETUP_STEPS.findIndex((s) => s.id === id) + 1;
+
+	/** The step being shown. Starts at the first and follows the hash once mounted: the server
+	 * never sees a hash, so reading it any sooner would hydrate a different page than was sent. */
+	let step = $state<SetupStep>(SETUP_STEPS[0].id);
+	let navigation = $state<HTMLDivElement | undefined>(undefined);
+
+	/** Show the step the hash asks for. Focus moves to its heading, since the link that was
+	 * clicked may have just been hidden with the step it ended. */
+	async function followHash(moveFocus: boolean) {
+		const next = stepForHash(location.hash);
+		if (next === step) return;
+		step = next;
+		await tick();
+		if (!moveFocus) return;
+		const heading = document.getElementById(anchorFor(next));
+		if (heading) {
+			heading.tabIndex = -1;
+			heading.focus({ preventScroll: true });
+		}
+		// A heading inside the step is where the reader asked to be; otherwise, start at the
+		// top of the step, moving only if its navigation is out of sight.
+		const target = document.getElementById(location.hash.slice(1));
+		if (target && target !== heading) target.scrollIntoView({ block: 'start' });
+		else navigation?.scrollIntoView({ block: 'nearest' });
+	}
+
+	// Arriving here, including from this page's own link in the venue bar, which drops the hash.
+	afterNavigate(({ type }) => followHash(type !== 'enter'));
 
 	/** True when someone both administers this venue and mints its currency.
 	 *
@@ -117,13 +126,9 @@
 	);
 
 	const hasOfferTakingRole = $derived((roles ?? []).some((r) => r.takes_offers));
-	const visibleSteps = $derived(
-		STEPS_IN_ORDER.filter((s) => s !== PREFERENCE_LEVELS || hasOfferTakingRole)
-	);
-	function stepNumber(id: StepId): number {
-		return visibleSteps.indexOf(id) + 1;
-	}
 </script>
+
+<svelte:window onhashchange={() => followHash(true)} />
 
 {#if venue === null || currency === null}
 	<Page title={(l) => l.page.error.title}>
@@ -154,392 +159,473 @@
 			{/if}
 		{/snippet}
 
-		<Paragraph text={(l) => l.page.settings.paragraph.welcome} />
+		{#if venue.inactive !== null}
+			<Paragraph text={(l) => l.page.settings.paragraph.welcome} />
+		{/if}
 
-		<!-- Step 1: Choose the venue's names and address -->
-		<Subheader
-			id="web-address"
-			icon={VenueLabel}
-			number={stepNumber(ADDRESS)}
-			text={(l) => l.page.settings.header.webAddress}
-		/>
+		<div bind:this={navigation}>
+			<Steps {steps} current={step} />
+		</div>
 
-		<Tip><Text path={(l) => l.page.settings.tip.webAddress} /></Tip>
+		<section class="step" hidden={step !== 'name'} data-testid="setup-name">
+			<Subheader
+				id={anchorFor('name')}
+				icon={VenueLabel}
+				number={numberOf('name')}
+				text={(l) => l.page.settings.header.webAddress}
+			/>
+			<Paragraph text={(l) => l.page.settings.tip.webAddress} />
 
-		<!-- The title used to be edited in this page's own header band, and the web address
+			<!-- The title used to be edited in this page's own header band, and the web address
 		     used to be this step on its own. Both are answers to "what is this venue
 		     called", so they are one step now — and the band is gone, because the venue bar
-		     above names the venue on every route inside it (#176). Deliberately not a new
-		     entry in STEPS_IN_ORDER: that would renumber every step below it for no reason a
-		     reader could see. -->
-		<EditableText
-			text={venue.title}
-			strings={(l) => l.page.venue.field.name}
-			valid={(text) => (isntEmpty(text) ? undefined : (l) => l.page.venue.field.name.invalid)}
-			edit={(text) => db().editVenueTitle(venue.id, text)}
-			testid="venue-title"
-		/>
+		     above names the venue on every route inside it (#176). -->
+			<EditableText
+				text={venue.title}
+				strings={(l) => l.page.venue.field.name}
+				valid={(text) => (isntEmpty(text) ? undefined : (l) => l.page.venue.field.name.invalid)}
+				edit={(text) => db().editVenueTitle(venue.id, text)}
+				testid="venue-title"
+			/>
 
-		<!-- What the venue bar shows in place of a title that will not fit there. -->
-		<EditableText
-			text={venue.short_title}
-			strings={(l) => l.page.settings.field.shortName}
-			valid={(text) =>
-				text.trim().length <= 20 ? undefined : (l) => l.page.settings.field.shortName.invalid}
-			edit={(text) => db().editVenueShortTitle(venue.id, text.trim())}
-			testid="venue-short-title"
-		/>
+			<!-- What the venue bar shows in place of a title that will not fit there. -->
+			<EditableText
+				text={venue.short_title}
+				strings={(l) => l.page.settings.field.shortName}
+				valid={(text) =>
+					text.trim().length <= 20 ? undefined : (l) => l.page.settings.field.shortName.invalid}
+				edit={(text) => db().editVenueShortTitle(venue.id, text.trim())}
+				testid="venue-short-title"
+			/>
 
-		<!-- Moved here from the venue's own page, where it sat in a sub-banner that no
+			<!-- Moved here from the venue's own page, where it sat in a sub-banner that no
 		     longer exists. The address is still SHOWN there, in the body; this is where it
 		     is changed, with the rest of the venue's metadata. -->
-		<EditableText
-			text={venue.url}
-			strings={(l) => l.page.venue.field.url}
-			valid={(text) => (validURL(text) ? undefined : (l) => l.page.venue.field.url.invalid)}
-			edit={(text) => db().editVenueURL(venue.id, text)}
-			testid="venue-url"
-		/>
+			<EditableText
+				text={venue.url}
+				strings={(l) => l.page.venue.field.url}
+				valid={(text) => (validURL(text) ? undefined : (l) => l.page.venue.field.url.invalid)}
+				edit={(text) => db().editVenueURL(venue.id, text)}
+				testid="venue-url"
+			/>
 
-		<!-- Where editors assign reviewers outside RR. Linked from the pages where approvers
-		     assign, since assigning in RR only records the work for compensation. -->
-		<Paragraph text={(l) => l.page.settings.paragraph.reviewSystemURL} />
-		<EditableText
-			text={venue.review_system_url ?? ''}
-			strings={(l) => l.page.settings.field.reviewSystemURL}
-			valid={(text) =>
-				validReviewSystemURL(text.trim())
-					? undefined
-					: (l) => l.page.settings.field.reviewSystemURL.invalid}
-			edit={(text) =>
-				db().editVenueReviewSystemURL(venue.id, text.trim() === '' ? null : text.trim())}
-			testid="venue-review-system-url"
-		/>
+			<WebAddress {venue} />
 
-		<!-- Which other venues' authors are likely reviewers here. Ranks the volunteers
+			<Card icon={VenueLabel} subheader strings={(l) => l.page.settings.card.webAddress}>
+				<Paragraph text={(l) => l.page.settings.paragraph.webAddress} />
+			</Card>
+		</section>
+
+		<section class="step" hidden={step !== 'plan'} data-testid="setup-plan">
+			<Subheader
+				id={anchorFor('plan')}
+				icon={SettingsLabel}
+				number={numberOf('plan')}
+				text={(l) => l.page.settings.header.policies}
+			/>
+			<Paragraph text={(l) => l.page.settings.tip.policies} />
+			<Paragraph text={(l) => l.page.settings.paragraph.policies} />
+
+			<Card icon={TokenLabel} subheader strings={(l) => l.page.settings.card.economics}>
+				<Paragraph text={(l) => l.page.settings.paragraph.economics} />
+			</Card>
+			<Card icon="🎭" subheader strings={(l) => l.page.settings.card.anonymityAssignment}>
+				<Paragraph text={(l) => l.page.settings.paragraph.anonymityAssignment} />
+			</Card>
+			<Card icon={TaskLabel} subheader strings={(l) => l.page.settings.card.reviewQuality}>
+				<Paragraph text={(l) => l.page.settings.paragraph.reviewQuality} />
+			</Card>
+			<Card icon={MinterLabel} subheader strings={(l) => l.page.settings.card.minters}>
+				<Paragraph text={(l) => l.page.settings.paragraph.minters} />
+			</Card>
+		</section>
+
+		<section class="step" hidden={step !== 'roles'} data-testid="setup-roles">
+			<Subheader
+				id={anchorFor('roles')}
+				icon={ScholarLabel}
+				number={numberOf('roles')}
+				text={(l) => l.page.settings.header.roles}
+			/>
+			<Paragraph text={(l) => l.page.settings.tip.roles} />
+
+			<Roles
+				{venue}
+				scholar={scholar?.id}
+				{roles}
+				{volunteers}
+				isAdmin={true}
+				{types}
+				{compensation}
+				startCollapsed
+			/>
+
+			<!-- Who is seated on new submissions when several editors could take them. -->
+			<Subheader
+				sub
+				id="default-editor"
+				icon={ScholarLabel}
+				text={(l) => l.page.settings.header.defaultEditor}
+			/>
+			<Paragraph text={(l) => l.page.settings.paragraph.defaultEditor} />
+			<Options
+				strings={(l) => l.page.settings.options.defaultEditor}
+				value={venue.default_editor ?? undefined}
+				options={[
+					{ label: locale().page.settings.options.defaultEditor.none, value: undefined },
+					...[...editors, ...(formerDefaultEditor ? [formerDefaultEditor] : [])].map((editor) => ({
+						label: editor.name ?? locale().page.settings.options.defaultEditor.unnamed,
+						value: editor.id
+					}))
+				]}
+				onChange={(value) => handle(db().editVenueDefaultEditor(venue.id, value ?? null))}
+				testid="venue-default-editor"
+			/>
+			{#if formerDefaultEditor}
+				<Feedback
+					warning
+					inline={false}
+					text={(l) => l.page.settings.paragraph.defaultEditorIneligible}
+					testid="venue-default-editor-ineligible"
+				/>
+			{/if}
+
+			<Card icon={ScholarLabel} subheader strings={(l) => l.page.settings.card.defaultEditor}>
+				<Paragraph text={(l) => l.page.settings.paragraph.defaultEditorDetails} />
+			</Card>
+		</section>
+
+		<section class="step" hidden={step !== 'tokens'} data-testid="setup-tokens">
+			<Subheader
+				id={anchorFor('tokens')}
+				icon={TokenLabel}
+				number={numberOf('tokens')}
+				text={(l) => l.page.settings.header.compensation}
+			/>
+			{#if !venue.payment_free}
+				<Paragraph text={(l) => l.page.settings.tip.compensation} />
+			{/if}
+
+			<Checkbox
+				testid="payment-free-checkbox"
+				on={!venue.payment_free}
+				change={(on) => db().editVenuePaymentFree(venue.id, !on)}
+				label={(l) => l.page.settings.checkbox.paymentFree.label}
+			/>
+
+			{#if venue.payment_free}
+				<Note path={(l) => l.page.settings.checkbox.paymentFree.note} />
+			{/if}
+
+			{#if !venue.payment_free}
+				<EditableText
+					text={venue.welcome_amount.toString()}
+					strings={(l) => l.page.settings.field.welcomeTokens}
+					valid={(text) =>
+						validInteger(text)
+							? undefined
+							: (l) => l.page.settings.field.welcomeTokens.invalid ?? ''}
+					edit={(text) => db().editVenueWelcomeAmount(venue.id, parseInt(text))}
+					testid="venue-welcome-amount"
+				/>
+
+				<Card icon={TokenLabel} subheader strings={(l) => l.page.settings.card.amounts}>
+					<Paragraph text={(l) => l.page.settings.planner.hint} />
+					<Paragraph text={(l) => l.page.settings.tip.amounts} />
+				</Card>
+
+				<!-- What each submission type pays out against what it costs (#57). -->
+				<TokenPlanner roles={roles ?? []} types={types ?? []} compensation={compensation ?? []} />
+			{/if}
+		</section>
+
+		<section class="step" hidden={step !== 'reviewing'} data-testid="setup-reviewing">
+			<Subheader
+				id={anchorFor('reviewing')}
+				icon={TaskLabel}
+				number={numberOf('reviewing')}
+				text={(l) => l.page.settings.header.reviewing}
+			/>
+			<Paragraph text={(l) => l.page.settings.tip.reviewing} />
+
+			<Subheader
+				sub
+				id="visibility"
+				icon={SettingsLabel}
+				text={(l) => l.page.settings.header.visibility}
+			/>
+			<Checkbox
+				on={venue.anonymous_assignments}
+				change={(on) => db().editVenueAnonymousAssignments(venue.id, on)}
+				label={(l) => l.page.settings.checkbox.anonymousAssignments}
+			/>
+
+			<Checkbox
+				on={venue.vet_thanks}
+				change={(on) => db().editVenueVetThanks(venue.id, on)}
+				label={(l) => l.page.settings.checkbox.vetThanks}
+			/>
+
+			<!-- Only when at least one role takes offers. -->
+			{#if hasOfferTakingRole}
+				<Subheader
+					sub
+					id="preference-levels"
+					icon={SettingsLabel}
+					text={(l) => l.page.settings.header.preferenceLevels}
+				/>
+				<Tip><Text markdown path={(l) => l.page.settings.tip.preferenceLevels} /></Tip>
+				<PreferenceLevels {venue} levels={preferenceLevels ?? []} />
+			{/if}
+
+			<!-- What approvers can say when they decline an offer or claim (#218). Not hidden with
+		     interest levels: claims are declined too, roles that take offers or not. -->
+			<Subheader
+				sub
+				id="decline-reasons"
+				icon={SettingsLabel}
+				text={(l) => l.page.settings.header.declineReasons}
+			/>
+			<Tip><Text path={(l) => l.page.settings.tip.declineReasons} /></Tip>
+			<DeclineReasons {venue} reasons={declineReasons ?? []} />
+
+			<!-- The two questions scholars answer about their expertise: when joining a role, and
+		     when offering to review a submission. Blank asks the defaults shown as placeholders. -->
+			<Subheader
+				sub
+				id="expertise-questions"
+				icon={SettingsLabel}
+				text={(l) => l.view.expertisePrompts.venue.header}
+			/>
+			<Tip><Text path={(l) => l.view.expertisePrompts.venue.tip} /></Tip>
+			<EditableText
+				text={venue.role_expertise_prompt ?? ''}
+				strings={(l) => l.view.expertisePrompts.venue.role}
+				valid={(text) =>
+					text.trim().length <= 300 ? undefined : (l) => l.view.expertisePrompts.venue.invalid}
+				edit={(text) => db().editVenueExpertisePrompt(venue.id, 'role', text.trim() || null)}
+				testid="venue-role-expertise-prompt"
+			/>
+			<EditableText
+				text={venue.offer_expertise_prompt ?? ''}
+				strings={(l) => l.view.expertisePrompts.venue.offer}
+				valid={(text) =>
+					text.trim().length <= 300 ? undefined : (l) => l.view.expertisePrompts.venue.invalid}
+				edit={(text) => db().editVenueExpertisePrompt(venue.id, 'offer', text.trim() || null)}
+				testid="venue-offer-expertise-prompt"
+			/>
+
+			<!-- Which other venues' authors are likely reviewers here. Ranks the volunteers
 		     roster for those who assign; the preview shows what each line matches, with the
 		     same rules the roster uses (src/lib/data/trackRecord.ts). -->
-		<Paragraph text={(l) => l.page.settings.paragraph.relevantVenues} />
-		<EditableText
-			text={venue.relevant_venues.join('\n')}
-			strings={(l) => l.page.settings.field.relevantVenues}
-			inline={false}
-			edit={(text) => db().editVenueRelevantVenues(venue.id, parseRelevantVenues(text))}
-			testid="venue-relevant-venues"
-		/>
-		{#if venue.relevant_venues.length > 0}
-			<ul class="relevant-preview" data-testid="venue-relevant-preview">
-				{#each previewRelevantVenues(venue.relevant_venues, data.journals) as match}
-					<li>
-						{#if match.scholars > 0}
-							<Text
-								path={(l) => l.page.settings.paragraph.relevantVenueMatches}
-								markdown
-								inputs={{ venue: match.line, count: match.scholars.toString() }}
-							/>
-							<br /><small>
-								<Text
-									path={(l) => l.page.settings.paragraph.relevantVenueTitles}
-									inputs={{ titles: match.titles.join('; ') }}
-								/>
-							</small>
-						{:else}
-							<Text
-								path={(l) => l.page.settings.paragraph.relevantVenueNone}
-								markdown
-								inputs={{ venue: match.line }}
-							/>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-
-		<WebAddress {venue} />
-
-		<!-- Step 2: Decide policies -->
-		<Subheader
-			id="policies"
-			icon={SettingsLabel}
-			number={stepNumber(POLICIES)}
-			text={(l) => l.page.settings.header.policies}
-		/>
-
-		<Tip><Text path={(l) => l.page.settings.tip.policies} /></Tip>
-
-		<Paragraph text={(l) => l.page.settings.paragraph.policies} />
-
-		<!-- Deeper launch-planning guidance for the most consequential
-		     decisions (#65), collapsed so the checklist above stays scannable. -->
-		<Card icon={TokenLabel} subheader strings={(l) => l.page.settings.card.economics}>
-			<Paragraph text={(l) => l.page.settings.paragraph.economics} />
-		</Card>
-		<Card icon="🎭" subheader strings={(l) => l.page.settings.card.anonymityAssignment}>
-			<Paragraph text={(l) => l.page.settings.paragraph.anonymityAssignment} />
-		</Card>
-		<Card icon={TaskLabel} subheader strings={(l) => l.page.settings.card.reviewQuality}>
-			<Paragraph text={(l) => l.page.settings.paragraph.reviewQuality} />
-		</Card>
-		<Card icon={MinterLabel} subheader strings={(l) => l.page.settings.card.minters}>
-			<Paragraph text={(l) => l.page.settings.paragraph.minters} />
-		</Card>
-
-		<!-- Step 3: Compensation -->
-		<Subheader
-			id="compensation"
-			icon={SettingsLabel}
-			number={stepNumber(COMPENSATION)}
-			text={(l) => l.page.settings.header.compensation}
-		/>
-
-		<Tip><Text markdown path={(l) => l.page.settings.tip.compensation} /></Tip>
-
-		<Checkbox
-			testid="payment-free-checkbox"
-			on={!venue.payment_free}
-			change={(on) => db().editVenuePaymentFree(venue.id, !on)}
-			label={(l) => l.page.settings.checkbox.paymentFree.label}
-		/>
-
-		{#if venue.payment_free}
-			<Note path={(l) => l.page.settings.checkbox.paymentFree.note} />
-		{/if}
-
-		{#if !venue.payment_free}
-			<EditableText
-				text={venue.welcome_amount.toString()}
-				strings={(l) => l.page.settings.field.welcomeTokens}
-				valid={(text) =>
-					validInteger(text) ? undefined : (l) => l.page.settings.field.welcomeTokens.invalid ?? ''}
-				edit={(text) => db().editVenueWelcomeAmount(venue.id, parseInt(text))}
-				testid="venue-welcome-amount"
-			/>
-
-			<!-- What each submission type pays out against what it costs (#57). -->
-			<TokenPlanner roles={roles ?? []} types={types ?? []} compensation={compensation ?? []} />
-		{/if}
-
-		<!-- Step 4: Roles -->
-		<Subheader
-			id="roles"
-			icon={ScholarLabel}
-			number={stepNumber(ROLES)}
-			text={(l) => l.page.settings.header.roles}
-		/>
-
-		<Tip><Text markdown path={(l) => l.page.settings.tip.roles} /></Tip>
-
-		<Roles
-			{venue}
-			scholar={scholar?.id}
-			{roles}
-			{volunteers}
-			isAdmin={true}
-			{types}
-			{compensation}
-			startCollapsed
-		/>
-
-		<!-- Who is seated on new submissions when several editors could take them. -->
-		<Paragraph text={(l) => l.page.settings.paragraph.defaultEditor} />
-		<Options
-			strings={(l) => l.page.settings.options.defaultEditor}
-			value={venue.default_editor ?? undefined}
-			options={[
-				{ label: locale().page.settings.options.defaultEditor.none, value: undefined },
-				...[...editors, ...(formerDefaultEditor ? [formerDefaultEditor] : [])].map((editor) => ({
-					label: editor.name ?? locale().page.settings.options.defaultEditor.unnamed,
-					value: editor.id
-				}))
-			]}
-			onChange={(value) => handle(db().editVenueDefaultEditor(venue.id, value ?? null))}
-			testid="venue-default-editor"
-		/>
-		{#if formerDefaultEditor}
-			<Feedback
-				warning
-				inline={false}
-				text={(l) => l.page.settings.paragraph.defaultEditorIneligible}
-				testid="venue-default-editor-ineligible"
-			/>
-		{/if}
-
-		<!-- The two questions scholars answer about their expertise: when joining a role, and
-		     when offering to review a submission. Blank asks the defaults shown as placeholders. -->
-		<Paragraph text={(l) => l.view.expertisePrompts.venue.header} />
-		<Tip><Text path={(l) => l.view.expertisePrompts.venue.tip} /></Tip>
-		<EditableText
-			text={venue.role_expertise_prompt ?? ''}
-			strings={(l) => l.view.expertisePrompts.venue.role}
-			valid={(text) =>
-				text.trim().length <= 300 ? undefined : (l) => l.view.expertisePrompts.venue.invalid}
-			edit={(text) => db().editVenueExpertisePrompt(venue.id, 'role', text.trim() || null)}
-			testid="venue-role-expertise-prompt"
-		/>
-		<EditableText
-			text={venue.offer_expertise_prompt ?? ''}
-			strings={(l) => l.view.expertisePrompts.venue.offer}
-			valid={(text) =>
-				text.trim().length <= 300 ? undefined : (l) => l.view.expertisePrompts.venue.invalid}
-			edit={(text) => db().editVenueExpertisePrompt(venue.id, 'offer', text.trim() || null)}
-			testid="venue-offer-expertise-prompt"
-		/>
-
-		<!-- Step 5: Visibility -->
-		<Subheader
-			id="visibility"
-			icon={SettingsLabel}
-			number={stepNumber(VISIBILITY)}
-			text={(l) => l.page.settings.header.visibility}
-		/>
-
-		<Checkbox
-			on={venue.anonymous_assignments}
-			change={(on) => db().editVenueAnonymousAssignments(venue.id, on)}
-			label={(l) => l.page.settings.checkbox.anonymousAssignments}
-		/>
-
-		<Checkbox
-			on={venue.vet_thanks}
-			change={(on) => db().editVenueVetThanks(venue.id, on)}
-			label={(l) => l.page.settings.checkbox.vetThanks}
-		/>
-
-		<!-- Step 6: Interest levels (only when at least one role takes offers) -->
-		{#if hasOfferTakingRole}
 			<Subheader
-				id="preference-levels"
+				sub
+				id="relevant-venues"
+				icon={VenueLabel}
+				text={(l) => l.page.settings.header.relevantVenues}
+			/>
+			<Paragraph text={(l) => l.page.settings.paragraph.relevantVenues} />
+			<EditableText
+				text={venue.relevant_venues.join('\n')}
+				strings={(l) => l.page.settings.field.relevantVenues}
+				inline={false}
+				edit={(text) => db().editVenueRelevantVenues(venue.id, parseRelevantVenues(text))}
+				testid="venue-relevant-venues"
+			/>
+			{#if venue.relevant_venues.length > 0}
+				<ul class="relevant-preview" data-testid="venue-relevant-preview">
+					{#each previewRelevantVenues(venue.relevant_venues, data.journals) as match}
+						<li>
+							{#if match.scholars > 0}
+								<Text
+									path={(l) => l.page.settings.paragraph.relevantVenueMatches}
+									markdown
+									inputs={{ venue: match.line, count: match.scholars.toString() }}
+								/>
+								<br /><small>
+									<Text
+										path={(l) => l.page.settings.paragraph.relevantVenueTitles}
+										inputs={{ titles: match.titles.join('; ') }}
+									/>
+								</small>
+							{:else}
+								<Text
+									path={(l) => l.page.settings.paragraph.relevantVenueNone}
+									markdown
+									inputs={{ venue: match.line }}
+								/>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+
+			<Card icon={VenueLabel} subheader strings={(l) => l.page.settings.card.relevantVenues}>
+				<Paragraph text={(l) => l.page.settings.paragraph.relevantVenuesDetails} />
+			</Card>
+		</section>
+
+		<section class="step" hidden={step !== 'connect'} data-testid="setup-connect">
+			<Subheader
+				id={anchorFor('connect')}
 				icon={SettingsLabel}
-				number={stepNumber(PREFERENCE_LEVELS)}
-				text={(l) => l.page.settings.header.preferenceLevels}
+				number={numberOf('connect')}
+				text={(l) => l.page.settings.header.connect}
+			/>
+			<Paragraph text={(l) => l.page.settings.tip.connect} />
+
+			<!-- Where editors assign reviewers outside RR. Linked from the pages where approvers
+		     assign, since assigning in RR only records the work for compensation. -->
+			<Subheader
+				sub
+				id="review-system"
+				icon={SettingsLabel}
+				text={(l) => l.page.settings.header.reviewSystem}
+			/>
+			<Paragraph text={(l) => l.page.settings.paragraph.reviewSystemURL} />
+			<EditableText
+				text={venue.review_system_url ?? ''}
+				strings={(l) => l.page.settings.field.reviewSystemURL}
+				valid={(text) =>
+					validReviewSystemURL(text.trim())
+						? undefined
+						: (l) => l.page.settings.field.reviewSystemURL.invalid}
+				edit={(text) =>
+					db().editVenueReviewSystemURL(venue.id, text.trim() === '' ? null : text.trim())}
+				testid="venue-review-system-url"
 			/>
 
-			<Tip><Text markdown path={(l) => l.page.settings.tip.preferenceLevels} /></Tip>
-
-			<PreferenceLevels {venue} levels={preferenceLevels ?? []} />
-		{/if}
-
-		<!-- Step 7: What approvers can say when they decline an offer or claim (#218) -->
-		<Subheader
-			id="decline-reasons"
-			icon={SettingsLabel}
-			number={stepNumber(DECLINE_REASONS)}
-			text={(l) => l.page.settings.header.declineReasons}
-		/>
-
-		<Tip><Text path={(l) => l.page.settings.tip.declineReasons} /></Tip>
-
-		<DeclineReasons {venue} reasons={declineReasons ?? []} />
-
-		<!-- Step 8: Email templates -->
-		<Subheader
-			id="templates"
-			icon={SettingsLabel}
-			number={stepNumber(TEMPLATES)}
-			text={(l) => l.page.settings.header.templates}
-		/>
-
-		<Tip><Text markdown path={(l) => l.page.settings.tip.templates} /></Tip>
-
-		<Options
-			strings={(l) => l.page.settings.options.platform}
-			value={platformId}
-			options={PLATFORMS.map((p) => ({ label: p.name, value: p.id }))}
-			onChange={(value) => (platformId = value)}
-		/>
-
-		<!-- The decision letter is the editor's own: a payment-free venue still closes its
-		     submissions, so it gets that snippet too. -->
-		{#each venue.payment_free ? ['acknowledgement', 'decision'] : ['payment', 'acknowledgement', 'compensation', 'decision'] as kind (kind)}
-			{@const tpl =
-				kind === 'payment'
-					? locale().page.settings.template.payment
-					: kind === 'acknowledgement'
-						? locale().page.settings.template.acknowledgement
-						: kind === 'compensation'
-							? locale().page.settings.template.compensation
-							: locale().page.settings.template.decision}
-			{@const rendered = renderTemplate(tpl.body, venue.title, venuePath(venue))}
-			<Card
+			<Subheader
+				sub
+				id="templates"
 				icon={SettingsLabel}
-				subheader
-				expand
-				strings={(_l) => ({ header: tpl.title, note: '' })}
-			>
-				<pre data-testid="template-{kind}">{rendered}</pre>
-				<CopyButton text={rendered} testid="template-{kind}-copy" />
-			</Card>
-		{/each}
+				text={(l) => l.page.settings.header.templates}
+			/>
+			<Tip><Text markdown path={(l) => l.page.settings.tip.templates} /></Tip>
+			<Options
+				strings={(l) => l.page.settings.options.platform}
+				value={platformId}
+				options={PLATFORMS.map((p) => ({ label: p.name, value: p.id }))}
+				onChange={(value) => (platformId = value)}
+			/>
 
-		<!-- Step 9: Bulk import -->
-		<Subheader
-			id="bulk-import"
-			icon={SettingsLabel}
-			number={stepNumber(BULK_IMPORT)}
-			text={(l) => l.page.settings.header.bulkImport}
-		/>
+			<!-- The decision letter is the editor's own: a payment-free venue still closes its
+		     submissions, so it gets that snippet too. -->
+			{#each venue.payment_free ? ['acknowledgement', 'decision'] : ['payment', 'acknowledgement', 'compensation', 'decision'] as kind (kind)}
+				{@const tpl =
+					kind === 'payment'
+						? locale().page.settings.template.payment
+						: kind === 'acknowledgement'
+							? locale().page.settings.template.acknowledgement
+							: kind === 'compensation'
+								? locale().page.settings.template.compensation
+								: locale().page.settings.template.decision}
+				{@const rendered = renderTemplate(tpl.body, venue.title, venuePath(venue))}
+				<Card
+					icon={SettingsLabel}
+					subheader
+					testid="template-{kind}-card"
+					strings={(_l) => ({ header: tpl.title, note: '' })}
+				>
+					<pre data-testid="template-{kind}">{rendered}</pre>
+					<CopyButton text={rendered} testid="template-{kind}-copy" />
+				</Card>
+			{/each}
 
-		<Tip>
-			<Text
-				markdown
-				path={(l) => l.page.settings.tip.bulkImport}
+			<Subheader
+				sub
+				id="bulk-import"
+				icon={SettingsLabel}
+				text={(l) => l.page.settings.header.bulkImport}
+			/>
+			<Paragraph
+				text={(l) => l.page.settings.tip.bulkImport}
 				inputs={{ venue: venuePath(venue) }}
 			/>
-		</Tip>
+		</section>
 
-		<!-- Step 10: Activate (the last thing you do) -->
-		<Subheader
-			id="status"
-			icon={SettingsLabel}
-			number={stepNumber(STATUS)}
-			text={(l) => l.page.settings.header.status}
-		/>
+		<section class="step" hidden={step !== 'activate'} data-testid="setup-activate">
+			<Subheader
+				id={anchorFor('activate')}
+				icon={SettingsLabel}
+				number={numberOf('activate')}
+				text={(l) => l.page.settings.header.status}
+			/>
+			<Paragraph
+				text={(l) =>
+					venue.inactive !== null ? l.page.settings.tip.inactive : l.page.settings.tip.active}
+			/>
 
-		<Tip><Text path={(l) => l.page.settings.tip.inactive} /></Tip>
-
-		<!-- Deactivating is always allowed; activating needs an address, so that every link
+			<!-- Deactivating is always allowed; activating needs an address, so that every link
 		     anyone sends about a live venue is one they can read. The database refuses the
 		     transition too (venue_needs_address_to_activate) — this is the half that says
 		     why, before someone finds out by being refused. -->
-		<Checkbox
-			testid="inactive-checkbox"
-			active={venue.slug !== null || venue.inactive === null}
-			on={venue.inactive !== null}
-			change={(on) => db().editVenueInactive(venue.id, on ? 'This venue is not active.' : null)}
-			label={(l) => l.page.settings.checkbox.inactive}
-		/>
-		{#if venue.slug === null && venue.inactive !== null}
-			<Feedback
-				warning
-				inline={false}
-				text={(l) => l.page.settings.feedback.addressRequiredToActivate}
-				testid="venue-address-required"
+			<Checkbox
+				testid="inactive-checkbox"
+				active={venue.slug !== null || venue.inactive === null}
+				on={venue.inactive !== null}
+				change={(on) => db().editVenueInactive(venue.id, on ? 'This venue is not active.' : null)}
+				label={(l) => l.page.settings.checkbox.inactive}
 			/>
-		{/if}
-		{#if adminMints}
-			<Feedback
-				warning
-				inline={false}
-				text={(l) => l.page.settings.feedback.adminMints}
-				inputs={{ currency: currency.id }}
-				testid="venue-admin-mints"
-			/>
-		{/if}
+			{#if venue.slug === null && venue.inactive !== null}
+				<Feedback
+					warning
+					inline={false}
+					text={(l) => l.page.settings.feedback.addressRequiredToActivate}
+					testid="venue-address-required"
+				/>
+			{/if}
+			{#if adminMints}
+				<Feedback
+					warning
+					inline={false}
+					text={(l) => l.page.settings.feedback.adminMints}
+					inputs={{ currency: currency.id }}
+					testid="venue-admin-mints"
+				/>
+			{/if}
 
-		{#if venue.inactive !== null}
-			<EditableText
-				text={venue.inactive ?? ''}
-				strings={(l) => l.page.settings.field.inactiveMessage}
-				valid={(text) =>
-					text.length > 0 ? undefined : (l) => l.page.settings.field.inactiveMessage.invalid ?? ''}
-				edit={(text) => db().editVenueInactive(venue.id, text)}
-				testid="venue-inactive-message"
-			/>
-		{/if}
+			{#if venue.inactive !== null}
+				<EditableText
+					text={venue.inactive ?? ''}
+					strings={(l) => l.page.settings.field.inactiveMessage}
+					valid={(text) =>
+						text.length > 0
+							? undefined
+							: (l) => l.page.settings.field.inactiveMessage.invalid ?? ''}
+					edit={(text) => db().editVenueInactive(venue.id, text)}
+					testid="venue-inactive-message"
+				/>
+			{/if}
+		</section>
+
+		<Steps {steps} current={step} end />
 	</Page>
 {/if}
 
 <style>
+	.step {
+		display: flex;
+		flex-direction: column;
+		gap: calc(2 * var(--spacing));
+	}
+
+	/* Hidden rather than unmounted, so an unsaved edit survives a look at another step. */
+	.step[hidden] {
+		display: none;
+	}
+
+	/* A link to a step scrolls to its heading; leave room above it for the step navigation,
+	   which wraps to two rows of tabs on a phone. */
+	.step > :global(h2) {
+		scroll-margin-block-start: 13rem;
+	}
+
+	/* Focused only to say where the reader now is, never by hand. */
+	.step :global(h2:focus) {
+		outline: none;
+	}
+
 	.relevant-preview {
 		display: flex;
 		flex-direction: column;

@@ -176,6 +176,16 @@ export type LocaleText = {
 		subheader: {
 			link: string;
 		};
+		/** Navigation for a page that shows one of its steps at a time. */
+		steps: {
+			/** Names the navigation for screen readers. */
+			label: string;
+			/** Takes `{step}` and `{total}`. */
+			position: string;
+			/** Followed by the step's name where there is room: "Previous: Plan". */
+			previous: string;
+			next: string;
+		};
 		/** The field that resolves typed text to a scholar, by ORCID iD, email
 		 * address, or a search of names. Shared by every place one scholar names
 		 * another: authors on a submission, venue admins, currency minters, and
@@ -1444,15 +1454,35 @@ export type LocaleText = {
 				/** The inactive alert's action: an anchor to the step that activates the venue. */
 				activate: string;
 			};
-			tip: {
-				/** Explains the venue's web address: what it is for, and that changing one
-				 * releases the old address immediately rather than redirecting from it. */
-				webAddress: string;
-				/** Frames the policies step as a critical prerequisite. */
-				policies: string;
-				inactive: string;
-				compensation: string;
+			/** Each step's name on its tab, one word where possible so that all of them fit on
+			 * a row. Other strings refer to steps by these names, never by number. */
+			step: {
+				name: string;
+				plan: string;
 				roles: string;
+				tokens: string;
+				reviewing: string;
+				connect: string;
+				activate: string;
+			};
+			tip: {
+				/** Opens the name step. Each step opens with at most two sentences; anything
+				 * longer belongs in one of the collapsed cards below. */
+				webAddress: string;
+				/** Opens the plan step, as a critical prerequisite, leading into the list in
+				 * `paragraph.policies`. */
+				policies: string;
+				/** Opens the activate step while the venue is inactive. */
+				inactive: string;
+				/** Opens the activate step once the venue is open. */
+				active: string;
+				/** Opens the tokens step. Hidden for a payment-free venue. */
+				compensation: string;
+				/** In the "choosing amounts" card: how many welcome tokens to give. */
+				amounts: string;
+				roles: string;
+				reviewing: string;
+				connect: string;
 				/** Explains what preference levels are for, and that leaving them
 				 * empty falls back to the plain Offer / Withdraw pair. */
 				preferenceLevels: string;
@@ -1465,8 +1495,9 @@ export type LocaleText = {
 				/** Explains the bulk-import step. */
 				bulkImport: string;
 			};
-			/** Expandable launch-planning guidance cards under Step 1 (#65):
-			 * deeper "why/how" for the most consequential decisions. */
+			/** Collapsed guidance, so each step opens with its controls rather than its
+			 * explanation. The first four are the plan step's (#65): the deeper "why/how" of
+			 * the most consequential decisions. */
 			card: {
 				/** How to set welcome/compensation without collapsing the economy. */
 				economics: CardText;
@@ -1478,6 +1509,14 @@ export type LocaleText = {
 				/** Whether to join an existing currency or start one, and how to
 				 * choose good minters (only needed for a new currency). */
 				minters: CardText;
+				/** Where the web address is used, and that changing it breaks old links. */
+				webAddress: CardText;
+				/** When a default editor is worth having, and who takes over from them. */
+				defaultEditor: CardText;
+				/** How many welcome tokens to give, and what to pay and charge. */
+				amounts: CardText;
+				/** How relevant venues are matched against volunteers' publications. */
+				relevantVenues: CardText;
 			};
 			header: {
 				/** The venue's web address — the first step, because every later step's links
@@ -1485,17 +1524,24 @@ export type LocaleText = {
 				webAddress: string;
 				/** Community-policy checklist before configuring anything. */
 				policies: string;
-				status: string;
 				roles: string;
+				defaultEditor: string;
 				compensation: string;
+				/** The step holding the next four, all about how reviewing works here. */
+				reviewing: string;
 				visibility: string;
 				preferenceLevels: string;
 				/** Section header for the venue's decline reasons (#218). */
 				declineReasons: string;
+				relevantVenues: string;
+				/** The step holding the next three, all about the venue's other system. */
+				connect: string;
+				reviewSystem: string;
 				/** Section header for the email-templates editor (#113). */
 				templates: string;
-				/** Section header for the bulk-import setup step. */
+				/** Section header for importing submissions already under review. */
 				bulkImport: string;
+				status: string;
 			};
 			feedback: {
 				/** Advice, not a refusal: one of this venue's admins also mints its currency.
@@ -1581,16 +1627,20 @@ export type LocaleText = {
 			paragraph: {
 				/** Above the reviewing system URL field: what it is and where it is shown. */
 				reviewSystemURL: string;
-				/** Above the default editor selector: what a default editor is for, and what
-				 * happens without one. */
+				/** Above the default editor selector: what one does, and what happens without. */
 				defaultEditor: string;
+				/** Body of the default editor card. */
+				defaultEditorDetails: string;
+				/** Body of the web address card. */
+				webAddress: string;
 				/** Shown when the saved default editor is no longer an accepted, active
 				 * editor, so is being passed over. */
 				defaultEditorIneligible: string;
-				/** Above the relevant venues field: what it does, the format, and exactly
-				 * how matching works, since an editor cannot otherwise tell why a venue
-				 * matched or did not. */
+				/** Above the relevant venues field: what it does. */
 				relevantVenues: string;
+				/** Body of the relevant venues card: the format, and exactly how matching
+				 * works, since an editor cannot otherwise tell why a venue matched or not. */
+				relevantVenuesDetails: string;
 				/** Preview of one line: how many volunteers it matches. Takes `{venue}` and
 				 * `{count}`. */
 				relevantVenueMatches: string;
@@ -1598,23 +1648,22 @@ export type LocaleText = {
 				relevantVenueNone: string;
 				/** The titles a line matched. Takes `{titles}`. */
 				relevantVenueTitles: string;
-				/** Top-of-page blurb framing the page as a series of numbered
-				 * setup steps the admin works through in order. */
+				/** Above the steps while the venue is inactive: how to work through them. */
 				welcome: string;
-				/** Bulleted markdown list of policies the community should
-				 * decide on before encoding them in the settings below. */
+				/** Bulleted markdown list of policies the community should decide on before
+				 * encoding them in settings, leading into the plan step's cards. */
 				policies: string;
-				/** Body of the Step 1 "economics" card (#65): how welcome and
+				/** Body of the plan step's "economics" card (#65): how welcome and
 				 * compensation levels keep the token economy in balance, with a
 				 * worked example. */
 				economics: string;
-				/** Body of the Step 1 "anonymity & assignment" card (#65): the
+				/** Body of the plan step's "anonymity & assignment" card (#65): the
 				 * anonymity model and volunteering-vs-central-assignment tradeoffs. */
 				anonymityAssignment: string;
-				/** Body of the Step 1 "minters" card (#65): criteria for choosing
+				/** Body of the plan step's "minters" card (#65): criteria for choosing
 				 * good minters. */
 				minters: string;
-				/** Body of the Step 1 "review quality" card (#65): deciding what
+				/** Body of the plan step's "review quality" card (#65): deciding what
 				 * counts as a creditable review and which controls enforce it. */
 				reviewQuality: string;
 			};
@@ -1638,7 +1687,7 @@ export type LocaleText = {
 				 * submission out, the one step nobody else's email prompts. */
 				decision: { title: string; body: string };
 			};
-			/** The token planner in the compensation step (#57): per submission type, what
+			/** The token planner in the tokens step (#57): per submission type, what
 			 * each role is paid times how many of it a paper needs, against what the type
 			 * costs. Advisory: it shows the balance and never refuses a save. */
 			planner: {

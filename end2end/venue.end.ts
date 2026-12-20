@@ -82,10 +82,11 @@ test('an editor should see editor specific things', async ({ page, context }) =>
 	).toBeVisible();
 
 	// Visit settings
-	await page.goto('/venue/c60d7d0a-ad37-11f0-83e5-efb2eb8bdbd6/settings');
+	await page.goto('/venue/c60d7d0a-ad37-11f0-83e5-efb2eb8bdbd6/settings#roles');
 
 	// Expect various controls for editing settings.
 	await expect(page.getByTestId('new-role-name'), 'Expect a new role name field').toBeVisible();
+	await page.getByTestId('step-activate').click();
 	await expect(page.getByTestId('inactive-checkbox'), 'Expect an inactive checkbox').toBeVisible();
 
 	// Visit submissions

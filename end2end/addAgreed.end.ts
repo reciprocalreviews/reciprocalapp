@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login, logout } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, settingsPath, sql } from './test-utils';
 
 // Adding people to a role once they have agreed, without an invitation for them to
 // accept: from a role's card, including someone whose invitation went unanswered, and
@@ -31,7 +31,7 @@ test('an admin adds someone who already agreed to a role', async ({ page, contex
 	clearAE(added.id);
 	try {
 		await login(SEED.scholars.editor.email, page, context);
-		await page.goto(`/venue/${VENUE_PATH}/settings`);
+		await page.goto(settingsPath('roles'));
 		await page.waitForLoadState('networkidle');
 		await page.getByTestId(`role-${AE_ROLE}`).click();
 

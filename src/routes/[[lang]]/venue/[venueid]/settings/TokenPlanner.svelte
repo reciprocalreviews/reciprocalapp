@@ -3,7 +3,6 @@
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Note from '#lib/components/Note.svelte';
-	import Paragraph from '#lib/components/Paragraph.svelte';
 	import Table from '#lib/components/Table.svelte';
 	import Tokens from '#lib/components/Tokens.svelte';
 	import tokenChip from '#lib/components/tokenChip.js';
@@ -47,8 +46,6 @@
 		return db().editCompensation(type.id, role.id, amount, rationale);
 	}
 </script>
-
-<Paragraph text={(l) => l.page.settings.planner.hint} />
 
 {#if types.length === 0}
 	<Note path={(l) => l.page.settings.planner.noTypes} />
