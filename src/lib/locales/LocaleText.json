@@ -6172,7 +6172,12 @@
                       "description": "Someone asking to be paid for work nobody seated them on.",
                       "type": "string"
                     },
+                    "compensated": {
+                      "description": "Finished work that has been paid for, so a second approver knows not to act.",
+                      "type": "string"
+                    },
                     "completed": {
+                      "description": "Finished work at a venue that pays nothing for it.",
                       "type": "string"
                     },
                     "declined": {
@@ -6203,6 +6208,7 @@
                     "reviewing",
                     "unknownTransaction",
                     "completed",
+                    "compensated",
                     "assigned",
                     "unassigned",
                     "volunteer",

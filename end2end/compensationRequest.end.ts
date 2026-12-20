@@ -75,12 +75,57 @@ test('a request reports who was told, not a second generic confirmation', async 
 				'I reviewed this in March.',
 				VOLUNTEER.name,
 				'Reviewer',
-				SEED.submissions.tok001.title,
+				`${MANUSCRIPT}: ${SEED.submissions.tok001.title}`,
 				'Associate Editor'
 			].join('|')
 		);
 	} finally {
 		sql(`delete from public.emails where event = 'CompensationRequested';`);
+	}
+	await logout(page);
+});
+
+test('the submission an approver is sent to says who asked, until they are paid', async ({
+	page,
+	context
+}) => {
+	// The volunteer is already assigned, so the request only stamps their assignment, and the
+	// page the email opens used to show them as Assigned and nothing more.
+	const submission = SEED.submissions.tok001.id;
+	const where = `submission = '${submission}' and scholar = '${VOLUNTEER.id}'`;
+	const before = sql(
+		`select coalesce(quote_literal(compensation_requested_at::text), 'null') from public.assignments where ${where};`
+	);
+	const badge = page.getByTestId('compensation-requested');
+	try {
+		sql(`update public.assignments set compensation_requested_at = null where ${where};`);
+		await login(SEED.scholars.ae.email, page, context);
+		await page.goto(`/venue/${VENUE_PATH}/submission/${submission}`);
+		await page.waitForLoadState('networkidle');
+		await expect(page.getByTestId('complete-assignment').first()).toBeVisible();
+		await expect(badge).toHaveCount(0);
+
+		sql(`update public.assignments set compensation_requested_at = now() where ${where};`);
+		await page.reload();
+		await page.waitForLoadState('networkidle');
+		await expect(badge).toHaveCount(1);
+		const row = page.getByRole('row').filter({ has: badge });
+		await expect(row).toContainText(VOLUNTEER.name);
+		await expect(row.getByTestId('complete-assignment')).toBeVisible();
+
+		// Someone else pays before this approver acts on the email: the page has to say so, and
+		// offer nothing to pay again. Set directly, so no tokens move.
+		sql(`update public.assignments set completed = true where ${where};`);
+		await page.reload();
+		await page.waitForLoadState('networkidle');
+		const paid = page.getByRole('row').filter({ hasText: VOLUNTEER.name });
+		await expect(paid.getByTestId('assignment-completed')).toHaveText('Compensated');
+		await expect(paid.getByTestId('complete-assignment')).toHaveCount(0);
+		await expect(badge).toHaveCount(0);
+	} finally {
+		sql(
+			`update public.assignments set completed = false, compensation_requested_at = ${before}::timestamptz where ${where};`
+		);
 	}
 	await logout(page);
 });

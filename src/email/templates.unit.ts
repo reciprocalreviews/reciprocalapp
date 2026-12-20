@@ -6,6 +6,9 @@ import {
 	preferenceFor,
 	renderEmail,
 	signInUrl,
+	submissionLabel,
+	COMPENSATION_LIST_MAX,
+	type CompensationListPayload,
 	PUBLIC_PATHS,
 	type Email,
 	type EmailType
@@ -222,15 +225,15 @@ describe('CompensationRequested', () => {
 		note,
 		'Grace Hopper',
 		'Reviewer',
-		'On Compilers',
+		'TOK-001: On Compilers',
 		'Associate Editor'
 	];
 
 	it('names who asked, for which role, on which submission', () => {
 		const { subject, message } = renderEmail('CompensationRequested', args('Done in March.'));
-		expect(subject).toBe('Grace Hopper requested compensation for "On Compilers"');
+		expect(subject).toBe('Grace Hopper requested compensation for "TOK-001: On Compilers"');
 		expect(message).toContain('Grace Hopper requested compensation for their work as Reviewer');
-		expect(message).toContain('On Compilers');
+		expect(message).toContain('TOK-001: On Compilers');
 	});
 
 	it('quotes the note when there is one', () => {
@@ -271,7 +274,7 @@ describe('CompensationRequested tiers', () => {
 		'',
 		'Grace Hopper',
 		'Reviewer',
-		'On Compilers',
+		'TOK-001: On Compilers',
 		'Associate Editor'
 	];
 
@@ -284,7 +287,7 @@ describe('CompensationRequested tiers', () => {
 
 	it('tells an editor it fell to them', () => {
 		const { subject, message } = renderEmail('CompensationRequestedToEditors', args);
-		expect(subject).toBe('Grace Hopper requested compensation for "On Compilers"');
+		expect(subject).toBe('Grace Hopper requested compensation for "TOK-001: On Compilers"');
 		expect(message).toContain("as one of the submission's editors");
 		expect(message).toContain('no one assigned to it holds the role that approves Reviewer work');
 		expect(message).toContain('mark the work complete');
@@ -294,6 +297,18 @@ describe('CompensationRequested tiers', () => {
 		const { message } = renderEmail('CompensationRequestedToAdmins', args);
 		expect(message).toContain("as one of the venue's admins");
 		expect(message).toContain('it has no editor');
+	});
+
+	// Several people can be sent one request, so whoever comes second has to be able to tell.
+	it('tells every tier where to see that someone else already paid', () => {
+		for (const template of [
+			'CompensationRequested',
+			'CompensationRequestedToEditors',
+			'CompensationRequestedToAdmins'
+		] as const)
+			expect(renderEmail(template, args).message).toContain(
+				'If someone else has already compensated them, the submission page will say so.'
+			);
 	});
 
 	it('works for a role with no approving role at all', () => {
@@ -344,6 +359,117 @@ describe('CompensationPending', () => {
 		expect(message).toContain('1 submission(s)');
 		expect(message).toContain('2 submission(s)');
 		expect(message).toContain('3 submission(s)');
+	});
+});
+
+// The reminder used to give only counts and a link to every submission, leaving the reader to
+// work out which ones were waiting on them.
+describe('CompensationPending lists', () => {
+	const ORIGIN = 'http://localhost:5173';
+	const item = (n: number): CompensationListPayload['items'][number] => ({
+		id: `submission-${n}`,
+		externalid: `TOK-00${n}`,
+		title: `Paper ${n}`,
+		requests: [{ scholar: 'Grace Hopper', role: 'Reviewer' }]
+	});
+	const list = (items: CompensationListPayload['items'], more = 0) =>
+		JSON.stringify({ path: 'knowledge', items, more } satisfies CompensationListPayload);
+	const render = (approver: string, editors = '', admins = '') =>
+		renderEmail(
+			'CompensationPending',
+			[
+				approver && '1',
+				'Transactions on Knowledge',
+				'knowledge',
+				editors && '1',
+				admins && '1',
+				approver,
+				editors,
+				admins
+			],
+			ORIGIN
+		).message;
+
+	it('names each submission and who asked, and links to its page', () => {
+		const message = render(list([item(1), item(2)]));
+		for (const n of [1, 2]) {
+			expect(message).toContain(`<strong>TOK-00${n}: Paper ${n}</strong>`);
+			expect(message).toContain(
+				`<rr-button href="${signInUrl(ORIGIN, `/venue/knowledge/submission/submission-${n}`)}">Open TOK-00${n}</rr-button>`
+			);
+		}
+		expect(message).toContain('Requested by Grace Hopper (Reviewer)');
+		expect(message).not.toContain('more on the submissions page');
+	});
+
+	it('puts each list under its own explanation', () => {
+		const message = render(list([item(1)]), list([item(2)]), list([item(3)]));
+		const order = [
+			'awaiting your approval',
+			'TOK-001',
+			'as an editor',
+			'TOK-002',
+			"venue's admins",
+			'TOK-003',
+			'See all submissions'
+		].map((text) => message.indexOf(text));
+		expect(order).not.toContain(-1);
+		expect(order).toEqual(order.toSorted((a, b) => a - b));
+	});
+
+	it('names everyone who asked about one submission', () => {
+		const message = render(
+			list([
+				{
+					...item(1),
+					requests: [
+						{ scholar: 'Grace Hopper', role: 'Reviewer' },
+						{ scholar: '', role: 'Associate Editor' }
+					]
+				}
+			])
+		);
+		expect(message).toContain('Requested by Grace Hopper (Reviewer), A scholar (Associate Editor)');
+	});
+
+	it('says how many more there are than it names', () => {
+		expect(render(list([item(1)], 4))).toContain('…and 4 more on the submissions page.');
+		expect(COMPENSATION_LIST_MAX).toBe(10);
+	});
+
+	it('escapes markup and defangs links from scholars', () => {
+		const message = render(
+			list([
+				{
+					id: 'submission-1',
+					externalid: '<b>1</b>',
+					title: 'See https://example.invalid',
+					requests: [{ scholar: '<i>Eve</i>', role: 'Reviewer' }]
+				}
+			])
+		);
+		expect(message).not.toMatch(/<b>|<i>/);
+		expect(message).not.toContain('https://example.invalid');
+		expect(message).toContain('https[:]//example.invalid');
+	});
+
+	it('refuses a malformed list rather than mailing something half-rendered', () => {
+		expect(() => render('not json')).toThrow();
+		expect(() => render(list([]))).toThrow();
+		expect(() => render(list([{ ...item(1), id: '../../login' }]))).toThrow();
+		expect(() => render(JSON.stringify({ path: '../x', items: [item(1)], more: 0 }))).toThrow();
+	});
+});
+
+describe('submissionLabel', () => {
+	it('gives the manuscript ID and title on one line', () => {
+		expect(submissionLabel(' TOK-001 ', 'On\nCompilers')).toBe('TOK-001: On Compilers');
+	});
+
+	it('copes when either is missing', () => {
+		expect(submissionLabel('TOK-001', '')).toBe('TOK-001');
+		expect(submissionLabel('', 'On Compilers')).toBe('On Compilers');
+		expect(submissionLabel('', ' ')).toBe('Untitled submission');
 	});
 });
 
@@ -551,7 +677,11 @@ describe('buttons go through sign-in', () => {
 	for (const [name, email] of Object.entries(Emails) as [EmailType, Email][]) {
 		if (email.digestArg !== undefined) continue; // Rendered from a payload; tested in volunteerDigest.unit.ts.
 		it(`${name} sends every in-app button through sign-in`, () => {
-			const args = Array.from({ length: 12 }, (_, i) => `arg${i + 1}`);
+			// A list argument is JSON, so a placeholder would not parse; its own buttons are
+			// tested with CompensationPending above.
+			const args = Array.from({ length: 12 }, (_, i) =>
+				email.compensationListArgs?.includes(i + 1) ? '' : `arg${i + 1}`
+			);
 			const { message } = renderEmail(name, args, ORIGIN);
 			for (const [, href] of message.matchAll(/<rr-button href="([^"]*)">/g)) {
 				if (!href.startsWith(`${ORIGIN}/`)) continue;

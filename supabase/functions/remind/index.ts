@@ -2,7 +2,11 @@ import 'edge-runtime';
 import { createClient, SupabaseClient } from 'supabase';
 import type { Database } from '../../../src/data/database.ts';
 import { requireSecretKey } from '../_shared/auth.ts';
-import type { EmailType } from '../_shared/templates.ts';
+import {
+	COMPENSATION_LIST_MAX,
+	type CompensationListPayload,
+	type EmailType
+} from '../_shared/templates.ts';
 import {
 	digestArgs,
 	isCurrencyFlow,
@@ -318,6 +322,65 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 			return null;
 		};
 
+		// What each request is, so the reminder can name the submission and link to it rather
+		// than only count. Read for the pending ones alone, not for every assignment above.
+		const { data: details, error: detailsError } =
+			pendingCompensation.length === 0
+				? { data: [], error: null }
+				: await supabase
+						.from('assignments')
+						.select(
+							'id, submissions!submission(id, externalid, title), scholars!scholar(name), roles!role(name)'
+						)
+						.in(
+							'id',
+							pendingCompensation.map((a) => a.id)
+						);
+		// The counts go out regardless: a reminder without its list still beats none, because
+		// the venue is stamped as reminded either way.
+		if (details === null)
+			console.error('Error fetching compensation request details for reminders', detailsError);
+
+		// Keyed by recipient and venue, then submission, since two people may ask about one.
+		type Item = CompensationListPayload['items'][number];
+		const detailOf = new Map((details ?? []).map((d) => [d.id, d]));
+		const items: Record<Tier, Map<string, Map<string, Item>>> = {
+			approver: new Map(),
+			editors: new Map(),
+			admins: new Map()
+		};
+
+		const addItem = (
+			tier: Tier,
+			recipient: string,
+			assignment: (typeof assignments)[number]
+		): void => {
+			const detail = detailOf.get(assignment.id);
+			if (!detail?.submissions) return;
+			const key = `${recipient}|${assignment.venue}`;
+			let listed = items[tier].get(key);
+			if (listed === undefined) items[tier].set(key, (listed = new Map()));
+			let item = listed.get(assignment.submission);
+			if (item === undefined)
+				listed.set(assignment.submission, (item = { ...detail.submissions, requests: [] }));
+			item.requests.push({
+				scholar: detail.scholars?.name ?? '',
+				role: detail.roles?.name ?? ''
+			});
+		};
+
+		/** One tier's list as the template takes it, or blank when there is nothing to name. */
+		const listOf = (tier: Tier, scholar: string, venue: string): string => {
+			const listed = [...(items[tier].get(`${scholar}|${venue}`)?.values() ?? [])];
+			if (listed.length === 0) return '';
+			const list: CompensationListPayload = {
+				path: venuePathOf(venue),
+				items: listed.slice(0, COMPENSATION_LIST_MAX),
+				more: Math.max(0, listed.length - COMPENSATION_LIST_MAX)
+			};
+			return JSON.stringify(list);
+		};
+
 		const compensation: Record<Tier, ByScholarVenue> = {
 			approver: new Map(),
 			editors: new Map(),
@@ -326,8 +389,10 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 		for (const assignment of pendingCompensation) {
 			const chosen = approversOf(assignment);
 			if (chosen === null) continue;
-			for (const approver of chosen.recipients)
+			for (const approver of chosen.recipients) {
 				note(compensation[chosen.tier], approver, assignment.venue, assignment.submission);
+				addItem(chosen.tier, approver, assignment);
+			}
 		}
 
 		// One reminder per scholar per venue, counting each tier separately. A submission
@@ -350,7 +415,10 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 					venueTitleOf(venue),
 					venuePathOf(venue),
 					blankIfZero(countOf('editors', scholar, venue)),
-					blankIfZero(countOf('admins', scholar, venue))
+					blankIfZero(countOf('admins', scholar, venue)),
+					listOf('approver', scholar, venue),
+					listOf('editors', scholar, venue),
+					listOf('admins', scholar, venue)
 				],
 				venue
 			});

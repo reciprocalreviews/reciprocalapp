@@ -1333,10 +1333,22 @@
 								{#if assignment.completed}
 									<Status
 										testid="assignment-completed"
-										label={(l) => l.page.submission.status.completed}
+										label={(l) =>
+											venue.payment_free
+												? l.page.submission.status.completed
+												: l.page.submission.status.compensated}
 									/>
 								{:else if assignment.approved}
 									<Status label={(l) => l.page.submission.status.assigned} />
+									<!-- The notice that they asked to be paid links here, so the row says so. Only
+									     to those it concerns: whoever can answer it, and whoever asked. -->
+									{#if assignment.compensation_requested_at !== null && (isApprover || assignment.scholar === scholar.id)}
+										<Status
+											good={false}
+											testid="compensation-requested"
+											label={(l) => l.page.submission.status.claim}
+										/>
+									{/if}
 								{:else}
 									<Status good={false} label={(l) => l.page.submission.status.unassigned} />
 								{/if}
