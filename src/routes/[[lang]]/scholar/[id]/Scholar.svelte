@@ -116,6 +116,11 @@
 	// Editable if the user is the scholar being viewed.
 	let editable = $derived(auth().getUserID() === scholar.getID());
 
+	/** Still under review, and finished. Split here rather than queried twice: the load
+	 * already holds every one of the scholar's submissions, newest first. */
+	let activeSubmissions = $derived(submissions?.filter((s) => s.status === 'reviewing') ?? []);
+	let pastSubmissions = $derived(submissions?.filter((s) => s.status === 'done') ?? []);
+
 	/** An icon per notification group. Keyed by the registry's own section names, so a section
 	 * added there without one here is a type error rather than a blank heading. */
 	const NotificationSectionLabels: Record<NotificationSection, string> = {
@@ -363,19 +368,51 @@
 
 	<Commitments {commitments} {admins} {minting} self={editable}></Commitments>
 
-	{#if submissions === null}
-		<Feedback text={(l) => l.page.scholar.feedback.submissionsNotLoaded}></Feedback>
-	{:else if submissions.length > 0}
+	<!-- Only ever your own (#254). Who wrote a submission is what anonymous review hides, and
+	     a venue's reviewers can read its submissions, so listing them here told every reviewer
+	     who opened an author's profile which papers were theirs. The load does not even ask on
+	     someone else's profile; this gate is the second line. -->
+	{#if editable}
 		<Subheader
 			icon={SubmissionLabel}
 			id="submissions"
 			text={(l) => l.page.scholar.header.submissions}
 		></Subheader>
-		<ul>
-			{#each submissions as submission}
-				<li><SubmissionLink {submission}></SubmissionLink></li>
-			{:else}{/each}
-		</ul>
+		<Tip>{locale().page.scholar.tip.submissions}</Tip>
+		{#if submissions === null}
+			<Feedback text={(l) => l.page.scholar.feedback.submissionsNotLoaded}></Feedback>
+		{:else}
+			<Subheader
+				sub
+				icon={SubmissionLabel}
+				id="submissions-active"
+				text={(l) => l.page.scholar.header.activeSubmissions}
+			></Subheader>
+			{#if activeSubmissions.length === 0}
+				<Feedback text={(l) => l.page.scholar.feedback.noActiveSubmissions}></Feedback>
+			{:else}
+				<ul data-testid="active-submissions">
+					{#each activeSubmissions as submission (submission.id)}
+						<li><SubmissionLink {submission}></SubmissionLink></li>
+					{/each}
+				</ul>
+			{/if}
+			<Subheader
+				sub
+				icon={SubmissionLabel}
+				id="submissions-past"
+				text={(l) => l.page.scholar.header.pastSubmissions}
+			></Subheader>
+			{#if pastSubmissions.length === 0}
+				<Feedback text={(l) => l.page.scholar.feedback.noPastSubmissions}></Feedback>
+			{:else}
+				<ul data-testid="past-submissions">
+					{#each pastSubmissions as submission (submission.id)}
+						<li><SubmissionLink {submission}></SubmissionLink></li>
+					{/each}
+				</ul>
+			{/if}
+		{/if}
 	{/if}
 
 	<!-- Only ever your own. Balances are private (#109): the RLS policy admits a

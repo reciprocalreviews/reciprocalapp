@@ -4317,7 +4317,13 @@
                     "commitmentsNotLoaded": {
                       "type": "string"
                     },
+                    "noActiveSubmissions": {
+                      "type": "string"
+                    },
                     "noName": {
+                      "type": "string"
+                    },
+                    "noPastSubmissions": {
                       "type": "string"
                     },
                     "noStatus": {
@@ -4355,6 +4361,8 @@
                     "addEmail",
                     "noStatus",
                     "submissionsNotLoaded",
+                    "noActiveSubmissions",
+                    "noPastSubmissions",
                     "tokensNotLoaded",
                     "noTasks",
                     "commitmentsNotLoaded",
@@ -4407,7 +4415,13 @@
                 "header": {
                   "additionalProperties": false,
                   "properties": {
+                    "activeSubmissions": {
+                      "type": "string"
+                    },
                     "orcid": {
+                      "type": "string"
+                    },
+                    "pastSubmissions": {
                       "type": "string"
                     },
                     "settings": {
@@ -4429,6 +4443,8 @@
                   "required": [
                     "orcid",
                     "submissions",
+                    "activeSubmissions",
+                    "pastSubmissions",
                     "tokens",
                     "settings",
                     "tasks",
@@ -4700,10 +4716,15 @@
                   "properties": {
                     "status": {
                       "type": "string"
+                    },
+                    "submissions": {
+                      "description": "Under the owner's submissions. Authorship is never shown to anyone else, since a venue's reviewers may be browsing profiles (#254).",
+                      "type": "string"
                     }
                   },
                   "required": [
-                    "status"
+                    "status",
+                    "submissions"
                   ],
                   "type": "object"
                 },

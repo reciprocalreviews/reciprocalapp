@@ -1909,6 +1909,8 @@
 			"title": "Anonymous",
 			"header": {
 				"submissions": "Submissions",
+				"activeSubmissions": "Under review",
+				"pastSubmissions": "Past",
 				"tokens": "Tokens",
 				"settings": "Settings",
 				"tasks": "Tasks",
@@ -1917,7 +1919,9 @@
 			},
 			"feedback": {
 				"notLoaded": "Unable to load scholar profile.",
-				"submissionsNotLoaded": "Unable to load this scholar's submissions.",
+				"submissionsNotLoaded": "Unable to load your submissions.",
+				"noActiveSubmissions": "You have no submissions under review.",
+				"noPastSubmissions": "You have no past submissions.",
 				"noStatus": "This scholar hasn't provided additional detail about their availability.",
 				"tokensNotLoaded": "Unable to load this scholar's tokens.",
 				"noTasks": "You have no pending tasks.",
@@ -2002,7 +2006,8 @@
 			},
 			"subtitle": "Scholar",
 			"tip": {
-				"status": "Your status is public."
+				"status": "Your status is public.",
+				"submissions": "Only you can see your submissions. They never appear on your profile to anyone else."
 			},
 			"paragraph": {
 				"youHave": "You have:"

@@ -1101,7 +1101,11 @@ export default class SupabaseCRUD extends CRUD {
 	async getScholarSubmissions(scholar: ScholarID): Promise<ReadResult<SubmissionRow[] | null>> {
 		return this.rows(
 			'LoadSubmission',
-			this.client.from('submissions').select('*').contains('authors', [scholar])
+			this.client
+				.from('submissions')
+				.select('*')
+				.contains('authors', [scholar])
+				.order('created_at', { ascending: false })
 		);
 	}
 
