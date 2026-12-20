@@ -116,11 +116,18 @@
 		<!-- Exchange proposals a minter has yet to decide. -->
 		{#each exchangeTasks as task, index (task.exchange.id)}
 			<tr data-testid="exchange-{index}">
-				<td>{locale().view.tasks.cell.kind.exchange}</td>
+				<td>
+					{task.exchange.kind === 'merger'
+						? locale().view.tasks.cell.kind.merger
+						: locale().view.tasks.cell.kind.exchange}
+				</td>
 				<td>
 					<Link to="/currency/{task.currency}/exchange#proposals">
 						<Text
-							path={(l) => l.page.currencyExchange.rate}
+							path={(l) =>
+								task.exchange.kind === 'merger'
+									? l.page.currencyExchange.merger
+									: l.page.currencyExchange.rate}
 							inputs={{
 								from: task.exchange.amount_from.toString(),
 								fromName: task.fromName,

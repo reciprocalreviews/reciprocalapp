@@ -249,7 +249,9 @@
 					name={venues.find((v) => v.id === transaction.from_venue)?.title ??
 						locale().view.transactions.error.unknownVenue}
 				></VenueLink>{:else if transaction.exchange !== null}<em>
-					{locale().view.transactions.cell.convertedIn}
+					{transaction.exchanges?.kind === 'merger'
+						? locale().view.transactions.cell.mergedIn
+						: locale().view.transactions.cell.convertedIn}
 				</em>{:else}<em>{locale().view.transactions.cell.minted}</em>{/if}
 		</td>
 		<td>
@@ -263,7 +265,9 @@
 					name={venues.find((v) => v.id === transaction.to_venue)?.title ??
 						locale().view.transactions.error.unknownVenue}
 				></VenueLink>{:else if transaction.exchange !== null}<em>
-					{locale().view.transactions.cell.convertedOut}
+					{transaction.exchanges?.kind === 'merger'
+						? locale().view.transactions.cell.mergedOut
+						: locale().view.transactions.cell.convertedOut}
 				</em>{/if}
 		</td>
 		<td>

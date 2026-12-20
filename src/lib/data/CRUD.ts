@@ -5,6 +5,7 @@ import type {
 	LargestHolder,
 	Reciprocity
 } from './currencyHealth';
+import type { MergerPreview } from './exchange';
 import {
 	type CurrencyID,
 	type CurrencyRow,
@@ -1201,8 +1202,26 @@ export default abstract class CRUD {
 		amountTo: number,
 		note: string
 	): Promise<Result<{ id: ExchangeID; active: boolean }>>;
-	/** A minter approves a proposal. Resolves with whether that put it into effect. */
-	abstract approveExchange(exchange: ExchangeID): Promise<Result<boolean>>;
+	/** A minter proposes that one currency be merged into another, every `amountFrom` of its
+	 * tokens replaced by `amountTo` of the other's. Resolves with whether the merger began at
+	 * once, which it does when the proposer is the only minter of both. */
+	abstract proposeMerger(
+		from: CurrencyID,
+		to: CurrencyID,
+		amountFrom: number,
+		amountTo: number,
+		note: string
+	): Promise<Result<{ id: ExchangeID; active: boolean }>>;
+	/** What a merger on these terms would change. For minters of either currency. */
+	abstract getMergerPreview(
+		from: CurrencyID,
+		to: CurrencyID,
+		amountFrom: number,
+		amountTo: number
+	): Promise<ReadResult<MergerPreview | null>>;
+	/** A minter approves a proposal. Resolves with whether that put it into effect; `merger`
+	 * only chooses the words that say so. */
+	abstract approveExchange(exchange: ExchangeID, merger?: boolean): Promise<Result<boolean>>;
 	/** A minter declines a proposal, saying why. */
 	abstract declineExchange(exchange: ExchangeID, reason: string): Promise<Result>;
 	/** The proposer withdraws a proposal. */

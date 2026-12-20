@@ -981,6 +981,85 @@ export const Emails = {
 		omitWhenBlank: [6]
 	},
 
+	// ---- Currency mergers ----------------------------------------------------------
+	//
+	// The first five take the same arguments as the exchange rate emails above, with $2 the
+	// currency that is retired and $3 the one that survives. Once a merger is complete $7 is
+	// the surviving currency, since the other has no exchange page left to answer on.
+	//
+	// None can be switched off: a merger replaces every balance in a currency and cannot be
+	// undone, so a minter who never hears of the proposal, or a holder who never hears of
+	// the result, has had something decided for them unseen.
+	MergerProposed: {
+		subject: '$1 proposed merging $2 into $3',
+		paragraphs: [
+			'$1 proposed that <strong>$2</strong> be merged into <strong>$3</strong>, with every <strong>$4 $2</strong> tokens replaced by <strong>$5 $3</strong> tokens.',
+			'$6',
+			'You are a minter of one of these currencies, so this needs your answer. If every minter of both approves, $2 is retired for good: its tokens are replaced, each holder rounded up, its venues move to $3 with their prices converted, and its minters join the minters of $3. A merger cannot be undone.',
+			'<rr-button href="{origin}/currency/$7/exchange#proposals">Review the proposal</rr-button>'
+		],
+		omitWhenBlank: [6]
+	},
+	MergerPending: {
+		subject: 'A merger of $2 into $3 is waiting for you',
+		paragraphs: [
+			'$1 proposed that <strong>$2</strong> be merged into <strong>$3</strong>, with every <strong>$4 $2</strong> tokens replaced by <strong>$5 $3</strong> tokens, and it is still waiting for your answer.',
+			'$6',
+			'A merger begins only when every minter of both currencies approves it, so the other minters are waiting on you. You can approve it, or decline it with a reason. A merger cannot be undone.',
+			'<rr-button href="{origin}/currency/$7/exchange#proposals">Review the proposal</rr-button>'
+		],
+		omitWhenBlank: [6]
+	},
+	MergerDeclined: {
+		subject: '$1 declined the merger of $2 into $3',
+		paragraphs: [
+			'$1 declined the proposal to merge <strong>$2</strong> into <strong>$3</strong> at <strong>$4 $2</strong> tokens for <strong>$5 $3</strong> tokens, so it will not happen.',
+			'$6',
+			'Any minter of either currency can propose a merger on different terms.',
+			'<rr-button href="{origin}/currency/$7/exchange">Open the exchange page</rr-button>'
+		],
+		omitWhenBlank: [6]
+	},
+	MergerWithdrawn: {
+		subject: '$1 withdrew the proposed merger of $2 into $3',
+		paragraphs: [
+			'$1 withdrew their proposal to merge <strong>$2</strong> into <strong>$3</strong> at <strong>$4 $2</strong> tokens for <strong>$5 $3</strong> tokens. Nothing changed, and you no longer need to answer it.',
+			'<rr-button href="{origin}/currency/$7/exchange">Open the exchange page</rr-button>'
+		]
+	},
+	MergerComplete: {
+		subject: '$2 has been merged into $3',
+		paragraphs: [
+			'Every minter of both currencies approved, and the merger is complete: <strong>$2</strong> is now part of <strong>$3</strong>. Every <strong>$4 $2</strong> tokens were replaced by <strong>$5 $3</strong> tokens, with each holder rounded up.',
+			'The venues that used $2 now use $3, with their prices converted, and the minters of $2 are now minters of $3 alongside its own. $2 keeps its history but can no longer be minted, paid or converted.',
+			'<rr-button href="{origin}/currency/$7">Open $3</rr-button>'
+		]
+	},
+	// $1 the retired currency, $2 the surviving one, $3 amount_from, $4 amount_to,
+	// $5 what the reader held, $6 what they hold in its place, $7 the surviving currency's
+	// id, $8 the reader's own id.
+	MergerBalance: {
+		subject: 'Your $1 tokens are now $2 tokens',
+		paragraphs: [
+			'The minters of <strong>$1</strong> and <strong>$2</strong> agreed to merge $1 into $2, so the two communities now share one currency.',
+			'You held <strong>$5 $1</strong> tokens. They were replaced by <strong>$6 $2</strong> tokens, at $3 $1 for $4 $2, rounded up in your favor.',
+			'There is nothing you need to do. Your $2 tokens work at every venue that used $1, whose prices were converted at the same rate.',
+			'<rr-button href="{origin}/scholar/$8">See your tokens</rr-button>'
+		]
+	},
+	// $1 venue title, $2 the retired currency, $3 the surviving one, $4 amount_from,
+	// $5 amount_to, $6 every price that changed, $7 the venue's path.
+	MergerPrices: {
+		subject: "$1's prices were converted from $2 to $3",
+		paragraphs: [
+			"The minters of <strong>$2</strong> and <strong>$3</strong> agreed to merge $2 into $3, so <strong>$1</strong> now uses $3. Its reserve and everyone's balances were replaced at $4 $2 for $5 $3.",
+			'Its prices were converted at the same rate, rounded up to a whole token. What changed: $6.',
+			'Rounding can leave a price slightly higher than you would choose, so please check them. Charges and payments still awaiting approval were converted too.',
+			'<rr-button href="{origin}/venue/$7/settings">Review the venue\'s prices</rr-button>'
+		],
+		omitWhenBlank: [6]
+	},
+
 	// ---- Venue governance ------------------------------------------------------------
 	//
 	// Things that change what somebody holds, is paid, or is responsible for. The platform

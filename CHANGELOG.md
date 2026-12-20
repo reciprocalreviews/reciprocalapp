@@ -9,6 +9,8 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **Currencies can now have exchange rates, and scholars can convert tokens between them** (#34). A rate such as "3 of one currency for 2 of another" takes effect when every minter of both currencies approves it, and you convert on a currency's new Exchange page.
 - **Minters can propose, approve, decline, change and end exchange rates** on that page, and are emailed at each step. Any one minter of either currency can end a rate at once.
 - **Your profile and the form that pays for a submission now point to a conversion** when you hold another currency that can be converted into the one you need.
+- **Minters can merge one currency into another** (#35). Once every minter of both approves, each holder's tokens are replaced at the agreed ratio, rounded up, and the retired currency's venues move to the surviving one with their prices converted.
+- **A merger shows what it would change before anyone agrees to it, and emails everyone affected when it's done.** Holders get their old and new balance, and venue admins get the prices that changed.
 
 ### Fixed
 

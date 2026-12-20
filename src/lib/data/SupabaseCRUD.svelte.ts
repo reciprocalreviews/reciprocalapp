@@ -8,6 +8,7 @@ import {
 	type LargestHolder,
 	type Reciprocity
 } from './currencyHealth';
+import { parseMergerPreview, type MergerPreview } from './exchange';
 import { workJournals } from './trackRecord';
 import { NULL_TRANSACTION } from './submissionPayment';
 import type { Database } from '#data/database.js';
@@ -418,8 +419,10 @@ export type AssignmentAwaitingCompensation = QueryData<
  * moved. The lists render only its length, and `amount` is that length as a
  * generated column — so selecting `*` meant detoasting and shipping tens of
  * thousands of UUIDs per page to draw a number the row already carries. */
+/** `exchanges(kind)` says whether a row with no payer or no payee is a conversion or a
+ * merger, which read differently. Null for every ordinary transaction. */
 const TRANSACTION_LIST_COLUMNS =
-	'id, created_at, creator, from_scholar, from_venue, to_scholar, to_venue, currency, purpose, status, decliner, decline_reason, seq, amount, exchange';
+	'id, created_at, creator, from_scholar, from_venue, to_scholar, to_venue, currency, purpose, status, decliner, decline_reason, seq, amount, exchange, exchanges(kind)';
 
 /** The three paginated transaction lists, which differ only in their filter.
  *
@@ -2356,14 +2359,73 @@ export default class SupabaseCRUD extends CRUD {
 		};
 	}
 
-	async approveExchange(exchange: ExchangeID): Promise<Result<boolean>> {
-		const { data, error } = await this.client.rpc('approve_exchange', { _exchange: exchange });
-		if (error) return rpcError(this, error, 'ApproveExchange', { RR039: 'ExchangeNotOpen' });
+	async proposeMerger(
+		from: CurrencyID,
+		to: CurrencyID,
+		amountFrom: number,
+		amountTo: number,
+		note: string
+	): Promise<Result<{ id: ExchangeID; active: boolean }>> {
+		const { data, error } = await this.client.rpc('propose_merger', {
+			_from: from,
+			_to: to,
+			_amount_from: amountFrom,
+			_amount_to: amountTo,
+			_note: note
+		});
+		if (error)
+			return rpcError(this, error, 'ProposeMerger', {
+				RR038: 'ExchangeProposalExists',
+				RR042: 'MergerUnderWay'
+			});
+		if (
+			typeof data !== 'object' ||
+			data === null ||
+			Array.isArray(data) ||
+			typeof data.id !== 'string' ||
+			typeof data.active !== 'boolean'
+		)
+			return this.error('ProposeMerger');
 		const feedback = this.locale.page.currencyExchange.feedback;
 		return {
-			data,
-			notified: [{ message: data ? feedback.approvedActive : feedback.approved }]
+			data: { id: data.id, active: data.active },
+			notified: [{ message: data.active ? feedback.mergerStarted : feedback.mergerProposed }]
 		};
+	}
+
+	async getMergerPreview(
+		from: CurrencyID,
+		to: CurrencyID,
+		amountFrom: number,
+		amountTo: number
+	): Promise<ReadResult<MergerPreview | null>> {
+		const { data, error } = await this.client.rpc('merger_preview', {
+			_from: from,
+			_to: to,
+			_amount_from: amountFrom,
+			_amount_to: amountTo
+		});
+		if (error) return { data: null, ...this.error('MergerPreview', error) };
+		const preview = parseMergerPreview(data);
+		return preview === null ? { data: null, ...this.error('MergerPreview') } : { data: preview };
+	}
+
+	async approveExchange(exchange: ExchangeID, merger = false): Promise<Result<boolean>> {
+		const { data, error } = await this.client.rpc('approve_exchange', { _exchange: exchange });
+		if (error)
+			return rpcError(this, error, 'ApproveExchange', {
+				RR039: 'ExchangeNotOpen',
+				RR042: 'MergerUnderWay'
+			});
+		const feedback = this.locale.page.currencyExchange.feedback;
+		const message = merger
+			? data
+				? feedback.mergerStarted
+				: feedback.mergerApproved
+			: data
+				? feedback.approvedActive
+				: feedback.approved;
+		return { data, notified: [{ message }] };
 	}
 
 	async declineExchange(exchange: ExchangeID, reason: string): Promise<Result> {

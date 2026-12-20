@@ -524,6 +524,71 @@ describe('SubmissionsAssignedEditor', () => {
 	});
 });
 
+describe('currency merger emails', () => {
+	const args = ['Ada Minter', 'Beta', 'Alpha', '3', '2', 'One community now.', 'alpha-id'];
+	const events = [
+		'MergerProposed',
+		'MergerPending',
+		'MergerDeclined',
+		'MergerWithdrawn',
+		'MergerComplete'
+	] satisfies EmailType[];
+
+	it('substitutes every placeholder', () => {
+		for (const event of events) {
+			const { subject, message } = renderEmail(event, args);
+			expect(subject, event).not.toMatch(/\$\d/);
+			expect(message, event).not.toMatch(/\$\d/);
+		}
+	});
+
+	it('states the ratio as whole numbers of each currency', () => {
+		for (const event of events) {
+			const { message } = renderEmail(event, args);
+			expect(message, event).toContain('3 Beta');
+			expect(message, event).toContain('2 Alpha');
+		}
+	});
+
+	it('says a merger cannot be undone wherever one is still to be answered', () => {
+		for (const event of ['MergerProposed', 'MergerPending'] satisfies EmailType[])
+			expect(renderEmail(event, args).message, event).toContain('cannot be undone');
+	});
+
+	it('sends a finished merger to the surviving currency, not an exchange page', () => {
+		const origin = 'http://localhost:5173';
+		const { message } = renderEmail('MergerComplete', args, origin);
+		expect(message).toContain(signInUrl(origin, '/currency/alpha-id'));
+		expect(message).not.toContain('/exchange');
+	});
+
+	it('tells a holder what they held and what they hold now', () => {
+		const origin = 'http://localhost:5173';
+		const { subject, message } = renderEmail(
+			'MergerBalance',
+			['Beta', 'Alpha', '3', '2', '7', '5', 'alpha-id', 'scholar-id'],
+			origin
+		);
+		expect(subject).toBe('Your Beta tokens are now Alpha tokens');
+		expect(message).toContain('7 Beta');
+		expect(message).toContain('5 Alpha');
+		expect(message).toContain(signInUrl(origin, '/scholar/scholar-id'));
+		expect(message).not.toMatch(/\$\d/);
+	});
+
+	it('lists a venue’s converted prices for its admins', () => {
+		const origin = 'http://localhost:5173';
+		const { message } = renderEmail(
+			'MergerPrices',
+			['Journal', 'Beta', 'Alpha', '3', '2', 'Article costs 7, was 10', 'journal'],
+			origin
+		);
+		expect(message).toContain('Article costs 7, was 10');
+		expect(message).toContain(signInUrl(origin, '/venue/journal/settings'));
+		expect(message).not.toMatch(/\$\d/);
+	});
+});
+
 describe('exchange rate emails', () => {
 	// The arguments public._notify_exchange writes, for a reader who mints `beta-id`.
 	const args = ['Ada Minter', 'Alpha', 'Beta', '3', '2', 'A Beta review is longer.', 'beta-id'];

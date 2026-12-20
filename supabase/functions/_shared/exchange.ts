@@ -67,3 +67,92 @@ export function isValidRate(rate: Rate): boolean {
 export function outstandingApprovers(approvers: string[], minters: string[]): string[] {
 	return [...new Set(minters)].filter((m) => !approvers.includes(m));
 }
+
+// ---- Mergers (#35) ---------------------------------------------------------------
+
+/** What `amount` tokens of a currency become when it is merged into another at `rate`:
+ * rounded up, so nobody loses a token and no price falls to zero. Zero stays zero.
+ * Mirrors public._rescale. */
+export function rescale(amount: number, rate: Rate): number {
+	return amount <= 0 ? amount : Math.ceil((amount * rate.amount_to) / rate.amount_from);
+}
+
+/** One of a venue's prices, before and after a merger. */
+export type MergerPrice = {
+	/** A submission type's cost, a role's pay for a type, or the welcome for new volunteers. */
+	kind: 'cost' | 'pay' | 'welcome';
+	/** The submission type for a cost, the role for pay, empty for the welcome. */
+	label: string;
+	/** The submission type a role is paid for. */
+	type: string | null;
+	before: number;
+	after: number;
+};
+
+/** What public.merger_preview says a merger would do. */
+export type MergerPreview = {
+	/** Scholars holding the currency to be retired. */
+	holders: number;
+	supplyFrom: number;
+	supplyTo: number;
+	/** Tokens of the surviving currency created in its place. */
+	created: number;
+	/** Proposed transactions that would be re-priced. */
+	openTransactions: number;
+	/** Who would mint the surviving currency. */
+	minters: string[];
+	venues: { id: string; title: string; prices: MergerPrice[] }[];
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parsePrice(value: unknown): MergerPrice | null {
+	if (!isRecord(value)) return null;
+	const { kind, label, type, before, after } = value;
+	if (kind !== 'cost' && kind !== 'pay' && kind !== 'welcome') return null;
+	if (typeof label !== 'string' || typeof before !== 'number' || typeof after !== 'number')
+		return null;
+	return { kind, label, type: typeof type === 'string' ? type : null, before, after };
+}
+
+/** The preview as the database returns it, which is untyped JSON. Null if it is not the
+ * shape this expects, so a change to the function shows as a failed preview and not as a
+ * table of blanks. */
+export function parseMergerPreview(value: unknown): MergerPreview | null {
+	if (!isRecord(value)) return null;
+	const { holders, supply_from, supply_to, created, open_transactions, minters, venues } = value;
+	if (
+		typeof holders !== 'number' ||
+		typeof supply_from !== 'number' ||
+		typeof supply_to !== 'number' ||
+		typeof created !== 'number' ||
+		typeof open_transactions !== 'number' ||
+		!Array.isArray(minters) ||
+		!Array.isArray(venues)
+	)
+		return null;
+	const parsedVenues: MergerPreview['venues'] = [];
+	for (const venue of venues) {
+		if (!isRecord(venue) || typeof venue.id !== 'string' || typeof venue.title !== 'string')
+			return null;
+		if (!Array.isArray(venue.prices)) return null;
+		const prices: MergerPrice[] = [];
+		for (const raw of venue.prices) {
+			const price = parsePrice(raw);
+			if (price === null) return null;
+			prices.push(price);
+		}
+		parsedVenues.push({ id: venue.id, title: venue.title, prices });
+	}
+	return {
+		holders,
+		supplyFrom: supply_from,
+		supplyTo: supply_to,
+		created,
+		openTransactions: open_transactions,
+		minters: minters.filter((m) => typeof m === 'string'),
+		venues: parsedVenues
+	};
+}

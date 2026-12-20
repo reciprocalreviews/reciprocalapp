@@ -167,8 +167,15 @@ begin
 		end if;
 	end if;
 
-	-- The token count is the amount. It may be filled in, never resized.
-	if cardinality(new.tokens) is distinct from cardinality(old.tokens) then
+	-- The token count is the amount. It may be filled in, never resized. The one
+	-- exception is a transaction still awaiting approval when its currency is merged
+	-- into another (#35): _finish_merger re-prices it at the merger's ratio, and sets
+	-- app.merger for the length of that statement. A client cannot set a GUC.
+	if cardinality(new.tokens) is distinct from cardinality(old.tokens)
+		and not (
+			old.status = 'proposed' and new.status = 'proposed'
+			and coalesce(current_setting('app.merger', true), '') = 'on'
+		) then
 		raise exception 'A transaction cannot change how many tokens it moves (% to %)',
 			cardinality(old.tokens), cardinality(new.tokens)
 			using errcode = 'RR005';

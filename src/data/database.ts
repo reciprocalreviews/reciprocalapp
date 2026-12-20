@@ -916,8 +916,20 @@ isOneToOne: false
 "_exchange_minters":
 { Args: { "_exchange": string }; Returns: string[]
                            },
+"_finish_merger":
+{ Args: { "_exchange": string }; Returns: undefined
+                           },
 "_finish_submission":
 { Args: { "_closer": string,"_mint_purpose_template": string,"_payment_purpose_template": string,"_submission_id": string }; Returns: Json
+                           },
+"_live_amount":
+{ Args: { "_amount": number,"_currency": string }; Returns: number
+                           },
+"_live_currency":
+{ Args: { "_currency": string }; Returns: string
+                           },
+"_merge_step":
+{ Args: { "_budget": number,"_exchange": string }; Returns: boolean
                            },
 "_move_tokens":
 { Args: { "_amount": number,"_currency": string,"_from_scholar": string,"_from_venue": string,"_mint_creator"?: string,"_mint_purpose"?: string,"_mint_shortfall"?: boolean,"_shortfall_message"?: string,"_to_scholar": string,"_to_venue": string }; Returns: (string)[]
@@ -936,8 +948,14 @@ isOneToOne: false
               "offer_limit": number,"used": number
             }[]
                            },
+"_propose_exchange":
+{ Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_kind": Database["public"]['Enums']["exchange_kind"],"_note": string,"_to": string }; Returns: Json
+                           },
 "_require_live_currency":
 { Args: { "_currency": string }; Returns: undefined
+                           },
+"_rescale":
+{ Args: { "_amount": number,"_from": number,"_to": number }; Returns: number
                            },
 "_settle_exchange":
 { Args: { "_actor": string,"_exchange": string }; Returns: boolean
@@ -1027,6 +1045,9 @@ isOneToOne: false
 { Args: { "_currency"?: string }; Returns: {
               "actual": number,"currency": string,"expected": number,"holder": string,"kind": string
             }[]
+                           },
+"continue_mergers":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "convert_tokens":
 { Args: { "_bundles": number,"_exchange": string }; Returns: Json
@@ -1156,6 +1177,9 @@ isOneToOne: false
 "match_assignments":
 { Args: { "_name": string,"_role": string,"_scholar": string,"_venue": string }; Returns: Json
                            },
+"merger_preview":
+{ Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_to": string }; Returns: Json
+                           },
 "mint_tokens":
 { Args: { "_amount": number,"_currency": string,"_purpose": string,"_to_venue": string }; Returns: Json
                            },
@@ -1217,6 +1241,9 @@ isOneToOne: false
 { Args: { "_expertise": string,"_preference"?: string,"_role": string,"_submission": string }; Returns: string
                            },
 "propose_exchange":
+{ Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_note": string,"_to": string }; Returns: Json
+                           },
+"propose_merger":
 { Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_note": string,"_to": string }; Returns: Json
                            },
 "propose_thanks":

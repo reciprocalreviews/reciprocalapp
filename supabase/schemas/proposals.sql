@@ -104,7 +104,11 @@ begin
 
 	-- Determine the venue's currency, creating one if the proposal didn't name
 	-- an existing currency to share.
-	_currency := _proposal.currency;
+	-- A proposal that named a currency since merged into another gets the living one.
+	_currency := public._live_currency(_proposal.currency);
+	if _currency is not null then
+		perform public._require_live_currency(_currency);
+	end if;
 	if _currency is null then
 		if _proposal.payment_free then
 			-- A payment-free venue still needs a (hidden) currency, but no minters
