@@ -1403,6 +1403,7 @@
 				"reviewing": "reviewing",
 				"unknownTransaction": "unknown transaction",
 				"completed": "Completed",
+				"compensated": "Compensated",
 				"assigned": "Assigned",
 				"unassigned": "Unassigned",
 				"volunteer": "Volunteer",

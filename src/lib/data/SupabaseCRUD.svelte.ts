@@ -55,7 +55,12 @@ import type {
 	NotificationSettingRow,
 	ThanksStatus
 } from '../../data/types';
-import { renderEmail, type EmailType, type OptionalEmailType } from '../../email/templates';
+import {
+	renderEmail,
+	submissionLabel,
+	type EmailType,
+	type OptionalEmailType
+} from '../../email/templates';
 import type Locale from '../locales/Locale';
 import CRUD, {
 	type BulkImportResult,
@@ -3392,7 +3397,9 @@ export default class SupabaseCRUD extends CRUD {
 				// Null for a scholar who has not given a name yet.
 				stringField(data, 'requester')?.trim() || 'A scholar',
 				role,
-				title,
+				// The RPC matched this manuscript ID exactly, once trimmed. It shares the title's
+				// argument so that mail from a tab opened before a deploy still fits the template.
+				submissionLabel(externalManuscriptID, title),
 				// Null when the role has no approving role, which only the fallback tiers see,
 				// and their templates do not mention it.
 				stringField(data, 'approver_role') ?? ''

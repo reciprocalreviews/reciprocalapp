@@ -1263,7 +1263,10 @@ export type LocaleText = {
 				done: string;
 				reviewing: string;
 				unknownTransaction: string;
+				/** Finished work at a venue that pays nothing for it. */
 				completed: string;
+				/** Finished work that has been paid for, so a second approver knows not to act. */
+				compensated: string;
 				assigned: string;
 				unassigned: string;
 				volunteer: string;

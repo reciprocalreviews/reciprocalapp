@@ -7,6 +7,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 ### Changed
 
 - **Venue settings now show one step at a time**, with tabs and Next and Previous buttons, instead of one long page. The ten steps are now seven, each opening with a sentence or two and keeping longer advice in cards you can expand.
+- **Emails about compensation requests now name the submission by its manuscript ID and title.** The weekly reminder lists each one with a link to its page, instead of only a count, and that page now shows who has requested compensation and who has already been compensated.
 - Updated dependencies, including Svelte 5.62, the Supabase CLI 3.7 and the Vercel CLI 69.6.
 
 ## 0.6.8 - 2026-12-12

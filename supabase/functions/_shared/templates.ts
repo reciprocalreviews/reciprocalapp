@@ -24,6 +24,12 @@ export type Email = {
 	 */
 	digestArg?: number;
 	/**
+	 * 1-based positions of arguments holding a `CompensationListPayload` as JSON, rendered by
+	 * `formatCompensationList`. They travel as data for the same reasons as `digestArg`. A
+	 * sender may leave one blank, so list the same positions in `omitWhenBlank`.
+	 */
+	compensationListArgs?: number[];
+	/**
 	 * 1-based positions of arguments a sender may leave blank. A paragraph mentioning one of
 	 * them is left out when it is, so an optional field the sender skipped does not arrive
 	 * as an empty quotation. Keep each such argument in a paragraph of its own.
@@ -100,6 +106,8 @@ function compensationRequestParagraphs(why: string): string[] {
 		'Their note: "$3"',
 		"If this is a valid request, approve the assignment, evaluate their work, and if it meets your venue's standards, mark the work complete so they are compensated.",
 		why,
+		// More than one person may have been sent this, and it may be read days later.
+		'If someone else has already compensated them, the submission page will say so.',
 		'<rr-button href="{origin}/venue/$1/submission/$2">Open the submission</rr-button>'
 	];
 }
@@ -287,8 +295,8 @@ export const Emails = {
 		section: 'venues'
 	},
 	// $1 is the venue's path, $2 the submission's id, $3 the requester's note (optional),
-	// $4 the requester's name, $5 the role, $6 the submission's title, $7 the name of the role
-	// that approves it. The note comes third because it always has; the rest were added after
+	// $4 the requester's name, $5 the role, $6 the submission's manuscript ID and title (see
+	// submissionLabel), $7 the name of the role that approves it. The note comes third because it always has; the rest were added after
 	// it. Sent to whoever is seated in that approving role on the submission, as a new offer is.
 	// When nobody is, request_compensation falls back to the submission's editors and then
 	// the venue's admins, and those tiers get the siblings below, which say so: an editor
@@ -1055,15 +1063,23 @@ export const Emails = {
 	// requests by the tier that put them in front of this recipient, as request_compensation
 	// chooses it: their own approving role, its editors for want of an approver, and its admins
 	// for want of either. A count of zero is passed blank, and its paragraph is left out.
+	// $6, $7 and $8 list the submissions behind $1, $4 and $5, each a CompensationListPayload as
+	// JSON. A list is blank when its count is, or when its details could not be read; the count
+	// and the link to every submission still stand without it.
 	CompensationPending: {
 		subject: 'Compensation requests await your approval',
 		paragraphs: [
 			'$1 submission(s) at $2 have completed work whose compensation is awaiting your approval.',
+			'$6',
 			"$4 submission(s) at $2 have compensation requests that fell to you as an editor, because no one assigned to them holds the role that approves the requester's work.",
+			'$7',
 			"$5 submission(s) at $2 have compensation requests that fell to you as one of the venue's admins, because no one assigned to them holds the role that approves the requester's work, and they have no editor.",
-			'<rr-button href="{origin}/venue/$3/submissions">See the submissions</rr-button>'
+			'$8',
+			'If someone else has compensated a request since this was sent, its submission page will say so.',
+			'<rr-button href="{origin}/venue/$3/submissions">See all submissions</rr-button>'
 		],
-		omitWhenBlank: [1, 4, 5],
+		omitWhenBlank: [1, 4, 5, 6, 7, 8],
+		compensationListArgs: [6, 7, 8],
 		// The same news as CompensationRequested, arriving later. One control governs both.
 		silencedBy: 'CompensationRequested'
 	},
@@ -1289,6 +1305,94 @@ export function formatVolunteerDigest(json: string, base: string): string {
 }
 
 /**
+ * A submission as its readers know it: the manuscript ID their venue's reviewing system uses,
+ * then its title. Either can be missing from an imported submission, and a title is one line
+ * whatever its author typed.
+ */
+export function submissionLabel(externalid: string, title: string): string {
+	const parts = [externalid, title].map((part) => part.replace(/\s+/g, ' ').trim());
+	return parts.filter((part) => part !== '').join(': ') || 'Untitled submission';
+}
+
+/** How many submissions one list in a CompensationPending reminder names. */
+export const COMPENSATION_LIST_MAX = 10;
+
+/** The submissions behind one of the counts in a CompensationPending reminder. */
+export type CompensationListPayload = {
+	/** The venue's path segment. */
+	path: string;
+	items: {
+		/** The submission's own id, which its page is reached by. */
+		id: string;
+		externalid: string;
+		title: string;
+		requests: { scholar: string; role: string }[];
+	}[];
+	/** How many more submissions there are than `items` names. */
+	more: number;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null;
+}
+
+function isCompensationItem(value: unknown): value is CompensationListPayload['items'][number] {
+	return (
+		isRecord(value) &&
+		typeof value.id === 'string' &&
+		// The same shape as a venue path: nothing that could climb out of the URL.
+		VENUE_PATH.test(value.id) &&
+		typeof value.externalid === 'string' &&
+		typeof value.title === 'string' &&
+		Array.isArray(value.requests) &&
+		value.requests.every(
+			(request) =>
+				isRecord(request) && typeof request.scholar === 'string' && typeof request.role === 'string'
+		)
+	);
+}
+
+function isCompensationList(value: unknown): value is CompensationListPayload {
+	return (
+		isRecord(value) &&
+		typeof value.path === 'string' &&
+		VENUE_PATH.test(value.path) &&
+		isCount(value.more) &&
+		Array.isArray(value.items) &&
+		value.items.length > 0 &&
+		value.items.every(isCompensationItem)
+	);
+}
+
+/**
+ * Render a compensation list as body text: each submission, who is asking and for which role,
+ * and a button to its page, where the request can be answered. Like formatVolunteerDigest, it
+ * throws on a malformed payload so delivery fails visibly, and escapes and defangs every
+ * scholar-supplied string.
+ */
+export function formatCompensationList(json: string, base: string): string {
+	const payload: unknown = JSON.parse(json);
+	if (!isCompensationList(payload)) throw new Error('CompensationPending: bad list');
+	const text = (value: string) => defangURLs(escapeArg(value));
+
+	return [
+		...payload.items.flatMap((item) => {
+			const requests = item.requests.map(
+				// A scholar who has not given a name yet, as in the request email.
+				({ scholar, role }) => `${text(scholar.trim() || 'A scholar')} (${text(role)})`
+			);
+			const name = item.externalid.trim() === '' ? 'the submission' : text(item.externalid.trim());
+			return [
+				`<strong>${text(submissionLabel(item.externalid, item.title))}</strong>` +
+					(requests.length > 0 ? `\nRequested by ${requests.join(', ')}` : ''),
+				`<rr-button href="${base}/venue/${payload.path}/submission/${item.id}">Open ${name}</rr-button>`
+			];
+		}),
+		...(payload.more > 0 ? [`…and ${payload.more} more on the submissions page.`] : [])
+	].join('\n\n');
+}
+
+/**
  * Where a recipient of this event can turn it off, or undefined when they can't: the event is
  * consequential, or the mail has no scholar to point at (a steward notice, a proposal's editors).
  *
@@ -1366,6 +1470,7 @@ export function renderEmail(
 	const email: Email = Emails[template];
 	const urlArgs = new Set<number>(email.urlArgs ?? []);
 	const digestArg = email.digestArg;
+	const compensationListArgs = new Set<number>(email.compensationListArgs ?? []);
 	const blank = new Set(
 		(email.omitWhenBlank ?? []).filter((n) => (args[n - 1] ?? '').trim() === '')
 	);
@@ -1405,9 +1510,11 @@ export function renderEmail(
 		substitute(paragraphs.join('\n\n').replaceAll('{origin}', base), (value, position) =>
 			position === digestArg
 				? formatVolunteerDigest(value, base)
-				: urlArgs.has(position)
-					? escapeArg(value)
-					: defangURLs(escapeArg(value))
+				: compensationListArgs.has(position)
+					? formatCompensationList(value, base)
+					: urlArgs.has(position)
+						? escapeArg(value)
+						: defangURLs(escapeArg(value))
 		),
 		base
 	);
