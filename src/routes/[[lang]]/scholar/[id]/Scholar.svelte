@@ -1,16 +1,18 @@
 <script lang="ts">
 	import type {
-		AssignmentRow,
 		PublicORCIDProfile,
 		CurrencyID,
 		CurrencyRow,
 		NotificationSettingRow,
-		ScholarRow,
 		SubmissionRow,
 		TransactionRow,
 		VenueRow
 	} from '#data/types.js';
-	import type { ScholarTask } from '#lib/data/SupabaseCRUD.svelte.js';
+	import type {
+		AssignmentAwaitingCompensation,
+		AssignmentForApproval,
+		ScholarTask
+	} from '#lib/data/SupabaseCRUD.svelte.js';
 	import {
 		NotificationPreferences,
 		defaultFor,
@@ -95,8 +97,8 @@
 		/** The venues that take a currency this scholar holds, for the gift form. */
 		giftVenues: VenueRow[] | null;
 		tasks: ScholarTask[] | null;
-		approvals: (AssignmentRow & { scholars: ScholarRow; submissions: SubmissionRow })[] | null;
-		compensating: (AssignmentRow & { scholars: ScholarRow; submissions: SubmissionRow })[] | null;
+		approvals: AssignmentForApproval[] | null;
+		compensating: AssignmentAwaitingCompensation[] | null;
 		/** This scholar's own notification preferences. Only ever populated for the scholar
 		 * themselves — the RLS policy hides everyone else's — and only deviations from the
 		 * default are stored, so an absent row means the notice is on. */

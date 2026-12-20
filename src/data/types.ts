@@ -49,6 +49,10 @@ export type DeclineReasonRow = Tables['decline_reasons']['Row'];
 export type DeclineReasonID = DeclineReasonRow['id'];
 export type ConflictRow = Tables['conflicts']['Row'];
 export type ThanksRow = Tables['thanks']['Row'];
+/** A thank-you note as a client reads it. Its author is withheld (#254): the author of a
+ * note is the author of the submission, and its recipients may be anonymous reviewers.
+ * `mine` says whether the signed-in scholar wrote it, which is all the page needs. */
+export type VisibleThanks = Omit<ThanksRow, 'author'> & { mine: boolean };
 export type ThanksID = ThanksRow['id'];
 export type ThanksStatus = Database['public']['Enums']['thanks_status'];
 export type NotificationSettingRow = Tables['notification_settings']['Row'];

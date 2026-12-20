@@ -42,7 +42,7 @@ import {
 	type PreferenceLevelRow,
 	type DeclineReasonID,
 	type DeclineReasonRow,
-	type ThanksRow,
+	type VisibleThanks,
 	type ThanksID,
 	type NotificationSettingRow,
 	type ThanksStatus
@@ -1139,7 +1139,9 @@ export default abstract class CRUD {
 	// every such balance silently stopped at 1000.
 	/** Whether the scholar still has work under way at the venue: an approved, uncompleted
 	 * assignment on a submission still under review, or authorship of one. These are the
-	 * people an inactive venue still lets in, so a closed venue's work can finish (#42). */
+	 * people an inactive venue still lets in, so a closed venue's work can finish (#42).
+	 * `scholar` must be the signed-in scholar: authorship is read through my_submissions,
+	 * which answers for them alone (#254). */
 	abstract isVenueParticipant(
 		venue: VenueID,
 		scholar: ScholarID
@@ -1221,7 +1223,9 @@ export default abstract class CRUD {
 		venue: VenueID,
 		status: SubmissionStatus | null
 	): Promise<ReadResult<SubmissionRow[] | null>>;
-	abstract getScholarSubmissions(scholar: ScholarID): Promise<ReadResult<SubmissionRow[] | null>>;
+	/** The signed-in scholar's own submissions. There is no form of this for anyone else:
+	 * who wrote a submission is private to the people anonymous review allows (#254). */
+	abstract getMySubmissions(): Promise<ReadResult<SubmissionRow[] | null>>;
 	abstract getSubmission(id: SubmissionID): Promise<ReadResult<SubmissionRow | null>>;
 
 	/** An author sends a single thank-you note to the reviewers of one of their
@@ -1239,15 +1243,17 @@ export default abstract class CRUD {
 	abstract declineThanks(id: ThanksID, reason: string): Promise<Result<undefined>>;
 	/** Thank-you notes for a submission, filtered by RLS to what the viewer may
 	 * see (their own as author; all as a vetter; approved ones as a recipient). */
-	abstract getSubmissionThanks(submission: SubmissionID): Promise<ReadResult<ThanksRow[] | null>>;
+	abstract getSubmissionThanks(
+		submission: SubmissionID
+	): Promise<ReadResult<VisibleThanks[] | null>>;
 	abstract getPreviousSubmissionByID(id: SubmissionID): Promise<ReadResult<SubmissionRow[] | null>>;
 	abstract getPreviousSubmissionByExternalID(
 		venue: VenueID,
 		externalID: string
 	): Promise<ReadResult<SubmissionRow[] | null>>;
-	abstract getScholarPriorSubmissions(
-		venue: VenueID,
-		scholar: ScholarID
+	/** The signed-in scholar's own submissions at the venue (#254). */
+	abstract getMyPriorSubmissions(
+		venue: VenueID
 	): Promise<
 		ReadResult<Pick<SubmissionRow, 'id' | 'externalid' | 'title' | 'submission_type'>[] | null>
 	>;

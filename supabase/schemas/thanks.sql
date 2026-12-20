@@ -86,6 +86,31 @@ from
 grant
 update (message) on public.thanks to authenticated;
 
+-- A note's author is the author of the submission it thanks, and its recipients include
+-- reviewers in roles that hide who that is (#254). So, as with submissions.authors, the
+-- column is not selectable by clients: the table-level SELECT goes and every other column is
+-- granted back. An author finds their own note through my_thanks. Policies may still read it.
+revoke
+select
+	on public.thanks
+from
+	anon,
+	authenticated;
+
+grant
+select
+	(
+		id,
+		submission,
+		venue,
+		message,
+		status,
+		approver,
+		decline_reason,
+		created_at
+	) on public.thanks to anon,
+	authenticated;
+
 -- Visible to: the author (any status); venue admins and priority-0 editors (for
 -- the vetting queue); and the submission's approved assignees once approved.
 create policy "authors, vetters, and recipients can see thanks" on public.thanks for
@@ -467,3 +492,24 @@ from
 
 grant
 execute on function public.decline_thanks (uuid, text) to authenticated;
+
+-- Which of a submission's notes the caller wrote: the one thing a client used `author` for,
+-- answered without revealing whose the others are (#254).
+create or replace function public.my_thanks (_submission uuid) returns table (id uuid) language sql security definer stable
+set
+	"search_path" to '' as $$
+	select t.id
+	from public.thanks t
+	where t.submission = _submission and t.author = (select auth.uid ());
+$$;
+
+alter function public.my_thanks (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.my_thanks (uuid)
+from
+	public,
+	anon;
+
+grant
+execute on function public.my_thanks (uuid) to authenticated;

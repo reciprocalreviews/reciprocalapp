@@ -1034,7 +1034,14 @@
 				{/if}
 			</Row>
 		{:else}
-			<Feedback error text={(l) => l.page.submission.feedback.noAuthors} />
+			<!-- An empty list is either a submission with no authors on record (an import not yet
+			     matched) or one whose authors the database withholds from this viewer (#254). Only
+			     those who run the submission can tell the two apart, and only they can fix the first. -->
+			{#if isEditor || isAuthor || isAdmin}
+				<Feedback error text={(l) => l.page.submission.feedback.noAuthors} />
+			{:else}
+				<Row><em>{UnknownLabel} {locale().page.submission.cell.anonymized}</em></Row>
+			{/if}
 		{/each}
 
 		<!-- The IDs are in the details above for everyone. Here, those who may correct them
@@ -1641,7 +1648,6 @@
 		<Thanks
 			{submission}
 			{thanks}
-			scholarID={scholar.id}
 			{isAuthor}
 			{isAssigned}
 			isVetter={isAdmin || (isEditor ?? false)}

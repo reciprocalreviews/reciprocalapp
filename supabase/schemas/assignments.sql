@@ -357,6 +357,111 @@ from
 grant
 execute on function public.submission_charges (uuid[]) to authenticated;
 
+-- Who wrote a submission is the secret anonymous review keeps (#254), so `authors`, and the
+-- `payments` and `transactions` aligned with it, are not selectable by clients at all (see
+-- the column grants in submissions.sql). Row-level security cannot hide a column, and the
+-- submissions SELECT policy has to admit a venue's volunteers and reviewers to the row so
+-- they can decide what to review. Hiding the author list in the interface left it one
+-- crafted query away: any of them could read it, or filter by it.
+--
+-- This is the one rule for who may read those columns: an author; a venue admin; an accepted
+-- holder of the venue's top-priority role, who staffs its submissions, closes them, and
+-- already holds the manuscript ID that leads to the authors in the venue's own reviewing
+-- system; and an approved assignee none of whose roles on the submission hide the authors.
+-- A volunteer deciding what to offer on, and a reviewer in an anonymous role, are none of
+-- these.
+create or replace function public.can_see_submission_authors (_submission uuid) returns boolean language sql security definer stable
+set
+	"search_path" to '' as $$
+	select exists (
+		select 1
+		from public.submissions s
+		where s.id = _submission
+			and (
+				(select auth.uid ()) = any (s.authors)
+				or exists (
+					select 1 from public.venues v
+					where v.id = s.venue and (select auth.uid ()) = any (v.admins)
+				)
+				or public.isPriorityZero (s.venue)
+				or (
+					exists (
+						select 1 from public.assignments a
+						where a.submission = s.id and a.scholar = (select auth.uid ()) and a.approved
+					)
+					and not exists (
+						select 1
+						from public.assignments a
+						join public.roles r on r.id = a.role
+						where a.submission = s.id
+							and a.scholar = (select auth.uid ())
+							and a.approved
+							and r.anonymous_authors
+					)
+				)
+			)
+	);
+$$;
+
+alter function public.can_see_submission_authors (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.can_see_submission_authors (uuid)
+from
+	public,
+	anon;
+
+grant
+execute on function public.can_see_submission_authors (uuid) to authenticated;
+
+-- The private columns of these submissions, for whoever can_see_submission_authors admits.
+-- Anyone else gets no row for that submission, and the client reads its absence as "hidden".
+create or replace function public.submission_authors (_submissions uuid[]) returns table (
+	id uuid,
+	authors uuid[],
+	payments integer[],
+	transactions uuid[]
+) language sql security definer stable
+set
+	"search_path" to '' as $$
+	select s.id, s.authors, s.payments, s.transactions
+	from public.submissions s
+	where s.id = any (_submissions)
+		and public.can_see_submission_authors (s.id);
+$$;
+
+alter function public.submission_authors (uuid[]) OWNER to "postgres";
+
+revoke
+execute on function public.submission_authors (uuid[])
+from
+	public,
+	anon;
+
+grant
+execute on function public.submission_authors (uuid[]) to authenticated;
+
+-- The caller's own submissions, whole. Clients cannot filter by `authors` any more, since a
+-- filter is a read, so this is how a scholar finds what they wrote.
+create or replace function public.my_submissions () returns setof public.submissions language sql security definer stable
+set
+	"search_path" to '' as $$
+	select s.*
+	from public.submissions s
+	where (select auth.uid ()) = any (s.authors);
+$$;
+
+alter function public.my_submissions () OWNER to "postgres";
+
+revoke
+execute on function public.my_submissions ()
+from
+	public,
+	anon;
+
+grant
+execute on function public.my_submissions () to authenticated;
+
 -- Whether the submission's editor has closed volunteering for it.
 --
 -- The assignments INSERT policy needs this, and cannot read public.submissions itself:

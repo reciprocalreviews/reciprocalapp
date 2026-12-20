@@ -75,7 +75,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// volunteers read its submissions, so asking "what did this scholar write?" on someone
 	// else's profile answered it for every reviewer who looked. Not asking is the fix.
 	const { data: submissions } = viewingSelf
-		? await db.getScholarSubmissions(scholarID)
+		? await db.getMySubmissions()
 		: { data: [] as SubmissionRow[] };
 
 	// The work actually waiting on this scholar. The four reads below all answer for

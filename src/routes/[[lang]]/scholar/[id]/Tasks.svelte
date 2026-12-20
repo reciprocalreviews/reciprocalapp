@@ -1,13 +1,10 @@
 <script lang="ts">
+	import type { CurrencyRow, ScholarID, TransactionRow } from '#data/types.js';
 	import type {
-		AssignmentRow,
-		CurrencyRow,
-		ScholarID,
-		ScholarRow,
-		SubmissionRow,
-		TransactionRow
-	} from '#data/types.js';
-	import type { ScholarTask } from '#lib/data/SupabaseCRUD.svelte.js';
+		AssignmentAwaitingCompensation,
+		AssignmentForApproval,
+		ScholarTask
+	} from '#lib/data/SupabaseCRUD.svelte.js';
 	import Button from '#lib/components/Button.svelte';
 	import CurrencyLink from '#lib/components/CurrencyLink.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
@@ -49,8 +46,8 @@
 		outgoingPending: TransactionRow[] | null;
 		scholar: ScholarID;
 		tasks: ScholarTask[] | null;
-		approvals: (AssignmentRow & { scholars: ScholarRow; submissions: SubmissionRow })[] | null;
-		compensating: (AssignmentRow & { scholars: ScholarRow; submissions: SubmissionRow })[] | null;
+		approvals: AssignmentForApproval[] | null;
+		compensating: AssignmentAwaitingCompensation[] | null;
 	} = $props();
 
 	const db = getDB();

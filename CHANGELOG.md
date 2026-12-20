@@ -13,7 +13,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 ### Fixed
 
-- **Your submissions now appear only on your own profile**, split into those under review and past ones, with a note that only you can see them. Venue editors and reviewers could previously see which submissions a scholar had written by opening their profile (#254).
+- **Who wrote a submission is now private** to its authors, the venue's admins and editors, and reviewers in roles that show authors, and your own submissions appear only on your own profile, under review and past. Reviewers could previously learn who wrote a submission from the author's profile, or by asking the database directly, even at venues that hide authors (#254).
 
 ## 0.6.8 - 2026-12-12
 
