@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, settingsPath, sql } from './test-utils';
 
 // The seating rule itself (the default editor, else the only one who could take it, else
 // nobody) and the conflict handoff are pinned against the database in
@@ -58,7 +58,7 @@ test('an admin sets and clears the venue’s default editor', async ({ page, con
 	enrolSecondEditor();
 	try {
 		await login(EDITOR.email, page, context);
-		await page.goto(`/venue/${VENUE_PATH}/settings`);
+		await page.goto(settingsPath('roles'));
 		await hydrated(page);
 
 		const select = page.getByTestId('venue-default-editor');

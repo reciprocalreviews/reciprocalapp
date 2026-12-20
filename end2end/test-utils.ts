@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { hashForStep, type SetupStep } from '../src/lib/data/setupSteps';
 import { login } from '../src/routes/login';
 
 /**
@@ -223,6 +224,12 @@ export const SEED = {
 		}
 	}
 } as const;
+
+/** The seed venue's settings, open at one of its steps. The page shows one step at a time, so
+ * a control in any other is hidden, and Playwright will wait for it until the test times out. */
+export function settingsPath(step: SetupStep): string {
+	return `/venue/${SEED.venuePath}/settings${hashForStep(step)}`;
+}
 
 /**
  * Wait until the page is interactive by waiting for a known element to be

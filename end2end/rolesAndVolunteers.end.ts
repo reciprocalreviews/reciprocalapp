@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login, logout } from '../src/routes/login';
-import { SEED, sql, answerRole } from './test-utils';
+import { SEED, answerRole, settingsPath, sql } from './test-utils';
 
 const VENUE_ID = SEED.venue;
 const VENUE_PATH = SEED.venuePath;
@@ -23,7 +23,7 @@ async function showEveryone(page: Page) {
 
 test('editor creates a role, edits its description, and deletes it', async ({ page, context }) => {
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 
 	const roleName = `e2e-role-${Date.now()}`;
@@ -90,7 +90,7 @@ test('editor invites a scholar to an invite-only role by ORCID', async ({ page, 
 	);
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 	// The Editor role is invite-only in the seed; expand it to reveal the
 	// invite form (which is admin-only).
@@ -124,7 +124,7 @@ test('editor invites a scholar to an invite-only role by email', async ({ page, 
 	);
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 	// Use the Associate Editor role (also invite-only) so this test doesn't
 	// collide with the by-ORCID test above.
@@ -159,7 +159,7 @@ test('an invited scholar declines the invitation from the role card', async ({ p
 
 	// Editor invites the scholar to the invite-only Editor role.
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 	await page.getByTestId('role-Editor').click();
 	// Type, choose, then send. The field offers whoever the entry matched; clicking moves
@@ -225,7 +225,7 @@ test('an invited scholar accepts the invitation from the role card', async ({ pa
 
 	// Editor invites the scholar to the invite-only Editor role.
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 	await page.getByTestId('role-Editor').click();
 	// Type, choose, then send. The field offers whoever the entry matched; clicking moves
@@ -288,7 +288,7 @@ test('an invited scholar accepts the invitation from the role card', async ({ pa
  * task-list tests below; the role-card tests above inline the same steps. */
 async function inviteAuthor2ToEditor(page: Page, inviteeID: string) {
 	await login(EDITOR_EMAIL, page);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 	await page.getByTestId('role-Editor').click();
 	await page.getByTestId('role-invite-field-Editor').fill(INVITEE_EMAIL);
@@ -840,7 +840,7 @@ test('the invite field matches several scholars at once and invites them in one 
 	);
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 
 	await page.getByTestId('role-Editor').click();
@@ -887,7 +887,7 @@ test('a name matching several scholars offers all of them, and invites only the 
 	);
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 
 	await page.getByTestId('role-Editor').click();
@@ -922,7 +922,7 @@ test('an entry matching nobody is named, and does not hold up the rest', async (
 	);
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 
 	await page.getByTestId('role-Associate Editor').click();
@@ -966,7 +966,7 @@ test('a scholar already on the role is not offered', async ({ page, context }) =
 		`insert into public.volunteers (scholarid, roleid, accepted, active, expertise) select '${invitee.id}', id, 'declined', false, '' from public.roles where venueid = '${VENUE_ID}' and name = 'Editor';`
 	);
 
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 	await page.getByTestId('role-Editor').click();
 
@@ -1000,7 +1000,7 @@ test('an editor restricts a role, and the public roster stops naming its volunte
 	const ROLE = 'Reviewer';
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 
 	await page.getByTestId(`role-${ROLE}`).click();

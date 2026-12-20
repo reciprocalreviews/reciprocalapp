@@ -97,6 +97,12 @@
 		"subheader": {
 			"link": "Link to this section"
 		},
+		"steps": {
+			"label": "Steps",
+			"position": "Step {step} of {total}",
+			"previous": "Previous",
+			"next": "Next"
+		},
 		"scholarSearch": {
 			"noMatches": "No matches",
 			"unknown": "No scholar here has that ORCID iD or email address.",
@@ -1621,14 +1627,28 @@
 			"action": {
 				"activate": "Go to the Activate step"
 			},
+			"step": {
+				"name": "Name",
+				"plan": "Plan",
+				"roles": "Roles",
+				"tokens": "Tokens",
+				"reviewing": "Reviewing",
+				"connect": "Connect",
+				"activate": "Activate"
+			},
 			"header": {
 				"webAddress": "Name this venue",
 				"policies": "Decide policies",
-				"compensation": "Compensation",
 				"roles": "Roles",
+				"defaultEditor": "Default editor",
+				"compensation": "Tokens",
+				"reviewing": "Reviewing",
 				"visibility": "Visibility",
 				"preferenceLevels": "Interest levels",
 				"declineReasons": "Decline reasons",
+				"relevantVenues": "Relevant venues",
+				"connect": "Connect your reviewing system",
+				"reviewSystem": "Reviewing system address",
 				"templates": "Email templates",
 				"bulkImport": "Import existing submissions",
 				"status": "Activate"
@@ -1643,7 +1663,7 @@
 				"addressChecking": "Checking…",
 				"addressAvailable": "**{address}** is free.",
 				"addressTaken": "Another venue is already at **{address}**.",
-				"addressRequiredToActivate": "Choose a web address in step 1 before activating this venue, so every link anyone sends about it is one they can read.",
+				"addressRequiredToActivate": "Choose a web address in the [Name](#web-address) step before activating this venue, so every link anyone sends about it is one they can read.",
 				"adminMints": "One of this venue's admins also mints its currency. That's allowed, and for a small community it may be the only way to have a currency at all — but everyone else who visits this venue sees a note saying so, because minting the money of a venue you run invites doubt even when nothing is wrong. If someone outside the venue's admins is willing to hold it, hand the currency over on the [currency page](/currency/{currency})."
 			},
 			"card": {
@@ -1662,6 +1682,22 @@
 				"minters": {
 					"header": "Currency & minters",
 					"note": "Whether to join an existing economy or start your own, and who can mint"
+				},
+				"webAddress": {
+					"header": "About web addresses",
+					"note": "Where the address appears, and what happens if you change it"
+				},
+				"defaultEditor": {
+					"header": "How a default editor works",
+					"note": "When to choose one, and who takes over when they can't edit"
+				},
+				"amounts": {
+					"header": "Choosing amounts",
+					"note": "How many tokens to give, pay, and charge"
+				},
+				"relevantVenues": {
+					"header": "How matching works",
+					"note": "What to write so that the right volunteers are found"
 				}
 			},
 			"field": {
@@ -1770,30 +1806,37 @@
 				}
 			},
 			"paragraph": {
-				"reviewSystemURL": "Where your editors assign reviewers to manuscripts, such as your ScholarOne or OpenReview site. Optional. When set, it's linked beside Reciprocal Reviews' assign buttons, reminding editors to assign reviewers there too.",
-				"defaultEditor": "If your venue has more than one editor but most submissions go to one of them, such as an editor-in-chief with an acting editor for conflicts, make that person the **default editor**. They are assigned every new submission they could edit. When they are an author of it, or paused, the venue's only other editor takes it instead. If an editor declares a conflict with a submission they are editing, it is handed on the same way. Without a default editor, a new submission is assigned automatically only when exactly one editor could take it.",
+				"reviewSystemURL": "Optional. Where your editors assign reviewers, such as your ScholarOne or OpenReview site. It's linked beside Reciprocal Reviews' assign buttons, as a reminder to assign there too.",
+				"defaultEditor": "The default editor is assigned every new submission they could edit. Without one, a new submission is assigned automatically only when exactly one editor could take it.",
 				"defaultEditorIneligible": "The default editor is paused or no longer one of the venue's editors, so new submissions are not assigned to them.",
-				"relevantVenues": "Venues whose authors are likely to be good reviewers here. Volunteers who have published in one are suggested first to whoever assigns reviewers. Only they see it, never the public.\n\n**Put one venue per line, with its names separated by commas.** For example, `ACM Transactions on Computing Education, TOCE`. A volunteer's ORCID work matches when one of these names appears in its journal or proceedings title.\n\n- Matching ignores case, punctuation, years, ordinals like \"55th\", and the words *Proceedings*, *of*, *the*, *on*, *ACM*, and *IEEE*.\n- Abbreviated titles also match. For example, \"ACM Trans. Comput. Educ.\" matches the full name.\n- A single word, like an acronym, matches only a whole word. Many proceedings titles spell the venue out in full and never use its acronym, so give both.",
+				"relevantVenues": "Venues whose authors are likely to be good reviewers here, **one per line**. Volunteers who have published in one are suggested first to whoever assigns reviewers.",
 				"relevantVenueMatches": "**{venue}**: {count} volunteer(s) have published here.",
 				"relevantVenueNone": "**{venue}**: no volunteers match yet. Check the spelling, or add the venue's full name or its acronym.",
 				"relevantVenueTitles": "Matched: {titles}",
-				"welcome": "Work through the numbered steps in order, recording each decision. The last step, **Activate**, opens the venue for volunteering.",
-				"policies": "Before changing any settings below, get community alignment on each of these decisions. The settings on this page just encode them; getting them wrong is hard to walk back once volunteers start participating.\n\n- The venue's **purpose and scope** — what topics, what kinds of submissions you accept\n- The **submission types** you'll accept (e.g., full papers, posters, revisions)\n- The **roles** scholars take on (Editor, Associate Editor, Reviewer, …) and how many people each submission needs in each role\n- The other **editors / admins** who can configure this venue with you\n- Which **external reviewing platform** (HotCRP, OJS, ScholarOne, etc.) handles your peer review, so the email-template snippets in Step 6 use the right syntax\n\nThe most consequential choices — the token economy, how reviewing is organized, what counts as a creditable review, and who can mint — are expanded in the cards below.",
-				"economics": "Tokens only work if they stay scarce enough to be worth earning. The economy has two failure modes:\n\n- **Too many tokens** — if welcome gifts are generous and submission costs are low, everyone already has enough to submit, so no one needs to review. Reviewing stalls and quality and timeliness suffer.\n- **Too few tokens** — if costs are high and tokens are hard to earn, authors can't accumulate enough to submit, and publishing slows down.\n\nTwo rules keep you in balance:\n\n1. **What a submission pays out must be no more than its submission cost.** Count every role, times how many of that role a paper needs. Otherwise every reviewed submission injects net-new tokens and the supply inflates until reviewing has no value. The planner in the **Compensation** step checks this for each submission type.\n2. **Mint tokens roughly in proportion to the number of active scholars**, topping up only as the community grows — not in large speculative batches.\n\n**For example.** A journal pays **10** tokens for a review, **10** for an associate-editor recommendation, and **1** for an editor-in-chief decision, and each paper gets two reviews: 2 × 10 + 10 + 1 = **31** tokens paid out per submission. It sets the **submission cost to 40** (comfortably above the 31 paid out, so the venue reserve grows slightly) and the **welcome gift to 30**, so a newcomer can submit after reviewing just once (30 + 10 = 40). Tune these numbers to your community's reviewing load, but always check the two rules above before you change them.",
-				"anonymityAssignment": "How your community reviews is as consequential as how it pays. Two linked decisions:\n\n- **Anonymity model** — *open* (authors and reviewers see each other), *single-anonymous* (reviewers see authors but not the reverse), or *double-anonymous* (neither sees the other). More anonymity reduces bias but makes conflicts of interest harder to spot; open review increases accountability but can chill candid feedback. You set this per role — the **Visibility** step controls whether authors can see who's assigned, and each role's settings control whether that role sees author identities.\n- **Volunteering vs. central assignment** — let reviewers **offer** on what they want to review, or assign work **centrally**. Volunteering scales well and surfaces genuine interest; central assignment gives editors tighter control over load and expertise matching. If you enable volunteering for a role (the **Roles** step), define the **preference labels** volunteers choose from (the **Interest levels** step), e.g. \"Preferred\" / \"If necessary\".",
+				"welcome": "Work through these steps in order, or jump to any of them. The last one, **Activate**, opens the venue for volunteering.",
+				"policies": "- The venue's **purpose and scope**: which topics and kinds of submissions you accept\n- The **submission types** you'll accept, such as full papers, posters, and revisions\n- The **roles** scholars take on, and how many people each submission needs in each\n- The other **editors and admins** who can configure this venue with you\n- Which **reviewing platform** runs your peer review, such as HotCRP, OJS, or ScholarOne, so the templates in the **Connect** step use the right syntax\n\nFour decisions matter most, and each has its own guide:",
+				"economics": "Tokens only work if they stay scarce enough to be worth earning. The economy has two failure modes:\n\n- **Too many tokens** — if welcome gifts are generous and submission costs are low, everyone already has enough to submit, so no one needs to review. Reviewing stalls and quality and timeliness suffer.\n- **Too few tokens** — if costs are high and tokens are hard to earn, authors can't accumulate enough to submit, and publishing slows down.\n\nTwo rules keep you in balance:\n\n1. **What a submission pays out must be no more than its submission cost.** Count every role, times how many of that role a paper needs. Otherwise every reviewed submission injects net-new tokens and the supply inflates until reviewing has no value. The planner in the **Tokens** step checks this for each submission type.\n2. **Mint tokens roughly in proportion to the number of active scholars**, topping up only as the community grows — not in large speculative batches.\n\n**For example.** A journal pays **10** tokens for a review, **10** for an associate-editor recommendation, and **1** for an editor-in-chief decision, and each paper gets two reviews: 2 × 10 + 10 + 1 = **31** tokens paid out per submission. It sets the **submission cost to 40** (comfortably above the 31 paid out, so the venue reserve grows slightly) and the **welcome gift to 30**, so a newcomer can submit after reviewing just once (30 + 10 = 40). Tune these numbers to your community's reviewing load, but always check the two rules above before you change them.",
+				"anonymityAssignment": "How your community reviews is as consequential as how it pays. Two linked decisions:\n\n- **Anonymity model** — *open* (authors and reviewers see each other), *single-anonymous* (reviewers see authors but not the reverse), or *double-anonymous* (neither sees the other). More anonymity reduces bias but makes conflicts of interest harder to spot; open review increases accountability but can chill candid feedback. You set this per role — the **Reviewing** step controls whether authors can see who's assigned, and each role's settings control whether that role sees author identities.\n- **Volunteering vs. central assignment** — let reviewers **offer** on what they want to review, or assign work **centrally**. Volunteering scales well and surfaces genuine interest; central assignment gives editors tighter control over load and expertise matching. If you enable volunteering for a role (the **Roles** step), define the **preference labels** volunteers choose from (under **Interest levels** in the **Reviewing** step), e.g. \"Preferred\" / \"If necessary\".",
 				"minters": "First decide on a **currency** — the shared token economy your venue runs on:\n\n- **Join an existing currency** to share an economy with a related venue (e.g. a sibling conference or journal in the same community). Tokens earned in one venue can then be spent in the other. The existing currency already has its own **minters**, so you don't appoint any — you inherit theirs.\n- **Start your own currency** if your venue's economy should stand alone. Only then do you choose minters.\n\n**Minters** can create new tokens, so choose them as carefully as you choose editors:\n\n- Pick **trusted, long-tenured members** of the community who understand its reviewing economy.\n- Appoint **more than one** so minting doesn't stall if someone steps away (avoid a single point of failure).\n- Choose people **willing to monitor the token supply** and mint gradually as the community grows, rather than in large batches.\n- Make sure they understand the **balance rules** in *Setting welcome & compensation* above — over-minting collapses the same way over-generous welcome gifts do.\n\nMinting happens on the currency page, where the mint form shows a warning about creating too many tokens.",
-				"reviewQuality": "The platform releases compensation when an assignment is marked complete — it does **not** judge whether a review was actually good. That editorial bar is yours to define. Before launch, agree on **what counts as a creditable review** (depth, timeliness, constructiveness) and **who signs off** before tokens are released.\n\nThree existing controls let you enforce that policy:\n\n- **Approver role** (Step 3, per role) — designate which role approves assignments to another role, so a human checks the work before it's credited.\n- **Compensation approval** — compensation transactions are approved before tokens move, giving editors a checkpoint to withhold credit for inadequate reviews.\n- **Vet thank-you notes** (Step 4) — optionally require an admin or editor to approve author thank-you notes before reviewers see them."
+				"reviewQuality": "The platform releases compensation when an assignment is marked complete — it does **not** judge whether a review was actually good. That editorial bar is yours to define. Before launch, agree on **what counts as a creditable review** (depth, timeliness, constructiveness) and **who signs off** before tokens are released.\n\nThree existing controls let you enforce that policy:\n\n- **Approver role** (in the **Roles** step, per role) — designate which role approves assignments to another role, so a human checks the work before it's credited.\n- **Compensation approval** — compensation transactions are approved before tokens move, giving editors a checkpoint to withhold credit for inadequate reviews.\n- **Vet thank-you notes** (in the **Reviewing** step) — optionally require an admin or editor to approve author thank-you notes before reviewers see them.",
+				"webAddress": "The web address goes in every link anyone sends about the venue, including emails and the email templates in the **Connect** step, so choose something people will recognize and can read aloud.\n\nYou can change it later, but the old address is released the moment you do: nothing redirects from it, and every link that used it breaks.",
+				"defaultEditorDetails": "Choose one if your venue has more than one editor but most submissions go to one of them, such as an editor-in-chief with an acting editor for conflicts.\n\nWhen the default editor is an author of a submission, or paused, the venue's only other editor takes it instead. If an editor declares a conflict with a submission they are editing, it is handed on the same way.",
+				"relevantVenuesDetails": "Only those who assign reviewers see these suggestions, never the public.\n\n**Separate a venue's names with commas.** For example, `ACM Transactions on Computing Education, TOCE`. A volunteer's ORCID work matches when one of these names appears in its journal or proceedings title.\n\n- Matching ignores case, punctuation, years, ordinals like \"55th\", and the words *Proceedings*, *of*, *the*, *on*, *ACM*, and *IEEE*.\n- Abbreviated titles also match. For example, \"ACM Trans. Comput. Educ.\" matches the full name.\n- A single word, like an acronym, matches only a whole word. Many proceedings titles spell the venue out in full and never use its acronym, so give both."
 			},
 			"tip": {
-				"webAddress": "Give the venue its full name, the short one the venue bar shows in place of it, and a link to its own website. Then pick the address this venue lives at here. It goes in every link anyone sends about the venue — emails and the email-template snippets below — so choose something people will recognize and can read aloud. You can change it later, but the old address is released the moment you do: nothing redirects from it, and every link that used it breaks.",
-				"policies": "This is the most consequential step on the page. Spend real time on it before touching anything below.",
-				"inactive": "Check the inactive message in the settings below, so your community knows you're busy configuring things.",
-				"compensation": "It is critical that you think carefully about the compensation structure for your venue. Giving too many welcome tokens disincentivizes reviewing, but not giving enough can deter newcomers from contributing. See [Setting welcome & compensation](#policies) in the Policies step for the balance rules and a worked example, and use the planner below to check that each submission type costs at least what it pays out.",
-				"roles": "Configure your venue's volunteer roles below, create roles such as **reviewer**, **program commitee**, **associate editor** to represent the different kinds of contributions volunteers can make to this venue. Ensure you set total compensation levels for each role to not be higher than the cost of a submission — see [Setting welcome & compensation](#policies) in Step 1 for why this matters.",
-				"preferenceLevels": "Volunteers pick from these labels when volunteering for submissions to signal how interested they are. The order matters: the top label is the most preferred. Leave this empty and volunteers get a single **Volunteer** button instead, with **Withdraw** to take it back.",
-				"declineReasons": "When an approver declines an offer or a request for compensation, they pick one of these reasons or write their own. The scholar reads the reason word for word, with the approver's name, so keep it neutral and kind. Delete them all and approvers write a reason every time.",
-				"templates": "Paste these snippets into your reviewing platform's email templates so the system's automated emails carry the right Reciprocal Reviews link. Pick your platform first — the manuscript-id variable in the snippet body and the embedded URL will switch to that platform's syntax. Substitute the **{role}** placeholder yourself; reviewing platforms vary too much in how they expose role names.",
-				"bulkImport": "Have submissions already under review when you turn the venue on? [Bulk import them](/venue/{venue}/submissions/import) so reviewers can volunteer and earn tokens from day one. Imports are free; the form will propose a corresponding mint to fund the resulting compensation transactions, which a minter must approve."
+				"webAddress": "Give the venue its full name, the short one shown in the bar above, and a link to its own website. Then choose the address it lives at here.",
+				"policies": "This is the most consequential step. Agree on these decisions with your community before changing any settings, because they are hard to walk back once volunteers start:",
+				"inactive": "When you've finished the other steps, uncheck **Inactive venue** to open it. Until then, visitors see the message you write here, so they know you're still setting up.",
+				"compensation": "Decide what reviewing earns and what submitting costs. Each submission type should cost at least what it pays out.",
+				"roles": "Create a role for each kind of contribution volunteers make, such as **reviewer**, **program committee**, or **associate editor**. Open a role to invite people and change its settings.",
+				"preferenceLevels": "Volunteers pick one of these to say how interested they are in a submission, most preferred first. Leave it empty and they get a single **Volunteer** button instead.",
+				"declineReasons": "Approvers pick one of these when declining an offer or a request for compensation, or write their own. The scholar reads it word for word, with the approver's name, so keep it neutral and kind.",
+				"templates": "Paste these into your platform's email templates, so its emails carry the right links. Choose your platform first, since each writes the manuscript ID differently, and replace **{role}** yourself.",
+				"bulkImport": "Are submissions already under review? [Import them](/venue/{venue}/submissions/import) so reviewers can volunteer and earn tokens from day one. Importing is free; the form proposes a mint to pay for the reviewing, which a minter must approve.",
+				"active": "This venue is open. If you mark it inactive, visitors see a message you write instead.",
+				"amounts": "**Welcome tokens.** Too many discourage reviewing, and too few can deter newcomers from contributing. See *Setting welcome & compensation* in the [Plan](#policies) step for the balance rules and a worked example.",
+				"reviewing": "Decide who can see what, what volunteers are asked, and how editors respond.",
+				"connect": "Link Reciprocal Reviews with the system that runs your peer review."
 			},
 			"options": {
 				"platform": {
@@ -1853,7 +1896,7 @@
 					"even": "**Balanced.** It costs exactly what it pays out."
 				},
 				"countNote": "**Per paper** is how many people in a role each paper needs. It applies to every submission type, and when the role takes offers, a paper stops taking them once that many are assigned.",
-				"noRoles": "Add roles in the **Roles** step below, then set what each one is paid here.",
+				"noRoles": "Add roles in the [Roles](#roles) step, then set what each one is paid here.",
 				"noTypes": "Add a submission type on the venue page, then plan its cost here."
 			}
 		},
@@ -2011,7 +2054,7 @@
 				}
 			},
 			"note": {
-				"minters": "Minters can see, approve, and decline transactions, and most importantly, mint new tokens in this currency. They can also propose and improve currency exchanges and mergers. Choose them carefully — your venue's settings (Step 1, *Choosing minters*) explains what to look for."
+				"minters": "Minters can see, approve, and decline transactions, and most importantly, mint new tokens in this currency. They can also propose and improve currency exchanges and mergers. Choose them carefully — your venue's settings (the **Plan** step, *Currency & minters*) explains what to look for."
 			},
 			"field": {
 				"name": {
@@ -2824,7 +2867,7 @@
 			},
 			"venue": {
 				"header": "Expertise questions",
-				"tip": "Scholars answer these when they join a role and when they offer to review a submission, and editors read the answers when choosing reviewers. Reword them in your field's terms, or leave them blank to ask the defaults shown.",
+				"tip": "Scholars answer these when they join a role and when they offer to review, and editors read the answers when choosing reviewers. Reword them in your field's terms, or leave one blank to ask the default.",
 				"role": {
 					"label": "question when joining a role",
 					"placeholder": "Which topics and methods could you evaluate as {role} here? List short phrases, separated by commas.",

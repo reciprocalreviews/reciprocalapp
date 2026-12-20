@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login, logout } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, settingsPath, sql } from './test-utils';
 
 const VENUE_ID = SEED.venue;
 const VENUE_PATH = SEED.venuePath;
@@ -45,7 +45,7 @@ test('editor edits venue title, description, and URL', async ({ page, context })
 		// Title, short name and URL are all settings now (#176). They used to be edited
 		// from the page's own title band, which no longer exists inside a venue: the venue
 		// bar names the venue instead, and metadata is changed where metadata is changed.
-		await page.goto(`/venue/${VENUE_PATH}/settings`);
+		await page.goto(settingsPath('name'));
 		await page.waitForLoadState('networkidle');
 
 		await page.getByTestId('venue-url-toggle').click();
@@ -57,6 +57,7 @@ test('editor edits venue title, description, and URL', async ({ page, context })
 			.toBe(newUrl);
 
 		// The optional reviewing system address: set it, then clear it back to null.
+		await page.getByTestId('step-connect').click();
 		const reviewSystem = 'https://mc.manuscriptcentral.com/tok?a=1&b=2';
 		await page.getByTestId('venue-review-system-url-toggle').click();
 		await page.getByTestId('venue-review-system-url').fill(reviewSystem);
@@ -75,6 +76,7 @@ test('editor edits venue title, description, and URL', async ({ page, context })
 			)
 			.toBe('null');
 
+		await page.getByTestId('step-name').click();
 		const newShortTitle = `E2E${Date.now() % 10000}`;
 		await page.getByTestId('venue-short-title-toggle').click();
 		await page.getByTestId('venue-short-title').fill(newShortTitle);
@@ -110,7 +112,7 @@ test('editor adds and removes another editor; last-editor constraint blocks remo
 }) => {
 	await login(EDITOR_EMAIL, page, context);
 
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 
 	// At seed, the venue has one admin and the "remove admin" button isn't
@@ -192,7 +194,7 @@ test('editor sets the venue inactive; non-editor sees the inactive notice on the
 	context
 }) => {
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('activate'));
 	await page.waitForLoadState('networkidle');
 
 	await page.getByTestId('inactive-checkbox').click();
@@ -228,7 +230,7 @@ test('editor reactivates the venue; the inactive notice disappears for non-edito
 	sql(`update public.venues set inactive = 'temp' where id = '${VENUE_ID}';`);
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('activate'));
 	await page.waitForLoadState('networkidle');
 
 	// Toggle the checkbox off to reactivate.
@@ -250,7 +252,7 @@ test('editor edits welcome amount, submission cost, and per-role compensation', 
 	context
 }) => {
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('tokens'));
 	await page.waitForLoadState('networkidle');
 
 	// Change welcome amount.
@@ -285,7 +287,7 @@ test('editor edits welcome amount, submission cost, and per-role compensation', 
 		.toBe('1');
 
 	// Return to the settings page for the remaining edits.
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 
 	// Change Reviewer×Research Article compensation. The slider exposes a
@@ -312,6 +314,7 @@ test('editor edits welcome amount, submission cost, and per-role compensation', 
 
 	// Restore the welcome amount so later tests (and usability scenarios) see
 	// the seed value.
+	await page.getByTestId('step-tokens').click();
 	await page.getByTestId('venue-welcome-amount-toggle').click();
 	await page.getByTestId('venue-welcome-amount').fill(originalWelcome);
 	await page.getByTestId('venue-welcome-amount-toggle').click();
@@ -329,7 +332,7 @@ test('editor edits welcome amount, submission cost, and per-role compensation', 
 
 test('editor toggles volunteering off and back on for a role', async ({ page, context }) => {
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('roles'));
 	await page.waitForLoadState('networkidle');
 
 	// Expand the Reviewer role card and its inner admin-settings card so
@@ -411,8 +414,12 @@ test('editor sees reviewing-platform email-template snippets and can copy them',
 	const venueTitle = sql(`select title from public.venues where id = '${VENUE_ID}';`);
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('connect'));
 	await page.waitForLoadState('networkidle');
+
+	// The snippets start collapsed.
+	for (const kind of ['payment', 'acknowledgement', 'compensation', 'decision'])
+		await page.getByTestId(`template-${kind}-card`).getByRole('button').first().click();
 
 	// Default platform is HotCRP → its submission variable is {{PID}}.
 	const paymentBody = page.getByTestId('template-payment');
@@ -483,7 +490,7 @@ test('a venue whose admin mints its currency discloses it, and is not blocked by
 
 		// The admin is advised, not stopped: the Activate checkbox stays usable.
 		await login(EDITOR_EMAIL, page, context);
-		await page.goto(`/venue/${VENUE_PATH}/settings`);
+		await page.goto(settingsPath('activate'));
 		await page.waitForLoadState('networkidle');
 		await expect(page.getByTestId('venue-admin-mints')).toBeVisible();
 		await expect(page.getByTestId('inactive-checkbox')).toBeEnabled();
@@ -549,7 +556,7 @@ test('editor changes the venue web address, is warned, and the old address stops
 
 	try {
 		await login(EDITOR_EMAIL, page, context);
-		await page.goto(`/venue/${VENUE_PATH}/settings`);
+		await page.goto(settingsPath('name'));
 		await page.waitForLoadState('networkidle');
 
 		// The venue already has an address, so the step says which one.
@@ -599,21 +606,22 @@ test('a venue with no web address cannot be activated', async ({ page, context }
 
 	try {
 		await login(EDITOR_EMAIL, page, context);
-		await page.goto(`/venue/${VENUE_ID}/settings`);
+		await page.goto(`/venue/${VENUE_ID}/settings#status`);
 		await page.waitForLoadState('networkidle');
 
 		// The checkbox is refused rather than allowed and then failing at the database.
 		await expect(page.getByTestId('inactive-checkbox')).toBeDisabled();
 		await expect(page.getByTestId('venue-address-required')).toBeVisible();
 
-		// Naming it enables activation.
+		// Naming it enables activation. The warning links to the step that does it.
+		await page.getByTestId('venue-address-required').getByRole('link').click();
 		await page.getByTestId('venue-address').fill(VENUE_PATH);
 		await page.getByTestId('venue-address-save').click();
 		await expect
 			.poll(() => sql(`select slug from public.venues where id = '${VENUE_ID}';`))
 			.toBe(VENUE_PATH);
 
-		await page.goto(`/venue/${VENUE_PATH}/settings`);
+		await page.goto(settingsPath('activate'));
 		await page.waitForLoadState('networkidle');
 		await expect(page.getByTestId('inactive-checkbox')).toBeEnabled();
 		await page.getByTestId('inactive-checkbox').click();

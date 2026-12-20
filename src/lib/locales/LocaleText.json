@@ -4822,11 +4822,19 @@
                 },
                 "card": {
                   "additionalProperties": false,
-                  "description": "Expandable launch-planning guidance cards under Step 1 (#65): deeper \"why/how\" for the most consequential decisions.",
+                  "description": "Collapsed guidance, so each step opens with its controls rather than its explanation. The first four are the plan step's (#65): the deeper \"why/how\" of the most consequential decisions.",
                   "properties": {
+                    "amounts": {
+                      "$ref": "#/definitions/CardText",
+                      "description": "How many welcome tokens to give, and what to pay and charge."
+                    },
                     "anonymityAssignment": {
                       "$ref": "#/definitions/CardText",
                       "description": "How reviewing is organized: anonymity model + volunteering vs. central assignment and preference labels."
+                    },
+                    "defaultEditor": {
+                      "$ref": "#/definitions/CardText",
+                      "description": "When a default editor is worth having, and who takes over from them."
                     },
                     "economics": {
                       "$ref": "#/definitions/CardText",
@@ -4836,16 +4844,28 @@
                       "$ref": "#/definitions/CardText",
                       "description": "Whether to join an existing currency or start one, and how to choose good minters (only needed for a new currency)."
                     },
+                    "relevantVenues": {
+                      "$ref": "#/definitions/CardText",
+                      "description": "How relevant venues are matched against volunteers' publications."
+                    },
                     "reviewQuality": {
                       "$ref": "#/definitions/CardText",
                       "description": "How to decide what counts as a creditable review."
+                    },
+                    "webAddress": {
+                      "$ref": "#/definitions/CardText",
+                      "description": "Where the web address is used, and that changing it breaks old links."
                     }
                   },
                   "required": [
                     "economics",
                     "anonymityAssignment",
                     "reviewQuality",
-                    "minters"
+                    "minters",
+                    "webAddress",
+                    "defaultEditor",
+                    "amounts",
+                    "relevantVenues"
                   ],
                   "type": "object"
                 },
@@ -5136,14 +5156,21 @@
                   "additionalProperties": false,
                   "properties": {
                     "bulkImport": {
-                      "description": "Section header for the bulk-import setup step.",
+                      "description": "Section header for importing submissions already under review.",
                       "type": "string"
                     },
                     "compensation": {
                       "type": "string"
                     },
+                    "connect": {
+                      "description": "The step holding the next three, all about the venue's other system.",
+                      "type": "string"
+                    },
                     "declineReasons": {
                       "description": "Section header for the venue's decline reasons (#218).",
+                      "type": "string"
+                    },
+                    "defaultEditor": {
                       "type": "string"
                     },
                     "policies": {
@@ -5151,6 +5178,16 @@
                       "type": "string"
                     },
                     "preferenceLevels": {
+                      "type": "string"
+                    },
+                    "relevantVenues": {
+                      "type": "string"
+                    },
+                    "reviewSystem": {
+                      "type": "string"
+                    },
+                    "reviewing": {
+                      "description": "The step holding the next four, all about how reviewing works here.",
                       "type": "string"
                     },
                     "roles": {
@@ -5174,14 +5211,19 @@
                   "required": [
                     "webAddress",
                     "policies",
-                    "status",
                     "roles",
+                    "defaultEditor",
                     "compensation",
+                    "reviewing",
                     "visibility",
                     "preferenceLevels",
                     "declineReasons",
+                    "relevantVenues",
+                    "connect",
+                    "reviewSystem",
                     "templates",
-                    "bulkImport"
+                    "bulkImport",
+                    "status"
                   ],
                   "type": "object"
                 },
@@ -5228,11 +5270,15 @@
                   "additionalProperties": false,
                   "properties": {
                     "anonymityAssignment": {
-                      "description": "Body of the Step 1 \"anonymity & assignment\" card (#65): the anonymity model and volunteering-vs-central-assignment tradeoffs.",
+                      "description": "Body of the plan step's \"anonymity & assignment\" card (#65): the anonymity model and volunteering-vs-central-assignment tradeoffs.",
                       "type": "string"
                     },
                     "defaultEditor": {
-                      "description": "Above the default editor selector: what a default editor is for, and what happens without one.",
+                      "description": "Above the default editor selector: what one does, and what happens without.",
+                      "type": "string"
+                    },
+                    "defaultEditorDetails": {
+                      "description": "Body of the default editor card.",
                       "type": "string"
                     },
                     "defaultEditorIneligible": {
@@ -5240,15 +5286,15 @@
                       "type": "string"
                     },
                     "economics": {
-                      "description": "Body of the Step 1 \"economics\" card (#65): how welcome and compensation levels keep the token economy in balance, with a worked example.",
+                      "description": "Body of the plan step's \"economics\" card (#65): how welcome and compensation levels keep the token economy in balance, with a worked example.",
                       "type": "string"
                     },
                     "minters": {
-                      "description": "Body of the Step 1 \"minters\" card (#65): criteria for choosing good minters.",
+                      "description": "Body of the plan step's \"minters\" card (#65): criteria for choosing good minters.",
                       "type": "string"
                     },
                     "policies": {
-                      "description": "Bulleted markdown list of policies the community should decide on before encoding them in the settings below.",
+                      "description": "Bulleted markdown list of policies the community should decide on before encoding them in settings, leading into the plan step's cards.",
                       "type": "string"
                     },
                     "relevantVenueMatches": {
@@ -5264,27 +5310,38 @@
                       "type": "string"
                     },
                     "relevantVenues": {
-                      "description": "Above the relevant venues field: what it does, the format, and exactly how matching works, since an editor cannot otherwise tell why a venue matched or did not.",
+                      "description": "Above the relevant venues field: what it does.",
+                      "type": "string"
+                    },
+                    "relevantVenuesDetails": {
+                      "description": "Body of the relevant venues card: the format, and exactly how matching works, since an editor cannot otherwise tell why a venue matched or not.",
                       "type": "string"
                     },
                     "reviewQuality": {
-                      "description": "Body of the Step 1 \"review quality\" card (#65): deciding what counts as a creditable review and which controls enforce it.",
+                      "description": "Body of the plan step's \"review quality\" card (#65): deciding what counts as a creditable review and which controls enforce it.",
                       "type": "string"
                     },
                     "reviewSystemURL": {
                       "description": "Above the reviewing system URL field: what it is and where it is shown.",
                       "type": "string"
                     },
+                    "webAddress": {
+                      "description": "Body of the web address card.",
+                      "type": "string"
+                    },
                     "welcome": {
-                      "description": "Top-of-page blurb framing the page as a series of numbered setup steps the admin works through in order.",
+                      "description": "Above the steps while the venue is inactive: how to work through them.",
                       "type": "string"
                     }
                   },
                   "required": [
                     "reviewSystemURL",
                     "defaultEditor",
+                    "defaultEditorDetails",
+                    "webAddress",
                     "defaultEditorIneligible",
                     "relevantVenues",
+                    "relevantVenuesDetails",
                     "relevantVenueMatches",
                     "relevantVenueNone",
                     "relevantVenueTitles",
@@ -5299,7 +5356,7 @@
                 },
                 "planner": {
                   "additionalProperties": false,
-                  "description": "The token planner in the compensation step (#57): per submission type, what each role is paid times how many of it a paper needs, against what the type costs. Advisory: it shows the balance and never refuses a save.",
+                  "description": "The token planner in the tokens step (#57): per submission type, what each role is paid times how many of it a paper needs, against what the type costs. Advisory: it shows the balance and never refuses a save.",
                   "properties": {
                     "countNote": {
                       "description": "That \"per paper\" is role-wide, and also where volunteering stops.",
@@ -5401,6 +5458,43 @@
                   ],
                   "type": "object"
                 },
+                "step": {
+                  "additionalProperties": false,
+                  "description": "Each step's name on its tab, one word where possible so that all of them fit on a row. Other strings refer to steps by these names, never by number.",
+                  "properties": {
+                    "activate": {
+                      "type": "string"
+                    },
+                    "connect": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "string"
+                    },
+                    "reviewing": {
+                      "type": "string"
+                    },
+                    "roles": {
+                      "type": "string"
+                    },
+                    "tokens": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "plan",
+                    "roles",
+                    "tokens",
+                    "reviewing",
+                    "connect",
+                    "activate"
+                  ],
+                  "type": "object"
+                },
                 "template": {
                   "additionalProperties": false,
                   "description": "Email-template snippets editors copy into their reviewing platform (#113). Each entry's `body` is interpolated with `{origin}` (the environment's own base URL, so a snippet copied from a local or staging venue links back to it), `{venue}` (the venue's title), `{venuepath}` (the segment the venue is addressed by — its web address once it has one, its id until then), and `{manuscriptVar}` (the selected platform's submission-id syntax).\n\n`{role}` is deliberately NOT interpolated: an editor pastes these once per role, and reviewing platforms differ too much in how they expose role names for us to guess. The tip above the snippets says so — this list previously claimed otherwise, which read as a bug.",
@@ -5482,11 +5576,23 @@
                 "tip": {
                   "additionalProperties": false,
                   "properties": {
+                    "active": {
+                      "description": "Opens the activate step once the venue is open.",
+                      "type": "string"
+                    },
+                    "amounts": {
+                      "description": "In the \"choosing amounts\" card: how many welcome tokens to give.",
+                      "type": "string"
+                    },
                     "bulkImport": {
                       "description": "Explains the bulk-import step.",
                       "type": "string"
                     },
                     "compensation": {
+                      "description": "Opens the tokens step. Hidden for a payment-free venue.",
+                      "type": "string"
+                    },
+                    "connect": {
                       "type": "string"
                     },
                     "declineReasons": {
@@ -5494,14 +5600,18 @@
                       "type": "string"
                     },
                     "inactive": {
+                      "description": "Opens the activate step while the venue is inactive.",
                       "type": "string"
                     },
                     "policies": {
-                      "description": "Frames the policies step as a critical prerequisite.",
+                      "description": "Opens the plan step, as a critical prerequisite, leading into the list in `paragraph.policies`.",
                       "type": "string"
                     },
                     "preferenceLevels": {
                       "description": "Explains what preference levels are for, and that leaving them empty falls back to the plain Offer / Withdraw pair.",
+                      "type": "string"
+                    },
+                    "reviewing": {
                       "type": "string"
                     },
                     "roles": {
@@ -5512,7 +5622,7 @@
                       "type": "string"
                     },
                     "webAddress": {
-                      "description": "Explains the venue's web address: what it is for, and that changing one releases the old address immediately rather than redirecting from it.",
+                      "description": "Opens the name step. Each step opens with at most two sentences; anything longer belongs in one of the collapsed cards below.",
                       "type": "string"
                     }
                   },
@@ -5520,8 +5630,12 @@
                     "webAddress",
                     "policies",
                     "inactive",
+                    "active",
                     "compensation",
+                    "amounts",
                     "roles",
+                    "reviewing",
+                    "connect",
                     "preferenceLevels",
                     "declineReasons",
                     "templates",
@@ -5536,6 +5650,7 @@
               "required": [
                 "title",
                 "action",
+                "step",
                 "tip",
                 "card",
                 "header",
@@ -10168,6 +10283,34 @@
               ],
               "type": "object"
             },
+            "steps": {
+              "additionalProperties": false,
+              "description": "Navigation for a page that shows one of its steps at a time.",
+              "properties": {
+                "label": {
+                  "description": "Names the navigation for screen readers.",
+                  "type": "string"
+                },
+                "next": {
+                  "type": "string"
+                },
+                "position": {
+                  "description": "Takes `{step}` and `{total}`.",
+                  "type": "string"
+                },
+                "previous": {
+                  "description": "Followed by the step's name where there is room: \"Previous: Plan\".",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "position",
+                "previous",
+                "next"
+              ],
+              "type": "object"
+            },
             "subheader": {
               "additionalProperties": false,
               "properties": {
@@ -10255,6 +10398,7 @@
             "card",
             "tokens",
             "subheader",
+            "steps",
             "scholarSearch",
             "scholarPreview",
             "volunteerPicker"

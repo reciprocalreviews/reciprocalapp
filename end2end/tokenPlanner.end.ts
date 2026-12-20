@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login, logout } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, settingsPath, sql } from './test-utils';
 
 // The token planner on the venue setup page (#57): per submission type, what a paper pays
 // out to its roles against what it costs, every number editable in place.
@@ -11,7 +11,6 @@ import { SEED, sql } from './test-utils';
 // local database is not reset between runs.
 
 const VENUE_ID = SEED.venue;
-const VENUE_PATH = SEED.venuePath;
 const TYPE = 'Research Article';
 const REVISION = 'Research Article - Revision';
 
@@ -35,7 +34,7 @@ test('an admin balances a submission type in the token planner', async ({ page, 
 	const reviewers = sql(`select desired_assignments from public.roles where id = '${reviewer}';`);
 	try {
 		await login(SEED.scholars.editor.email, page, context);
-		await page.goto(`/venue/${VENUE_PATH}/settings`);
+		await page.goto(settingsPath('tokens'));
 		await page.waitForLoadState('networkidle');
 
 		const status = page.getByTestId(`planner-${TYPE}-status`);
@@ -76,7 +75,7 @@ test("an admin sets and clears a role's pay in the token planner", async ({ page
 		);
 	try {
 		await login(SEED.scholars.editor.email, page, context);
-		await page.goto(`/venue/${VENUE_PATH}/settings`);
+		await page.goto(settingsPath('tokens'));
 		await page.waitForLoadState('networkidle');
 
 		const status = page.getByTestId(`planner-${REVISION}-status`);

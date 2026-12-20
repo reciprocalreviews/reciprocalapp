@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, settingsPath, sql } from './test-utils';
 
 const VENUE_ID = SEED.venue;
-const VENUE_PATH = SEED.venuePath;
 const EDITOR_EMAIL = SEED.scholars.editor.email;
 
 const reasons = () =>
@@ -26,7 +25,7 @@ test.afterAll(() => {
 
 test('editor edits, adds, reorders, and deletes decline reasons', async ({ page, context }) => {
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('reviewing'));
 	await page.waitForLoadState('networkidle');
 
 	// The venue starts with the defaults.

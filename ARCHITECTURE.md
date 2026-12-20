@@ -1061,6 +1061,8 @@ scripting off below 48rem the collapsed items cannot be reached.
 
 `Button` carries one invariant worth stating: a button whose locale entry has a `warn` string confirms before it acts, replacing itself with a cancel/confirm pair that only commits on the second click. For the duration of an `action` that returns a promise, the primary button and both halves of the confirm pair are disabled and `act()` refuses re-entry — so the least reversible actions in the platform commit exactly once per confirmation, however many times the button is pressed. Call sites therefore do not need their own in-flight flag; `active` is for validity, not for busy-ness. Add a local flag only to change a button's label while it works (as `EditableText` does) or to gate other controls alongside it.
 
+**The settings page picks its step from the URL hash**, using the rules in [setupSteps.ts](src/lib/data/setupSteps.ts); [Steps.svelte](src/lib/components/Steps.svelte) draws the navigation. Every step stays mounted and the others are hidden, so unsaved edits survive. The server can't see the hash, so it always renders the first step.
+
 ### Hydration failure
 
 A component that throws while a page is hydrating takes the entire root mount down with it, and

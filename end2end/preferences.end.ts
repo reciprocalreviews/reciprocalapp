@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, settingsPath, sql } from './test-utils';
 
 const VENUE_ID = SEED.venue;
 const VENUE_PATH = SEED.venuePath;
@@ -32,7 +32,7 @@ test('editor adds, edits, reorders, and deletes preference levels', async ({ pag
 	cleanupPreferenceLevels();
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('reviewing'));
 	await page.waitForLoadState('networkidle');
 
 	// Add two levels.

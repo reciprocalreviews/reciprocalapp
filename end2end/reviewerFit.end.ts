@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { SEED, sql } from './test-utils';
+import { SEED, settingsPath, sql } from './test-utils';
 
 // The volunteers roster ranks volunteers by evidence of fit, for those who assign: reviews
 // finished at the venue, and works in venues the venue lists as relevant. The Suggested
@@ -97,7 +97,7 @@ test('a relevant venue set in settings previews its matches and suggests who pub
 	);
 
 	await login(EDITOR_EMAIL, page, context);
-	await page.goto(`/venue/${VENUE_PATH}/settings`);
+	await page.goto(settingsPath('reviewing'));
 
 	// The ordinal, the year and "Proceedings of the" in the title do not stop a match.
 	await page.getByTestId('venue-relevant-venues-toggle').click();
