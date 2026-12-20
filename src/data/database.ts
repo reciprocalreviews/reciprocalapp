@@ -1106,9 +1106,30 @@ isOneToOne: false
 "mint_tokens":
 { Args: { "_amount": number,"_currency": string,"_purpose": string,"_to_venue": string }; Returns: Json
                            },
+"my_offer_budget":
+{ Args: { "_role": string }; Returns: {
+              "offer_limit": number,"used": number
+            }[]
+                           },
 "my_submissions":
 { Args: Record<PropertyKey, never>; Returns: {
-              "authors": (string)[],"completed_at": string | null,"created_at": string,"expertise": string | null,"externalid": string,"id": string,"imported": boolean,"note": string | null,"offers_closed": boolean,"payments": (number)[],"previous": string | null,"previousid": string | null,"status": Database["public"]['Enums']["submission_status"],"submission_type": string,"title": string,"transactions": (string)[],"venue": string
+              "authors": (string)[],
+"completed_at": string | null,
+"created_at": string,
+"expertise": string | null,
+"externalid": string,
+"id": string,
+"imported": boolean,
+"note": string | null,
+"offers_closed": boolean,
+"payments": (number)[],
+"previous": string | null,
+"previousid": string | null,
+"status": Database["public"]['Enums']["submission_status"],
+"submission_type": string,
+"title": string,
+"transactions": (string)[],
+"venue": string
             }[]
                           SetofOptions: {
         from: "*"
@@ -1116,11 +1137,6 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
-"my_offer_budget":
-{ Args: { "_role": string }; Returns: {
-              "offer_limit": number,"used": number
-            }[]
-                           },
 "my_thanks":
 { Args: { "_submission": string }; Returns: {
               "id": string
