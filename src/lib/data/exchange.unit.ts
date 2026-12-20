@@ -5,7 +5,9 @@ import {
 	maxBundles,
 	outstandingApprovers,
 	parityRate,
-	reduced
+	parseMergerPreview,
+	reduced,
+	rescale
 } from './exchange';
 
 describe('converted', () => {
@@ -70,5 +72,62 @@ describe('outstandingApprovers', () => {
 	});
 	test('ignores an approver who no longer mints', () => {
 		expect(outstandingApprovers(['a', 'gone'], ['a'])).toEqual([]);
+	});
+});
+
+describe('rescale', () => {
+	// The same cases supabase/tests/rpc/currency_mergers.sql holds public._rescale to.
+	test('rounds up, so nobody loses a token', () => {
+		const rate = { amount_from: 3, amount_to: 2 };
+		expect([7, 3, 10, 5, 4].map((n) => rescale(n, rate))).toEqual([5, 2, 7, 4, 3]);
+	});
+
+	test('never takes a price to zero, and leaves zero alone', () => {
+		expect(rescale(1, { amount_from: 100, amount_to: 1 })).toBe(1);
+		expect(rescale(0, { amount_from: 3, amount_to: 2 })).toBe(0);
+	});
+});
+
+describe('parseMergerPreview', () => {
+	const raw = {
+		holders: 2,
+		supply_from: 20,
+		supply_to: 40,
+		created: 14,
+		open_transactions: 1,
+		minters: ['a', 'b'],
+		venues: [
+			{
+				id: 'v',
+				title: 'Journal',
+				prices: [
+					{ kind: 'cost', label: 'Article', before: 10, after: 7 },
+					{ kind: 'pay', label: 'Reviewer', type: 'Article', before: 5, after: 4 },
+					{ kind: 'welcome', label: '', before: 10, after: 7 }
+				]
+			}
+		]
+	};
+
+	test('reads what the database returns', () => {
+		const preview = parseMergerPreview(raw);
+		expect(preview?.created).toBe(14);
+		expect(preview?.supplyTo).toBe(40);
+		expect(preview?.venues[0].prices.map((p) => [p.kind, p.type, p.after])).toEqual([
+			['cost', null, 7],
+			['pay', 'Article', 4],
+			['welcome', null, 7]
+		]);
+	});
+
+	test('refuses a shape it does not know, whole', () => {
+		expect(parseMergerPreview(null)).toBeNull();
+		expect(parseMergerPreview({ ...raw, created: '14' })).toBeNull();
+		expect(
+			parseMergerPreview({
+				...raw,
+				venues: [{ id: 'v', title: 'J', prices: [{ kind: 'fee', label: '', before: 1, after: 1 }] }]
+			})
+		).toBeNull();
 	});
 });

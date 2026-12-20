@@ -800,6 +800,13 @@
             "MatchAssignmentsNotVolunteer": {
               "type": "string"
             },
+            "MergerPreview": {
+              "type": "string"
+            },
+            "MergerUnderWay": {
+              "description": "RR042: another merger involving one of the two currencies is under way.",
+              "type": "string"
+            },
             "MintTokens": {
               "type": "string"
             },
@@ -860,6 +867,9 @@
               "type": "string"
             },
             "ProposeExchange": {
+              "type": "string"
+            },
+            "ProposeMerger": {
               "type": "string"
             },
             "ProposeThanks": {
@@ -1230,6 +1240,9 @@
             "ExchangeNotOpen",
             "EndExchange",
             "ExchangeNotActive",
+            "ProposeMerger",
+            "MergerPreview",
+            "MergerUnderWay",
             "ConvertTokens",
             "ConversionTooLarge",
             "MintTooLarge",
@@ -2549,6 +2562,18 @@
                     "lockout": {
                       "type": "string"
                     },
+                    "merged": {
+                      "description": "On a currency that was merged: `{name}`, `{into}`, `{date}`, `{from}`, `{to}`.",
+                      "type": "string"
+                    },
+                    "merging": {
+                      "description": "On a currency mid-merger: `{into}`.",
+                      "type": "string"
+                    },
+                    "openSurvivor": {
+                      "description": "The link from either to the surviving currency.",
+                      "type": "string"
+                    },
                     "pendingMints": {
                       "type": "string"
                     },
@@ -2587,7 +2612,27 @@
                     "pendingMints",
                     "review",
                     "proposals",
-                    "reviewProposals"
+                    "reviewProposals",
+                    "merged",
+                    "merging",
+                    "openSurvivor"
+                  ],
+                  "type": "object"
+                },
+                "bar": {
+                  "additionalProperties": false,
+                  "description": "Chips beside the currency's name in its bar, on every page of a currency that is being merged or was. Each links to its Exchange page.",
+                  "properties": {
+                    "merged": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "merging": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "merged",
+                    "merging"
                   ],
                   "type": "object"
                 },
@@ -3357,6 +3402,7 @@
               "required": [
                 "title",
                 "subtitle",
+                "bar",
                 "feedback",
                 "tip",
                 "header",
@@ -3450,6 +3496,18 @@
                     "ended": {
                       "type": "string"
                     },
+                    "mergerApproved": {
+                      "description": "A merger approved, with approvals still outstanding.",
+                      "type": "string"
+                    },
+                    "mergerProposed": {
+                      "description": "A merger was proposed and waits on the other minters.",
+                      "type": "string"
+                    },
+                    "mergerStarted": {
+                      "description": "The last approval was given, so the merger has begun.",
+                      "type": "string"
+                    },
                     "notLoaded": {
                       "type": "string"
                     },
@@ -3469,6 +3527,9 @@
                     "proposedActive",
                     "approved",
                     "approvedActive",
+                    "mergerProposed",
+                    "mergerApproved",
+                    "mergerStarted",
                     "declined",
                     "withdrawn",
                     "ended",
@@ -3536,6 +3597,9 @@
                         "ended": {
                           "type": "string"
                         },
+                        "merged": {
+                          "type": "string"
+                        },
                         "replaced": {
                           "type": "string"
                         },
@@ -3547,7 +3611,8 @@
                         "ended",
                         "replaced",
                         "declined",
-                        "withdrawn"
+                        "withdrawn",
+                        "merged"
                       ],
                       "type": "object"
                     }
@@ -3558,11 +3623,193 @@
                   ],
                   "type": "object"
                 },
+                "merge": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amountFrom": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "amountTo": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "button": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "buttonSole": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "Propose, when the merger starts at once."
+                    },
+                    "card": {
+                      "$ref": "#/definitions/CardText"
+                    },
+                    "direction": {
+                      "$ref": "#/definitions/OptionsText",
+                      "description": "Which of the two currencies is retired."
+                    },
+                    "directionOption": {
+                      "description": "`{from}` into `{to}`, both currency names.",
+                      "type": "string"
+                    },
+                    "fromRate": {
+                      "description": "The ratio was filled in from the active rate: `{from}` for `{to}`.",
+                      "type": "string"
+                    },
+                    "needs": {
+                      "description": "`{count}` other minters must approve.",
+                      "type": "string"
+                    },
+                    "needsOne": {
+                      "type": "string"
+                    },
+                    "noOthers": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "open": {
+                      "description": "Another merger involving one of the two is open or under way.",
+                      "type": "string"
+                    },
+                    "other": {
+                      "$ref": "#/definitions/OptionsText"
+                    },
+                    "preview": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "cost": {
+                          "description": "A submission type's cost: `{type}`.",
+                          "type": "string"
+                        },
+                        "failed": {
+                          "type": "string"
+                        },
+                        "header": {
+                          "type": "string"
+                        },
+                        "headers": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "after": {
+                              "type": "string"
+                            },
+                            "before": {
+                              "type": "string"
+                            },
+                            "price": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "price",
+                            "before",
+                            "after"
+                          ],
+                          "type": "object"
+                        },
+                        "irreversible": {
+                          "description": "`{fromName}`.",
+                          "type": "string"
+                        },
+                        "loading": {
+                          "type": "string"
+                        },
+                        "minters": {
+                          "description": "Followed by links to the minters: `{toName}`.",
+                          "type": "string"
+                        },
+                        "noPrices": {
+                          "description": "A venue that charges and pays nothing.",
+                          "type": "string"
+                        },
+                        "noVenues": {
+                          "description": "`{fromName}`.",
+                          "type": "string"
+                        },
+                        "open": {
+                          "description": "`{count}` proposed transactions would be re-priced.",
+                          "type": "string"
+                        },
+                        "pay": {
+                          "description": "A role's pay: `{role}`, `{type}`.",
+                          "type": "string"
+                        },
+                        "supply": {
+                          "description": "`{toName}`, `{before}`, `{after}`.",
+                          "type": "string"
+                        },
+                        "tokens": {
+                          "description": "`{supply}` `{fromName}`, `{holders}`, `{created}` `{toName}`.",
+                          "type": "string"
+                        },
+                        "venues": {
+                          "description": "Before the venue tables: `{fromName}`, `{toName}`.",
+                          "type": "string"
+                        },
+                        "welcome": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "header",
+                        "loading",
+                        "failed",
+                        "tokens",
+                        "supply",
+                        "venues",
+                        "noVenues",
+                        "noPrices",
+                        "headers",
+                        "cost",
+                        "pay",
+                        "welcome",
+                        "open",
+                        "minters",
+                        "irreversible"
+                      ],
+                      "type": "object"
+                    },
+                    "sole": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "card",
+                    "other",
+                    "direction",
+                    "directionOption",
+                    "amountFrom",
+                    "amountTo",
+                    "note",
+                    "fromRate",
+                    "open",
+                    "noOthers",
+                    "sole",
+                    "needs",
+                    "needsOne",
+                    "button",
+                    "buttonSole",
+                    "preview"
+                  ],
+                  "type": "object"
+                },
+                "merger": {
+                  "description": "A merger in full: `{fromName}` into `{toName}` at `{from}` for `{to}`.",
+                  "type": "string"
+                },
                 "paragraph": {
                   "additionalProperties": false,
                   "properties": {
                     "intro": {
                       "description": "What a rate is and who decides it.",
+                      "type": "string"
+                    },
+                    "merged": {
+                      "description": "In place of everything a minter could do, on a merged currency's page: `{toName}`.",
+                      "type": "string"
+                    },
+                    "merging": {
+                      "description": "At the top while a merger involving this currency runs: `{fromName}`, `{toName}`.",
                       "type": "string"
                     },
                     "noHistory": {
@@ -3584,7 +3831,9 @@
                     "signIn",
                     "noRates",
                     "noProposals",
-                    "noHistory"
+                    "noHistory",
+                    "merging",
+                    "merged"
                   ],
                   "type": "object"
                 },
@@ -3640,6 +3889,10 @@
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "Approve, when the viewer's is the last approval needed."
                     },
+                    "approveLastMerger": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "The same, for a merger, which starts at once and cannot be undone."
+                    },
                     "decline": {
                       "$ref": "#/definitions/ButtonText"
                     },
@@ -3651,6 +3904,10 @@
                     },
                     "declineReason": {
                       "$ref": "#/definitions/TextFieldText"
+                    },
+                    "mergerTerms": {
+                      "description": "Under a merger proposal's heading: what approving it does. `{fromName}`, `{toName}`.",
+                      "type": "string"
                     },
                     "proposedBy": {
                       "description": "Followed by a link to the proposer.",
@@ -3678,6 +3935,8 @@
                     "youApproved",
                     "approve",
                     "approveLast",
+                    "approveLastMerger",
+                    "mergerTerms",
                     "decline",
                     "declineExplanation",
                     "declineReason",
@@ -3853,10 +4112,12 @@
                 "header",
                 "rate",
                 "short",
+                "merger",
                 "convert",
                 "rates",
                 "proposals",
                 "propose",
+                "merge",
                 "planner",
                 "history",
                 "feedback"
@@ -8534,6 +8795,10 @@
                       "description": "The alert admins see on the landing page and settings while the venue is inactive.",
                       "type": "string"
                     },
+                    "merging": {
+                      "description": "While the venue's currency is being merged into another, which pauses payments.",
+                      "type": "string"
+                    },
                     "rolesNotLoaded": {
                       "type": "string"
                     },
@@ -8549,7 +8814,8 @@
                     "inactive",
                     "inactivePrompt",
                     "closedToSubmissions",
-                    "inactiveParticipant"
+                    "inactiveParticipant",
+                    "merging"
                   ],
                   "type": "object"
                 },
@@ -10577,6 +10843,10 @@
                         "invitation": {
                           "type": "string"
                         },
+                        "merger": {
+                          "description": "A merger proposal awaiting this minter.",
+                          "type": "string"
+                        },
                         "outgoingTransaction": {
                           "type": "string"
                         },
@@ -10597,7 +10867,8 @@
                         "pendingAssignment",
                         "pendingCompensation",
                         "outgoingTransaction",
-                        "exchange"
+                        "exchange",
+                        "merger"
                       ],
                       "type": "object"
                     },
@@ -10697,6 +10968,13 @@
                       "description": "In the To column: tokens destroyed by converting to another currency.",
                       "type": "string"
                     },
+                    "mergedIn": {
+                      "description": "The same two cells for a merger's rows.",
+                      "type": "string"
+                    },
+                    "mergedOut": {
+                      "type": "string"
+                    },
                     "minted": {
                       "type": "string"
                     },
@@ -10717,6 +10995,8 @@
                     "minted",
                     "convertedIn",
                     "convertedOut",
+                    "mergedIn",
+                    "mergedOut",
                     "pendingApproval",
                     "pendingPayer",
                     "reminded",

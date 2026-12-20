@@ -1564,7 +1564,8 @@
 				"inactive": "This venue is **inactive**, so only its admins can see its details. Their message: *{message}*",
 				"inactivePrompt": "This venue is **inactive**, so only admins can see it. Everyone else sees the message you set in settings.",
 				"closedToSubmissions": "This venue is inactive, so it isn't taking submissions. Activate it in settings to open it.",
-				"inactiveParticipant": "This venue is **inactive**, so it isn't taking new submissions, volunteers, or offers. You can still finish your work on submissions under review. The admins' message: *{message}*"
+				"inactiveParticipant": "This venue is **inactive**, so it isn't taking new submissions, volunteers, or offers. You can still finish your work on submissions under review. The admins' message: *{message}*",
+				"merging": "This venue's currency is being merged into another, so payments and charges are paused. This usually takes a few minutes."
 			},
 			"card": {
 				"setup": {
@@ -2119,6 +2120,16 @@
 				"noRates": "This currency has no exchange rate with another yet, so its tokens can't be converted."
 			},
 			"subtitle": "Currency",
+			"bar": {
+				"merged": {
+					"label": "merged",
+					"tip": "This currency was merged into another and is no longer in use."
+				},
+				"merging": {
+					"label": "merging",
+					"tip": "This currency is being merged into another. Its tokens can't move until that finishes."
+				}
+			},
 			"health": {
 				"header": "Health",
 				"about": "A currency works when scholars hold enough tokens to submit, but not so many that they can publish without reviewing. These figures are counted across the active volunteers of every venue using it, in *submissions' worth*: tokens divided by what a submission typically costs here. See [Managing a currency](/help/managing-a-currency) for what to do about it.",
@@ -2216,7 +2227,10 @@
 				"pendingMints": "Proposed mints waiting for a minter: **{count}**, for {tokens} tokens in all.",
 				"review": "Review proposed mints",
 				"proposals": "Exchange proposals waiting for your answer: **{count}**. A proposal takes effect only when every minter of both currencies approves.",
-				"reviewProposals": "Review proposals"
+				"reviewProposals": "Review proposals",
+				"merged": "**{name}** was merged into **{into}** on {date}, at {from} {name} tokens for {to} {into} tokens. Its history stays here, but its tokens were replaced and it can't be minted, paid or converted.",
+				"merging": "This currency is being merged into **{into}**. Its tokens can't move until that finishes, usually within a few minutes.",
+				"openSurvivor": "Open the new currency"
 			},
 			"planner": {
 				"supply": "Supply per active scholar, reserves included: **{before}** → **{after}** submissions' worth.",
@@ -2429,7 +2443,9 @@
 				"signIn": "Sign in to convert tokens.",
 				"noRates": "No exchange rate involves this currency yet.",
 				"noProposals": "No proposals are waiting.",
-				"noHistory": "No rate has ended and no proposal has been declined."
+				"noHistory": "No rate has ended and no proposal has been declined.",
+				"merging": "**{fromName}** is being merged into **{toName}**. Tokens in {fromName} can't move until it finishes, usually within a few minutes.",
+				"merged": "This currency was merged into **{toName}**, so it has no rates and takes no new proposals. What's below is its history."
 			},
 			"header": {
 				"convert": "Convert tokens",
@@ -2439,6 +2455,7 @@
 			},
 			"rate": "{from} {fromName} for {to} {toName}",
 			"short": "{from} for {to}",
+			"merger": "Merge {fromName} into {toName}, at {from} {fromName} tokens for {to} {toName} tokens",
 			"convert": {
 				"card": {
 					"header": "Convert your tokens",
@@ -2503,6 +2520,12 @@
 					"tip": "Approve this proposal",
 					"warn": "Yours is the last approval needed, so this takes effect now. Approve?"
 				},
+				"approveLastMerger": {
+					"label": "Approve",
+					"tip": "Approve this merger",
+					"warn": "Yours is the last approval needed, so the merger starts now and can't be undone. Approve?"
+				},
+				"mergerTerms": "If every minter approves, {fromName} is retired for good. Its tokens are replaced with {toName} tokens, each holder rounded up; its venues move to {toName} with their prices converted; and its minters join the minters of {toName}. A merger can't be undone.",
 				"decline": {
 					"label": "Decline…",
 					"tip": "Decline this proposal"
@@ -2564,6 +2587,68 @@
 					"warn": "You're the only minter of both currencies, so this takes effect now. Continue?"
 				}
 			},
+			"merge": {
+				"card": {
+					"header": "Propose a merger",
+					"note": "Merging retires one currency into another, for good. To let scholars move tokens while keeping both, propose a rate instead."
+				},
+				"other": {
+					"label": "Other currency"
+				},
+				"direction": {
+					"label": "Merge"
+				},
+				"directionOption": "{from} into {to}",
+				"amountFrom": {
+					"label": "Tokens replaced",
+					"placeholder": "1"
+				},
+				"amountTo": {
+					"label": "Tokens in their place",
+					"placeholder": "1"
+				},
+				"note": {
+					"label": "Why merge?",
+					"placeholder": "What the other minters should know"
+				},
+				"fromRate": "Filled in from the current rate of {from} for {to}. Change it if the merger should use another.",
+				"open": "A merger involving one of these currencies is already proposed or under way. Decide that one first.",
+				"noOthers": "There's no other currency to merge with yet.",
+				"sole": "You're the only minter of both currencies, so the merger starts as soon as you propose it.",
+				"needs": "It starts once the other {count} minters of the two currencies approve. They'll be emailed.",
+				"needsOne": "It starts once the other minter of the two currencies approves. They'll be emailed.",
+				"button": {
+					"label": "Propose merger",
+					"tip": "Propose this merger to the other minters",
+					"warn": "If every minter approves, this merger can't be undone. Propose it?"
+				},
+				"buttonSole": {
+					"label": "Merge now",
+					"tip": "Start this merger",
+					"warn": "You're the only minter of both currencies, so the merger starts now and can't be undone. Continue?"
+				},
+				"preview": {
+					"header": "What this merger would do",
+					"loading": "Working out what would change…",
+					"failed": "Unable to work out what this merger would change.",
+					"tokens": "**{supply}** {fromName} tokens would be replaced by **{created}** {toName} tokens. Every holder is rounded up, so nobody loses a token. Scholars holding {fromName}: **{holders}**.",
+					"supply": "{toName} would grow from **{before}** tokens to **{after}**.",
+					"venues": "These venues would move to {toName}. Their prices, now in {fromName}, would be converted to {toName} and rounded up:",
+					"noVenues": "No venue uses {fromName}.",
+					"noPrices": "Charges and pays nothing.",
+					"headers": {
+						"price": "Price",
+						"before": "Now",
+						"after": "After"
+					},
+					"cost": "{type}: cost to submit",
+					"pay": "{type}: {role} pay",
+					"welcome": "Welcome for new volunteers",
+					"open": "Charges and payments still awaiting approval (**{count}**) would be re-priced at the same rate.",
+					"minters": "The minters of {toName} would be",
+					"irreversible": "**A merger can't be undone.** {fromName} would keep its history, but could never be minted, paid or converted again."
+				}
+			},
 			"planner": {
 				"units": "A typical submission costs **{fromUnit}** {fromName} tokens and **{toUnit}** {toName} tokens.",
 				"noUnits": "One of these currencies has no venue that charges, so there's no typical cost to compare.",
@@ -2577,7 +2662,7 @@
 			},
 			"history": {
 				"headers": {
-					"rate": "Rate",
+					"rate": "Proposal",
 					"outcome": "Outcome",
 					"when": "When",
 					"reason": "Reason"
@@ -2586,7 +2671,8 @@
 					"ended": "Ended",
 					"replaced": "Replaced",
 					"declined": "Declined",
-					"withdrawn": "Withdrawn"
+					"withdrawn": "Withdrawn",
+					"merged": "Merged"
 				}
 			},
 			"feedback": {
@@ -2595,6 +2681,9 @@
 				"proposedActive": "This rate is now in effect.",
 				"approved": "Approved. It takes effect once every minter has approved.",
 				"approvedActive": "Approved. This rate is now in effect.",
+				"mergerProposed": "Proposed. The other minters have been emailed.",
+				"mergerApproved": "Approved. The merger starts once every minter has approved.",
+				"mergerStarted": "The merger has started. Everyone affected is emailed when it's done, usually within a few minutes.",
 				"declined": "Declined. The other minters have been told.",
 				"withdrawn": "Withdrawn.",
 				"ended": "This rate has ended.",
@@ -2729,6 +2818,8 @@
 				"minted": "minted",
 				"convertedIn": "converted from another currency",
 				"convertedOut": "converted to another currency",
+				"mergedIn": "merged from another currency",
+				"mergedOut": "merged into another currency",
 				"pendingApproval": "Waiting for a venue admin or minter to approve.",
 				"pendingPayer": "Waiting for the payer to approve.",
 				"reminded": "Reminder sent.",
@@ -2989,7 +3080,8 @@
 					"pendingAssignment": "Pending assignment",
 					"pendingCompensation": "Compensation to approve",
 					"outgoingTransaction": "Pending approval",
-					"exchange": "Exchange rate"
+					"exchange": "Exchange rate",
+					"merger": "Currency merger"
 				},
 				"editor": {
 					"unstaffed": "needs reviewers",
@@ -3394,6 +3486,9 @@
 		"ExchangeNotOpen": "This proposal was already approved, declined or withdrawn.",
 		"EndExchange": "Unable to end this rate.",
 		"ExchangeNotActive": "This exchange rate is no longer in effect.",
+		"ProposeMerger": "Unable to propose this merger.",
+		"MergerPreview": "Unable to preview this merger.",
+		"MergerUnderWay": "Another merger involving one of these currencies is under way. Try again when it finishes.",
 		"ConvertTokens": "Unable to convert these tokens.",
 		"ConversionTooLarge": "One conversion can move at most 100 tokens.",
 		"RequestTokenReturn": "Unable to send the request.",

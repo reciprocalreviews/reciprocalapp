@@ -1421,6 +1421,8 @@ export type LocaleText = {
 				/** On the landing page of an inactive venue, for someone who is not an admin but
 				 * still has work under way there. Takes {message}, the admins' message. */
 				inactiveParticipant: string;
+				/** While the venue's currency is being merged into another, which pauses payments. */
+				merging: string;
 			};
 			field: {
 				name: TextFieldText & { invalid: string };
@@ -1875,6 +1877,9 @@ export type LocaleText = {
 		currency: {
 			title: string;
 			subtitle: string;
+			/** Chips beside the currency's name in its bar, on every page of a currency that is
+			 * being merged or was. Each links to its Exchange page. */
+			bar: { merged: ButtonText; merging: ButtonText };
 			feedback: {
 				notLoaded: string;
 			};
@@ -2045,6 +2050,12 @@ export type LocaleText = {
 				/** Exchange proposals waiting on this minter: `{count}`. */
 				proposals: string;
 				reviewProposals: string;
+				/** On a currency that was merged: `{name}`, `{into}`, `{date}`, `{from}`, `{to}`. */
+				merged: string;
+				/** On a currency mid-merger: `{into}`. */
+				merging: string;
+				/** The link from either to the surviving currency. */
+				openSurvivor: string;
 			};
 			/** The minters' card listing the largest holders, and asking them to give tokens back (#70). */
 			holders: {
@@ -2103,6 +2114,10 @@ export type LocaleText = {
 				noRates: string;
 				noProposals: string;
 				noHistory: string;
+				/** At the top while a merger involving this currency runs: `{fromName}`, `{toName}`. */
+				merging: string;
+				/** In place of everything a minter could do, on a merged currency's page: `{toName}`. */
+				merged: string;
 			};
 			header: {
 				convert: string;
@@ -2114,6 +2129,8 @@ export type LocaleText = {
 			rate: string;
 			/** A rate in brief: `{from}` for `{to}`. */
 			short: string;
+			/** A merger in full: `{fromName}` into `{toName}` at `{from}` for `{to}`. */
+			merger: string;
 			convert: {
 				card: CardText;
 				/** Which rate to convert at. */
@@ -2162,6 +2179,10 @@ export type LocaleText = {
 				approve: ButtonText;
 				/** Approve, when the viewer's is the last approval needed. */
 				approveLast: ConfirmButtonText;
+				/** The same, for a merger, which starts at once and cannot be undone. */
+				approveLastMerger: ConfirmButtonText;
+				/** Under a merger proposal's heading: what approving it does. `{fromName}`, `{toName}`. */
+				mergerTerms: string;
 				decline: ButtonText;
 				declineExplanation: string;
 				declineReason: TextFieldText;
@@ -2196,6 +2217,56 @@ export type LocaleText = {
 				/** Propose, when it takes effect at once. */
 				buttonSole: ConfirmButtonText;
 			};
+			merge: {
+				card: CardText;
+				other: OptionsText;
+				/** Which of the two currencies is retired. */
+				direction: OptionsText;
+				/** `{from}` into `{to}`, both currency names. */
+				directionOption: string;
+				amountFrom: TextFieldText;
+				amountTo: TextFieldText;
+				note: TextFieldText;
+				/** The ratio was filled in from the active rate: `{from}` for `{to}`. */
+				fromRate: string;
+				/** Another merger involving one of the two is open or under way. */
+				open: string;
+				noOthers: string;
+				sole: string;
+				/** `{count}` other minters must approve. */
+				needs: string;
+				needsOne: string;
+				button: ConfirmButtonText;
+				/** Propose, when the merger starts at once. */
+				buttonSole: ConfirmButtonText;
+				preview: {
+					header: string;
+					loading: string;
+					failed: string;
+					/** `{supply}` `{fromName}`, `{holders}`, `{created}` `{toName}`. */
+					tokens: string;
+					/** `{toName}`, `{before}`, `{after}`. */
+					supply: string;
+					/** Before the venue tables: `{fromName}`, `{toName}`. */
+					venues: string;
+					/** `{fromName}`. */
+					noVenues: string;
+					/** A venue that charges and pays nothing. */
+					noPrices: string;
+					headers: { price: string; before: string; after: string };
+					/** A submission type's cost: `{type}`. */
+					cost: string;
+					/** A role's pay: `{role}`, `{type}`. */
+					pay: string;
+					welcome: string;
+					/** `{count}` proposed transactions would be re-priced. */
+					open: string;
+					/** Followed by links to the minters: `{toName}`. */
+					minters: string;
+					/** `{fromName}`. */
+					irreversible: string;
+				};
+			};
 			planner: {
 				/** `{fromUnit}` `{fromName}`, `{toUnit}` `{toName}`. */
 				units: string;
@@ -2217,6 +2288,7 @@ export type LocaleText = {
 					replaced: string;
 					declined: string;
 					withdrawn: string;
+					merged: string;
 				};
 			};
 			feedback: {
@@ -2225,6 +2297,12 @@ export type LocaleText = {
 				proposedActive: string;
 				approved: string;
 				approvedActive: string;
+				/** A merger was proposed and waits on the other minters. */
+				mergerProposed: string;
+				/** A merger approved, with approvals still outstanding. */
+				mergerApproved: string;
+				/** The last approval was given, so the merger has begun. */
+				mergerStarted: string;
 				declined: string;
 				withdrawn: string;
 				ended: string;
@@ -2635,6 +2713,9 @@ export type LocaleText = {
 				convertedIn: string;
 				/** In the To column: tokens destroyed by converting to another currency. */
 				convertedOut: string;
+				/** The same two cells for a merger's rows. */
+				mergedIn: string;
+				mergedOut: string;
 				/** A proposed payout from a venue's reserve, or a mint. */
 				pendingApproval: string;
 				/** A proposed charge to a scholar's own tokens, which only they can approve —
@@ -2912,6 +2993,8 @@ export type LocaleText = {
 					outgoingTransaction: string;
 					/** An exchange rate proposal awaiting this minter. */
 					exchange: string;
+					/** A merger proposal awaiting this minter. */
+					merger: string;
 				};
 				/** Why an editor's submission is on their list. An editor is seated on every
 				 * submission their venue receives, so the seat alone is not a task; these say
@@ -3218,6 +3301,10 @@ export type LocaleText = {
 		EndExchange: string;
 		/** RR041: the rate ended or was replaced. */
 		ExchangeNotActive: string;
+		ProposeMerger: string;
+		MergerPreview: string;
+		/** RR042: another merger involving one of the two currencies is under way. */
+		MergerUnderWay: string;
 		ConvertTokens: string;
 		/** RR040: a conversion may destroy or create at most 100 tokens. */
 		ConversionTooLarge: string;

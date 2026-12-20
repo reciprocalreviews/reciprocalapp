@@ -1703,6 +1703,8 @@ declare
 	_txn_id uuid;
 	_token_ids uuid[];
 	_refunded jsonb;
+	_currency uuid;
+	_amount integer;
 begin
 	if _submissions is null or cardinality(_submissions) = 0 then
 		raise exception 'No submissions provided';
@@ -1722,15 +1724,17 @@ begin
 		) then
 			_verdict := 'paid';
 		else
-			-- Can the reserve return every approved charge, in each charge's currency?
+			-- Can the reserve return every approved charge? Each in its charge's currency, or
+			-- in the one that replaced it if that was merged since (#35), at the merger's ratio.
 			select exists (
 				select 1
 				from (
-					select t.currency, sum(t.amount) as owed
+					select public._live_currency(t.currency) as currency,
+						sum(public._live_amount(t.currency, t.amount)) as owed
 					from public.transactions t
 					where t.id = any(_s.transactions) and t.status = 'approved' and t.to_venue = _venue
 						and t.from_scholar = any(_s.authors)
-					group by t.currency
+					group by 1
 				) o
 				where o.owed > (
 					select count(*) from public.tokens k where k.venue = _venue and k.currency = o.currency
@@ -1761,21 +1765,23 @@ begin
 						if _t.status = 'approved' and _t.to_venue = _venue and _t.amount > 0 then
 							_txn_id := gen_random_uuid();
 							perform set_config('app.txn', _txn_id::text, true);
+							_currency := public._live_currency(_t.currency);
+							_amount := public._live_amount(_t.currency, _t.amount);
 							_token_ids := public._move_tokens(
-								_t.currency, null, _venue, _t.from_scholar, null,
-								_t.amount, 'The venue''s reserve cannot cover this refund'
+								_currency, null, _venue, _t.from_scholar, null,
+								_amount, 'The venue''s reserve cannot cover this refund'
 							);
 							insert into public.transactions (
 								id, creator, from_scholar, from_venue, to_scholar, to_venue,
 								tokens, currency, purpose, status
 							) values (
 								_txn_id, _caller, null, _venue, _t.from_scholar, null,
-								_token_ids, _t.currency, _purpose, 'approved'
+								_token_ids, _currency, _purpose, 'approved'
 							);
 							perform set_config('app.txn', '', true);
 							_refunded := jsonb_set(
 								_refunded, array[_t.from_scholar::text],
-								to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0) + _t.amount)
+								to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0) + _amount)
 							);
 						elsif _t.status = 'proposed' then
 							update public.transactions

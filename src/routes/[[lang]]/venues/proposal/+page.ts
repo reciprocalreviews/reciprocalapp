@@ -7,6 +7,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 	const { data: currencies } = await db.getCurrencies();
 
 	return {
-		currencies: currencies ?? null
+		// A merged currency takes no new venue, nor does one in the middle of a merger.
+		currencies: currencies?.filter((c) => c.merged_into === null && !c.merging) ?? null
 	};
 };

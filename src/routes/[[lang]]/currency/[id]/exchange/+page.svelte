@@ -20,6 +20,7 @@
 	import { handle } from '#routes/feedback.svelte.js';
 	import Convert from './Convert.svelte';
 	import Proposal from './Proposal.svelte';
+	import ProposeMerger from './ProposeMerger.svelte';
 	import ProposeRate, { type RateDraft } from './ProposeRate.svelte';
 
 	let { data } = $props();
@@ -49,19 +50,13 @@
 	const rates = $derived(
 		(exchanges ?? []).filter((x) => x.kind === 'rate' && x.status === 'active')
 	);
-	const proposals = $derived(
-		(exchanges ?? []).filter((x) => x.kind === 'rate' && x.status === 'proposed')
-	);
-	const history = $derived(
-		(exchanges ?? []).filter(
-			(x) =>
-				x.kind === 'rate' &&
-				(x.status === 'ended' ||
-					x.status === 'replaced' ||
-					x.status === 'declined' ||
-					x.status === 'withdrawn')
-		)
-	);
+	/** Rates and mergers alike: both wait on every minter of both currencies. */
+	const proposals = $derived((exchanges ?? []).filter((x) => x.status === 'proposed'));
+	const history = $derived((exchanges ?? []).filter((x) => outcome(x) !== undefined));
+	/** A merger under way, which freezes the currency being retired until it finishes. */
+	const merging = $derived((exchanges ?? []).find((x) => x.status === 'merging'));
+	/** This currency was merged into another: it keeps its history and nothing else. */
+	const merged = $derived(currency !== null && currency.merged_into !== null);
 	/** Every other currency still in use: a merged one takes no new rate. */
 	const others = $derived(
 		(currencies ?? []).filter((c) => c.id !== currency?.id && c.merged_into === null && !c.merging)
@@ -79,18 +74,21 @@
 	let showEnd = $state(false);
 	let endReason = $state('');
 
-	const outcome = (x: ExchangeRow) =>
-		x.status === 'ended' ||
-		x.status === 'replaced' ||
-		x.status === 'declined' ||
-		x.status === 'withdrawn'
+	function outcome(x: ExchangeRow) {
+		return x.status === 'ended' ||
+			x.status === 'replaced' ||
+			x.status === 'declined' ||
+			x.status === 'withdrawn' ||
+			x.status === 'merged'
 			? x.status
 			: undefined;
+	}
 </script>
 
 {#snippet rateText(x: ExchangeRow)}
 	<Text
-		path={(l) => l.page.currencyExchange.rate}
+		path={(l) =>
+			x.kind === 'merger' ? l.page.currencyExchange.merger : l.page.currencyExchange.rate}
 		inputs={{
 			from: x.amount_from.toString(),
 			fromName: names[x.currency_from] ?? '',
@@ -102,7 +100,28 @@
 
 {#if currency && exchanges && currencies}
 	<Page title={(l) => l.page.currencyExchange.title} context={currency.name}>
-		<Paragraph text={(l) => l.page.currencyExchange.paragraph.intro} />
+		{#if merging}
+			<Feedback
+				warning
+				inline={false}
+				testid="merging-notice"
+				text={(l) => l.page.currencyExchange.paragraph.merging}
+				inputs={{
+					fromName: names[merging.currency_from] ?? '',
+					toName: names[merging.currency_to] ?? ''
+				}}
+			/>
+		{/if}
+		{#if merged && currency.merged_into}
+			<Feedback
+				inline={false}
+				testid="merged-notice"
+				text={(l) => l.page.currencyExchange.paragraph.merged}
+				inputs={{ toName: names[currency.merged_into] ?? '' }}
+			/>
+		{:else}
+			<Paragraph text={(l) => l.page.currencyExchange.paragraph.intro} />
+		{/if}
 
 		{#if rates.length > 0}
 			<Subheader
@@ -124,8 +143,16 @@
 			{/if}
 		{/if}
 
-		<Subheader icon={ExchangeLabel} id="rates" text={(l) => l.page.currencyExchange.header.rates} />
-		{#if rates.length === 0}
+		{#if !merged}
+			<Subheader
+				icon={ExchangeLabel}
+				id="rates"
+				text={(l) => l.page.currencyExchange.header.rates}
+			/>
+		{/if}
+		{#if merged}
+			<!-- A merged currency has no rates, and never will. -->
+		{:else if rates.length === 0}
 			<Feedback text={(l) => l.page.currencyExchange.paragraph.noRates} testid="no-rates" />
 		{:else}
 			<Table>
@@ -204,7 +231,7 @@
 			</Table>
 		{/if}
 
-		{#if proposals.length > 0 || isMinter}
+		{#if proposals.length > 0 || (isMinter && !merged)}
 			<Subheader
 				icon={ExchangeLabel}
 				id="proposals"
@@ -227,10 +254,14 @@
 			</div>
 		{/if}
 
-		{#if isMinter && user !== null}
+		{#if isMinter && user !== null && !merged}
 			<div id="propose">
 				<Cards>
 					<ProposeRate {currency} {others} {exchanges} {health} {user} bind:draft />
+				</Cards>
+				<!-- Its own row: a merger's preview holds tables, which half a row can't. -->
+				<Cards>
+					<ProposeMerger {currency} {others} {exchanges} {user} />
 				</Cards>
 			</div>
 		{/if}

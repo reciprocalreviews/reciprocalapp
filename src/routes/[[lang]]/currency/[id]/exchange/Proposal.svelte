@@ -38,6 +38,8 @@
 	/** The viewer's approval is the only one missing, so approving puts it into effect. */
 	const last = $derived(user !== null && waiting.length === 1 && waiting[0] === user);
 
+	const merger = $derived(exchange.kind === 'merger');
+
 	let showDecline = $state(false);
 	let reason = $state('');
 </script>
@@ -45,7 +47,7 @@
 <article data-testid="proposal-{index}">
 	<h3>
 		<Text
-			path={(l) => l.page.currencyExchange.rate}
+			path={(l) => (merger ? l.page.currencyExchange.merger : l.page.currencyExchange.rate)}
 			inputs={{
 				from: exchange.amount_from.toString(),
 				fromName: names[exchange.currency_from] ?? '',
@@ -59,6 +61,17 @@
 			<Text
 				path={(l) => l.page.currencyExchange.proposals.replaces}
 				inputs={{ from: replaced.amount_from.toString(), to: replaced.amount_to.toString() }}
+			/>
+		</p>
+	{/if}
+	{#if merger}
+		<p data-testid="proposal-{index}-terms">
+			<Text
+				path={(l) => l.page.currencyExchange.proposals.mergerTerms}
+				inputs={{
+					fromName: names[exchange.currency_from] ?? '',
+					toName: names[exchange.currency_to] ?? ''
+				}}
 			/>
 		</p>
 	{/if}
@@ -89,10 +102,12 @@
 				<Button
 					strings={(l) =>
 						last
-							? l.page.currencyExchange.proposals.approveLast
+							? merger
+								? l.page.currencyExchange.proposals.approveLastMerger
+								: l.page.currencyExchange.proposals.approveLast
 							: l.page.currencyExchange.proposals.approve}
 					testid="proposal-{index}-approve"
-					action={() => handle(db().approveExchange(exchange.id))}
+					action={() => handle(db().approveExchange(exchange.id, merger))}
 				/>
 				<Button
 					strings={(l) => l.page.currencyExchange.proposals.decline}

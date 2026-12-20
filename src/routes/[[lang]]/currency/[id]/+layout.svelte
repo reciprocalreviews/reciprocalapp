@@ -19,6 +19,23 @@
 </script>
 
 {#if data.currency}
-	<ContextBar bar={currencyBar(data.currency, locale())} menu={(l) => l.header.context.menu} />
+	{@const state =
+		data.currency.merged_into !== null
+			? locale().page.currency.bar.merged
+			: data.currency.merging
+				? locale().page.currency.bar.merging
+				: undefined}
+	<ContextBar
+		bar={currencyBar(data.currency, locale())}
+		menu={(l) => l.header.context.menu}
+		chip={state
+			? {
+					label: state.label,
+					tip: state.tip,
+					href: `/currency/${data.currency.id}/exchange`,
+					testid: 'currency-bar-state'
+				}
+			: undefined}
+	/>
 {/if}
 {@render children()}

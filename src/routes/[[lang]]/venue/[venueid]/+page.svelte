@@ -139,6 +139,15 @@
 					testid="venue-inactive-participant"
 				/>
 			{/if}
+			<!-- A merger freezes the currency for the minutes it takes, so a payment tried now
+			     is refused. Say so before somebody tries one. -->
+			{#if showPayment && currency?.merging}
+				<Alert
+					tone="attention"
+					testid="venue-currency-merging"
+					text={(l) => l.page.venue.feedback.merging}
+				/>
+			{/if}
 			<!-- Name the admin/minter overlap to everyone who isn't one of them. -->
 			{#if showPayment && adminMints && !isAdmin && !isMinter && currency}
 				<Alert
