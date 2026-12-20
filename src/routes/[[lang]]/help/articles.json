@@ -30,9 +30,19 @@
 		"summary": "Volunteering for roles, setting how much you're willing to review, and being assigned."
 	},
 	{
+		"slug": "converting-tokens",
+		"title": "Converting tokens between currencies",
+		"summary": "Moving your tokens from one community's currency to another's, when the two have an exchange rate."
+	},
+	{
 		"slug": "managing-a-currency",
 		"title": "Managing a currency",
 		"summary": "For minters: reading a currency's health, setting its target, and what to do when it has too few or too many tokens."
+	},
+	{
+		"slug": "exchange-rates-and-mergers",
+		"title": "Exchange rates and mergers",
+		"summary": "For minters: connecting two currencies with a rate, or merging one into the other."
 	},
 	{
 		"slug": "your-contact-email",

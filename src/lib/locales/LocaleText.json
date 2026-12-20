@@ -2546,6 +2546,115 @@
               ],
               "type": "object"
             },
+            "currencies": {
+              "additionalProperties": false,
+              "description": "Every currency on the platform, and every exchange rate between them.",
+              "properties": {
+                "all": {
+                  "description": "The link to this page from a currency's bar.",
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "feedback": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "noCurrencies": {
+                      "type": "string"
+                    },
+                    "noRates": {
+                      "type": "string"
+                    },
+                    "notLoaded": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "notLoaded",
+                    "noCurrencies",
+                    "noRates"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "currencies": {
+                      "type": "string"
+                    },
+                    "merged": {
+                      "type": "string"
+                    },
+                    "rates": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "currencies",
+                    "rates",
+                    "merged"
+                  ],
+                  "type": "object"
+                },
+                "headers": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "scholars": {
+                      "type": "string"
+                    },
+                    "tokens": {
+                      "type": "string"
+                    },
+                    "venues": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "currency",
+                    "venues",
+                    "tokens",
+                    "scholars"
+                  ],
+                  "type": "object"
+                },
+                "mergedInto": {
+                  "description": "Between a merged currency and the one it was merged into.",
+                  "type": "string"
+                },
+                "merging": {
+                  "description": "Beside a currency that is being merged into another.",
+                  "type": "string"
+                },
+                "noVenues": {
+                  "description": "In the venues column of a currency no open venue uses.",
+                  "type": "string"
+                },
+                "ratesDescription": {
+                  "description": "Under the rates heading: who agrees a rate and where to convert.",
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "description",
+                "ratesDescription",
+                "header",
+                "headers",
+                "merging",
+                "noVenues",
+                "mergedInto",
+                "feedback",
+                "all"
+              ],
+              "type": "object"
+            },
             "currency": {
               "additionalProperties": false,
               "properties": {
@@ -9654,6 +9763,7 @@
             "error",
             "brand",
             "home",
+            "currencies",
             "venues",
             "proposal",
             "volunteers",

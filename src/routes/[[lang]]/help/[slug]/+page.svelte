@@ -23,8 +23,12 @@
 </Page>
 
 <style>
-	.article :global(h2) {
+	/* Elsewhere a heading's distance from what follows is the page column's gap. An
+	   article is one block of rendered Markdown, so it has to say so itself. */
+	.article :global(h2),
+	.article :global(h3) {
 		margin-top: 1.5em;
+		margin-bottom: 0.75em;
 	}
 
 	.article :global(p),

@@ -55,9 +55,10 @@ Before minting, check whether tokens are stuck somewhere instead:
 
 **Too many tokens.** Stop minting first. Then raise what submissions cost, or lower what
 work pays, in each venue's settings: the token planner shows when a submission type pays
-out more than it costs, which adds tokens to circulation with every paper. Tokens can't
-yet be removed once they exist, so abundance is corrected slowly, by charges outpacing
-payouts.
+out more than it costs, which adds tokens to circulation with every paper. Minters can't
+remove tokens, so abundance is corrected slowly, by charges outpacing payouts. If an
+exchange rate into your currency is bringing in more than your community earns, any one
+minter can end it.
 
 **A reserve that can't pay.** Work that was already done is owed, whatever the supply.
 Approve the proposed mint waiting on the venue's transactions page, or mint the shortfall
@@ -72,3 +73,11 @@ the high end, but it doesn't stop you. The planner counts every token, reserves 
 because minted tokens reach scholars only as reserves pay out; the alerts count what
 scholars hold now. A single mint is at most 20 tokens. Every mint, and its purpose, is public in the
 currency's transactions, so say why you minted.
+
+## Other currencies
+
+Scholars who review for one community and submit to another hold tokens where they can't
+spend them. You and another currency's minters can agree an **exchange rate**, so scholars
+can convert, or **merge** the two currencies into one. Both are on the currency's Exchange
+page; see [Exchange rates and mergers](/help/exchange-rates-and-mergers). The health
+section shows tokens converted in and out each month once there are any.

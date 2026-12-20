@@ -41,7 +41,8 @@ describe('bars', () => {
 		);
 		expect(currencyBar({ id: 'c', name: 'C' }, locale).links.map((l) => l.href)).toEqual([
 			'/currency/c/transactions',
-			'/currency/c/exchange'
+			'/currency/c/exchange',
+			'/currencies'
 		]);
 	});
 

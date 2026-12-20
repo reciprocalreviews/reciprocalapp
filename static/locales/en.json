@@ -185,6 +185,31 @@
 				"track": "**Don't want to set a cost?** Use Reciprocal Reviews to track volunteer reviewers and expertise in your community, streamlining reviewing and program committee invitations."
 			}
 		},
+		"currencies": {
+			"title": "Currencies",
+			"description": "Each research community on Reciprocal Reviews has its own **currency**: the tokens its scholars earn by reviewing and spend to submit, at the venues that share it. Tokens in one currency can't be spent at another's venues unless the two have agreed an exchange rate.",
+			"ratesDescription": "A rate lets scholars convert tokens from one currency to another. Each was approved by **every minter of both currencies**. Open a currency's Exchange page to convert.",
+			"header": {
+				"currencies": "Currencies",
+				"rates": "Exchange rates",
+				"merged": "Merged currencies"
+			},
+			"headers": {
+				"currency": "Currency",
+				"venues": "Venues",
+				"tokens": "Tokens",
+				"scholars": "Scholars holding"
+			},
+			"merging": "being merged",
+			"noVenues": "none open",
+			"mergedInto": "was merged into",
+			"feedback": {
+				"notLoaded": "Unable to load currencies.",
+				"noCurrencies": "There are no currencies yet.",
+				"noRates": "No two currencies have an exchange rate yet."
+			},
+			"all": "All currencies"
+		},
 		"venues": {
 			"title": "Venues",
 			"description": "These are journals and conferences using Reciprocal Reviews to track and incentivize peer review. Choose one to see it's policies or volunteer to review for it, or propose a new one.",
