@@ -21,7 +21,8 @@ as input, along with expertise and conflicts of interest. You are emailed when y
 assigned a submission, and again if you are removed from one.
 
 Reciprocal Reviews does not host the reviews themselves. The actual reviewing happens in
-whatever system the venue already uses.
+whatever system the venue already uses. See
+[Where is the manuscript I was assigned?](/help/finding-the-manuscript)
 
 ## Getting compensated
 

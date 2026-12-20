@@ -661,6 +661,80 @@ describe('calls to action', () => {
 	});
 });
 
+// Assignees opened our page expecting the manuscript, which is in the venue's own reviewing
+// system. Every notice of an assignment has to say so, whatever the role.
+describe('assignment notices say where the manuscript is', () => {
+	const ORIGIN = 'https://rr.test';
+	const SYSTEM = 'https://mc.example.org/tok?a=1&b=2';
+	const venue = { venue: 'ToK', reviewSystemURL: SYSTEM };
+	const notices: [EmailType, string[]][] = [
+		['AssignmentApproved', ['Ed', 'ed@uni.edu', 'Reviewer', 'tok', 'abc', 'TOK-1: A title']],
+		['SubmissionAssignedEditor', ['A title', 'ToK', 'tok', 'abc']],
+		['SubmissionHandedOff', ['A title', 'ToK', 'tok', 'abc']],
+		['SubmissionsAssigned', ['3', 'ToK', 'tok']],
+		['SubmissionsAssignedEditor', ['3', 'ToK', 'tok']]
+	];
+
+	for (const [name, args] of notices) {
+		it(`${name} links to the reviewing system before our own record`, () => {
+			const { message } = renderEmail(name, args, ORIGIN, venue);
+			expect(message).toMatch(/in Reciprocal Reviews, which only handles compensation/);
+			const system = message.indexOf(
+				`<rr-button href="https://mc.example.org/tok?a=1&amp;b=2">Go to ToK's reviewing system</rr-button>`
+			);
+			expect(system).toBeGreaterThan(-1);
+			expect(message.indexOf('compensation record')).toBeGreaterThan(system);
+			expect(message).not.toMatch(/\{\w+\}|\$\d/);
+		});
+
+		it(`${name} still explains when there is no address`, () => {
+			for (const context of [{ venue: 'ToK' }, {}]) {
+				const { message } = renderEmail(name, args, ORIGIN, context);
+				expect(message).toContain("reviewing system, and that's where you do your work");
+				expect(message).not.toContain('Go to');
+				expect(message).not.toMatch(/\{\w+\}/);
+			}
+		});
+
+		it(`${name} promises no compensation at a venue that pays none`, () => {
+			const { subject, message } = renderEmail(name, args, ORIGIN, { ...venue, paymentFree: true });
+			expect(subject + message).not.toMatch(/compensat/i);
+			expect(message).toContain('only keeps a record of who did the work');
+			expect(message).toContain("Go to ToK's reviewing system");
+		});
+	}
+
+	it('names the submission, and copes with mail queued before it did', () => {
+		const [name, args] = notices[0];
+		expect(renderEmail(name, args, ORIGIN, venue).message).toContain(
+			'<strong>TOK-1: A title</strong>'
+		);
+		const old = renderEmail(name, args.slice(0, 5), ORIGIN, venue).message;
+		expect(old).not.toMatch(/\$\d|<strong><\/strong>/);
+	});
+
+	it('refuses to link an unsafe address', () => {
+		for (const reviewSystemURL of ['javascript:alert(1)', 'https://x.org/"><b>', 'x.org', ''])
+			expect(
+				renderEmail(...notices[0], ORIGIN, { venue: 'ToK', reviewSystemURL }).message
+			).not.toContain('Go to');
+	});
+
+	it('treats the venue name as text', () => {
+		const { message } = renderEmail(...notices[0], ORIGIN, {
+			venue: '<i>$1</i> {system} https://evil.invalid',
+			reviewSystemURL: SYSTEM
+		});
+		expect(message).toContain('&lt;i&gt;$1&lt;/i&gt; {system} https[:]//evil.invalid');
+	});
+
+	it('tells someone removed to check the reviewing system', () => {
+		const args = ['Ed', 'ed@uni.edu', 'Reviewer', 'tok', 'abc'];
+		const { message } = renderEmail('AssignmentRemoved', args, ORIGIN, venue);
+		expect(message).toContain("Check ToK's reviewing system");
+	});
+});
+
 describe('buttons go through sign-in', () => {
 	// Mail is often read where the reader isn't signed in, and almost every page it points at
 	// shows them nothing useful until they are -- the invitation's Accept/Decline button landed

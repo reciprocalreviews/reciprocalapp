@@ -1181,6 +1181,15 @@ export type LocaleText = {
 				/** The same, when the venue has given its reviewing system's address:
 				 * `{system}` is that URL, linked. */
 				compensationOnlyLinked: string;
+				/** To someone assigned to this submission and not yet paid: the manuscript is in
+				 * the venue's own reviewing system, not here. `{venue}` is its short name. */
+				manuscriptElsewhere: string;
+				/** The same, when the venue has given its reviewing system's address, `{system}`. */
+				manuscriptElsewhereLinked: string;
+				/** `manuscriptElsewhere` at a venue that pays nothing for reviewing. */
+				manuscriptElsewhereUnpaid: string;
+				/** `manuscriptElsewhereLinked` at a venue that pays nothing for reviewing. */
+				manuscriptElsewhereUnpaidLinked: string;
 				/** Above the assignment form once the submission is done, in place of
 				 * `compensationOnly`: the review is over, but someone whose work was never
 				 * recorded can still be paid. */

@@ -1258,6 +1258,10 @@
 				"unmatched": "Unmatched from import: {list}. Once each person joins and accepts the role, match them to their assignments here.",
 				"compensationOnly": "**Assigning here is only for compensation.** Also assign them in {venue}'s reviewing system, so they can get the manuscript and submit their review.",
 				"compensationOnlyLinked": "**Assigning here is only for compensation.** Also assign them in [{venue}'s reviewing system]({system}), so they can get the manuscript and submit their review.",
+				"manuscriptElsewhere": "**You're assigned here so you can be compensated.** The manuscript isn't in Reciprocal Reviews. It's in {venue}'s reviewing system, and that's where you do your work.",
+				"manuscriptElsewhereLinked": "**You're assigned here so you can be compensated.** The manuscript isn't in Reciprocal Reviews. It's in [{venue}'s reviewing system]({system}), and that's where you do your work.",
+				"manuscriptElsewhereUnpaid": "**This page only records your assignment.** The manuscript isn't in Reciprocal Reviews. It's in {venue}'s reviewing system, and that's where you do your work.",
+				"manuscriptElsewhereUnpaidLinked": "**This page only records your assignment.** The manuscript isn't in Reciprocal Reviews. It's in [{venue}'s reviewing system]({system}), and that's where you do your work.",
 				"missedWork": "**This submission is done.** If someone's work on it was never recorded, you can still pay them: choose the role they did it in and find them. Their work is recorded as done and paid for in one step.",
 				"splitPaid": "Holders of this role share its pay, and one has already been paid in full. Pay is split among those holding the role when each is paid, so seat everyone who shares it before paying any of them.",
 				"refunded": "Refunded the authors and removed the submission.",
@@ -1807,7 +1811,7 @@
 				}
 			},
 			"paragraph": {
-				"reviewSystemURL": "Optional. Where your editors assign reviewers, such as your ScholarOne or OpenReview site. It's linked beside Reciprocal Reviews' assign buttons, as a reminder to assign there too.",
+				"reviewSystemURL": "Optional. Where your reviewing happens, such as your ScholarOne or OpenReview site. It's linked beside Reciprocal Reviews' assign buttons, as a reminder to assign there too. **Everyone assigned to a submission sees it too**, by email and on the submission's page, so they can find the manuscript. Use an address reviewers can open.",
 				"defaultEditor": "The default editor is assigned every new submission they could edit. Without one, a new submission is assigned automatically only when exactly one editor could take it.",
 				"defaultEditorIneligible": "The default editor is paused or no longer one of the venue's editors, so new submissions are not assigned to them.",
 				"relevantVenues": "Venues whose authors are likely to be good reviewers here, **one per line**. Volunteers who have published in one are suggested first to whoever assigns reviewers.",
@@ -1856,7 +1860,7 @@
 				},
 				"acknowledgement": {
 					"title": "Assignment acknowledgement (reviewer / AE / meta-reviewer)",
-					"body": "You've been assigned as **{role}** for a submission to **{venue}**. View it on Reciprocal Reviews:\n\n{origin}/venue/{venuepath}/submissions?filter={manuscriptVar}"
+					"body": "You've been assigned as **{role}** for a submission to **{venue}**. The manuscript is in the system that sent this message, and that's where you do your work. Reciprocal Reviews doesn't have the manuscript; it only tracks who did the work and any compensation for it. See your record there:\n\n{origin}/venue/{venuepath}/submissions?filter={manuscriptVar}"
 				},
 				"compensation": {
 					"title": "Compensation request (reviewer / AE / meta-reviewer / EiC)",

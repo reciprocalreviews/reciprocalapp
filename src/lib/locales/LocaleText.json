@@ -5935,6 +5935,22 @@
                       "description": "Shown instead of notLoaded to a visitor who isn't signed in, who is usually following a link from an email.",
                       "type": "string"
                     },
+                    "manuscriptElsewhere": {
+                      "description": "To someone assigned to this submission and not yet paid: the manuscript is in the venue's own reviewing system, not here. `{venue}` is its short name.",
+                      "type": "string"
+                    },
+                    "manuscriptElsewhereLinked": {
+                      "description": "The same, when the venue has given its reviewing system's address, `{system}`.",
+                      "type": "string"
+                    },
+                    "manuscriptElsewhereUnpaid": {
+                      "description": "`manuscriptElsewhere` at a venue that pays nothing for reviewing.",
+                      "type": "string"
+                    },
+                    "manuscriptElsewhereUnpaidLinked": {
+                      "description": "`manuscriptElsewhereLinked` at a venue that pays nothing for reviewing.",
+                      "type": "string"
+                    },
                     "missedWork": {
                       "description": "Above the assignment form once the submission is done, in place of `compensationOnly`: the review is over, but someone whose work was never recorded can still be paid.",
                       "type": "string"
@@ -6006,6 +6022,10 @@
                     "unmatched",
                     "compensationOnly",
                     "compensationOnlyLinked",
+                    "manuscriptElsewhere",
+                    "manuscriptElsewhereLinked",
+                    "manuscriptElsewhereUnpaid",
+                    "manuscriptElsewhereUnpaidLinked",
                     "missedWork",
                     "splitPaid",
                     "refunded",
