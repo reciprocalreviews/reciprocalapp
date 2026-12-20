@@ -147,17 +147,23 @@ isOneToOne: false
                   ]
                 },"currencies": {
                   Row: {
-                    "description": string,"id": string,"minters": (string)[],"name": string,"target_max": number,"target_min": number
+                    "description": string,"id": string,"merged_at": string | null,"merged_into": string | null,"merging": boolean,"minters": (string)[],"name": string,"target_max": number,"target_min": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "description"?: string,"id"?: string,"minters"?: (string)[],"name"?: string,"target_max"?: number,"target_min"?: number
+                    "description"?: string,"id"?: string,"merged_at"?: string | null,"merged_into"?: string | null,"merging"?: boolean,"minters"?: (string)[],"name"?: string,"target_max"?: number,"target_min"?: number
                   }
                   Update: {
-                    "description"?: string,"id"?: string,"minters"?: (string)[],"name"?: string,"target_max"?: number,"target_min"?: number
+                    "description"?: string,"id"?: string,"merged_at"?: string | null,"merged_into"?: string | null,"merging"?: boolean,"minters"?: (string)[],"name"?: string,"target_max"?: number,"target_min"?: number
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "currencies_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"currency_digests": {
                   Row: {
@@ -705,14 +711,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "amount": number,"created_at": string,"creator": string,"currency": string,"decline_reason": string | null,"decliner": string | null,"from_scholar": string | null,"from_venue": string | null,"id": string,"purpose": string,"seq": number,"status": Database["public"]['Enums']["transaction_status"],"to_scholar": string | null,"to_venue": string | null,"tokens": (string)[]
+                    "amount": number,"created_at": string,"creator": string,"currency": string,"decline_reason": string | null,"decliner": string | null,"exchange": string | null,"from_scholar": string | null,"from_venue": string | null,"id": string,"purpose": string,"seq": number,"status": Database["public"]['Enums']["transaction_status"],"to_scholar": string | null,"to_venue": string | null,"tokens": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: never,"created_at"?: string,"creator": string,"currency": string,"decline_reason"?: string | null,"decliner"?: string | null,"from_scholar"?: string | null,"from_venue"?: string | null,"id"?: string,"purpose": string,"seq"?: number,"status": Database["public"]['Enums']["transaction_status"],"to_scholar"?: string | null,"to_venue"?: string | null,"tokens": (string)[]
+                    "amount"?: never,"created_at"?: string,"creator": string,"currency": string,"decline_reason"?: string | null,"decliner"?: string | null,"exchange"?: string | null,"from_scholar"?: string | null,"from_venue"?: string | null,"id"?: string,"purpose": string,"seq"?: number,"status": Database["public"]['Enums']["transaction_status"],"to_scholar"?: string | null,"to_venue"?: string | null,"tokens": (string)[]
                   }
                   Update: {
-                    "amount"?: never,"created_at"?: string,"creator"?: string,"currency"?: string,"decline_reason"?: string | null,"decliner"?: string | null,"from_scholar"?: string | null,"from_venue"?: string | null,"id"?: string,"purpose"?: string,"seq"?: number,"status"?: Database["public"]['Enums']["transaction_status"],"to_scholar"?: string | null,"to_venue"?: string | null,"tokens"?: (string)[]
+                    "amount"?: never,"created_at"?: string,"creator"?: string,"currency"?: string,"decline_reason"?: string | null,"decliner"?: string | null,"exchange"?: string | null,"from_scholar"?: string | null,"from_venue"?: string | null,"id"?: string,"purpose"?: string,"seq"?: number,"status"?: Database["public"]['Enums']["transaction_status"],"to_scholar"?: string | null,"to_venue"?: string | null,"tokens"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -732,6 +738,12 @@ isOneToOne: false
       columns: ["decliner"]
 isOneToOne: false
       referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_exchange_fkey"
+      columns: ["exchange"]
+isOneToOne: false
+      referencedRelation: "exchanges"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "transactions_from_scholar_fkey"
@@ -906,6 +918,9 @@ isOneToOne: false
               "offer_limit": number,"used": number
             }[]
                            },
+"_require_live_currency":
+{ Args: { "_currency": string }; Returns: undefined
+                           },
 "_welcome_volunteer":
 { Args: { "_reason": string,"_roleid": string,"_scholar": string,"_welcomer": string }; Returns: number
                            },
@@ -1021,7 +1036,7 @@ isOneToOne: false
                            },
 "currency_flows":
 { Args: { "_currency": string,"_months"?: number }; Returns: {
-              "charged": number,"circulating_end": number,"gifted": number,"minted": number,"month": string,"paid_out": number,"welcomed": number
+              "charged": number,"circulating_end": number,"converted_in": number,"converted_out": number,"gifted": number,"minted": number,"month": string,"paid_out": number,"welcomed": number
             }[]
                            },
 "currency_health":

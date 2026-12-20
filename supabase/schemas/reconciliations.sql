@@ -8,12 +8,14 @@
 --
 -- Each check answers a question nothing else in the schema can:
 --
---   1. unattributed_moves   — did value move without a transaction explaining it?
+--   1. unattributed_moves   — did value move, or get destroyed, without a
+--                             transaction explaining it?
 --   2. replay_mismatches    — does the ledger still reproduce current state?
 --   3. chain_breaks         — did a write escape the logging trigger?
 --   4. placeholders         — is an approved transaction still holding null-UUIDs?
---   5. dangling_token_refs  — does an approved transaction cite a token that is
---                             gone, or in another currency?
+--   5. dangling_token_refs  — does an approved transaction cite a token that
+--                             vanished without a recorded burn, or is in
+--                             another currency?
 --   6. conservation         — do the two narratives agree, holder by holder?
 --   7. orphan_proposals     — did a multi-step client write leave half a record?
 --   8. orphan_accounts      — is there an account that cannot become a scholar?
@@ -192,9 +194,15 @@ begin
 	-- important number here: in a healthy system it is zero, and anything else is
 	-- an application bug, a migration that touched tokens directly, or someone with
 	-- privileged access moving balances by hand.
+	--
+	-- A BURN with no transaction counts here too. Tokens are destroyed only by
+	-- converting them to another currency or merging currencies (#34, #35), and
+	-- both record the burn as a transaction; one that does not is value removed
+	-- with no account of it. seed.sql never deletes tokens, so unlike mints this
+	-- needs no advisory exemption.
 	select count(*) into _unattributed
 	from public.token_events
-	where op = 'move' and txn is null;
+	where op in ('move', 'burn') and txn is null;
 
 	-- Tokens CREATED with no transaction explaining them. In production this is
 	-- counterfeiting and should be zero. It is reported rather than failing the
@@ -259,7 +267,11 @@ begin
 			or cardinality(tokens) = 0
 		);
 
-	-- 5. Every token an approved transaction cites must exist, in that currency.
+	-- 5. Every token an approved transaction cites must exist, in that currency,
+	-- or have been burned in it. A burned token's history is still true: the mint
+	-- that created it, every move, and the burn itself all go on citing an id that
+	-- is no longer in `tokens`, and the burn event is what says that is deliberate.
+	-- A token that is simply gone, with no burn in the log, is the corruption.
 	-- Bounded by transaction age. Unnesting every approved transaction's token
 	-- array materializes one row per token ever moved, so this is the check whose
 	-- cost is literally the platform's lifetime volume.
@@ -270,7 +282,16 @@ begin
 	where x.status = 'approved'
 		and (_since is null or x.created_at >= _since)
 		and tok.id <> '00000000-0000-0000-0000-000000000000'::uuid
-		and (t.id is null or t.currency <> x.currency);
+		and (
+			t.currency <> x.currency
+			or (
+				t.id is null
+				and not exists (
+					select 1 from public.token_events b
+					where b.token = tok.id and b.op = 'burn' and b.currency = x.currency
+				)
+			)
+		);
 
 	-- 6. Conservation: for each holder and currency, the balance implied by
 	-- approved transactions must equal the tokens actually held.
@@ -377,7 +398,7 @@ begin
 				-- A compact summary rather than raw JSON: the recipient needs to know
 				-- which checks failed and how badly, not to parse a payload.
 				concat_ws(', ',
-					nullif('unattributed moves: ' || _unattributed, 'unattributed moves: 0'),
+					nullif('unattributed moves or burns: ' || _unattributed, 'unattributed moves or burns: 0'),
 					nullif('replay mismatches: ' || _replay, 'replay mismatches: 0'),
 					nullif('chain breaks: ' || _chain, 'chain breaks: 0'),
 					nullif('approved transactions holding placeholders: ' || _placeholder, 'approved transactions holding placeholders: 0'),

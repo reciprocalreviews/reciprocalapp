@@ -271,7 +271,15 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	/** Joining a role or offering to review needs an answer about one's expertise. */
 	RR031: 'ExpertiseRequired',
 	/** Once a submission is done, only its seated editor may change it. */
-	RR032: 'SubmissionLocked'
+	RR032: 'SubmissionLocked',
+	/** Nothing mints or moves in a currency that was merged into another (#35). */
+	RR034: 'CurrencyMerged',
+	/** Nor while one is being merged, which lasts minutes. */
+	RR035: 'CurrencyMerging',
+	/** Tokens are minted only into a venue that uses their currency. */
+	RR036: 'MintVenueOtherCurrency',
+	/** A venue's currency changes only by merger. */
+	RR037: 'VenueCurrencyFixed'
 };
 
 /** Like rpcErrorKey, but builds the whole failure. When the code maps to a localized

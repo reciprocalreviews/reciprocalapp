@@ -54,10 +54,29 @@ create table if not exists public.transactions (
 	-- return a row twice and skip another. Not client-settable: the INSERT and
 	-- UPDATE column allowlists below omit it.
 	seq bigint not null default nextval('public.transactions_seq_seq'),
+	-- The exchange rate or merger (public.exchanges) this row is one half of, when
+	-- tokens were converted to another currency (#34) or a currency was merged into
+	-- another (#35). Each is a pair of rows: one with a source and NO destination,
+	-- recording the tokens destroyed in the first currency, and one with no source,
+	-- recording the tokens created in the second. Null for everything else.
+	--
+	-- A column rather than a shape to be inferred, because the shapes are already
+	-- taken: "no source" is a mint, and the health figures read "scholar to nobody"
+	-- as a charge. Not client-settable: the INSERT allowlist below omits it, which is
+	-- also what keeps a client from recording a burn that destroyed nothing.
+	exchange uuid,
 	-- Require that there is either a scholar or venue source but not both
 	constraint check_from check ((num_nonnulls (from_scholar, from_venue)<=1)),
-	-- Require that there is either a scholar or venue destination but not both
-	constraint check_to check ((num_nonnulls (to_scholar, to_venue)=1))
+	-- Require exactly one destination -- except for the half of a conversion or merger
+	-- that destroys tokens, which has a source and nowhere for them to go.
+	constraint check_to check (
+		num_nonnulls (to_scholar, to_venue)=1
+		or (
+			exchange is not null
+			and num_nonnulls (to_scholar, to_venue)=0
+			and num_nonnulls (from_scholar, from_venue)=1
+		)
+	)
 );
 
 alter table public.transactions OWNER to "postgres";
@@ -235,6 +254,15 @@ add constraint transactions_creator_fkey foreign KEY (creator) references public
 
 alter table only public.transactions
 add constraint transactions_currency_fkey foreign KEY (currency) references public.currencies (id);
+
+alter table only public.transactions
+add constraint transactions_exchange_fkey foreign KEY (exchange) references public.exchanges (id);
+
+-- "How much has been converted at this rate lately", and both halves of one conversion.
+-- Partial: almost every transaction is an ordinary payment with no exchange.
+create index transactions_exchange_index on public.transactions using btree (exchange, created_at desc)
+where
+	exchange is not null;
 
 alter table only public.transactions
 add constraint transactions_from_scholar_fkey foreign KEY (from_scholar) references public.scholars (id);
@@ -719,6 +747,11 @@ begin
 	if _txn.status <> 'proposed' then
 		raise exception 'Transaction is not proposed' using errcode = 'RR001';
 	end if;
+	-- Nothing is approved in a currency that is being merged or has been (RR035,
+	-- RR034). The transfer branch would be stopped by _move_tokens anyway; the mint
+	-- branch creates tokens directly, and would otherwise bring a retired currency
+	-- back to life.
+	perform public._require_live_currency(_txn.currency);
 
 	-- The pure mint and the transfer below belong to this one transaction, so
 	-- attribute once here. Cleared before each return so a later write in the same
@@ -908,8 +941,17 @@ begin
 		and (
 			e.venue is null
 			or x.status <> 'approved'
-			or t.id is null
 			or t.currency <> e.currency
+			-- Gone with no burn recorded. A token that was later converted or merged
+			-- away (#34, #35) is not a shape to refuse: its mint still happened and
+			-- still wants crediting, and the burn accounts for where it went.
+			or (
+				t.id is null
+				and not exists (
+					select 1 from public.token_events b
+					where b.token = e.token and b.op = 'burn'
+				)
+			)
 		);
 	if _bad > 0 then
 		raise exception

@@ -49,8 +49,8 @@ test('when the venue is out of tokens, Complete surfaces an error and queues a p
 	// Empty the venue's reserve so the next Complete click is forced down the
 	// insufficient-funds branch of the complete_assignment RPC. The tokens are
 	// moved, not deleted: a raw `delete from public.tokens` logs a burn event for
-	// every row, and those tokens then replay as owned by nobody, which is what
-	// left the pgTAP invariants failing after every local `npm test` (#152).
+	// every row with no transaction behind it, which the ledger checks report, and
+	// which left the pgTAP invariants failing after every local `npm test` (#152).
 	const reserve = Number(
 		sql(
 			`select count(*) from public.tokens where venue = '${VENUE_ID}' and currency = '${CURRENCY_ID}';`

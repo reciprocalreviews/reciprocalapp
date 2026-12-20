@@ -119,10 +119,11 @@ begin
 		values (new.id, 'mint', new.currency, new.scholar, new.venue, null, null, _txn, _actor);
 		return new;
 	elsif tg_op = 'DELETE' then
-		-- Unreachable today: the DELETE policy denies everyone and the privilege
-		-- is revoked. Handled anyway so that if a token is ever destroyed — by a
-		-- future migration, or by the owner during an incident — the log says so
-		-- rather than simply ending.
+		-- No client can reach this: the DELETE policy denies everyone and the
+		-- privilege is revoked. Converting tokens to another currency and merging
+		-- currencies (#34, #35) destroy tokens through definer functions, which set
+		-- app.txn to the transaction that records the burn; a burn with no txn is
+		-- as much an alarm as a move with none (see reconcile_ledger check 1).
 		insert into public.token_events (token, op, currency, scholar, venue, prev_scholar, prev_venue, txn, actor)
 		values (old.id, 'burn', old.currency, null, null, old.scholar, old.venue, _txn, _actor);
 		return old;
@@ -229,6 +230,13 @@ select
 -- silently omits them — it asks for a moment that predates your own work. Hence
 -- the default: `tokens_as_of()` always means "as of right now, really now".
 -- Passing an explicit timestamp is for looking at the past, which is the point.
+--
+-- A token whose latest event is a burn is ABSENT, not a row owned by nobody.
+-- Until conversions and mergers (#34, #35) nothing destroyed a token, so the
+-- difference never showed; a burned token then replayed as a row with no owner,
+-- and every check that diffs this against `tokens` counted it as a mismatch
+-- for ever. The filter sits outside the distinct-on so that it judges each
+-- token's LAST event, not whether it was ever burned.
 create or replace function public.tokens_as_of (_at timestamptz default clock_timestamp()) returns table (
 	token uuid,
 	currency uuid,
@@ -237,10 +245,14 @@ create or replace function public.tokens_as_of (_at timestamptz default clock_ti
 ) language sql stable security definer
 set
 	search_path='' as $$
-	select distinct on (e.token) e.token, e.currency, e.scholar, e.venue
-	from public.token_events e
-	where e.at <= _at
-	order by e.token, e.seq desc;
+	select s.token, s.currency, s.scholar, s.venue
+	from (
+		select distinct on (e.token) e.token, e.currency, e.scholar, e.venue, e.op
+		from public.token_events e
+		where e.at <= _at
+		order by e.token, e.seq desc
+	) s
+	where s.op <> 'burn';
 $$;
 
 alter function public.tokens_as_of (timestamptz) OWNER to "postgres";

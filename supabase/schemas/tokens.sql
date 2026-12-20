@@ -158,6 +158,17 @@ begin
 	if not public.isminter(_caller, _currency) then
 		raise exception 'Only currency minters can mint tokens';
 	end if;
+	-- Not into a currency that is being merged, or has been (RR035, RR034).
+	perform public._require_live_currency(_currency);
+	-- And only into a venue that uses this currency. Nothing checked this, so a minter
+	-- could fill any venue's reserve with tokens that venue can neither spend nor
+	-- charge -- and, once currencies can be merged, re-mint a retired one into a venue
+	-- that has moved on.
+	if not exists (
+		select 1 from public.venues v where v.id = _to_venue and v.currency = _currency
+	) then
+		raise exception 'This venue does not use this currency' using errcode = 'RR036';
+	end if;
 
 	-- Attribute the mint to the transaction it belongs to. The id is generated up
 	-- front because the tokens are written before the transaction row exists, and
@@ -286,6 +297,10 @@ begin
 	if num_nonnulls(_to_scholar, _to_venue) <> 1 then
 		raise exception '_move_tokens requires exactly one destination';
 	end if;
+	-- Nothing moves in a currency that is being merged or has been (RR035, RR034).
+	-- Here rather than in each caller, so that every payment, charge, gift, welcome
+	-- grant and refund is covered by the one function they all go through.
+	perform public._require_live_currency(_currency);
 
 	-- Two branches rather than one OR'd predicate. The single-query form needs
 	-- `(_from_scholar is not null and scholar = _from_scholar) or (...)`, where one
