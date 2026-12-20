@@ -119,15 +119,32 @@ alter function private.currency_unit (uuid) OWNER to "postgres";
 --   charge   scholar -> venue: submission charges, and gifts to a venue
 --   gift     scholar -> scholar, neutral to circulation
 --   transfer venue -> venue, neutral to circulation
+--
+-- The halves of a conversion or merger (#34, #35) are the exception: they carry the
+-- exchange they belong to, and are classed by it BEFORE any shape is read, because their
+-- shapes are already taken. A scholar's converted-away tokens have a source and no
+-- destination, which would read as a charge, and the tokens they receive have no
+-- source, which would read as a mint.
+--   converted_out      a scholar's tokens destroyed, converted or merged into another currency
+--   converted_in       tokens created for a scholar, converted or merged from another
+--   converted_reserve  either half when the holder is a venue reserve (mergers only),
+--                      neutral to circulation as a mint is
 create or replace function private.flow_class (
 	_from_scholar uuid,
 	_from_venue uuid,
 	_to_scholar uuid,
-	_purpose text
+	_purpose text,
+	_exchange uuid
 ) returns text language sql immutable
 set
 	search_path='' as $$
 	select case
+		when _exchange is not null then
+			case
+				when _from_scholar is not null then 'converted_out'
+				when _to_scholar is not null then 'converted_in'
+				else 'converted_reserve'
+			end
 		when _from_scholar is null and _from_venue is null then 'mint'
 		when _from_venue is not null and _to_scholar is not null then
 			case when _purpose like 'Welcome tokens for %' then 'welcome' else 'payout' end
@@ -137,14 +154,14 @@ set
 	end;
 $$;
 
-alter function private.flow_class (uuid, uuid, uuid, text) OWNER to "postgres";
+alter function private.flow_class (uuid, uuid, uuid, text, uuid) OWNER to "postgres";
 
 revoke
 execute on function private.currency_privacy_floor (),
 private.currency_venues (uuid),
 private.currency_active_scholars (uuid),
 private.currency_unit (uuid),
-private.flow_class (uuid, uuid, uuid, text)
+private.flow_class (uuid, uuid, uuid, text, uuid)
 from
 	public,
 	anon,
@@ -290,7 +307,9 @@ create or replace function public.currency_flows (_currency uuid, _months intege
 	paid_out integer,
 	charged integer,
 	gifted integer,
-	circulating_end integer
+	circulating_end integer,
+	converted_in integer,
+	converted_out integer
 ) language sql stable security definer
 set
 	search_path='' as $$
@@ -306,7 +325,7 @@ set
 	moves as (
 		select
 			date_trunc('month', t.created_at)::date as month,
-			private.flow_class (t.from_scholar, t.from_venue, t.to_scholar, t.purpose) as class,
+			private.flow_class (t.from_scholar, t.from_venue, t.to_scholar, t.purpose, t.exchange) as class,
 			t.amount
 		from public.transactions t
 		where t.currency = _currency
@@ -320,7 +339,9 @@ set
 			coalesce(sum(v.amount) filter (where v.class = 'welcome'), 0)::integer as welcomed,
 			coalesce(sum(v.amount) filter (where v.class = 'payout'), 0)::integer as paid_out,
 			coalesce(sum(v.amount) filter (where v.class = 'charge'), 0)::integer as charged,
-			coalesce(sum(v.amount) filter (where v.class = 'gift'), 0)::integer as gifted
+			coalesce(sum(v.amount) filter (where v.class = 'gift'), 0)::integer as gifted,
+			coalesce(sum(v.amount) filter (where v.class = 'converted_in'), 0)::integer as converted_in,
+			coalesce(sum(v.amount) filter (where v.class = 'converted_out'), 0)::integer as converted_out
 		from months m
 		left join moves v on v.month = m.month
 		group by m.month
@@ -338,9 +359,13 @@ set
 		m.charged,
 		m.gifted,
 		-- Walk back from what scholars hold now, undoing every later month's net inflow.
-		((select n from now_held) - coalesce(sum(m.welcomed + m.paid_out - m.charged) over (
+		((select n from now_held) - coalesce(sum(
+			m.welcomed + m.paid_out - m.charged + m.converted_in - m.converted_out
+		) over (
 			order by m.month desc rows between unbounded preceding and 1 preceding
-		), 0))::integer
+		), 0))::integer,
+		m.converted_in,
+		m.converted_out
 	from monthly m
 	order by m.month;
 $$;
@@ -390,6 +415,8 @@ set
 		(
 			select coalesce(sum(t.amount), 0)::integer from public.transactions t
 			where t.currency = _currency and t.from_venue = v.id and t.status = 'approved'
+				-- Not a reserve replaced in a merger: that left for nobody.
+				and t.exchange is null
 				and t.created_at > now() - interval '90 days'
 		),
 		(
@@ -435,7 +462,7 @@ set
 			sum(t.amount) filter (where x.side = 'from' and x.class = 'charge') as spent
 		from public.transactions t
 		cross join lateral (
-			select private.flow_class (t.from_scholar, t.from_venue, t.to_scholar, t.purpose) as class
+			select private.flow_class (t.from_scholar, t.from_venue, t.to_scholar, t.purpose, t.exchange) as class
 		) c
 		cross join lateral (
 			values (t.to_scholar, 'to', c.class), (t.from_scholar, 'from', c.class)

@@ -217,6 +217,31 @@ create trigger venue_default_editor_is_editor
 before insert or update of default_editor on public.venues for each row
 execute function public.venue_default_editor_is_editor ();
 
+-- A venue's currency is what its reserve, its prices and every payment it has made are
+-- denominated in. Nothing in the app changes it, but the update policy below admits any
+-- admin to any column, so one could PATCH it and strand the venue's reserve in a
+-- currency the venue no longer uses. It changes in exactly one circumstance: its
+-- currency is merged into another (#35), and the merger sets app.merger for the length
+-- of that statement. A client cannot: PostgREST exposes no way to set a GUC.
+create or replace function public.venue_currency_is_fixed () RETURNS trigger LANGUAGE plpgsql
+set
+	"search_path" to '' as $$
+begin
+	if new.currency is distinct from old.currency
+		and coalesce(current_setting('app.merger', true), '') <> 'on' then
+		raise exception 'A venue''s currency changes only when its currency is merged into another'
+			using errcode = 'RR037';
+	end if;
+	return new;
+end;
+$$;
+
+alter function public.venue_currency_is_fixed () OWNER to postgres;
+
+create trigger venue_currency_is_fixed
+before update of currency on public.venues for each row
+execute function public.venue_currency_is_fixed ();
+
 --------------------------------------
 -- Security
 alter table public.venues ENABLE row LEVEL SECURITY;

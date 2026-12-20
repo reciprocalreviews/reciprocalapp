@@ -3192,6 +3192,10 @@
 		"RequestTokenReturn": "Unable to send the request.",
 		"RequestTokenReturnUnverified": "A request replies to you, so verify your contact email on your profile first.",
 		"MintTooLarge": "A single mint can create at most 20 tokens.",
+		"CurrencyMerged": "This currency was merged into another and is no longer in use.",
+		"CurrencyMerging": "This currency is being merged into another, so its tokens can't move right now. Try again in a few minutes.",
+		"MintVenueOtherCurrency": "That venue doesn't use this currency, so its tokens can't be minted there.",
+		"VenueCurrencyFixed": "A venue's currency changes only when its currency is merged into another.",
 		"DefaultEditorNotEditor": "The default editor must be one of the venue's editors: an accepted, active volunteer in its top-priority role."
 	}
 }

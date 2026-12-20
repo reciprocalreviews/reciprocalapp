@@ -496,6 +496,14 @@
             "CreateVolunteer": {
               "type": "string"
             },
+            "CurrencyMerged": {
+              "description": "RR034: the currency was merged into another, so nothing mints or moves in it.",
+              "type": "string"
+            },
+            "CurrencyMerging": {
+              "description": "RR035: the currency is being merged into another; payments resume in minutes.",
+              "type": "string"
+            },
             "DeclareConflict": {
               "type": "string"
             },
@@ -767,6 +775,10 @@
             "MintTooLarge": {
               "type": "string"
             },
+            "MintVenueOtherCurrency": {
+              "description": "RR036: a mint aimed at a venue that uses a different currency.",
+              "type": "string"
+            },
             "MissingApprovalVenue": {
               "type": "string"
             },
@@ -969,6 +981,10 @@
               "description": "The web address someone asked for belongs to another venue. Raised by the unique index, which is what actually decides a contested address — the field's own availability check can only say the address was free a moment ago.",
               "type": "string"
             },
+            "VenueCurrencyFixed": {
+              "description": "RR037: an attempt to change a venue's currency directly.",
+              "type": "string"
+            },
             "VenueInactive": {
               "description": "New work at an inactive venue (RR028): a submission, a self-signup, a resumed role, an offer, a call for volunteers, or reopened volunteering. Raised by the database whichever write tried it, so it names the venue's state rather than the action.",
               "type": "string"
@@ -1169,6 +1185,10 @@
             "LoadCurrencyHealth",
             "LoadLargestHolders",
             "MintTooLarge",
+            "CurrencyMerged",
+            "CurrencyMerging",
+            "MintVenueOtherCurrency",
+            "VenueCurrencyFixed",
             "DefaultEditorNotEditor",
             "RequestTokenReturn",
             "RequestTokenReturnUnverified",

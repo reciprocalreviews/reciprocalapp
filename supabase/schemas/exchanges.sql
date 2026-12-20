@@ -64,69 +64,32 @@ select
 	to authenticated,
 	anon using (true);
 
-create policy "only minters can create exchanges" on "public"."exchanges" for INSERT to authenticated
+-- An exchange is an agreement between EVERY minter of two currencies, so no one of
+-- them may write it. These three policies used to admit a minter of either currency,
+-- which let a single minter insert a row already marked approved, or approve, rewrite
+-- or delete one the others had agreed. Nothing in the app ever wrote this table; the
+-- functions that will (#34, #35) are SECURITY DEFINER and count the approvals
+-- themselves. The privilege is revoked below as well, as on tokens, and these record
+-- the intent so policies_are() can assert it.
+create policy "exchanges are only created by definer rpcs" on "public"."exchanges" for INSERT to authenticated
 with
-	check (
-		(
-			"public"."isminter" (
-				(
-					select
-						"auth"."uid" () as "uid"
-				),
-				"currency_from"
-			)
-			or "public"."isminter" (
-				(
-					select
-						"auth"."uid" () as "uid"
-				),
-				"currency_to"
-			)
-		)
-	);
+	check (false);
 
-create policy "only minters can update exchanges" on "public"."exchanges"
+create policy "exchanges are only updated by definer rpcs" on "public"."exchanges"
 for update
-	to authenticated using (
-		(
-			"public"."isminter" (
-				(
-					select
-						"auth"."uid" () as "uid"
-				),
-				"currency_from"
-			)
-			or "public"."isminter" (
-				(
-					select
-						"auth"."uid" () as "uid"
-				),
-				"currency_to"
-			)
-		)
-	);
+	to authenticated using (false);
 
-create policy "only minters can delete exchanges" on "public"."exchanges" for DELETE to authenticated using (
-	(
-		"public"."isminter" (
-			(
-				select
-					"auth"."uid" () as "uid"
-			),
-			"currency_from"
-		)
-		or "public"."isminter" (
-			(
-				select
-					"auth"."uid" () as "uid"
-			),
-			"currency_to"
-		)
-	)
-);
+create policy "exchanges cannot be deleted" on "public"."exchanges" for DELETE to authenticated using (false);
 
 grant all on table "public"."exchanges" to "anon";
 
 grant all on table "public"."exchanges" to "authenticated";
 
 grant all on table "public"."exchanges" to "service_role";
+
+revoke insert,
+update,
+delete on public.exchanges
+from
+	authenticated,
+	anon;

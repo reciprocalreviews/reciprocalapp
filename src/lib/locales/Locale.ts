@@ -3036,6 +3036,14 @@ export type LocaleText = {
 		LoadCurrencyHealth: string;
 		LoadLargestHolders: string;
 		MintTooLarge: string;
+		/** RR034: the currency was merged into another, so nothing mints or moves in it. */
+		CurrencyMerged: string;
+		/** RR035: the currency is being merged into another; payments resume in minutes. */
+		CurrencyMerging: string;
+		/** RR036: a mint aimed at a venue that uses a different currency. */
+		MintVenueOtherCurrency: string;
+		/** RR037: an attempt to change a venue's currency directly. */
+		VenueCurrencyFixed: string;
 		DefaultEditorNotEditor: string;
 		RequestTokenReturn: string;
 		RequestTokenReturnUnverified: string;

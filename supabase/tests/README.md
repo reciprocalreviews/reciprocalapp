@@ -74,7 +74,7 @@ positive and an adversarial-negative case per privilege branch.
 | scholars | ✓ | ✓ | ✓ | ✓ | insert blocked for all; update self vs steward |
 | venues | ✓ | ✓ | ✓ | ✓ | steward vs admin; admin/minter overlap permitted |
 | currencies | ✓ | ✓ | ✓ | ✓ | steward-only insert; minter-only mutate; admin may mint |
-| exchanges | ✓ | ✓ | ✓ | ✓ | minter of either currency |
+| exchanges | ✓ | ✓ | ✓ | ✓ | public read; no direct write, minters included |
 | roles | ✓ | ✓ | ✓ | ✓ | admin-only |
 | volunteers | ✓ | ✓ | ✓ | ✓ | self vs admin; invite-only roles; no delete; roleid/scholarid not writable |
 | proposals | ✓ | ✓ | ✓ | ✓ | steward-only mutate |
