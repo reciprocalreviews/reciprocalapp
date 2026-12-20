@@ -532,6 +532,12 @@ There are also several functions related to currency exchange and merger, on the
 - [x] _`minter`_ ([#35](https://github.com/reciprocalreviews/reciprocalapp/issues/35)): **Approve a merger**, which takes every current minter of both currencies, as a rate does. The retired currency is then frozen while each holder's tokens, reserves included, are replaced at the ratio and rounded up, so nobody loses a token. Its venues move to the surviving currency with their submission costs, role pay and welcome amounts converted and rounded up, charges still awaiting approval are re-priced, its rates end, and its minters join the survivor's. A merger cannot be undone.
 - [x] _`scholar`_ ([#35](https://github.com/reciprocalreviews/reciprocalapp/issues/35)): See that a currency **was merged**: a chip in its bar on every page, what it was merged into, when and at what ratio, and a link there. A merged currency is read-only; it keeps its description, transactions and exchange history, and loses rates, health, minting, minters and venues. While a merger runs, the currency and its venues say that payments are paused.
 
+### Currencies `/currencies`
+
+- [x] _`scholar`_: See **every currency** still in use, with the open venues that use it, its supply, and how many scholars hold it. No other page lists currencies, and each currency's bar links here. The page is open to everyone, signed in or not.
+- [x] _`scholar`_ ([#34](https://github.com/reciprocalreviews/reciprocalapp/issues/34)): See **every active exchange rate** on the platform, each approved by every minter of both currencies, with when it took effect. Converting happens on a currency's Exchange page.
+- [x] _`scholar`_ ([#35](https://github.com/reciprocalreviews/reciprocalapp/issues/35)): See which currencies **were merged** and into what, listed last and only when there are some.
+
 ### Transactions `/venue/[venueid]/transactions`
 
 > [!IMPORTANT]

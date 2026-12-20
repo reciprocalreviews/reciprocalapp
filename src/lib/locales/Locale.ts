@@ -288,6 +288,24 @@ export type LocaleText = {
 				track: string;
 			};
 		};
+		/** Every currency on the platform, and every exchange rate between them. */
+		currencies: {
+			title: string;
+			description: string;
+			/** Under the rates heading: who agrees a rate and where to convert. */
+			ratesDescription: string;
+			header: { currencies: string; rates: string; merged: string };
+			headers: { currency: string; venues: string; tokens: string; scholars: string };
+			/** Beside a currency that is being merged into another. */
+			merging: string;
+			/** In the venues column of a currency no open venue uses. */
+			noVenues: string;
+			/** Between a merged currency and the one it was merged into. */
+			mergedInto: string;
+			feedback: { notLoaded: string; noCurrencies: string; noRates: string };
+			/** The link to this page from a currency's bar. */
+			all: string;
+		};
 		venues: {
 			title: string;
 			description: string;

@@ -80,7 +80,7 @@ export function scholarBar(
 	};
 }
 
-/** A currency and its transactions. */
+/** A currency, its transactions and exchange, and the way out to every other currency. */
 export function currencyBar(currency: { id: string; name: string }, locale: LocaleText): Bar {
 	const href = `/currency/${currency.id}`;
 	return {
@@ -97,7 +97,8 @@ export function currencyBar(currency: { id: string; name: string }, locale: Loca
 				href: `${href}/exchange`,
 				label: locale.page.currencyExchange.title,
 				external: false
-			}
+			},
+			{ href: '/currencies', label: locale.page.currencies.all, external: false }
 		]
 	};
 }
