@@ -6691,7 +6691,7 @@
                       "description": "`approveAnyway` for an assignment the scholar did not volunteer for: one confirmation asks both questions."
                     },
                     "approveDeclined": {
-                      "$ref": "#/definitions/ButtonText",
+                      "$ref": "#/definitions/ConfirmButtonText",
                       "description": "Approves an offer that was declined, reversing the decline."
                     },
                     "approveDeclinedClaim": {
@@ -6699,7 +6699,7 @@
                       "description": "Pays a claim that was declined, reversing the decline."
                     },
                     "approveOffer": {
-                      "$ref": "#/definitions/ButtonText"
+                      "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "claimEditor": {
                       "$ref": "#/definitions/ButtonText",

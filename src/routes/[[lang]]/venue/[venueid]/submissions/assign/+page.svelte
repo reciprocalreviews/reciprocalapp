@@ -31,6 +31,7 @@
 	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { handle } from '#routes/feedback.svelte.js';
+	import { getAuth } from '#routes/Auth.svelte.js';
 	import { type PageData } from './$types';
 
 	/** Seats people in one role on submissions the venue already has, from a list pasted
@@ -41,6 +42,7 @@
 	const { venue, roles, commitments, mayAssign } = $derived(data);
 
 	const db = getDB();
+	const auth = getAuth();
 
 	const sortedRoles = $derived(roles.toSorted((a, b) => a.priority - b.priority));
 
@@ -136,7 +138,9 @@
 	async function check() {
 		if (!venue || !role || payload.length === 0) return;
 		const key = payloadKey;
-		const result = await handle(db().assignFromList(venue.id, role.id, payload, true));
+		const result = await handle(
+			db().assignFromList(venue.id, role.id, payload, true, auth().getUserID())
+		);
 		if (typeof result !== 'object') return;
 		checked = { key, result, final: false };
 		const people = [...new Set(payload.flatMap((p) => ('person' in p ? [p.person] : [])))];
@@ -147,7 +151,9 @@
 	async function assign() {
 		if (!venue || !role || current === null) return;
 		const key = payloadKey;
-		const result = await handle(db().assignFromList(venue.id, role.id, payload, false));
+		const result = await handle(
+			db().assignFromList(venue.id, role.id, payload, false, auth().getUserID())
+		);
 		if (typeof result !== 'object') return;
 		checked = { key, result, final: true };
 	}

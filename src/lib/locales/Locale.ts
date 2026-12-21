@@ -1246,7 +1246,7 @@ export type LocaleText = {
 				/** Assigns an unapproved assignment the scholar did not volunteer for, so
 				 * it confirms they agreed. */
 				approve: ConfirmButtonText;
-				approveOffer: ButtonText;
+				approveOffer: ConfirmButtonText;
 				/** Confirm-style variant used in place of `approve` / `approveOffer`
 				 * when assigning would push the scholar past their stated
 				 * paper-count cap. Button's built-in warn pattern turns this into
@@ -1272,7 +1272,7 @@ export type LocaleText = {
 				/** Sends the decline and its reason to the volunteer. */
 				confirmDecline: ButtonText;
 				/** Approves an offer that was declined, reversing the decline. */
-				approveDeclined: ButtonText;
+				approveDeclined: ConfirmButtonText;
 				/** Sends the decline of a compensation claim and its reason to the claimant. */
 				confirmDeclineClaim: ButtonText;
 				/** Pays a claim that was declined, reversing the decline. */

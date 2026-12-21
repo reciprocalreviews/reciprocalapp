@@ -12,7 +12,9 @@ const REVIEWER_ROLE = SEED.roles.reviewer;
 const OFFERER_ID = SEED.scholars.r4.id;
 
 const APPROVE_OFFER_TIP =
-	'Accept this offer for compensation. Also assign them in your reviewing system.';
+	'Accept this offer for compensation, once they are assigned in your reviewing system';
+/** Every Assign asks first whether the scholar is already assigned in the reviewing system. */
+const ASSIGNED_THERE = 'I confirm this is assigned in the reviewing system';
 const APPROVE_ANYWAY_TIP = 'Assign this scholar despite the load warning';
 const UNASSIGN_TIP = 'Remove this assignment';
 
@@ -44,13 +46,15 @@ test('AE assigns two reviewer offers and volunteering closes', async ({ page, co
 		page.getByTestId('assignee-orcid').filter({ hasText: SEED.scholars.r4.orcid })
 	).toHaveAttribute('href', `https://orcid.org/${SEED.scholars.r4.orcid}`);
 
-	// Assign the first offer; one fewer pending, one more Unassign.
+	// Assign the first offer; it asks first, then one fewer pending, one more Unassign.
 	await page.getByRole('button', { name: APPROVE_OFFER_TIP }).first().click();
+	await page.getByRole('button', { name: ASSIGNED_THERE }).click();
 	await expect(page.getByRole('button', { name: APPROVE_OFFER_TIP })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: UNASSIGN_TIP })).toHaveCount(2);
 
 	// Assign the remaining offer; no pending offers left, three Unassigns.
 	await page.getByRole('button', { name: APPROVE_OFFER_TIP }).first().click();
+	await page.getByRole('button', { name: ASSIGNED_THERE }).click();
 	await expect(page.getByRole('button', { name: APPROVE_OFFER_TIP })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: UNASSIGN_TIP })).toHaveCount(3);
 
@@ -108,7 +112,7 @@ test('approvers are reminded that assigning is only for compensation, linked to 
 		await page.waitForLoadState('networkidle');
 		const reminder = page.getByTestId('compensation-only');
 		await expect(reminder).toBeVisible();
-		await expect(reminder).toContainText('Assigning here is only for compensation.');
+		await expect(reminder).toContainText(/^Assign in .+'s reviewing system first./);
 		await expect(reminder.getByRole('link')).toHaveCount(0);
 
 		// Once the venue gives its reviewing system's address, the reminder links to it.
@@ -210,7 +214,11 @@ test('over-cap volunteer shows load indicator and requires confirm to assign', a
 		).toBe('false');
 
 		// Second click commits — assignment flips to approved.
-		await offerRow.getByRole('button', { name: 'Assign over their limit?' }).click();
+		await offerRow
+			.getByRole('button', {
+				name: 'I confirm this is assigned in the reviewing system, past their limit'
+			})
+			.click();
 		await expect
 			.poll(() =>
 				sql(
@@ -325,6 +333,7 @@ test('AE declines an offer with a venue reason the volunteer sees, then assigns 
 			.getByTestId('declined-offer')
 			.getByRole('button', { name: ASSIGN_ANYWAY_TIP })
 			.click();
+		await page.getByTestId('declined-offer').getByRole('button', { name: ASSIGNED_THERE }).click();
 		await expect.poll(offerState).toBe('true||false');
 
 		while ((await dismissButtons.count()) > 0) await dismissButtons.first().click();
@@ -360,7 +369,7 @@ test('assigning someone directly first asks whether they agreed', async ({ page,
 
 		// The first click only asks; cancelling it assigns nobody.
 		await assign.click();
-		await expect(assign).toHaveText('Scholar agreed, assign');
+		await expect(assign).toHaveText(ASSIGNED_THERE);
 		await page.getByRole('button', { name: '✖' }).click();
 		await expect(assign).toHaveText('+ assignee');
 		expect(count()).toBe('0');
@@ -409,7 +418,9 @@ test('an associate editor sees a reviewer’s true load before inviting them pas
 		await expect(page.getByTestId('new-assignment-over-cap')).toBeVisible();
 		const assign = page.getByTestId('new-assignment');
 		await assign.click();
-		await expect(assign).toHaveText('Over cap, scholar agreed, assign');
+		await expect(assign).toHaveText(
+			'I confirm this is assigned in the reviewing system, past their limit'
+		);
 		await page.getByRole('button', { name: '✖' }).click();
 
 		// The roster, where editors scout for reviewers, shows the same count. In Everyone,

@@ -17,9 +17,10 @@ You may need a separate account there. Signing in here doesn't sign you in to it
 
 ## If it isn't there
 
-An editor may have assigned you here but not in the reviewing system yet. Reply to our email
-about the assignment to ask the venue, or write to its editors, who are listed on the venue's
-page. The stewards of Reciprocal Reviews can't see manuscripts or send them to you.
+An editor may have assigned you here before assigning you there. Our email about the assignment
+names the editor who assigned you, and replying to it reaches them. You can also write to the venue's
+editors, who are listed on its page. The stewards of Reciprocal Reviews can't see manuscripts or
+send them to you.
 
 ## When you've finished
 

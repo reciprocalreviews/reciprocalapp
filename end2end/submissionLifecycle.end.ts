@@ -427,7 +427,7 @@ test('approver-role hierarchy: AE approves a Reviewer offer; a non-approver does
 	await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
 	await expect(
 		page.getByRole('button', {
-			name: 'Accept this offer for compensation. Also assign them in your reviewing system.'
+			name: 'Accept this offer for compensation, once they are assigned in your reviewing system'
 		})
 	).toHaveCount(0);
 
@@ -448,11 +448,15 @@ test('approver-role hierarchy: AE approves a Reviewer offer; a non-approver does
 
 	const approveButton = page
 		.getByRole('button', {
-			name: 'Accept this offer for compensation. Also assign them in your reviewing system.'
+			name: 'Accept this offer for compensation, once they are assigned in your reviewing system'
 		})
 		.first();
 	await expect(approveButton).toBeVisible();
 	await approveButton.click();
+	// It asks first whether they are assigned in the reviewing system.
+	await page
+		.getByRole('button', { name: 'I confirm this is assigned in the reviewing system' })
+		.click();
 
 	await expect
 		.poll(() =>
