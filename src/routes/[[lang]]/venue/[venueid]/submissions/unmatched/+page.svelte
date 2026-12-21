@@ -14,6 +14,7 @@
 	import Text from '#lib/locales/Text.svelte';
 	import { addFeedback, handle } from '#routes/feedback.svelte.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
+	import { getAuth } from '#routes/Auth.svelte.js';
 	import { type PageData } from './$types';
 
 	/** Assignments an import could not match to a scholar, grouped by the name and role the
@@ -62,17 +63,22 @@
 		return match.status === 'resolved' ? match.id : undefined;
 	}
 
+	const auth = getAuth();
+
 	async function match(group: Group, scholar: string) {
 		if (venue === null) return;
 		const who = candidatesFor(group.role).find((c) => c.id === scholar)?.name ?? group.name;
-		await report(db().matchAssignments(venue.id, group.name, group.role.id, scholar), who);
+		await report(
+			db().matchAssignments(venue.id, group.name, group.role.id, scholar, auth().getUserID()),
+			who
+		);
 	}
 
 	/** Seat someone not yet in the role, whom the viewer has confirmed agreed, and match them. */
 	async function addAndMatch(group: Group, scholar: { id: string; name: string | null }) {
 		if (venue === null) return;
 		await report(
-			db().addToRoleAndMatch(venue.id, group.name, group.role.id, scholar.id),
+			db().addToRoleAndMatch(venue.id, group.name, group.role.id, scholar.id, auth().getUserID()),
 			scholar.name ?? group.name
 		);
 	}

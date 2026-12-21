@@ -669,7 +669,7 @@
 		if (rows.length === 0)
 			return { changed: [], result: { lines: [nothing], skipped, warning: false } };
 
-		const result = await handle(db().assignFromList(venue.id, editorRole.id, rows, false));
+		const result = await handle(db().assignFromList(venue.id, editorRole.id, rows, false, uid));
 		if (typeof result !== 'object') return null;
 		const seated = result.rows.filter((row) => row.verdict === 'seated');
 		for (const row of result.rows)

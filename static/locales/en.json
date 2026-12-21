@@ -1004,12 +1004,12 @@
 					"assignEditors": {
 						"tip": "Seat the {role} chosen in each selected row",
 						"label": "Assign {count}",
-						"warn": "Assign the chosen {role} to {count} submissions? Each has agreed to this."
+						"warn": "I confirm each chosen {role} is assigned in the reviewing system"
 					},
 					"assignRole": {
 						"tip": "Assign the scholar you found to the selected submissions",
 						"label": "Assign to {count}",
-						"warn": "Have they agreed to take on {count} submissions as {role}?"
+						"warn": "I confirm all {count} are assigned to them as {role} in the reviewing system"
 					},
 					"assignRoleSelf": {
 						"tip": "Assign yourself to the selected submissions",
@@ -1164,12 +1164,12 @@
 				"assign": {
 					"tip": "Assign everyone on the ready lines, and keep unmatched names for matching later",
 					"label": "Assign {count}",
-					"warn": "Everyone named agreed, assign {count}"
+					"warn": "I confirm all {count} are assigned in the reviewing system"
 				},
 				"assignOverCap": {
 					"tip": "Assign everyone on the ready lines, including someone past the most they said they would take at a time",
 					"label": "Assign {count}",
-					"warn": "Over their limit, everyone named agreed, assign {count}"
+					"warn": "I confirm all {count} are assigned in the reviewing system, past their limits"
 				},
 				"another": {
 					"tip": "Clear this list to assign another",
@@ -1282,8 +1282,8 @@
 				"completionSucceeded": "Submission marked done and editor(s) compensated.",
 				"needsEditor": "No one is serving as {role} on this submission yet. Until someone does, only venue admins can approve or pay for work on it, and it can’t be marked done.",
 				"unmatched": "Unmatched from import: {list}. Once each person joins and accepts the role, match them to their assignments here.",
-				"compensationOnly": "**Assigning here is only for compensation.** Also assign them in {venue}'s reviewing system, so they can get the manuscript and submit their review.",
-				"compensationOnlyLinked": "**Assigning here is only for compensation.** Also assign them in [{venue}'s reviewing system]({system}), so they can get the manuscript and submit their review.",
+				"compensationOnly": "**Assign in {venue}'s reviewing system first.** Assigning here records compensation and emails them, so do it once they can reach the manuscript there.",
+				"compensationOnlyLinked": "**Assign in [{venue}'s reviewing system]({system}) first.** Assigning here records compensation and emails them, so do it once they can reach the manuscript there.",
 				"manuscriptElsewhere": "**You're assigned here so you can be compensated.** The manuscript isn't in Reciprocal Reviews. It's in {venue}'s reviewing system, and that's where you do your work.",
 				"manuscriptElsewhereLinked": "**You're assigned here so you can be compensated.** The manuscript isn't in Reciprocal Reviews. It's in [{venue}'s reviewing system]({system}), and that's where you do your work.",
 				"manuscriptElsewhereUnpaid": "**This page only records your assignment.** The manuscript isn't in Reciprocal Reviews. It's in {venue}'s reviewing system, and that's where you do your work.",
@@ -1311,18 +1311,18 @@
 					"warn": "Refund the authors and delete this submission? This can't be undone."
 				},
 				"createAssignment": {
-					"tip": "Create a new assignment for this scholar and role, once they have agreed",
+					"tip": "Create a new assignment for this scholar and role, once they are assigned in your reviewing system",
 					"label": "+ assignee",
-					"warn": "Scholar agreed, assign"
+					"warn": "I confirm this is assigned in the reviewing system"
 				},
 				"createAssignmentSelf": {
 					"tip": "Assign yourself in this role",
 					"label": "+ assignee"
 				},
 				"createAssignmentOverCap": {
-					"tip": "Assign this scholar past the most they said they would take at a time, once they have agreed to more",
+					"tip": "Assign this scholar past the most they said they would take at a time, once they are assigned in your reviewing system",
 					"label": "+ assignee",
-					"warn": "Over cap, scholar agreed, assign"
+					"warn": "I confirm this is assigned in the reviewing system, past their limit"
 				},
 				"unassign": {
 					"tip": "Remove this assignment",
@@ -1335,23 +1335,24 @@
 					"warn": "Mark complete and pay"
 				},
 				"approve": {
-					"tip": "Assign for compensation. Also assign them in your reviewing system.",
+					"tip": "Assign for compensation, once they are assigned in your reviewing system",
 					"label": "Assign",
-					"warn": "Scholar agreed, assign"
+					"warn": "I confirm this is assigned in the reviewing system"
 				},
 				"approveOffer": {
-					"tip": "Accept this offer for compensation. Also assign them in your reviewing system.",
-					"label": "Assign"
+					"tip": "Accept this offer for compensation, once they are assigned in your reviewing system",
+					"label": "Assign",
+					"warn": "I confirm this is assigned in the reviewing system"
 				},
 				"approveAnyway": {
-					"tip": "Assign this scholar despite the load warning",
+					"tip": "Assign this scholar despite the load warning, once they are assigned in your reviewing system",
 					"label": "Assign",
-					"warn": "Assign over their limit?"
+					"warn": "I confirm this is assigned in the reviewing system, past their limit"
 				},
 				"approveAnywayAgreed": {
-					"tip": "Assign for compensation despite the load warning. Also assign them in your reviewing system.",
+					"tip": "Assign for compensation despite the load warning, once they are assigned in your reviewing system",
 					"label": "Assign",
-					"warn": "Over cap, scholar agreed, assign"
+					"warn": "I confirm this is assigned in the reviewing system, past their limit"
 				},
 				"markDone": {
 					"tip": "Compensate every editor on this submission and mark it done. This cannot be undone.",
@@ -1381,8 +1382,9 @@
 					"label": "Decline and explain"
 				},
 				"approveDeclined": {
-					"tip": "Assign this scholar after all, withdrawing the decline",
-					"label": "Assign anyway"
+					"tip": "Assign this scholar after all, withdrawing the decline, once they are assigned in your reviewing system",
+					"label": "Assign anyway",
+					"warn": "I confirm this is assigned in the reviewing system"
 				},
 				"confirmDeclineClaim": {
 					"tip": "Decline this request and email your explanation to the scholar",

@@ -2951,7 +2951,8 @@ export default class SupabaseCRUD extends CRUD {
 	async bulkImportSubmissions(
 		venue: VenueID,
 		submissions: ImportedSubmission[],
-		importNote: string | null
+		importNote: string | null,
+		assigner: ScholarID | null
 	): Promise<Result<BulkImportResult>> {
 		const payload = submissions.map((s) => ({
 			title: s.title,
@@ -3003,11 +3004,12 @@ export default class SupabaseCRUD extends CRUD {
 				.eq('id', venue)
 				.single();
 			if (venueRow !== null) {
+				const who = await this.assignerArgs(assigner);
 				for (const [scholar, count] of Object.entries(seatedBy)) {
 					const seatedResult = await this.emailScholars(
 						[scholar],
 						'SubmissionsAssignedEditor',
-						[count.toString(), venueRow.title, venuePath(venueRow)],
+						[count.toString(), venueRow.title, venuePath(venueRow), ...who],
 						venue
 					);
 					if (seatedResult.notified) notifications.push(...seatedResult.notified);
@@ -4465,7 +4467,8 @@ export default class SupabaseCRUD extends CRUD {
 		venue: VenueID,
 		name: string,
 		role: RoleID,
-		scholar: ScholarID
+		scholar: ScholarID,
+		assigner: ScholarID | null
 	): Promise<Result<MatchAssignmentsResult>> {
 		const { data, error } = await this.client.rpc('match_assignments', {
 			_venue: venue,
@@ -4477,14 +4480,15 @@ export default class SupabaseCRUD extends CRUD {
 			return rpcError(this, error, 'MatchAssignments', {
 				RR019: 'MatchAssignmentsNotVolunteer'
 			});
-		return this.reportMatched(venue, scholar, data);
+		return this.reportMatched(venue, scholar, data, assigner);
 	}
 
 	async assignFromList(
 		venue: VenueID,
 		role: RoleID,
 		rows: ListAssignment[],
-		dryRun: boolean
+		dryRun: boolean,
+		assigner: ScholarID | null
 	): Promise<Result<AssignFromListResult>> {
 		const { data, error } = await this.client.rpc('assign_submissions', {
 			_venue: venue,
@@ -4507,11 +4511,12 @@ export default class SupabaseCRUD extends CRUD {
 			.single();
 		if (venueRow === null) return { data: result };
 		const notifications: Notification[] = [];
+		const who = await this.assignerArgs(assigner);
 		for (const [scholar, count] of Object.entries(result.seatedBy)) {
 			const { notified } = await this.emailScholars(
 				[scholar],
 				'SubmissionsAssigned',
-				[count.toString(), venueRow.title, venuePath(venueRow)],
+				[count.toString(), venueRow.title, venuePath(venueRow), ...who],
 				venue
 			);
 			if (notified) notifications.push(...notified);
@@ -4550,7 +4555,8 @@ export default class SupabaseCRUD extends CRUD {
 		venue: VenueID,
 		name: string,
 		role: RoleID,
-		scholar: ScholarID
+		scholar: ScholarID,
+		assigner: ScholarID | null
 	): Promise<Result<MatchAssignmentsResult>> {
 		const { data, error } = await this.client.rpc('add_to_role_and_match', {
 			_venue: venue,
@@ -4562,14 +4568,15 @@ export default class SupabaseCRUD extends CRUD {
 			return rpcError(this, error, 'MatchAssignments', {
 				RR027: 'AddToRoleDeclined'
 			});
-		return this.reportMatched(venue, scholar, data);
+		return this.reportMatched(venue, scholar, data, assigner);
 	}
 
 	/** What match_assignments returned, and the digest to the scholar it assigned. */
 	private async reportMatched(
 		venue: VenueID,
 		scholar: ScholarID,
-		data: unknown
+		data: unknown,
+		assigner: ScholarID | null
 	): Promise<Result<MatchAssignmentsResult>> {
 		const matched = stringArrayField(data, 'matched');
 		const skipped = numberField(data, 'skipped');
@@ -4578,6 +4585,7 @@ export default class SupabaseCRUD extends CRUD {
 		// The same digest an import sends to the people it assigned: this is the rest of
 		// that import, arriving once the person could be found.
 		if (matched.length === 0) return { data: { matched, skipped } };
+		const who = await this.assignerArgs(assigner);
 		const { data: venueRow } = await this.client
 			.from('venues')
 			.select('id, title, slug')
@@ -4587,7 +4595,7 @@ export default class SupabaseCRUD extends CRUD {
 		const { notified } = await this.emailScholars(
 			[scholar],
 			'SubmissionsAssignedEditor',
-			[matched.length.toString(), venueRow.title, venuePath(venueRow)],
+			[matched.length.toString(), venueRow.title, venuePath(venueRow), ...who],
 			venue
 		);
 		return { data: { matched, skipped }, notified };
@@ -5071,6 +5079,13 @@ export default class SupabaseCRUD extends CRUD {
 	/** Email scholars by id. Recipient resolution — including skipping scholars with no
 	 * verified contact email, which is what enforces "never notify an unverified
 	 * address" (#27) — happens inside the RPC, not here. */
+	/** The name and verified email of whoever is assigning, for the assignment notices that
+	 * name them as the person to ask. Blank when unknown, and the notice then asks the venue. */
+	private async assignerArgs(assigner: ScholarID | null): Promise<[string, string]> {
+		const scholar = assigner === null ? null : await this.getScholar(assigner);
+		return [scholar?.getName() ?? '', scholar?.getEmail() ?? ''];
+	}
+
 	async emailScholars(
 		scholars: ScholarID[],
 		template: EmailType,

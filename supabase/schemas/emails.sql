@@ -178,8 +178,9 @@ select
 -- `cc` and `reply_to` are MORE recipient surface, so they tighten this rule rather than
 -- loosen it: neither may ever be written from a value that crossed the API. Neither
 -- queue_email nor queue_steward_email accepts a parameter for either. The writers are
--- public._notify_new_volunteer, public.queue_call_for_volunteers and the resolve_venue_reply_to
--- trigger, and each resolves every address from scholars.email.
+-- public._notify_new_volunteer, public.queue_call_for_volunteers, public.queue_email (the
+-- caller's own address, on assignment notices) and the resolve_venue_reply_to trigger, and
+-- each resolves every address from scholars.email.
 revoke insert on table public.emails
 from
 	authenticated,
@@ -602,6 +603,16 @@ set
 declare
 	_caller uuid := (select auth.uid());
 	_recipients jsonb := '[]'::jsonb;
+	-- Notices that someone was assigned answer to whoever assigned them, usually an Associate
+	-- Editor, not the venue's first admin: when an assignee can't find the manuscript in the
+	-- venue's reviewing system yet, the person who can fix it is the one who assigned them.
+	-- Resolved from the caller's own verified address, never from an argument, so no address
+	-- crosses the API. Null when they have none, and resolve_venue_reply_to then gives the
+	-- row the venue's address as before.
+	_reply_to text := case
+		when _event in ('AssignmentApproved', 'SubmissionsAssigned', 'SubmissionsAssignedEditor')
+		then (select s.email from public.scholars s where s.id = _caller)
+	end;
 begin
 	if _caller is null then
 		raise exception 'Authentication required';
@@ -629,8 +640,8 @@ begin
 	-- A template with no public.optional_emails row is consequential, matches nothing here,
 	-- and always sends -- so a template missing from the seed fails toward delivering mail.
 	if _scholars is not null then
-		insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
-		select _event, s.id, _caller, _venue, s.email, null, null, to_jsonb(_args)
+		insert into public.emails (event, scholar, sender, venue, email, reply_to, subject, message, args)
+		select _event, s.id, _caller, _venue, s.email, _reply_to, null, null, to_jsonb(_args)
 		from public.scholars s
 		where s.id = any(_scholars) and s.email is not null
 			and public.notification_allowed(s.id, _event);

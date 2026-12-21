@@ -134,6 +134,7 @@ function assignmentParagraphs({
 	link,
 	many = false,
 	editor = false,
+	assigner,
 	after
 }: {
 	/** What happened, given whether the venue pays for the work. */
@@ -142,20 +143,30 @@ function assignmentParagraphs({
 	link: string;
 	/** Whether this covers several submissions, linking to a list of them. */
 	many?: boolean;
-	/** Sent to the venue's editor, who is not told to ask the venue's editors. */
+	/** Sent to the venue's editor, who is not told whom to ask. */
 	editor?: boolean;
+	/** The positions of the assigner's name and verified email. A reply reaches that address
+	 * (public.queue_email), so the notice names them and links it; with no address, a reply
+	 * reaches the venue, and the notice says so. */
+	assigner?: [number, number];
 	after?: string;
 }): { paragraphs: string[]; unpaidParagraphs: string[] } {
 	const build = (pays: boolean) => {
 		const role = pays ? 'only handles compensation' : 'only keeps a record of who did the work';
 		const record = pays ? 'compensation record' : 'record';
+		const them = many ? 'them' : 'it';
+		const ask =
+			editor || assigner === undefined
+				? []
+				: [
+						`{present:${assigner[1]}}If you can't find ${them} there, reply to <a href="mailto:$${assigner[1]}">$${assigner[0]}</a>, who assigned you.`,
+						`{blank:${assigner[1]}}If you can't find ${them} there, reply to this email to ask the venue.`
+					];
 		return [
 			...intro(pays),
 			`<strong>The ${many ? "manuscripts aren't" : "manuscript isn't"} in Reciprocal Reviews, which ${role}.</strong> ` +
-				`${many ? "They're" : "It's"} in {venue}'s reviewing system, and that's where you do your work.` +
-				(editor
-					? ''
-					: ` If you can't find ${many ? 'them' : 'it'} there, reply to this email to ask the venue.`),
+				`${many ? "They're" : "It's"} in {venue}'s reviewing system, and that's where you do your work.`,
+			...ask,
 			REVIEWING_SYSTEM_BUTTON,
 			...(pays ? ['Once your work there is done, you can be compensated here.'] : []),
 			`<rr-button href="{origin}${link}">See ${many ? `your ${record}s` : `the submission's ${record}`}</rr-button>`,
@@ -245,7 +256,8 @@ export const Emails = {
 					: '<a href="mailto:$2">$1</a> assigned you as $3 for this submission:',
 				'<strong>$6</strong>'
 			],
-			link: '/venue/$4/submission/$5'
+			link: '/venue/$4/submission/$5',
+			assigner: [1, 2]
 		}),
 		omitWhenBlank: [6]
 	},
@@ -430,6 +442,9 @@ export const Emails = {
 	// name, and for anyone holding some other role (#181). The key is kept for the same
 	// reason the prose changed: public.emails.event holds it on every row already sent,
 	// and a queued row is rendered by this name at send time.
+	// $1 count, $2 venue title, $3 venue path, $4 and $5 the name and verified email of whoever
+	// assigned them, whom a reply reaches (public.queue_email). The last two are later and
+	// omittable: a row queued without them asks the venue instead.
 	SubmissionsAssignedEditor: {
 		subject: 'You have new assignments on imported submissions',
 		...assignmentParagraphs({
@@ -440,6 +455,7 @@ export const Emails = {
 			],
 			link: '/venue/$3/submissions',
 			many: true,
+			assigner: [4, 5],
 			after:
 				"You were seated either because the import file named you, or because you are the only person in one of the venue's roles, or the one it assigns by default. Remove yourself from anything someone else should handle."
 		})
@@ -447,6 +463,9 @@ export const Emails = {
 	// Assign from a list: the same digest as an import's, for submissions that were already
 	// at the venue. Says nothing about the role, for the reason the import's says nothing
 	// about it (#181): the editor named the role, but this message does not need to.
+	// $1 count, $2 venue title, $3 venue path, $4 and $5 the name and verified email of whoever
+	// assigned them, whom a reply reaches (public.queue_email). The last two are later and
+	// omittable: a row queued without them asks the venue instead.
 	SubmissionsAssigned: {
 		subject: 'You have new assignments',
 		...assignmentParagraphs({
@@ -457,8 +476,9 @@ export const Emails = {
 			],
 			link: '/venue/$3/submissions',
 			many: true,
+			assigner: [4, 5],
 			after:
-				'If any of these should not be yours, tell whoever assigned you, or remove yourself from the submission.'
+				'If any of these should not be yours, reply to say so, or remove yourself from the submission.'
 		})
 	},
 	// $1 title, $2 venue title, $3 venue path, $4 submission id. Queued by the database
@@ -1703,6 +1723,11 @@ export type EmailContext = {
 /** The same rule as the database's venues_review_system_url_check. */
 const REVIEW_SYSTEM_URL = /^https?:\/\/[^\s()<>"'`\\]+$/;
 
+/** A paragraph that begins `{present:N}` is sent only when argument N has a value, and one
+ * that begins `{blank:N}` only when it is blank: a choice between two wordings, where
+ * `omitWhenBlank` can only leave one out. */
+const CONDITION = /\{(present|blank):(\d+)\}/g;
+
 export function renderEmail(
 	template: EmailType,
 	args: string[],
@@ -1721,11 +1746,16 @@ export function renderEmail(
 		? context.reviewSystemURL
 		: undefined;
 	const body = (context.paymentFree && email.unpaidParagraphs) || email.paragraphs;
-	const paragraphs = body.filter(
-		(paragraph) =>
-			(system !== undefined || !paragraph.includes('{system}')) &&
-			![...paragraph.matchAll(/\$(\d+)/g)].some((match) => blank.has(Number(match[1])))
-	);
+	const paragraphs = body
+		.filter(
+			(paragraph) =>
+				(system !== undefined || !paragraph.includes('{system}')) &&
+				![...paragraph.matchAll(/\$(\d+)/g)].some((match) => blank.has(Number(match[1]))) &&
+				[...paragraph.matchAll(CONDITION)].every(
+					([, when, n]) => ((args[Number(n) - 1] ?? '').trim() === '') === (when === 'blank')
+				)
+		)
+		.map((paragraph) => paragraph.replace(CONDITION, ''));
 
 	// The origin is substituted into the template text, NOT passed through the
 	// argument path: every argument has its URL scheme defanged unless the

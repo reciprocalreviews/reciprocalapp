@@ -61,6 +61,9 @@ test('the assignment email names the submission to look for', async ({ page, con
 		.filter({ hasText: OFFERER.name })
 		.getByRole('button', { name: 'Accept this offer for compensation' })
 		.click();
+	await page
+		.getByRole('button', { name: 'I confirm this is assigned in the reviewing system' })
+		.click();
 	await expect
 		.poll(() =>
 			sql(

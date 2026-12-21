@@ -818,6 +818,49 @@ describe('assignment notices say where the manuscript is', () => {
 		});
 	}
 
+	it('names whoever assigned them, whom a reply reaches, and links their address', () => {
+		const one = renderEmail(notices[0][0], notices[0][1], ORIGIN, venue).message;
+		expect(one).toContain(
+			`If you can't find it there, reply to <a href="mailto:ed@uni.edu">Ed</a>, who assigned you.`
+		);
+		expect(one).not.toContain('ask the venue');
+		const many = renderEmail(
+			'SubmissionsAssigned',
+			['3', 'ToK', 'tok', 'Ann', 'ann@uni.edu'],
+			ORIGIN,
+			venue
+		).message;
+		expect(many).toContain(
+			`If you can't find them there, reply to <a href="mailto:ann@uni.edu">Ann</a>, who assigned you.`
+		);
+		for (const message of [one, many]) expect(message).not.toMatch(/\{(present|blank):/);
+	});
+
+	it('asks the venue when the assigner has no address, or the notice predates naming them', () => {
+		const unverified = renderEmail(
+			'AssignmentApproved',
+			['Ed', '', 'Reviewer', 'tok', 'abc', 'TOK-1: A title'],
+			ORIGIN,
+			venue
+		).message;
+		expect(unverified).toContain(
+			"If you can't find it there, reply to this email to ask the venue."
+		);
+		expect(unverified).not.toContain('who assigned you');
+		for (const name of ['SubmissionsAssigned', 'SubmissionsAssignedEditor'] as const) {
+			const queuedEarlier = renderEmail(name, ['3', 'ToK', 'tok'], ORIGIN, venue).message;
+			expect(queuedEarlier).toContain(
+				"If you can't find them there, reply to this email to ask the venue."
+			);
+			expect(queuedEarlier).not.toMatch(/\{(present|blank):|\$\d/);
+		}
+	});
+
+	it('tells an editor seated automatically nothing about whom to ask', () => {
+		const editor = renderEmail(notices[1][0], notices[1][1], ORIGIN, venue).message;
+		expect(editor).not.toContain("If you can't find");
+	});
+
 	it('names the submission, and copes with mail queued before it did', () => {
 		const [name, args] = notices[0];
 		expect(renderEmail(name, args, ORIGIN, venue).message).toContain(

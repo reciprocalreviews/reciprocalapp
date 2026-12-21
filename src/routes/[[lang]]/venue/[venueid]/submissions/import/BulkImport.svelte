@@ -1,6 +1,7 @@
 <!-- svelte-ignore state_referenced_locally -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { getAuth } from '#routes/Auth.svelte.js';
 	import { venuePath } from '#lib/data/venuePath.js';
 	import type {
 		RoleRow,
@@ -71,6 +72,7 @@
 	} = $props();
 
 	const db = getDB();
+	const auth = getAuth();
 	const locale = getLocaleContext();
 
 	type Row = {
@@ -1072,7 +1074,8 @@
 								}
 							];
 						}),
-						importNote.trim() === '' ? null : importNote.trim()
+						importNote.trim() === '' ? null : importNote.trim(),
+						auth().getUserID()
 					)
 				);
 				imported = Boolean(result);

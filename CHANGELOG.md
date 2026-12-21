@@ -2,6 +2,13 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.1 - 2026-12-20
+
+### Changed
+
+- **Every way of assigning someone now asks you to confirm they are already assigned in the venue's reviewing system**, since assigning here emails them at once. Assigning a volunteer's offer, or a declined offer after all, now asks too.
+- **Assignment emails now name the editor who made the assignment, and a reply goes to them**, not to the venue's first editor.
+
 ## 0.7.0 - 2026-12-20
 
 ### Added

@@ -427,7 +427,9 @@ export default abstract class CRUD {
 	abstract bulkImportSubmissions(
 		venue: VenueID,
 		submissions: ImportedSubmission[],
-		importNote: string | null
+		importNote: string | null,
+		/** Whoever is assigning, named in the notice as the person to ask. */
+		assigner: ScholarID | null
 	): Promise<Result<BulkImportResult>>;
 
 	abstract updateSubmissionType(
@@ -1433,7 +1435,9 @@ export default abstract class CRUD {
 		venue: VenueID,
 		name: string,
 		role: RoleID,
-		scholar: ScholarID
+		scholar: ScholarID,
+		/** Whoever is assigning, named in the notice as the person to ask. */
+		assigner: ScholarID | null
 	): Promise<Result<MatchAssignmentsResult>>;
 	/** Scholars whose name has the same words as an imported name, for whoever staffs the
 	 * role (see canStaffRole) choosing whom to add to it and match. Empty for anyone else. */
@@ -1449,7 +1453,9 @@ export default abstract class CRUD {
 		venue: VenueID,
 		name: string,
 		role: RoleID,
-		scholar: ScholarID
+		scholar: ScholarID,
+		/** Whoever is assigning, named in the notice as the person to ask. */
+		assigner: ScholarID | null
 	): Promise<Result<MatchAssignmentsResult>>;
 	/** Seat people in one role on submissions the venue already has, from a list of
 	 * manuscript IDs and who. With `dryRun` nothing is written and the verdicts are the
@@ -1459,7 +1465,9 @@ export default abstract class CRUD {
 		venue: VenueID,
 		role: RoleID,
 		rows: ListAssignment[],
-		dryRun: boolean
+		dryRun: boolean,
+		/** Whoever is assigning, named in the notice as the person to ask. */
+		assigner: ScholarID | null
 	): Promise<Result<AssignFromListResult>>;
 	/** Drop an unmatched assignment nobody will claim. */
 	abstract dismissUnmatchedAssignment(id: UnmatchedAssignmentID): Promise<Result>;

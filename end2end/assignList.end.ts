@@ -67,11 +67,12 @@ test('an editor assigns a pasted list in one confirmation', async ({ page, conte
 			)
 		).toBe('0');
 
-		// Seating people asks first whether they agreed; the same button confirms.
+		// Seating people first asks them to confirm everyone is assigned in the reviewing system;
+		// the same button confirms.
 		const assign = page.getByTestId('assign-list-assign');
 		await expect(assign).toHaveText('Assign 4…');
 		await assign.click();
-		await expect(assign).toHaveText('Everyone named agreed, assign 4');
+		await expect(assign).toHaveText('I confirm all 4 are assigned in the reviewing system');
 		await assign.click();
 
 		await expect(page.getByTestId('assign-list-result')).toContainText(
@@ -97,6 +98,12 @@ test('an editor assigns a pasted list in one confirmation', async ({ page, conte
 				)
 			)
 			.toBe('3');
+		// Each names the editor who assigned them, whom a reply reaches.
+		expect(
+			sql(
+				`select distinct args->>4 || '|' || reply_to from public.emails where event = 'SubmissionsAssigned' and scholar in ('${yure}', '${access}', '${batical}') and time_sent >= '${started}';`
+			)
+		).toBe(`${SEED.scholars.editor.email}|${SEED.scholars.editor.email}`);
 
 		await logout(page);
 	} finally {
