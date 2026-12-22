@@ -1,6 +1,7 @@
 import 'edge-runtime';
 import { createClient, SupabaseClient } from 'supabase';
 import type { Database } from '../../../src/data/database.ts';
+import { allRows } from '../_shared/allRows.ts';
 import { requireSecretKey } from '../_shared/auth.ts';
 import {
 	COMPENSATION_LIST_MAX,
@@ -163,13 +164,22 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 				});
 	};
 
+	// Every venue-wide read below pages with allRows. PostgREST stops at 1000 rows without an
+	// error, and these families infer things from rows being ABSENT -- no editor, no unpaid
+	// work -- so a truncated read mails people about problems that don't exist.
+
 	// ---- Family 1: proposed venue-sourced transactions → admins + minters ------
 
-	const { data: unapprovedTransactions, error: unapprovedTransactionsError } = await supabase
-		.from('transactions')
-		.select('id, from_venue')
-		.eq('status', 'proposed')
-		.in('from_venue', dueVenueIds);
+	const { data: unapprovedTransactions, error: unapprovedTransactionsError } = await allRows(
+		(from, to) =>
+			supabase
+				.from('transactions')
+				.select('id, from_venue')
+				.eq('status', 'proposed')
+				.in('from_venue', dueVenueIds)
+				.order('id')
+				.range(from, to)
+	);
 
 	if (unapprovedTransactions === null) {
 		console.error('Error fetching unapproved transactions', unapprovedTransactionsError);
@@ -216,12 +226,16 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 	// co-author who missed the SubmissionCharged email is never asked again and
 	// the submission sits unpaid indefinitely.
 
-	const { data: scholarCharges, error: scholarChargesError } = await supabase
-		.from('transactions')
-		.select('id, from_scholar')
-		.eq('status', 'proposed')
-		.not('from_scholar', 'is', null)
-		.in('to_venue', dueVenueIds);
+	const { data: scholarCharges, error: scholarChargesError } = await allRows((from, to) =>
+		supabase
+			.from('transactions')
+			.select('id, from_scholar')
+			.eq('status', 'proposed')
+			.not('from_scholar', 'is', null)
+			.in('to_venue', dueVenueIds)
+			.order('id')
+			.range(from, to)
+	);
 
 	if (scholarCharges === null) {
 		console.error('Error fetching proposed scholar charges', scholarChargesError);
@@ -245,12 +259,16 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 
 	// ---- Shared data for families 3 and 4: assignments in due venues -----------
 
-	const { data: assignments, error: assignmentsError } = await supabase
-		.from('assignments')
-		.select(
-			'id, venue, submission, scholar, role, approved, completed, compensation_requested_at, declined_at, roles!role(priority, approver)'
-		)
-		.in('venue', dueVenueIds);
+	const { data: assignments, error: assignmentsError } = await allRows((from, to) =>
+		supabase
+			.from('assignments')
+			.select(
+				'id, venue, submission, scholar, role, approved, completed, compensation_requested_at, declined_at, roles!role(priority, approver)'
+			)
+			.in('venue', dueVenueIds)
+			.order('id')
+			.range(from, to)
+	);
 
 	if (assignments === null) {
 		console.error('Error fetching assignments for reminders', assignmentsError);
@@ -430,11 +448,15 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 		// approved non-editor assignment still uncompensated (the exact blocker
 		// list mark_submission_done would report).
 
-		const { data: reviewing, error: reviewingError } = await supabase
-			.from('submissions')
-			.select('id, venue')
-			.eq('status', 'reviewing')
-			.in('venue', dueVenueIds);
+		const { data: reviewing, error: reviewingError } = await allRows((from, to) =>
+			supabase
+				.from('submissions')
+				.select('id, venue')
+				.eq('status', 'reviewing')
+				.in('venue', dueVenueIds)
+				.order('id')
+				.range(from, to)
+		);
 
 		// An inactive venue (#42) admits only its admins and the people with work still under
 		// way there. Family 4 goes to a submission's own editors, who are among them. Family 5
@@ -481,15 +503,19 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 			const { data: editorVolunteers, error: editorVolunteersError } =
 				editorRoles === null || editorRoles.length === 0
 					? { data: [], error: null }
-					: await supabase
-							.from('volunteers')
-							.select('scholarid, roleid')
-							.eq('active', true)
-							.eq('accepted', 'accepted')
-							.in(
-								'roleid',
-								editorRoles.map((role) => role.id)
-							);
+					: await allRows((from, to) =>
+							supabase
+								.from('volunteers')
+								.select('scholarid, roleid')
+								.eq('active', true)
+								.eq('accepted', 'accepted')
+								.in(
+									'roleid',
+									editorRoles.map((role) => role.id)
+								)
+								.order('id')
+								.range(from, to)
+						);
 
 			if (editorRoles === null || editorVolunteers === null) {
 				console.error(

@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.2 - 2026-12-22
+
+### Fixed
+
+- **Reminder emails count correctly at venues with more than 1,000 assignments.** They could say submissions had no editor when they did, and leave out compensation requests or send them to the wrong people.
+
 ## 0.7.1 - 2026-12-20
 
 ### Changed

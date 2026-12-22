@@ -13,6 +13,7 @@ import { workJournals } from './trackRecord';
 import { NULL_TRANSACTION } from './submissionPayment';
 import type { Database } from '#data/database.js';
 import { dedupeAddresses } from './addresses';
+import { allRows } from './allRows';
 import { eqFilter, inFilter } from './postgrestFilter';
 import type { AuthError, PostgrestError, QueryData, SupabaseClient } from '@supabase/supabase-js';
 import type {
@@ -570,17 +571,8 @@ export default class SupabaseCRUD extends CRUD {
 			to: number
 		) => PromiseLike<{ data: Row[] | null; error: PostgrestError | null }>
 	): Promise<ReadResult<Row[] | null>> {
-		const size = 1000;
-		const all: Row[] = [];
-		for (let from = 0; ; from += size) {
-			const { data, error } = await page(from, from + size - 1);
-			if (error) return { data: null, ...this.error(id, error) };
-			if (data === null) break;
-			all.push(...data);
-			// A short page is the last one.
-			if (data.length < size) break;
-		}
-		return { data: all };
+		const { data, error } = await allRows(page);
+		return error ? { data: null, ...this.error(id, error) } : { data };
 	}
 
 	/** Run an `.in()` read over many values a chunk at a time, gathering the rows.
@@ -1715,9 +1707,13 @@ export default class SupabaseCRUD extends CRUD {
 	async getVenueSubmissionEditors(
 		venue: VenueID
 	): Promise<ReadResult<{ submission: SubmissionID; has_editor: boolean }[] | null>> {
-		return this.rows(
-			'LoadAssignment',
-			this.client.rpc('venue_submission_editors', { _venue: venue })
+		// Paged: one row per submission, done ones included, and a submission missing from
+		// the answer reads as one with no editor.
+		return this.allRows('LoadAssignment', (from, to) =>
+			this.client
+				.rpc('venue_submission_editors', { _venue: venue })
+				.order('submission')
+				.range(from, to)
 		);
 	}
 
