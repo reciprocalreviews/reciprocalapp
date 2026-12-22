@@ -8,6 +8,7 @@ import {
 	validEmailsOrORCIDs,
 	validInteger,
 	validORCID,
+	validReplyEmails,
 	validReviewSystemURL,
 	validURL,
 	validVenueSlug
@@ -236,6 +237,40 @@ describe('slugifyTitle', () => {
 		['AI', 'ai']
 	])('slugifyTitle(%s) is %s', (title, expected) => {
 		expect(slugifyTitle(title)).toBe(expected);
+	});
+});
+
+describe('validReplyEmails', () => {
+	test('accepts none, and ordinary addresses', () => {
+		for (const good of [
+			'',
+			'toce-admin@acm.org',
+			"o'neil.b+tok@cs.uni-x.edu",
+			'a_b@uni.edu',
+			' toce-admin@acm.org , editor@uni.edu,',
+			'a@x.org, b@x.org, c@x.org, d@x.org, e@x.org'
+		])
+			expect(validReplyEmails(good), good).toBe(true);
+	});
+
+	test('refuses what the email sender would refuse', () => {
+		for (const bad of [
+			'toce-admin',
+			'toce-admin@acm',
+			'a@acm.org b@acm.org',
+			'a@acm.org; b@acm.org',
+			'a@acm.org, nope',
+			'a@x.org, b@x.org, c@x.org, d@x.org, e@x.org, f@x.org',
+			'TOCE <toce-admin@acm.org>',
+			'.a@acm.org',
+			'a..b@acm.org',
+			'a.@acm.org',
+			'a@-acm.org',
+			'a@acm..org',
+			'é@acm.org',
+			`${'a'.repeat(1000)}@acm.org`
+		])
+			expect(validReplyEmails(bad), bad).toBe(false);
 	});
 });
 

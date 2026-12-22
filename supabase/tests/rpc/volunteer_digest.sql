@@ -22,7 +22,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan (46);
+select plan (51);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -289,7 +289,7 @@ values (:'other', now() - interval '20 days', repeat('e', 64));
 
 select ok (
 	(select min(o) filter (where c.scholar = :'rev') < min(o) filter (where c.scholar = :'other')
-	 from public.volunteer_digest_candidates (1000) with ordinality as c (scholar, fingerprint, total, digest, o)),
+	 from public.volunteer_digest_candidates (1000) with ordinality as c (scholar, fingerprint, total, digest, venue, o)),
 	'a scholar never sent a digest comes before one sent long ago'
 );
 
@@ -314,6 +314,28 @@ select is (
 	(select sent_at from public.volunteer_digests where scholar = :'other'),
 	now() - interval '20 days',
 	'marking a scholar checked does not pretend they were sent one'
+);
+
+-- ---- Which venue it is about ---------------------------------------------------------
+
+select is (
+	(select venue from public.volunteer_digest_candidates (1000) where scholar = :'rev'),
+	:'ven',
+	'a digest about one venue names it'
+);
+
+select tests.create_scholar('bd_both@test.local') as both_venues \gset
+select tests.create_volunteer(:'both_venues', :'offerrole') \gset
+select tests.create_volunteer(:'both_venues', :'aeofferrole') \gset
+select is (
+	(select jsonb_array_length(digest->'groups') from public.volunteer_digest_candidates (1000) where scholar = :'both_venues'),
+	2,
+	'a volunteer at two venues hears about both'
+);
+select is (
+	(select venue from public.volunteer_digest_candidates (1000) where scholar = :'both_venues'),
+	null,
+	'and that digest names neither'
 );
 
 -- ---- Queueing ----------------------------------------------------------------------
@@ -406,6 +428,19 @@ select is (
 	'a scholar who became unavailable after the list was built is not sent one'
 );
 update public.scholars set available = true where id = :'rev';
+
+update public.venues set reply_emails = array['office@test.local'] where id = :'ven';
+select public.queue_volunteer_digest (:'rev', array['{}', 'x'], repeat('e', 64), _venue => :'ven');
+select results_eq (
+	format('select venue, reply_to from public.emails where scholar = %L and venue is not null', :'rev'),
+	format('values (%L::uuid, %L::text)', :'ven', 'office@test.local'),
+	'a digest about one venue replies to that venue'
+);
+select is (
+	(select reply_to from public.emails where scholar = :'rev' and event = 'VolunteerDigest' and venue is null limit 1),
+	null,
+	'and one naming no venue replies to the stewards'
+);
 
 -- ---- The backlog -------------------------------------------------------------------
 

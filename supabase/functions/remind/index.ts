@@ -229,7 +229,7 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 	const { data: scholarCharges, error: scholarChargesError } = await allRows((from, to) =>
 		supabase
 			.from('transactions')
-			.select('id, from_scholar')
+			.select('id, from_scholar, to_venue')
 			.eq('status', 'proposed')
 			.not('from_scholar', 'is', null)
 			.in('to_venue', dueVenueIds)
@@ -240,19 +240,22 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 	if (scholarCharges === null) {
 		console.error('Error fetching proposed scholar charges', scholarChargesError);
 	} else {
-		const chargesByScholar = new Map<string, number>();
+		const chargesByScholar = new Map<string, (string | null)[]>();
 		for (const charge of scholarCharges) {
 			if (!charge.from_scholar) continue;
-			chargesByScholar.set(
-				charge.from_scholar,
-				(chargesByScholar.get(charge.from_scholar) ?? 0) + 1
-			);
+			const venues = chargesByScholar.get(charge.from_scholar) ?? [];
+			venues.push(charge.to_venue);
+			chargesByScholar.set(charge.from_scholar, venues);
 		}
-		for (const [scholar, count] of chargesByScholar) {
+		for (const [scholar, charged] of chargesByScholar) {
+			const venues = new Set(charged);
 			reminders.push({
 				scholar,
 				event: 'SubmissionChargeReminder',
-				args: [count.toString(), scholar]
+				args: [charged.length.toString(), scholar],
+				// One message covers every charge, so a reply belongs with a venue only when they
+				// are all from the same one.
+				venue: venues.size === 1 ? (charged[0] ?? undefined) : undefined
 			});
 		}
 	}
@@ -614,7 +617,14 @@ async function sendVolunteerDigests(supabase: SupabaseClient<Database>): Promise
 	for (;;) {
 		const read = await supabase.rpc('volunteer_digest_candidates', { _limit: DIGEST_PAGE });
 		const page = read.data as
-			{ scholar: string; fingerprint: string | null; total: number; digest: unknown }[] | null;
+			| {
+					scholar: string;
+					fingerprint: string | null;
+					total: number;
+					digest: unknown;
+					venue: string | null;
+			  }[]
+			| null;
 		if (read.error || page === null) {
 			console.error('Could not read volunteering digest candidates', read.error);
 			rejected++;
@@ -644,7 +654,9 @@ async function sendVolunteerDigests(supabase: SupabaseClient<Database>): Promise
 			const { data, error } = await supabase.rpc('queue_volunteer_digest', {
 				_scholar: row.scholar,
 				_args: [JSON.stringify(row.digest), `${row.total} submission${row.total === 1 ? '' : 's'}`],
-				_fingerprint: row.fingerprint
+				_fingerprint: row.fingerprint,
+				// Set when the whole digest is about one venue, so a reply reaches it.
+				_venue: row.venue ?? undefined
 			});
 			if (error) {
 				rejected++;

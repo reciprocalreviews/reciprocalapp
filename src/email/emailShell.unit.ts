@@ -120,7 +120,7 @@ describe('renderBrandedEmail', () => {
 	// would be false, and *quietly* false: the reader would believe a reply had reached
 	// support when it had actually gone to a stranger.
 	it('names the real reply address when the message carries its own', () => {
-		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, 'newbie@uni.edu');
+		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, ['newbie@uni.edu']);
 		expect(html).toContain('mailto:newbie@uni.edu');
 		expect(html).not.toContain('reaches all of the Reciprocal Reviews stewards');
 	});
@@ -128,13 +128,23 @@ describe('renderBrandedEmail', () => {
 	// Support has to stay reachable. The reply goes to a person; a question about the
 	// platform itself still belongs with the stewards, so both addresses appear.
 	it('still names the steward inbox as the route to support', () => {
-		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, 'newbie@uni.edu');
+		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, ['newbie@uni.edu']);
 		expect(html).toContain(SUPPORT_EMAIL);
+	});
+
+	// A venue can choose several, and a reply reaches them all.
+	it('names and links every reply address', () => {
+		const addresses = ['a@uni.edu', 'b@uni.edu', 'c@uni.edu'];
+		const two = renderBrandedEmail('Subject', 'Body.', undefined, addresses.slice(0, 2));
+		expect(two.text).toContain('goes to a@uni.edu and b@uni.edu.');
+		const three = renderBrandedEmail('Subject', 'Body.', undefined, addresses);
+		expect(three.text).toContain('goes to a@uni.edu, b@uni.edu and c@uni.edu.');
+		for (const address of addresses) expect(three.html).toContain(`href="mailto:${address}"`);
 	});
 
 	// Both addresses live only in href attributes, which htmlToText strips.
 	it('keeps both addresses readable in the text alternative', () => {
-		const { text } = renderBrandedEmail('Subject', 'Body.', undefined, 'newbie@uni.edu');
+		const { text } = renderBrandedEmail('Subject', 'Body.', undefined, ['newbie@uni.edu']);
 		expect(text).toContain('newbie@uni.edu');
 		expect(text).toContain(SUPPORT_EMAIL);
 	});
@@ -145,14 +155,14 @@ describe('renderBrandedEmail', () => {
 	// copying the rest. It is false of a call for volunteers, which is N private copies on purpose,
 	// and of a new-volunteer notice at a venue with a single holder.
 	it('offers Reply All only when the message copies somebody', () => {
-		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, 'newbie@uni.edu', true);
+		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, ['newbie@uni.edu'], true);
 		expect(html).toContain('Reply All');
 	});
 
 	it('does not invite Reply All on a message with no copies', () => {
 		// The same argument as the steward promise above: a footer the reader would believe,
 		// pointing at a group that does not exist, is worse than no footer at all.
-		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, 'newbie@uni.edu');
+		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, ['newbie@uni.edu']);
 		expect(html).not.toContain('Reply All');
 		expect(html).toContain('mailto:newbie@uni.edu');
 	});
@@ -179,8 +189,16 @@ describe('renderBrandedEmail', () => {
 		const venue = { title: 'ACM TOCE', url: 'https://reciprocal.reviews/venue/toce' };
 		for (const { html } of [
 			renderBrandedEmail('Subject', 'Body.'),
-			renderBrandedEmail('Subject', 'Body.', undefined, 'newbie@uni.edu'),
-			renderBrandedEmail('Subject', 'Body.', undefined, 'editor@uni.edu', false, undefined, venue),
+			renderBrandedEmail('Subject', 'Body.', undefined, ['newbie@uni.edu']),
+			renderBrandedEmail(
+				'Subject',
+				'Body.',
+				undefined,
+				['editor@uni.edu'],
+				false,
+				undefined,
+				venue
+			),
 			renderBrandedEmail('Subject', 'Body.', undefined, undefined, false, undefined, venue)
 		])
 			expect(html).toContain(`href="${ISSUES_URL}"`);
@@ -196,7 +214,7 @@ describe('renderBrandedEmail', () => {
 				'Subject',
 				'Body.',
 				undefined,
-				'editor@uni.edu',
+				['editor@uni.edu'],
 				false,
 				undefined,
 				venue
@@ -245,12 +263,10 @@ describe('renderBrandedEmail', () => {
 	// The address reaches the shell as data and lands inside an href, so a value carrying
 	// a quote must not be able to close the attribute and add one of its own.
 	it('escapes the reply address rather than letting it break out of the href', () => {
-		const { html } = renderBrandedEmail(
-			'Subject',
-			'Body.',
-			undefined,
+		const { html } = renderBrandedEmail('Subject', 'Body.', undefined, [
+			'fine@x.com',
 			'evil@x.com" onclick="alert(1)'
-		);
+		]);
 		expect(html).not.toContain('onclick="alert(1)"');
 		expect(html).toContain('&quot;');
 	});

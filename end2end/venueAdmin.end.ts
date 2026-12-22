@@ -56,6 +56,23 @@ test('editor edits venue title, description, and URL', async ({ page, context })
 			.poll(() => sql(`select url from public.venues where id = '${VENUE_ID}';`))
 			.toBe(newUrl);
 
+		// The optional reply addresses: a list with an invalid one is not saved, a valid list is,
+		// and clearing it leaves none.
+		const replyEmails = () =>
+			sql(`select array_to_string(reply_emails, '|') from public.venues where id = '${VENUE_ID}';`);
+		await page.getByTestId('venue-reply-emails-toggle').click();
+		await page.getByTestId('venue-reply-emails').fill('office@example.org, not an address');
+		await page.getByTestId('venue-reply-emails-toggle').click();
+		expect(replyEmails()).toBe('');
+		await page.getByTestId('venue-reply-emails-toggle').click();
+		await page.getByTestId('venue-reply-emails').fill('office@example.org, editor@uni.edu');
+		await page.getByTestId('venue-reply-emails-toggle').click();
+		await expect.poll(replyEmails).toBe('office@example.org|editor@uni.edu');
+		await page.getByTestId('venue-reply-emails-toggle').click();
+		await page.getByTestId('venue-reply-emails').fill('');
+		await page.getByTestId('venue-reply-emails-toggle').click();
+		await expect.poll(replyEmails).toBe('');
+
 		// The optional reviewing system address: set it, then clear it back to null.
 		await page.getByTestId('step-connect').click();
 		const reviewSystem = 'https://mc.manuscriptcentral.com/tok?a=1&b=2';
@@ -101,7 +118,7 @@ test('editor edits venue title, description, and URL', async ({ page, context })
 		// venue intact. Pg-escape single quotes by doubling them.
 		const esc = (s: string) => s.replaceAll("'", "''");
 		sql(
-			`update public.venues set title = '${esc(originalTitle)}', short_title = '${esc(originalShortTitle)}', description = '${esc(originalDescription)}', url = '${esc(originalUrl)}', review_system_url = null where id = '${VENUE_ID}';`
+			`update public.venues set title = '${esc(originalTitle)}', short_title = '${esc(originalShortTitle)}', description = '${esc(originalDescription)}', url = '${esc(originalUrl)}', review_system_url = null, reply_emails = '{}' where id = '${VENUE_ID}';`
 		);
 	}
 });

@@ -15,6 +15,11 @@ create table if not exists public.venues (
 	-- too, and assignees are linked here, by email and on the submission, to find the
 	-- manuscript. Null when the venue has not given one.
 	review_system_url text default null,
+	-- Where replies to email about the venue go: an editorial office and its editor, say. All of
+	-- them get each reply, though some mail apps write only to the first. Empty sends replies to
+	-- the venue's first admin with a verified address (see public.venue_reply_to). Set by its
+	-- admins and not confirmed, and as readable as the rest of this row.
+	reply_emails text[] default '{}'::text[] not null,
 	-- The editor seated on each new submission when the venue has several who could take
 	-- it: an editor-in-chief with an acting editor for conflicts, say. Optional. Without
 	-- one, a submission is seated only when exactly one editor could take it. Set only to
@@ -74,6 +79,18 @@ create table if not exists public.venues (
 	constraint venues_review_system_url_check check (
 		review_system_url is null
 		or review_system_url~'^https?://[^[:space:]()<>"''`\\]+$'
+	),
+	-- Each address at least as strict as the check the `resend` function makes, which drops one
+	-- it refuses. No address can hold a comma, so the list can be checked, and sent, joined by
+	-- them. Mirrored by validReplyEmails in src/lib/validation.ts.
+	constraint venues_reply_emails_check check (
+		cardinality(reply_emails)=0
+		or (
+			cardinality(reply_emails)<=5
+			and array_position(reply_emails, null) is null
+			and length(array_to_string(reply_emails, ','))<=1000
+			and array_to_string(reply_emails, ',')~'^[A-Za-z0-9_+-]+([.''][A-Za-z0-9_+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(,[A-Za-z0-9_+-]+([.''][A-Za-z0-9_+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,})*$'
+		)
 	),
 	-- Four characters minimum: three-letter acronyms are the ones most likely to be
 	-- contested, and handing the first arrival a name a dozen communities have equal claim
@@ -313,6 +330,7 @@ update (
 	slug,
 	short_title,
 	review_system_url,
+	reply_emails,
 	relevant_venues,
 	default_editor,
 	role_expertise_prompt,

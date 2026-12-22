@@ -90,7 +90,7 @@ const EMAILS = [
 			'knowledge'
 		],
 		scholar: REESE.id,
-		replyTo: 'editor@uni.edu'
+		replyTo: ['editor@uni.edu']
 	},
 	{
 		id: 'assignment-approved',

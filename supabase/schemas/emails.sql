@@ -33,12 +33,13 @@ create table if not exists public.emails (
 	-- recipient. Like `email`, it is resolved server-side from scholars.email and is never
 	-- accepted from a caller -- see the note on the missing insert policy below.
 	cc text[],
-	-- Where a reply should go, when that is not the steward inbox. Null means stewards@,
+	-- Where a reply should go, when that is not the steward inbox: one address, or several
+	-- joined by commas when the venue chose several. Null means stewards@,
 	-- which is what every message sent before this column existed carried and what the
 	-- `resend` function still substitutes. Never accepted from a caller either: it points
 	-- replies at an address, so a caller-supplied value would be a redirect sitting inside
 	-- genuinely branded mail. A row about a venue that names none gets the venue's own
-	-- address on insert (resolve_venue_reply_to below), so questions about a venue reach
+	-- on insert (resolve_venue_reply_to below), so questions about a venue reach
 	-- the people who run it rather than the platform's stewards.
 	reply_to text,
 	-- ---- Delivery outcome -----------------------------------------------------------
@@ -387,8 +388,8 @@ execute function public.send_email ();
 --------------------------------------
 -- venue_reply_to: where a reply to mail about a venue should go.
 --
--- The venue's first administrator with a verified contact address, or null when none has
--- one. Mail about a venue used to reply to stewards@ like everything else, and its footer
+-- The addresses the venue chose (venues.reply_emails), joined by commas, or else its first administrator with a
+-- verified contact address, or null when none has one. Mail about a venue used to reply to stewards@ like everything else, and its footer
 -- said a steward would read the reply, so people wrote to the platform's stewards with
 -- questions about a journal's reviewing that only its editors could answer. One address
 -- because reply_to holds one, and the first because it is the longest-standing, the rule
@@ -400,13 +401,18 @@ execute function public.send_email ();
 create or replace function public.venue_reply_to (_venue uuid) returns text language sql stable
 set
 	"search_path" to '' as $$
-	select s.email
-	from public.venues v
-	cross join lateral unnest(v.admins) with ordinality as a (scholar, position)
-	join public.scholars s on s.id = a.scholar
-	where v.id = _venue and s.email is not null
-	order by a.position
-	limit 1;
+	select coalesce(
+		(select nullif(array_to_string(v.reply_emails, ', '), '') from public.venues v where v.id = _venue),
+		(
+			select s.email
+			from public.venues v
+			cross join lateral unnest(v.admins) with ordinality as a (scholar, position)
+			join public.scholars s on s.id = a.scholar
+			where v.id = _venue and s.email is not null
+			order by a.position
+			limit 1
+		)
+	);
 $$;
 
 alter function public.venue_reply_to (uuid) OWNER to "postgres";

@@ -817,14 +817,14 @@ isOneToOne: false
                   ]
                 },"venues": {
                   Row: {
-                    "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"default_editor": string | null,"description": string,"id": string,"inactive": string | null,"offer_expertise_prompt": string | null,"payment_free": boolean,"relevant_venues": (string)[],"review_system_url": string | null,"role_expertise_prompt": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
+                    "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"default_editor": string | null,"description": string,"id": string,"inactive": string | null,"offer_expertise_prompt": string | null,"payment_free": boolean,"relevant_venues": (string)[],"reply_emails": (string)[],"review_system_url": string | null,"role_expertise_prompt": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency": string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount": number
+                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency": string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"reply_emails"?: (string)[],"review_system_url"?: string | null,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount": number
                   }
                   Update: {
-                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency"?: string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"review_system_url"?: string | null,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount"?: number
+                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency"?: string,"default_editor"?: string | null,"description"?: string,"id"?: string,"inactive"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"relevant_venues"?: (string)[],"reply_emails"?: (string)[],"review_system_url"?: string | null,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount"?: number
                   }
                   Relationships: [
                     {
@@ -1271,7 +1271,7 @@ isOneToOne: false
 { Args: { "_audience": string,"_thanks_id": string }; Returns: number
                            },
 "queue_volunteer_digest":
-{ Args: { "_args": (string)[],"_fingerprint": string,"_min_interval"?: string,"_scholar": string }; Returns: number
+{ Args: { "_args": (string)[],"_fingerprint": string,"_min_interval"?: string,"_scholar": string,"_venue"?: string }; Returns: number
                            },
 "reconcile_email_delivery":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1385,7 +1385,7 @@ isOneToOne: false
                            },
 "volunteer_digest_candidates":
 { Args: { "_cap"?: number,"_limit"?: number,"_min_interval"?: string }; Returns: {
-              "digest": Json,"fingerprint": string,"scholar": string,"total": number
+              "digest": Json,"fingerprint": string,"scholar": string,"total": number,"venue": string
             }[]
                            },
 "withdraw_exchange":

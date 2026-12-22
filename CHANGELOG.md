@@ -4,6 +4,14 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 ## 0.7.2 - 2026-12-22
 
+### Added
+
+- **A venue can choose up to five addresses that replies to its emails go to**, such as an editorial office and an editor, in its settings. With none, replies still go to its first admin.
+
+### Changed
+
+- **Replying to the Monday volunteering digest or a charge reminder now reaches the venue**, when everything in it is about one venue. Those replies used to go to the Reciprocal Reviews stewards.
+
 ### Fixed
 
 - **Reminder emails count correctly at venues with more than 1,000 assignments.** They could say submissions had no editor when they did, and leave out compensation requests or send them to the wrong people.

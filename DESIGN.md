@@ -447,6 +447,7 @@ The page should:
 
 - [x] Show the name, description, and URL to the venue's website.
 - [x] _`editor`_: Optionally give the address of the venue's **reviewing system**, where its editors assign reviewers to manuscripts (ScholarOne, OpenReview, and so on). It isn't shown on public pages, but everyone assigned to a submission sees it, by email and on the submission's page. It is linked from the reminder beside every place an approver assigns someone (see Submission below).
+- [x] _`admin`_: Optionally choose the venue's **reply addresses**, up to five, where replies to email about the venue go, such as an editorial office and an editor. With none, they go to its first admin with a verified address. They are public and saved without confirmation, so a mistyped one misses replies until an admin corrects it. The first matters most, since some email apps reply only to that one.
 
 Approving a proposal creates a venue but does not launch it: a new venue is **inactive** — visible to and configurable by its admins, closed to everyone else, who see only its name, website, admins and their message — until an admin switches it on. Whether one of its admins also mints its currency does not bear on that: the overlap is permitted at every stage of a venue's life, so a steward may approve a venue they will themselves edit and hold its currency for as long as the community wants. What the platform does instead is disclose. A live, paying venue whose admin also mints its currency carries a notice on its page, shown to everyone who is neither an admin nor a minter, naming the arrangement and inviting them to volunteer as the currency's minter; its admins see the same fact in venue settings, so they know what visitors are being told and where to hand the currency over. Holding a platform role is not itself a conflict either — a steward may mint for a venue they do not administer for as long as the community wants. What a venue must have before it goes live is a web address: it is the first setup step, and the switch that activates the venue stays disabled until one is set, because the moment a venue is visible is the moment people start sending links to it.
 
@@ -610,12 +611,13 @@ Every link an email asks you to follow is a **button**, the same in every email,
 
 Every email RR sends is **replyable**. Mail is sent from `notifications@reciprocal.reviews`,
 and by default carries `Reply-To: stewards@reciprocal.reviews`. Mail **about a venue** — a
-charge, an assignment, a payment, a role change — instead replies to that venue's first admin
-with a verified address, and its footer names the venue by its short name and sends questions
+charge, an assignment, a payment, a role change — instead replies to the addresses the venue
+chose, or to its first admin with a verified address if it chose none, and its footer names the venue by its short name and sends questions
 about it to its editors, linking the venue's page. A reply to a venue notice used to reach the
 stewards under a footer promising "a steward will see it", and people took that as an
-invitation to ask the platform about a journal it does not run. Only when no admin has a
-verified address does venue mail fall back to the stewards, and its footer then says they can
+invitation to ask the platform about a journal it does not run. The Monday volunteering digest and the
+charge reminder can span venues, so they count as mail about a venue only when everything in
+them is at one. Only when a venue chose no address and no admin has a verified one does venue mail fall back to the stewards, and its footer then says they can
 help with the platform but not with the venue. A notification is therefore a
 valid starting point for a conversation: a scholar who does not understand why they were
 charged, or an editor with a question about a proposal, can answer the email they are looking

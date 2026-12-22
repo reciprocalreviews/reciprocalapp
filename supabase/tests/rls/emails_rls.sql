@@ -20,7 +20,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(26);
 
 -- ---- Fixtures (owner context) -------------------------------------------------
 select tests.clear_authentication();
@@ -233,6 +233,28 @@ select is(
 	(select reply_to from public.emails where event = 'SubmissionsReady' and venue = :'ven'),
 	'email_vadmin@test.local',
 	'a reminder about a venue replies to that venue''s admin'
+);
+
+-- Addresses the venue chose come before any admin's, including where no admin has one.
+update public.venues set reply_emails = array['office@test.local', 'a_editor@test.local'] where id in (:'second', :'unreachable');
+select is(
+	public.venue_reply_to(:'second'),
+	'office@test.local, a_editor@test.local',
+	'a venue''s own reply addresses, in order, come before its first admin''s'
+);
+select is(
+	public.venue_reply_to(:'unreachable'),
+	'office@test.local, a_editor@test.local',
+	'and serves a venue whose admins have no verified address'
+);
+insert into public.emails (event, scholar, sender, venue, email, reply_to, subject, message)
+values ('CallForVolunteers', :'recipient', :'sender', :'second', 'email_recipient@test.local',
+        'email_sender@test.local', 'S', 'M')
+returning id as ownreply2 \gset
+select is(
+	(select reply_to from public.emails where id = :'ownreply2'),
+	'email_sender@test.local',
+	'a message naming its own reply_to keeps it over the addresses the venue chose'
 );
 
 -- Anonymous visitors have no insert policy and are denied.

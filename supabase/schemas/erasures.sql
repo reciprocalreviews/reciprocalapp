@@ -203,10 +203,27 @@ begin
 		update public.emails
 		set
 			cc = nullif(array_remove(cc, _old_email), '{}'::text[]),
-			reply_to = case when reply_to = _old_email then null else reply_to end
+			-- One address, or several joined by commas (venue_reply_to): the others stay.
+			reply_to = nullif(array_to_string(array(
+				select u.address
+				from unnest(string_to_array(reply_to, ', ')) with ordinality as u (address, position)
+				where lower(u.address) <> lower(_old_email)
+				order by u.position
+			), ', '), '')
 		where (cc is not null and _old_email = any (cc))
-			or reply_to = _old_email;
+			or lower(_old_email) = any (string_to_array(lower(reply_to), ', '));
 		get diagnostics _copied = row_count;
+
+		-- A venue may have named their address as one of its own. With none left, its replies go
+		-- back to its first admin.
+		update public.venues
+		set reply_emails = array(
+			select u.address
+			from unnest(reply_emails) with ordinality as u (address, position)
+			where lower(u.address) <> lower(_old_email)
+			order by u.position
+		)
+		where lower(_old_email) = any (string_to_array(lower(array_to_string(reply_emails, ',')), ','));
 	else
 		_copied := 0;
 	end if;

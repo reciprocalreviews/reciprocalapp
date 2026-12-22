@@ -712,6 +712,9 @@ export default abstract class CRUD {
 	abstract editVenueURL(id: VenueID, url: string): Promise<Result>;
 	/** Set or clear (null) the address of the venue's reviewing system. */
 	abstract editVenueReviewSystemURL(id: VenueID, url: string | null): Promise<Result>;
+	/** Set where replies to email about the venue go. With none, they go to its first admin with
+	 * a verified address. */
+	abstract editVenueReplyEmails(id: VenueID, emails: string[]): Promise<Result>;
 	/** Set the venues whose publications signal fit here: one per element, each a
 	 * comma-separated list of that venue's names. See src/lib/data/trackRecord.ts. */
 	abstract editVenueRelevantVenues(id: VenueID, venues: string[]): Promise<Result>;

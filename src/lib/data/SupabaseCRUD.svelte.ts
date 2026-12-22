@@ -1316,6 +1316,10 @@ export default class SupabaseCRUD extends CRUD {
 		return this.updateVenue(id, { review_system_url: url }, 'EditVenueReviewSystemURL');
 	}
 
+	async editVenueReplyEmails(id: VenueID, emails: string[]) {
+		return this.updateVenue(id, { reply_emails: emails }, 'EditVenueReplyEmails');
+	}
+
 	async editVenueDefaultEditor(id: VenueID, scholar: ScholarID | null) {
 		return this.updateVenue(id, { default_editor: scholar }, 'EditVenueDefaultEditor');
 	}

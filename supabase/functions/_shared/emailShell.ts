@@ -51,6 +51,14 @@ function mailto(address: string): string {
 	return `<a href="mailto:${escaped}" style="color: ${MUTED_COLOR};">${escaped}</a>`;
 }
 
+/** Every address, each its own link: "a", "a and b", "a, b and c". */
+function mailtoAll(addresses: string[]): string {
+	const links = addresses.map(mailto);
+	return links.length < 2
+		? links.join('')
+		: `${links.slice(0, -1).join(', ')} and ${links[links.length - 1]}`;
+}
+
 const SUPPORT_LINK = mailto(SUPPORT_EMAIL);
 const ISSUES_CLAUSE = ` Report bugs or suggest features on <a href="${ISSUES_URL}" style="color: ${MUTED_COLOR};">GitHub</a>.`;
 
@@ -71,14 +79,15 @@ const STEWARD_FOOTER = `Sent by Reciprocal Reviews. Replying to this email reach
  * falls back to the stewards, so the footer says that they can help only with the platform,
  * and points at the venue's page instead.
  */
-function venueFooter(venue: EmailVenue, replyTo: string | undefined, copied: boolean): string {
+function venueFooter(venue: EmailVenue, replyTo: string[], copied: boolean): string {
 	const title = escapeHtml(venue.title);
 	// The venue's page is where its editors are listed, so "its editors" is the link.
 	const editors = `<a href="${escapeHtml(venue.url)}" style="color: ${MUTED_COLOR};">its editors</a>`;
 	const sent = `Sent by Reciprocal Reviews for ${title}.`;
-	const route = replyTo
-		? ` Replying to this email goes to ${mailto(replyTo)}${replyAllClause(copied)}. Send questions about ${title} to ${editors}, not the Reciprocal Reviews stewards; write ${SUPPORT_LINK} only for help with the platform itself.`
-		: ` Send questions about ${title} to ${editors}. Replying to this email reaches all of the Reciprocal Reviews stewards at ${SUPPORT_LINK}, who can help with the platform itself but not with ${title}.`;
+	const route =
+		replyTo.length > 0
+			? ` Replying to this email goes to ${mailtoAll(replyTo)}${replyAllClause(copied)}. Send questions about ${title} to ${editors}, not the Reciprocal Reviews stewards; write ${SUPPORT_LINK} only for help with the platform itself.`
+			: ` Send questions about ${title} to ${editors}. Replying to this email reaches all of the Reciprocal Reviews stewards at ${SUPPORT_LINK}, who can help with the platform itself but not with ${title}.`;
 	return `${sent}${route}${ISSUES_CLAUSE}`;
 }
 
@@ -104,14 +113,14 @@ function replyAllClause(copied: boolean): string {
  *
  * The address arrives as data and lands in an `href`, so it is escaped.
  */
-function replyToFooter(replyTo: string, copied: boolean): string {
-	return `Sent by Reciprocal Reviews. Replying to this email goes to ${mailto(replyTo)}${replyAllClause(copied)}. For help with the Reciprocal Reviews platform itself, write ${SUPPORT_LINK}.${ISSUES_CLAUSE}`;
+function replyToFooter(replyTo: string[], copied: boolean): string {
+	return `Sent by Reciprocal Reviews. Replying to this email goes to ${mailtoAll(replyTo)}${replyAllClause(copied)}. For help with the Reciprocal Reviews platform itself, write ${SUPPORT_LINK}.${ISSUES_CLAUSE}`;
 }
 
 /** Which footer a message gets. */
-function footer(replyTo: string | undefined, copied: boolean, venue: EmailVenue | undefined) {
+function footer(replyTo: string[], copied: boolean, venue: EmailVenue | undefined) {
 	if (venue) return venueFooter(venue, replyTo, copied);
-	return replyTo ? replyToFooter(replyTo, copied) : STEWARD_FOOTER;
+	return replyTo.length > 0 ? replyToFooter(replyTo, copied) : STEWARD_FOOTER;
 }
 
 /** Where the wordmark links when no origin is supplied. Declared here rather
@@ -246,7 +255,7 @@ export function wrapEmail({
 	subject,
 	bodyHtml,
 	origin = DEFAULT_ORIGIN,
-	replyTo,
+	replyTo = [],
 	copied = false,
 	settingsUrl,
 	venue
@@ -256,11 +265,11 @@ export function wrapEmail({
 	/** Where the wordmark links. Defaults to production so mail from a project
 	 * that never configured `site_url` is unchanged. */
 	origin?: string;
-	/** The address this message's replies actually reach, when that is not the steward
+	/** The addresses this message's replies actually reach, when that is not the steward
 	 * inbox. Changes the footer and nothing else — the `Reply-To` header itself is set by
 	 * the caller that posts to Resend. Absent for every message that carries no override,
 	 * which is nearly all of them. */
-	replyTo?: string;
+	replyTo?: string[];
 	/** Whether the message actually copies anyone, so the footer only offers Reply All when
 	 * there is somebody for it to reach. */
 	copied?: boolean;
@@ -317,7 +326,7 @@ export function renderBrandedEmail(
 	origin: string = DEFAULT_ORIGIN,
 	// Trailing and optional: only a message that names its own Reply-To passes it, and
 	// everything else replies to the stewards.
-	replyTo?: string,
+	replyTo: string[] = [],
 	// Also trailing and optional: only the consumer that knows the row's `cc` can answer this,
 	// and every other caller sends to one recipient.
 	copied: boolean = false,
