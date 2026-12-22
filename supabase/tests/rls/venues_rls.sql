@@ -14,7 +14,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(29);
 
 -- ---- Fixtures (owner context) -------------------------------------------------
 select tests.clear_authentication();
@@ -136,6 +136,57 @@ select lives_ok(
 	'a venue admin can clear the reviewing system URL'
 );
 
+-- ---- reply_emails ---------------------------------------------------------------
+select lives_ok(
+	$$ update public.venues set reply_emails = array['toce-admin@acm.org', 'ed.itor@uni.edu'] where id = $$ || quote_literal(:'ven'),
+	'a venue admin can set several reply addresses'
+);
+select throws_ok(
+	$$ update public.venues set reply_emails = array['a@acm.org', 'TOCE <toce-admin@acm.org>'] where id = $$ || quote_literal(:'ven'),
+	'23514',
+	null,
+	'a list with a display name in it is refused'
+);
+select throws_ok(
+	$$ update public.venues set reply_emails = array['a..b@acm.org'] where id = $$ || quote_literal(:'ven'),
+	'23514',
+	null,
+	'an address the email sender would drop is refused'
+);
+select throws_ok(
+	$$ update public.venues set reply_emails = array['a@x.org', null] where id = $$ || quote_literal(:'ven'),
+	'23514',
+	null,
+	'a null among the reply addresses is refused'
+);
+select throws_ok(
+	$$ update public.venues set reply_emails = array[''] where id = $$ || quote_literal(:'ven'),
+	'23514',
+	null,
+	'an empty reply address is refused'
+);
+select throws_ok(
+	$$ update public.venues set reply_emails = array['a@x.org', 'b@x.org', 'c@x.org', 'd@x.org', 'e@x.org', 'f@x.org'] where id = $$ || quote_literal(:'ven'),
+	'23514',
+	null,
+	'a sixth reply address is refused'
+);
+
+select tests.authenticate_as(:'outsider');
+update public.venues set reply_emails = array['evil@example.org'] where id = :'ven';
+select tests.clear_authentication();
+select is(
+	(select reply_emails from public.venues where id = :'ven'),
+	array['toce-admin@acm.org', 'ed.itor@uni.edu'],
+	'a non-admin cannot change the reply addresses (no-op)'
+);
+
+select tests.authenticate_as(:'admin');
+select lives_ok(
+	$$ update public.venues set reply_emails = '{}' where id = $$ || quote_literal(:'ven'),
+	'a venue admin can clear the reply addresses'
+);
+
 -- ---- DELETE -------------------------------------------------------------------
 -- The table privilege is revoked, so every client DELETE fails with 42501 —
 -- an unrelated scholar, the venue's own admin, and a steward alike.
@@ -200,7 +251,7 @@ select is(
 	(select array_agg(c order by c) from unnest(array[
 		'title', 'description', 'url', 'short_title', 'slug', 'admins', 'inactive',
 		'welcome_amount', 'payment_free', 'vet_thanks', 'anonymous_assignments',
-		'default_editor', 'relevant_venues', 'review_system_url', 'role_expertise_prompt',
+		'default_editor', 'relevant_venues', 'review_system_url', 'reply_emails', 'role_expertise_prompt',
 		'offer_expertise_prompt', 'transaction_reminder_frequency_days'
 	]) c where not has_column_privilege('authenticated', 'public.venues', c, 'UPDATE')),
 	null,

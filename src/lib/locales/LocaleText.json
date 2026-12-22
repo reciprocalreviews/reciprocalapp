@@ -647,6 +647,9 @@
             "EditVenueRelevantVenues": {
               "type": "string"
             },
+            "EditVenueReplyEmails": {
+              "type": "string"
+            },
             "EditVenueReviewSystemURL": {
               "type": "string"
             },
@@ -1085,6 +1088,7 @@
             "EditVenueShortTitle",
             "EditVenueURL",
             "EditVenueReviewSystemURL",
+            "EditVenueReplyEmails",
             "EditVenueDefaultEditor",
             "EditVenueRelevantVenues",
             "EditVenueSlug",
@@ -6072,6 +6076,29 @@
                       "$ref": "#/definitions/TextFieldText",
                       "description": "The venues whose publications signal fit, one per line."
                     },
+                    "replyEmails": {
+                      "additionalProperties": false,
+                      "description": "The optional addresses replies to the venue's emails go to, separated by commas.",
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
                     "reviewSystemURL": {
                       "additionalProperties": false,
                       "description": "The optional address of the venue's reviewing system, linked from the pages where approvers assign. `invalid` says what the database refuses.",
@@ -6149,6 +6176,7 @@
                     "webAddress",
                     "shortName",
                     "reviewSystemURL",
+                    "replyEmails",
                     "relevantVenues",
                     "inactiveMessage",
                     "welcomeTokens",
@@ -6324,6 +6352,10 @@
                       "description": "Body of the relevant venues card: the format, and exactly how matching works, since an editor cannot otherwise tell why a venue matched or not.",
                       "type": "string"
                     },
+                    "replyEmails": {
+                      "description": "Below the reply address field: what it does, and what happens without one.",
+                      "type": "string"
+                    },
                     "reviewQuality": {
                       "description": "Body of the plan step's \"review quality\" card (#65): deciding what counts as a creditable review and which controls enforce it.",
                       "type": "string"
@@ -6343,6 +6375,7 @@
                   },
                   "required": [
                     "reviewSystemURL",
+                    "replyEmails",
                     "defaultEditor",
                     "defaultEditorDetails",
                     "webAddress",

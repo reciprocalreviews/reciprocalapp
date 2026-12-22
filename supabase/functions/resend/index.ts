@@ -36,7 +36,8 @@ const ResendBodySchema = z.object({
 	// Where a reply should go, when that is not the steward inbox. Same provenance as `cc`
 	// and the same reason it is safe: only the database can set it. Absent means stewards@,
 	// which is what every message sent before this field existed carried.
-	reply_to: z.string().email().nullish(),
+	// One address, or several joined by commas when a venue chose several (venue_reply_to).
+	reply_to: z.string().nullish(),
 	// The application origin the rendered links should point at, from the
 	// `site_url` vault secret via send_email(). Only the database can set it —
 	// this function refuses callers without a project secret key — so it is
@@ -78,7 +79,12 @@ const handler = async (request: Request): Promise<Response> => {
 		const parsed = ResendBodySchema.parse(bodyJSON);
 		const { to } = parsed;
 		const cc = parsed.cc ?? [];
-		const replyTo = parsed.reply_to ?? undefined;
+		// A malformed address is dropped rather than refused: a venue chooses its own, and a bad
+		// one should cost it replies, not all of its email.
+		const replyTo = (parsed.reply_to ?? '')
+			.split(',')
+			.map((address) => address.trim())
+			.filter((address) => z.string().email().safeParse(address).success);
 		const venue: EmailVenue | undefined =
 			parsed.venue_title && parsed.venue_path
 				? {
@@ -120,7 +126,7 @@ const handler = async (request: Request): Promise<Response> => {
 			console.log('--- email sent ---');
 			console.log('to: ', to);
 			if (cc.length > 0) console.log('cc: ', cc.join(', '));
-			console.log('reply-to:', replyTo ?? SUPPORT_EMAIL);
+			console.log('reply-to:', replyTo.length > 0 ? replyTo.join(', ') : SUPPORT_EMAIL);
 			if (venue) console.log('venue:', venue.title, venue.url);
 			console.log('subject:', subject);
 			console.log('message:', message);
@@ -161,7 +167,7 @@ const handler = async (request: Request): Promise<Response> => {
 						// Mail about a venue replies to the venue (resolve_venue_reply_to), a notice
 						// ABOUT a specific person carries that person, and the rest belongs with
 						// the stewards.
-						reply_to: replyTo ?? SUPPORT_EMAIL,
+						reply_to: replyTo.length > 0 ? replyTo : SUPPORT_EMAIL,
 						to: to,
 						// Spread rather than `cc: cc`. Resend treats `cc: []` as a malformed
 						// field rather than an absent one, and an absent header is what every

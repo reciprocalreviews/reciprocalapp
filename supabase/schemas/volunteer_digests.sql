@@ -188,6 +188,9 @@ alter function private.volunteer_digest_recipients (interval) OWNER to "postgres
 -- that a paper gained a reviewer is the same list. `digest` is null when there is nothing to
 -- send: no candidates, or the same list as last time.
 --
+-- `venue` is the one venue every submission in the list belongs to, or null when there are
+-- several. The email is then about that venue, so a reply goes there and not to the stewards.
+--
 -- A page is the _limit scholars who have waited longest -- never sent one first, then the
 -- longest since their last -- and every one of them gets a row, so a short page means the end.
 -- There is no offset or cursor: the caller stamps everyone it reaches (queue_volunteer_digest
@@ -206,7 +209,8 @@ create or replace function public.volunteer_digest_candidates (
 	scholar uuid,
 	fingerprint text,
 	total integer,
-	digest jsonb
+	digest jsonb,
+	venue uuid
 ) language sql stable security definer
 set
 	search_path='' as $$
@@ -301,6 +305,7 @@ set
 		select
 			scholar,
 			count(*)::integer as total,
+			case when count(distinct venue) = 1 then (array_agg(venue))[1] end as venue,
 			encode(
 				sha256(convert_to(string_agg(submission::text || ':' || role::text, E'\n' order by submission::text || ':' || role::text), 'UTF8')),
 				'hex'
@@ -319,7 +324,8 @@ set
 				from groups g
 				where g.scholar = rc.id
 			)
-		end
+		end,
+		st.venue
 	from recipients rc
 	left join sets st on st.scholar = rc.id
 	order by rc.sent_at nulls first, rc.id;
@@ -352,12 +358,17 @@ execute on function public.volunteer_digest_candidates (integer, integer, interv
 -- overlapping runs cannot both decide the list is new. Only a digest that was actually queued
 -- is stamped: a scholar who had nothing to receive it at has not been sent this list.
 --
+-- `_venue` is the one venue the digest is about, from volunteer_digest_candidates, and gives the
+-- email that venue's reply address (resolve_venue_reply_to). Null, for a digest covering
+-- several, leaves replies with the stewards.
+--
 -- Returns the number of emails queued, 0 or 1.
 create or replace function public.queue_volunteer_digest (
 	_scholar uuid,
 	_args text[],
 	_fingerprint text,
-	_min_interval interval default '6 days'
+	_min_interval interval default '6 days',
+	_venue uuid default null
 ) returns integer language plpgsql security definer
 set
 	search_path='' as $$
@@ -377,7 +388,7 @@ begin
 	end if;
 
 	insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
-	select 'VolunteerDigest', s.id, null, null, s.email, null, null, to_jsonb(_args)
+	select 'VolunteerDigest', s.id, null, _venue, s.email, null, null, to_jsonb(_args)
 	from public.scholars s
 	where s.id = _scholar
 		and s.email is not null
@@ -396,19 +407,19 @@ begin
 end;
 $$;
 
-alter function public.queue_volunteer_digest (uuid, text[], text, interval) OWNER to "postgres";
+alter function public.queue_volunteer_digest (uuid, text[], text, interval, uuid) OWNER to "postgres";
 
 -- Service role only, for the same reason as queue_reminder_email: open, it would let anyone
 -- signed in mail any scholar a list of their choosing.
 revoke
-execute on function public.queue_volunteer_digest (uuid, text[], text, interval)
+execute on function public.queue_volunteer_digest (uuid, text[], text, interval, uuid)
 from
 	public,
 	anon,
 	authenticated;
 
 grant
-execute on function public.queue_volunteer_digest (uuid, text[], text, interval) to service_role;
+execute on function public.queue_volunteer_digest (uuid, text[], text, interval, uuid) to service_role;
 
 -- mark_volunteer_digests_checked: record that the Monday job reached these scholars and had
 -- nothing to send them, so its later runs that day move on. One call per page rather than one

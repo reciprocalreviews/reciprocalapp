@@ -1614,6 +1614,8 @@ export type LocaleText = {
 				/** The optional address of the venue's reviewing system, linked from the pages
 				 * where approvers assign. `invalid` says what the database refuses. */
 				reviewSystemURL: TextFieldText & { invalid: string };
+				/** The optional addresses replies to the venue's emails go to, separated by commas. */
+				replyEmails: TextFieldText & { invalid: string };
 				/** The venues whose publications signal fit, one per line. */
 				relevantVenues: TextFieldText;
 				inactiveMessage: TextFieldText;
@@ -1662,6 +1664,8 @@ export type LocaleText = {
 			paragraph: {
 				/** Above the reviewing system URL field: what it is and where it is shown. */
 				reviewSystemURL: string;
+				/** Below the reply address field: what it does, and what happens without one. */
+				replyEmails: string;
 				/** Above the default editor selector: what one does, and what happens without. */
 				defaultEditor: string;
 				/** Body of the default editor card. */
@@ -3135,6 +3139,7 @@ export type LocaleText = {
 		EditVenueShortTitle: string;
 		EditVenueURL: string;
 		EditVenueReviewSystemURL: string;
+		EditVenueReplyEmails: string;
 		EditVenueDefaultEditor: string;
 		EditVenueRelevantVenues: string;
 		EditVenueSlug: string;

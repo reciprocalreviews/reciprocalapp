@@ -1750,6 +1750,11 @@
 					"placeholder": "https://",
 					"invalid": "Must be an http(s) address with no spaces, quotes or brackets"
 				},
+				"replyEmails": {
+					"label": "Reply addresses",
+					"placeholder": "None chosen",
+					"invalid": "Must be up to five email addresses, separated by commas"
+				},
 				"relevantVenues": {
 					"label": "Relevant venues",
 					"placeholder": "ACM Transactions on Computing Education, TOCE"
@@ -1841,6 +1846,7 @@
 			},
 			"paragraph": {
 				"reviewSystemURL": "Optional. Where your reviewing happens, such as your ScholarOne or OpenReview site. It's linked beside Reciprocal Reviews' assign buttons, as a reminder to assign there too. **Everyone assigned to a submission sees it too**, by email and on the submission's page, so they can find the manuscript. Use an address reviewers can open.",
+				"replyEmails": "Optional. Replies to emails about this venue go to these addresses, such as your editorial office and an editor. Separate them with commas, and put the most important first, because some email apps reply only to that one. With none, replies go to the venue's first admin with a verified email. Check them carefully, because we don't confirm them. **They're public**: they appear at the bottom of those emails.",
 				"defaultEditor": "The default editor is assigned every new submission they could edit. Without one, a new submission is assigned automatically only when exactly one editor could take it.",
 				"defaultEditorIneligible": "The default editor is paused or no longer one of the venue's editors, so new submissions are not assigned to them.",
 				"relevantVenues": "Venues whose authors are likely to be good reviewers here, **one per line**. Volunteers who have published in one are suggested first to whoever assigns reviewers.",
@@ -3345,6 +3351,7 @@
 		"EditVenueShortTitle": "Unable to edit the venue short name",
 		"EditVenueURL": "Unable to edit the venue URL",
 		"EditVenueReviewSystemURL": "Unable to edit the venue's reviewing system URL",
+		"EditVenueReplyEmails": "Unable to edit the venue's reply addresses",
 		"EditVenueDefaultEditor": "Unable to change the venue's default editor.",
 		"EditVenueRelevantVenues": "Unable to edit the venue's relevant venues",
 		"EditVenueSlug": "Unable to set the venue's web address",

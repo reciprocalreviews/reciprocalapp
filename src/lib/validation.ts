@@ -1,4 +1,5 @@
 import { ORCIDRegex } from './data/ORCID';
+import { parseAddresses } from './data/addresses';
 
 /** Anchored, and excluding whitespace and commas on both sides of the `@`.
  * Anchoring alone is not enough: `^.+@.+\..+$` still matches "Amy Ko <a@b.co>
@@ -57,6 +58,22 @@ export function validURL(text: string) {
  * database does. */
 export function validReviewSystemURL(text: string) {
 	return text === '' || (validURL(text) && !/[\s()<>"'`\\]/.test(text));
+}
+
+/** A venue's reply addresses, separated by commas: none, or up to five plain email addresses.
+ * Stricter than `validEmails`, mirroring `venues_reply_emails_check`, because the `resend`
+ * function drops an address it refuses, and its replies with it. */
+export function validReplyEmails(text: string) {
+	const addresses = parseAddresses(text);
+	return (
+		addresses.length <= 5 &&
+		addresses.join(',').length <= 1000 &&
+		addresses.every((address) =>
+			/^[A-Za-z0-9_+-]+([.'][A-Za-z0-9_+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(
+				address
+			)
+		)
+	);
 }
 
 /** Anchored and non-negative. Callers pass the accepted text to parseInt() and

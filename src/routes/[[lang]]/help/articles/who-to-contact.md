@@ -10,7 +10,8 @@ questions about it: its submissions, reviewing, assignments, deadlines, decision
 it pays in tokens. Write to them directly.
 
 - Every venue's page lists its administrators, with their email addresses.
-- Replying to an email we send you about a venue reaches its editors.
+- Replying to an email we send you about a venue reaches its editors, at the
+  addresses they chose for it.
 
 The stewards who run the platform don't run venues and can't answer for them, so a
 question about a venue sent to the stewards only delays the answer.

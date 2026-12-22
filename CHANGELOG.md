@@ -4,18 +4,19 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 ## 0.7.2 - 2026-12-22
 
+### Added
+
+- **A venue can choose up to five addresses that replies to its emails go to**, such as an editorial office and an editor, in its settings. With none, replies still go to its first admin.
+
+### Changed
+
+- **Replying to the Monday volunteering digest or a charge reminder now reaches the venue**, when everything in it is about one venue. Those replies used to go to the Reciprocal Reviews stewards.
+
 ### Fixed
 
 - **Reminder emails count correctly at venues with more than 1,000 assignments.** They could say submissions had no editor when they did, and leave out compensation requests or send them to the wrong people.
 
 ## 0.7.1 - 2026-12-20
-
-### Changed
-
-- **Every way of assigning someone now asks you to confirm they are already assigned in the venue's reviewing system**, since assigning here emails them at once. Assigning a volunteer's offer, or a declined offer after all, now asks too.
-- **Assignment emails now name the editor who made the assignment, and a reply goes to them**, not to the venue's first editor.
-
-## 0.7.0 - 2026-12-20
 
 ### Added
 
@@ -27,14 +28,10 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **A new Currencies page lists every currency, the venues that use it, and every exchange rate between currencies.** Each currency's bar links to it.
 - **Two new help articles** explain converting tokens between currencies, and how minters agree exchange rates and mergers.
 
-### Fixed
-
-- The form that pays for a submission lists your earlier submissions again, so you can link a resubmission to the one it revises.
-
-## 0.6.9 - 2026-12-20
-
 ### Changed
 
+- **Every way of assigning someone now asks you to confirm they are already assigned in the venue's reviewing system**, since assigning here emails them at once. Assigning a volunteer's offer, or a declined offer after all, now asks too.
+- **Assignment emails now name the editor who made the assignment, and a reply goes to them**, not to the venue's first editor.
 - **Venue settings now show one step at a time**, with tabs and Next and Previous buttons, instead of one long page. The ten steps are now seven, each opening with a sentence or two and keeping longer advice in cards you can expand.
 - **Emails about compensation requests now name the submission by its manuscript ID and title.** The weekly reminder lists each one with a link to its page, instead of only a count, and that page now shows who has requested compensation and who has already been compensated.
 - **Emails about assignments now say that the manuscript is in the venue's own reviewing system, and that Reciprocal Reviews only handles compensation.** They link to that system when the venue has given its address, and so does the submission's page for anyone assigned to it.
@@ -42,6 +39,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 ### Fixed
 
+- The form that pays for a submission lists your earlier submissions again, so you can link a resubmission to the one it revises.
 - **Who wrote a submission is now private** to its authors, the venue's admins and editors, and reviewers in roles that show authors, and your own submissions appear only on your own profile, under review and past. Reviewers could previously learn who wrote a submission from the author's profile, or by asking the database directly, even at venues that hide authors (#254).
 
 ## 0.6.8 - 2026-12-12

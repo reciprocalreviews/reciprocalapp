@@ -9,7 +9,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 select tests.clear_authentication();
 select tests.create_scholar('era_subject@test.local') as subject \gset
@@ -49,6 +49,14 @@ alter table public.emails disable trigger send_on_email_insert;
 insert into public.emails (event, scholar, sender, venue, email, cc, reply_to, args)
 values ('NewVolunteer', :'other', null, :'ven', 'era_other@test.local',
         array['era_subject@test.local'], 'era_subject@test.local', '[]'::jsonb);
+
+-- The venue sends replies to the subject's own address, in a different case, among others.
+update public.venues set reply_emails = array['office@example.org', 'Era_Subject@example.org', 'z@example.org'] where id = :'ven';
+update public.scholars set email = 'era_subject@example.org' where id = :'subject';
+update public.emails set cc = array['era_subject@example.org'], reply_to = 'era_subject@example.org'
+where event = 'NewVolunteer' and venue = :'ven';
+insert into public.emails (event, scholar, sender, venue, email, args)
+values ('SubmissionCharged', :'other', null, :'ven', 'era_other@test.local', '[]'::jsonb);
 
 -- ---- Export ---------------------------------------------------------------------
 -- The ORCID mirror, seeded as the owner so there is something for erasure to destroy.
@@ -155,6 +163,17 @@ select is(
 		where event = 'NewVolunteer' and venue = :'ven' and email = 'era_other@test.local'),
 	null,
 	'the erased scholar is no longer the address replies to that mail would reach'
+);
+
+select is(
+	(select reply_emails from public.venues where id = :'ven'),
+	array['office@example.org', 'z@example.org'],
+	'nor one of the addresses a venue sends its replies to, and the others stay'
+);
+select is(
+	(select reply_to from public.emails where event = 'SubmissionCharged' and venue = :'ven'),
+	'office@example.org, z@example.org',
+	'mail that replied to several addresses keeps only the others'
 );
 
 -- Only the erased scholar's address leaves. The rest of the row belongs to other people.

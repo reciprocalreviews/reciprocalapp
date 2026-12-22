@@ -31,7 +31,14 @@
 	import { parseRelevantVenues, previewRelevantVenues } from '#lib/data/trackRecord.js';
 	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
-	import { isntEmpty, validInteger, validReviewSystemURL, validURL } from '#lib/validation.js';
+	import { parseAddresses } from '#lib/data/addresses.js';
+	import {
+		isntEmpty,
+		validInteger,
+		validReplyEmails,
+		validReviewSystemURL,
+		validURL
+	} from '#lib/validation.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
@@ -208,6 +215,16 @@
 				edit={(text) => db().editVenueURL(venue.id, text)}
 				testid="venue-url"
 			/>
+			<!-- Replies to email about the venue, which otherwise go to its first admin. -->
+			<EditableText
+				text={venue.reply_emails.join(', ')}
+				strings={(l) => l.page.settings.field.replyEmails}
+				valid={(text) =>
+					validReplyEmails(text) ? undefined : (l) => l.page.settings.field.replyEmails.invalid}
+				edit={(text) => db().editVenueReplyEmails(venue.id, parseAddresses(text))}
+				testid="venue-reply-emails"
+			/>
+			<Paragraph text={(l) => l.page.settings.paragraph.replyEmails} />
 
 			<WebAddress {venue} />
 
