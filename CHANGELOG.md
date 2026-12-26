@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.3 - 2026-12-26
+
+### Changed
+
+- Updated dependencies, including TypeScript 7.1, Svelte 5.63, SvelteKit 3.7, the Supabase CLI 3.8 and the Vercel CLI 69.10.
+
 ## 0.7.2 - 2026-12-22
 
 ### Added

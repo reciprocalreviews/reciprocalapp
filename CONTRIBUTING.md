@@ -24,7 +24,7 @@ At the moment, we are happy to accept the following types of contributions:
 
 We are currently using:
 
-- TypeScript 5
+- TypeScript 7
 - Svelte 5 and SvelteKit for front end
 - Vite for local development
 - Vercel for hosting and deployment

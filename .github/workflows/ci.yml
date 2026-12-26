@@ -37,13 +37,19 @@ jobs:
       - name: Verify formatting
         run: npm run format:check
 
+      # Also before the database, for the same reason. Vite strips types without
+      # checking them, so neither the build nor any test suite notices a type
+      # error; this is the only step that does. Warnings do not fail it.
+      - name: Check types
+        run: npm run check:now
+
       # Pinned rather than `latest`. With `latest`, setup-cli resolves the release
       # through the GitHub API on every job; a dev push and a main merge fire ~10
       # of those within seconds, exhausting the shared rate limit and failing a job
       # before any test runs. Pinning also stops CI drifting ahead of local.
       - uses: supabase/setup-cli@v3
         with:
-          version: 3.7.0
+          version: 3.8.0
 
       - name: Start Supabase local development setup
         run: supabase start --exclude storage-api,imgproxy,logflare,supavisor,vector
