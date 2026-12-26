@@ -13,6 +13,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 ### Fixed
 
 - **Authors now count as conflicted on their own submission everywhere.** A venue admin or editor who wrote a submission could see and manage who was assigned to it; they no longer can, and the submission page tells them another editor or admin handles it.
+- **Payments for work on a submission are hidden from a minter or venue admin who wrote it or declared a conflict with it.** They could see who was paid for reviewing their own submission in the transaction lists.
 
 ## 0.7.2 - 2026-12-22
 
