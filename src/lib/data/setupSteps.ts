@@ -22,6 +22,7 @@ export type SetupStep = (typeof SETUP_STEPS)[number]['id'];
 /** Headings within a step. Several were steps of their own once, so links to them exist. */
 const SECTIONS: Record<string, SetupStep> = {
 	'default-editor': 'roles',
+	hosting: 'reviewing',
 	visibility: 'reviewing',
 	'preference-levels': 'reviewing',
 	'decline-reasons': 'reviewing',

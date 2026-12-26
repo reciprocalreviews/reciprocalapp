@@ -4,12 +4,14 @@
 	import Action from '#lib/components/Action.svelte';
 	import Alert from '#lib/components/Alert.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import Card from '#lib/components/Card.svelte';
+	import Checkbox from '#lib/components/Checkbox.svelte';
 	import CurrencyLink from '#lib/components/CurrencyLink.svelte';
 	import Dashboard, { type Stat } from '#lib/components/Dashboard.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
-	import { ScholarLabel, TokenLabel } from '#lib/components/Labels.js';
+	import { ScholarLabel, SettingsLabel, TokenLabel } from '#lib/components/Labels.js';
 	import Link from '#lib/components/Link.svelte';
 	import Options from '#lib/components/Options.svelte';
 	import Page from '#lib/components/Page.svelte';
@@ -401,6 +403,23 @@
 					/>
 				</Form>
 			{/if}
+		{/if}
+
+		<!-- Here rather than in settings, which only the venue's admins can open. -->
+		{#if scholar?.steward}
+			<Card
+				icon={SettingsLabel}
+				group="steward"
+				strings={(l) => l.page.venue.card.hosting}
+				testid="venue-hosting-card"
+			>
+				<Checkbox
+					testid="venue-hosting-enabled"
+					on={venue.hosting_enabled}
+					change={(on) => db().setVenueHostingEnabled(venue.id, on)}
+					label={(l) => l.page.venue.checkbox.hostingEnabled}
+				/>
+			</Card>
 		{/if}
 
 		<!-- Last, as a page's own reference section. Its purpose is that the admins can be

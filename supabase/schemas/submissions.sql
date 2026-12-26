@@ -4,6 +4,12 @@ create type public.submission_status as enum('reviewing', 'done');
 
 alter type public.submission_status OWNER to "postgres";
 
+-- Where a paper reviewed here has got to (#59). `status` still says whether its payments are
+-- settled, for hosted and other papers alike.
+create type public.submission_stage as enum('submitted', 'withdrawn');
+
+alter type public.submission_stage OWNER to "postgres";
+
 create table submissions (
 	-- The unique ID of the submission
 	id uuid not null default gen_random_uuid() primary key,
@@ -66,7 +72,16 @@ create table submissions (
 	note text,
 	-- Added with bulk import so imported rows have a meaningful ordering. UTC
 	-- explicitly rather than now(), so it does not depend on the server timezone.
-	created_at timestamp with time zone not null default timezone ('utc'::text, now())
+	created_at timestamp with time zone not null default timezone ('utc'::text, now()),
+	-- Whether this paper is reviewed here rather than in the venue's own system. Fixed when it
+	-- is submitted, so a venue can switch without disturbing papers under way.
+	hosted boolean not null default false,
+	-- Set for hosted papers only.
+	stage public.submission_stage default null,
+	abstract text default null constraint submissions_abstract_check check (char_length(abstract)<=10000),
+	-- The author who submitted a hosted paper. Clients cannot read it: it names an author.
+	submitter uuid default null references public.scholars (id) on delete set null,
+	constraint submissions_hosted_check check (hosted=(stage is not null))
 );
 
 alter table public.submissions OWNER to "postgres";
@@ -141,9 +156,19 @@ select
 		offers_closed,
 		imported,
 		note,
-		created_at
+		created_at,
+		hosted,
+		stage,
+		abstract
 	) on public.submissions to anon,
 	authenticated;
+
+-- Clients never insert a submission: create_submission and bulk_import_submissions check who
+-- the authors are and take the payment, and an inserted row could claim any of it.
+revoke insert on public.submissions
+from
+	authenticated,
+	anon;
 
 -- `grant all` above also confers TABLE-level DELETE; deletion is denied to
 -- clients (see the deny policy above), so remove the privilege as well.
@@ -173,15 +198,6 @@ create index submissions_venue_index on public.submissions using btree (venue);
 --------------------------------------
 -- Security
 alter table public.submissions ENABLE row LEVEL SECURITY;
-
--- Select policy is in assignments.sql, after assignments table is declared.
-create policy "anyone can create submissions, admins and editors for imports" on "public"."submissions" as permissive for insert to authenticated
-with
-	check (
-		(not imported)
-		or public.isadmin (venue)
-		or public.ispriorityzero (venue)
-	);
 
 -- No client path deletes a submission: deletion would destroy its assignment
 -- history. service_role keeps its grant for administrative and recovery work.
@@ -348,6 +364,12 @@ begin
 	select currency into _currency from public.venues where id = _venue;
 	if _currency is null then
 		raise exception 'Venue not found';
+	end if;
+
+	-- A venue that hosts reviewing takes papers through its own form, not records of papers
+	-- submitted somewhere else.
+	if (select hosts_reviews from public.venues where id = _venue) then
+		raise exception 'This venue reviews papers here' using errcode = 'RR046';
 	end if;
 
 	-- Build the parallel transactions[] array, one entry per author.

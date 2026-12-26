@@ -722,6 +722,22 @@ export default abstract class CRUD {
 	abstract editVenueVetThanks(id: VenueID, vet: boolean): Promise<Result>;
 	abstract editVenueWelcomeAmount(id: VenueID, amount: number): Promise<Result>;
 	abstract editVenuePaymentFree(id: VenueID, paymentFree: boolean): Promise<Result>;
+	/** Let a venue host reviewing here, or stop it (#59). Stewards only. Stopping also turns
+	 * hosting off for the venue's new papers. */
+	abstract setVenueHostingEnabled(id: VenueID, enabled: boolean): Promise<Result>;
+	/** Choose whether a venue's new papers are reviewed here or in its own system. Admins only,
+	 * and only once a steward has enabled it, a manuscript ID pattern is set, and two people
+	 * could cover for each other. */
+	abstract setVenueHostsReviews(id: VenueID, hosts: boolean): Promise<Result>;
+	/** The people who could handle any paper at a venue: its admins and active editors. Empty
+	 * for anyone but the venue's admins and stewards. */
+	abstract getVenueCover(
+		id: VenueID
+	): Promise<ReadResult<Pick<ScholarRow, 'id' | 'name'>[] | null>>;
+	/** Set or clear (null) how hosted papers are numbered; see validManuscriptIDPattern. */
+	abstract editVenueManuscriptIDPattern(id: VenueID, pattern: string | null): Promise<Result>;
+	/** Whether review of a hosted paper waits until every author has paid. */
+	abstract editVenueReviewWaitsForPayment(id: VenueID, waits: boolean): Promise<Result>;
 	abstract editVenueTransactionReminderFrequency(id: VenueID, days: number): Promise<Result>;
 
 	abstract createRole(id: VenueID, name: string): Promise<Result<RoleRow>>;

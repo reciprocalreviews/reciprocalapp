@@ -1594,10 +1594,18 @@
 				"inactive": "This venue is **inactive**, so only its admins can see its details. Their message: *{message}*",
 				"inactivePrompt": "This venue is **inactive**, so only admins can see it. Everyone else sees the message you set in settings.",
 				"closedToSubmissions": "This venue is inactive, so it isn't taking submissions. Activate it in settings to open it.",
+				"hostsReviews": "This venue reviews papers on Reciprocal Reviews, and its submission form isn't ready yet.",
 				"inactiveParticipant": "This venue is **inactive**, so it isn't taking new submissions, volunteers, or offers. You can still finish your work on submissions under review. The admins' message: *{message}*",
 				"merging": "This venue's currency is being merged into another, so payments and charges are paused. This usually takes a few minutes."
 			},
+			"checkbox": {
+				"hostingEnabled": "**Hosting enabled**: This venue's admins can choose to review papers on Reciprocal Reviews."
+			},
 			"card": {
+				"hosting": {
+					"header": "Host reviewing",
+					"note": "let this venue review papers here"
+				},
 				"setup": {
 					"header": "Setup",
 					"note": "Steps to get your venue ready for volunteers and submissions"
@@ -1680,6 +1688,7 @@
 				"defaultEditor": "Default editor",
 				"compensation": "Tokens",
 				"reviewing": "Reviewing",
+				"hosting": "Where reviewing happens",
 				"visibility": "Visibility",
 				"preferenceLevels": "Interest levels",
 				"declineReasons": "Decline reasons",
@@ -1701,7 +1710,10 @@
 				"addressAvailable": "**{address}** is free.",
 				"addressTaken": "Another venue is already at **{address}**.",
 				"addressRequiredToActivate": "Choose a web address in the [Name](#web-address) step before activating this venue, so every link anyone sends about it is one they can read.",
-				"adminMints": "One of this venue's admins also mints its currency. That's allowed, and for a small community it may be the only way to have a currency at all — but everyone else who visits this venue sees a note saying so, because minting the money of a venue you run invites doubt even when nothing is wrong. If someone outside the venue's admins is willing to hold it, hand the currency over on the [currency page](/currency/{currency})."
+				"adminMints": "One of this venue's admins also mints its currency. That's allowed, and for a small community it may be the only way to have a currency at all — but everyone else who visits this venue sees a note saying so, because minting the money of a venue you run invites doubt even when nothing is wrong. If someone outside the venue's admins is willing to hold it, hand the currency over on the [currency page](/currency/{currency}).",
+				"hostingNeedsPattern": "Set a manuscript ID pattern to review papers here.",
+				"hostingNeedsCover": "Two people must each be able to handle a paper the other can't. Add another admin, or an editor who has accepted the role.",
+				"hostingLostCover": "Only one person can handle papers here, so nobody could handle one they wrote. Add another admin, or an editor who has accepted the role."
 			},
 			"card": {
 				"economics": {
@@ -1747,6 +1759,11 @@
 					"label": "Short name",
 					"placeholder": "ToK",
 					"invalid": "Use 20 characters or fewer. Leave it empty to show the full title."
+				},
+				"manuscriptIDPattern": {
+					"label": "Manuscript ID pattern",
+					"placeholder": "ToK-{year}-{number}",
+					"invalid": "Use 40 characters or fewer: letters, numbers, periods, hyphens and underscores, with {number} exactly once and {year} if you like."
 				},
 				"reviewSystemURL": {
 					"label": "Reviewing system URL",
@@ -1842,12 +1859,16 @@
 				"inactive": "**Inactive venue**: Volunteering, submissions, and other scholar activity are paused.",
 				"anonymousAssignments": "**Anonymous assignments**: Reviewer assignments are hidden from a submission's authors and from conflicted scholars.",
 				"vetThanks": "**Vet thank-you notes**: An admin or editor must approve an author's thank-you note before it is shared with reviewers.",
+				"hostsReviews": "**Review papers here**: New papers are submitted and reviewed on Reciprocal Reviews.",
+				"reviewWaitsForPayment": "**Review waits for payment**: Nobody is assigned to review a paper until every author has paid their share.",
 				"paymentFree": {
 					"label": "**Token-based venue**: Authors pay tokens to submit and reviewers are compensated with tokens.",
 					"note": "**Payment-free venue**: Scholars submit and review for free. Currency, costs, and compensation are hidden."
 				}
 			},
 			"paragraph": {
+				"hosting": "This venue can review papers on Reciprocal Reviews instead of in another system. Changing this affects new papers only; papers already under way finish where they started.",
+				"hostingCover": "These people could handle any paper they have no conflict with:",
 				"reviewSystemURL": "Optional. Where your reviewing happens, such as your ScholarOne or OpenReview site. It's linked beside Reciprocal Reviews' assign buttons, as a reminder to assign there too. **Everyone assigned to a submission sees it too**, by email and on the submission's page, so they can find the manuscript. Use an address reviewers can open.",
 				"replyEmails": "Optional. Replies to emails about this venue go to these addresses, such as your editorial office and an editor. Separate them with commas, and put the most important first, because some email apps reply only to that one. With none, replies go to the venue's first admin with a verified email. Check them carefully, because we don't confirm them. **They're public**: they appear at the bottom of those emails.",
 				"defaultEditor": "The default editor is assigned every new submission they could edit. Without one, a new submission is assigned automatically only when exactly one editor could take it.",
@@ -3367,6 +3388,13 @@
 		"EditVenueVetThanks": "Unable to update the thank-you vetting setting",
 		"EditVenueWelcomeAmount": "Unable to edit the welcome amount",
 		"EditVenuePaymentFree": "Unable to change the payment mode",
+		"EditVenueHosting": "Unable to change where reviewing happens",
+		"EditVenueManuscriptIDPattern": "Unable to edit the manuscript ID pattern",
+		"HostingNotSteward": "Only stewards can let a venue review papers here.",
+		"HostingNotEnabled": "A steward hasn't enabled reviewing here for this venue.",
+		"HostingNeedsPattern": "Set a manuscript ID pattern to review papers here.",
+		"HostingNeedsCover": "Two people must each be able to handle a paper the other can't. Add another admin, or an editor who has accepted the role.",
+		"VenueHostsReviews": "This venue reviews papers here, so papers from another system can't be recorded.",
 		"EditVenueTransactionReminderFrequency": "Unable to update the transaction reminder frequency",
 		"EditRoleTakesOffers": "Unable to change whether this role takes offers",
 		"EditRoleDesiredAssignments": "Unable to set desired assignments",

@@ -85,7 +85,6 @@ select policies_are(
 	'public', 'submissions',
 	array[
 		'admins, authors, assigned, and volunteers can view submissions',
-		'anyone can create submissions, admins and editors for imports',
 		'authors and editors can update submissions',
 		'submissions cannot be deleted'
 	]
@@ -269,15 +268,20 @@ select isnt_empty(
 );
 
 -- ---- INSERT -------------------------------------------------------------------
--- Any authenticated scholar may create a submission.
+-- Clients create submissions only through create_submission and bulk_import_submissions, which
+-- check the authors and take the payment. A direct insert could claim any of it.
 select tests.authenticate_as(:'outsider');
-select lives_ok(
+select throws_ok(
 	$$ insert into public.submissions (venue, externalid, submission_type, authors, payments, transactions)
 	   values ( $$ || quote_literal(:'ven') || $$, 'new-ext', $$ || quote_literal(:'styp') || $$,
 	            array[ $$ || quote_literal(:'outsider') || $$ ]::uuid[],
 	            array[0], array['00000000-0000-0000-0000-000000000000'::uuid]) $$,
-	'any authenticated scholar can create a submission'
+	'42501',
+	null,
+	'a scholar cannot insert a submission directly'
 );
+select tests.clear_authentication();
+reset role;
 
 -- Manuscript IDs are stored trimmed (submissions_externalid_trimmed): lookups match them
 -- exactly, so a stray space made a paid submission unfindable.
@@ -301,7 +305,7 @@ select throws_ok(
 	'a manuscript ID with leading whitespace is refused'
 );
 
--- Anonymous visitors are not granted the INSERT policy (it is to authenticated).
+-- Nor can anonymous visitors.
 select tests.authenticate_as_anon();
 select throws_ok(
 	$$ insert into public.submissions (venue, externalid, submission_type, authors, payments, transactions)

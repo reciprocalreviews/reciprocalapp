@@ -46,7 +46,8 @@ export type TransactionID = TransactionRow['id'];
 export type TokenID = Tables['tokens']['Row']['id'];
 export type TokenRow = Tables['tokens']['Row'];
 export type TransactionStatus = Database['public']['Enums']['transaction_status'];
-export type SubmissionRow = Tables['submissions']['Row'];
+/** Without `submitter`, which no client may read: it names an author. */
+export type SubmissionRow = Omit<Tables['submissions']['Row'], 'submitter'>;
 export type SubmissionID = SubmissionRow['id'];
 export type SubmissionStatus = Database['public']['Enums']['submission_status'];
 export type AssignmentRow = Tables['assignments']['Row'];

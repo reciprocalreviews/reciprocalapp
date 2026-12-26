@@ -1445,6 +1445,9 @@ export type LocaleText = {
 				/** In place of the new-submission and import forms while the venue is inactive,
 				 * for someone who reached them by a saved link. */
 				closedToSubmissions: string;
+				/** In place of the submission form at a venue that reviews papers here, until that
+				 * form exists. */
+				hostsReviews: string;
 				/** On the landing page of an inactive venue, for someone who is not an admin but
 				 * still has work under way there. Takes {message}, the admins' message. */
 				inactiveParticipant: string;
@@ -1465,7 +1468,13 @@ export type LocaleText = {
 				compensationManuscript: TextFieldText;
 				compensationNote: TextFieldText;
 			};
+			checkbox: {
+				/** On the steward's card: whether this venue may review papers here. */
+				hostingEnabled: string;
+			};
 			card: {
+				/** Shown only to stewards: whether this venue may host reviewing. */
+				hosting: CardText;
 				setup: CardText;
 				gift: CardText & { purpose: string; success: string };
 			};
@@ -1573,6 +1582,8 @@ export type LocaleText = {
 				compensation: string;
 				/** The step holding the next four, all about how reviewing works here. */
 				reviewing: string;
+				/** Whether papers are reviewed here or in another system (#59). */
+				hosting: string;
 				visibility: string;
 				preferenceLevels: string;
 				/** Section header for the venue's decline reasons (#218). */
@@ -1593,6 +1604,12 @@ export type LocaleText = {
 				 * only minter — but visitors see a notice saying so, and the admin should
 				 * know that and be able to hand the currency over. */
 				adminMints: string;
+				/** Hosting can't be turned on: no manuscript ID pattern is set. */
+				hostingNeedsPattern: string;
+				/** Hosting can't be turned on: fewer than two people could handle papers. */
+				hostingNeedsCover: string;
+				/** The venue hosts reviewing but has dropped below two such people. */
+				hostingLostCover: string;
 				unknownVenue: string;
 				logIn: string;
 				adminsOnly: string;
@@ -1620,6 +1637,8 @@ export type LocaleText = {
 				 * would not fit. `invalid` states the length cap, since the field is where
 				 * someone meets it. */
 				shortName: TextFieldText & { invalid: string };
+				/** How papers reviewed here are numbered. `invalid` states the format rule. */
+				manuscriptIDPattern: TextFieldText & { invalid: string };
 				/** The optional address of the venue's reviewing system, linked from the pages
 				 * where approvers assign. `invalid` says what the database refuses. */
 				reviewSystemURL: TextFieldText & { invalid: string };
@@ -1666,11 +1685,19 @@ export type LocaleText = {
 				inactive: string;
 				anonymousAssignments: string;
 				vetThanks: string;
+				/** Checked means new papers are submitted and reviewed here. */
+				hostsReviews: string;
+				/** Whether review waits until every author has paid their share. */
+				reviewWaitsForPayment: string;
 				/** `label` is the checkbox label (checked = payments on); `note`
 				 * describes the payment-free state, shown only when unchecked. */
 				paymentFree: { label: string; note: string };
 			};
 			paragraph: {
+				/** Introduces the choice of where reviewing happens, and what it does not change. */
+				hosting: string;
+				/** Precedes the names of everyone who could handle any paper. */
+				hostingCover: string;
 				/** Above the reviewing system URL field: what it is and where it is shown. */
 				reviewSystemURL: string;
 				/** Below the reply address field: what it does, and what happens without one. */
@@ -3171,6 +3198,18 @@ export type LocaleText = {
 		EditVenueVetThanks: string;
 		EditVenueWelcomeAmount: string;
 		EditVenuePaymentFree: string;
+		EditVenueHosting: string;
+		EditVenueManuscriptIDPattern: string;
+		/** RR010: only stewards let a venue host reviewing here. */
+		HostingNotSteward: string;
+		/** RR043: no steward has enabled hosting for this venue. */
+		HostingNotEnabled: string;
+		/** RR044: hosting needs a manuscript ID pattern. */
+		HostingNeedsPattern: string;
+		/** RR045: hosting needs two people who could each handle a paper the other can't. */
+		HostingNeedsCover: string;
+		/** RR046: a paper was recorded at a venue that takes its papers here. */
+		VenueHostsReviews: string;
 		EditVenueTransactionReminderFrequency: string;
 		EditRoleTakesOffers: string;
 		EditRoleDesiredAssignments: string;

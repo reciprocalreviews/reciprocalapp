@@ -35,6 +35,15 @@
 			testid="venue-closed-to-submissions"
 		/>
 	</Page>
+{:else if venue.hosts_reviews}
+	<!-- Papers reviewed here are submitted through a form of their own (#291), not recorded
+	     from another system with this one. -->
+	<Page {title} context={venueBarName(venue)}>
+		<Feedback
+			text={(l) => l.page.venue.feedback.hostsReviews}
+			testid="venue-hosts-reviews-notice"
+		/>
+	</Page>
 {:else}
 	<Page {title} context={venueBarName(venue)}>
 		<NewSubmission

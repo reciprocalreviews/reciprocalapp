@@ -11,7 +11,8 @@ import {
 	validReplyEmails,
 	validReviewSystemURL,
 	validURL,
-	validVenueSlug
+	validVenueSlug,
+	validManuscriptIDPattern
 } from './validation';
 
 describe('validInteger', () => {
@@ -292,5 +293,22 @@ describe('validReviewSystemURL', () => {
 	test('refuses characters that would end a link or an attribute early', () => {
 		for (const bad of [' ', '(', ')', '<', '>', '"', "'", '`', '\\'])
 			expect(validReviewSystemURL(`https://example.com/a${bad}b`)).toBe(false);
+	});
+});
+
+describe('validManuscriptIDPattern', () => {
+	test.each([
+		['ToK-{year}-{number}', true],
+		['{number}', true],
+		['tok.{number}_{year}', true],
+		['', false],
+		['ToK-{year}', false],
+		['{number}-{number}', false],
+		['ToK {number}', false],
+		['ToK-{month}-{number}', false],
+		['ToK/{number}', false],
+		[`${'a'.repeat(33)}{number}`, false]
+	])('%s is %s', (pattern, expected) => {
+		expect(validManuscriptIDPattern(pattern)).toBe(expected);
 	});
 });

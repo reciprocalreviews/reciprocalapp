@@ -117,6 +117,17 @@ export function validVenueSlug(text: string) {
 	);
 }
 
+/** How a venue numbers the papers it reviews here, such as `ToK-{year}-{number}`. `{number}`
+ * appears exactly once, so no two papers share an ID; everything else is safe in an address.
+ * Kept in step with `venues_manuscript_id_pattern_check` in supabase/schemas/venues.sql. */
+export function validManuscriptIDPattern(text: string) {
+	return (
+		text.length <= 40 &&
+		text.split('{number}').length === 2 &&
+		/^[A-Za-z0-9._-]*$/.test(text.replaceAll('{number}', '').replaceAll('{year}', ''))
+	);
+}
+
 /** Propose a web address from a venue's title, so an admin starts from something rather
  * than a blank field. Best effort: what comes back may still be invalid (a title of "AI"
  * has no four-character address in it), and the field validates it like anything typed. */
