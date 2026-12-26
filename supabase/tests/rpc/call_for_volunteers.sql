@@ -308,10 +308,12 @@ select is(
 -- Four: the admin's send reaches r1 and r2 again but not the EDITOR. The editor is an active,
 -- accepted volunteer of the role that takes offers, but also holds the venue's top role, which takes
 -- no offers, so they are skipped even when someone else is the sender. Counted as the
--- owner: the admin reads only the mail they sent themselves.
+-- owner, since the admin reads only the mail they sent themselves, and for this venue,
+-- since the owner also sees every other venue's mail.
 select tests.clear_authentication();
 select is(
-	(select count(*)::integer from public.emails where event = 'CallForVolunteers'),
+	(select count(*)::integer from public.emails
+	 where event = 'CallForVolunteers' and venue = :'ven'),
 	4,
 	'a second call for volunteers is not rate limited'
 );
