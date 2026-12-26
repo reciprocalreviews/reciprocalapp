@@ -231,15 +231,6 @@ from
 	service_role;
 
 revoke
-execute on function public.authors_can_cover (
-	_currency uuid,
-	_scholars uuid[],
-	_amounts integer[]
-)
-from
-	service_role;
-
-revoke
 execute on function public.backfill_orcid_profiles (_limit integer)
 from
 	service_role;

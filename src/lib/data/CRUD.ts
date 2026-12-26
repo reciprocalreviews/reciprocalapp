@@ -243,14 +243,6 @@ export type EnsureScholarOutcome = 'exists' | 'created' | 'orcid_conflict' | 'no
 
 export type Charge = { scholar: string; payment: number | undefined };
 
-/** Whether one author can cover the charge proposed for them.
- *
- * `covered: undefined` means the scholar could not be resolved at all;
- * `false` means they hold too little. Deliberately a boolean rather than the
- * remaining balance: the form only ever needed to name who cannot pay, and the
- * submitter is not entitled to know how much anybody else holds (#109). */
-export type ChargeCoverage = { scholar: string; covered: boolean | undefined };
-
 export type ImportedSubmission = {
 	title: string;
 	externalID: string;
@@ -527,20 +519,18 @@ export default abstract class CRUD {
 		submissions: SubmissionID[]
 	): Promise<Result<BulkSubmissionRow[]>>;
 
-	/** Check whether the given scholars have enough tokens for the given payments,
-	 * denominated in the given currency. True if so, and a per-scholar can/cannot
-	 * otherwise. The currency is required: a balance is only meaningful within one,
-	 * and counting a scholar's holdings across all of them makes this disagree with
-	 * the create_submission RPC that ultimately decides.
+	/** Check that every charge names a scholar, and that the submitter holds enough of the
+	 * currency for their own. True if so, false if the submitter is short, and an error if
+	 * somebody can't be found.
 	 *
-	 * Answers can/cannot rather than by-how-much. Balances are private (#109) and a
-	 * submitter is not in the audience for their co-authors' — being named on a
-	 * manuscript together confers nothing. The form never displayed the number
-	 * anyway; it only ever named who was short. */
+	 * Says nothing about whether a co-author can pay. Balances are private (#109), and any
+	 * answer about somebody else's, asked often enough, gives it away. Nor does submitting
+	 * need one: a co-author's charge waits for their approval. */
 	abstract verifyCharges(
 		charges: Charge[],
-		currency: CurrencyID
-	): Promise<Result<true | ChargeCoverage[] | undefined>>;
+		currency: CurrencyID,
+		submitter: ScholarID
+	): Promise<Result<boolean>>;
 
 	abstract registerScholar(scholar: ScholarRow): Scholar;
 

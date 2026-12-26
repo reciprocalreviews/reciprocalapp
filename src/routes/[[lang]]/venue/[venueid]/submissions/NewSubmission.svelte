@@ -186,29 +186,23 @@
 		return id.trim().length > 0;
 	}
 
+	/** Whether the submitter pays part of the cost, and whether anyone else does. */
+	let userPays = $derived(
+		effectiveCharges.some((c, i) => c.payment > 0 && searches[i]?.id === user)
+	);
+	let othersPay = $derived(
+		effectiveCharges.some((c, i) => c.payment > 0 && searches[i]?.id !== user)
+	);
+
 	async function checkAffordability() {
 		affordable = undefined;
-		const { data, error } = await db().verifyCharges(effectiveCharges, venue.currency);
+		if (user === null) return;
+		const { data, error } = await db().verifyCharges(effectiveCharges, venue.currency, user);
 
 		if (error) affordable = () => error.message;
-		else if (data === undefined) {
-			affordable = (l) => l.page.newSubmission.error.balanceCheck;
-		} else if (data !== true) {
-			const notFound = data
-				.filter((result) => result.covered === undefined)
-				.map((result) => result.scholar);
-			const short = data
-				.filter((result) => result.covered === false)
-				.map((result) => result.scholar);
-			if (notFound.length > 0)
-				affordable = (l) =>
-					l.page.newSubmission.error.notFound.replace('{scholars}', notFound.join(', '));
-			else if (short.length > 0)
-				affordable = (l) =>
-					l.page.newSubmission.error.insufficentFunds.replace('{short}', short.join(', '));
-		} else {
-			affordable = true;
-		}
+		else if (data === undefined) affordable = (l) => l.page.newSubmission.error.balanceCheck;
+		else if (data) affordable = true;
+		else affordable = (l) => l.page.newSubmission.error.insufficentFunds;
 	}
 
 	function validSubmission(title: string, externalID: string, charges: Charge[], cost: number) {
@@ -430,10 +424,14 @@
 			/>
 		{:else}
 			<Note path={(l) => l.page.newSubmission.note.balance} />
+			{#if othersPay}
+				<!-- Shown whatever co-authors hold: saying who is short would reveal their balance. -->
+				<Note path={(l) => l.page.newSubmission.note.othersShort} />
+			{/if}
 
 			<Button
-				strings={(l) => l.page.newSubmission.button.checkBalances}
-				testid="check-balances"
+				strings={(l) => l.page.newSubmission.button.checkPayments}
+				testid="check-payments"
 				active={validChargeFormat(effectiveCharges) &&
 					validCharge(effectiveCharges, cost) &&
 					affordable !== true}
@@ -464,7 +462,14 @@
 					</div>
 				{/each}
 			{:else if affordable === true}
-				<Feedback text={(l) => l.page.newSubmission.feedback.sufficientBalance} />
+				<Feedback
+					text={(l) =>
+						!othersPay
+							? l.page.newSubmission.feedback.sufficientBalance
+							: userPays
+								? l.page.newSubmission.feedback.sufficientShare
+								: l.page.newSubmission.feedback.othersPay}
+				/>
 			{/if}
 		{/if}
 

@@ -571,7 +571,9 @@
 				"notLoggedIn": "[Log in](/login) to pay for a submission.",
 				"duplicateScholars": "Authors must be unique.",
 				"incompletePayment": "{deficit} more tokens to add.",
-				"sufficientBalance": "The paying authors have enough tokens for this submission.",
+				"sufficientBalance": "You have enough tokens for this submission.",
+				"sufficientShare": "You have enough tokens for your share. Your co-authors will be emailed to approve theirs.",
+				"othersPay": "Every author has an account. Those paying will be emailed to approve their charges.",
 				"onlyAuthors": "Only authors of a submission can create a submission."
 			},
 			"button": {
@@ -583,9 +585,9 @@
 					"tip": "Add another author to the submission",
 					"label": "Add author"
 				},
-				"checkBalances": {
-					"tip": "Check that each author paying tokens has enough; co-authors paying nothing aren't checked",
-					"label": "Check paying authors' balances"
+				"checkPayments": {
+					"tip": "Check that every author has an account and that you have enough tokens for your own share",
+					"label": "Check payments"
 				},
 				"submit": {
 					"tip": "Record this submission and ask its paying authors to approve their charges",
@@ -600,7 +602,8 @@
 				"payment": "If you're the only author, you pay the whole cost. With co-authors, split it among those paying; co-authors paying nothing stay at 0. The total must equal the submission cost.",
 				"authors": "List every co-author who has an account, even those not contributing — this lets editors and the platform identify conflicts of interest with potential reviewers. Co-authors without a Reciprocal Reviews account can't be listed; leave them off.",
 				"onBehalf": "You administer this venue, so you can record a submission on behalf of its authors. List the authors themselves, not yourself — the author list is what conflict of interest checks read. Each paying author will be emailed to approve their charge.",
-				"balance": "Check the paying authors' balances to enable submission.",
+				"balance": "Check the payments to enable submission.",
+				"othersShort": "If a co-author doesn't have enough tokens, this submission stays unpaid until they do, so check with them first.",
 				"approve": "Each paying author will need to approve their payment. Non-paying co-authors don't owe anything, so no approval is needed from them.",
 				"earnTokens": "Short on tokens? [Volunteer to review for this venue]({venue}) to earn them — reviewing is how tokens enter the community.",
 				"convert": "You hold {held} {name} tokens, which convert to as many as {gets} {currency} tokens. [Convert them]({link}), then check again."
@@ -637,8 +640,7 @@
 			"cost": "Submitting a **{type}** costs **{cost}** tokens, split among the paying authors below.",
 			"error": {
 				"balanceCheck": "An error occurred while checking balances.",
-				"notFound": "These scholars were not found: {scholars}.",
-				"insufficentFunds": "These scholars do not have enough tokens: {short}."
+				"insufficentFunds": "You don't have enough tokens for your share."
 			},
 			"fixedPayment": "{cost} tokens"
 		},

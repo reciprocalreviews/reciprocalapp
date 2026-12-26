@@ -4544,7 +4544,7 @@
                     "addAuthor": {
                       "$ref": "#/definitions/ButtonText"
                     },
-                    "checkBalances": {
+                    "checkPayments": {
                       "$ref": "#/definitions/ButtonText"
                     },
                     "removeAuthor": {
@@ -4561,7 +4561,7 @@
                   "required": [
                     "removeAuthor",
                     "addAuthor",
-                    "checkBalances",
+                    "checkPayments",
                     "submit",
                     "submitFree"
                   ],
@@ -4579,14 +4579,10 @@
                     },
                     "insufficentFunds": {
                       "type": "string"
-                    },
-                    "notFound": {
-                      "type": "string"
                     }
                   },
                   "required": [
                     "balanceCheck",
-                    "notFound",
                     "insufficentFunds"
                   ],
                   "type": "object"
@@ -4609,7 +4605,16 @@
                     "onlyAuthors": {
                       "type": "string"
                     },
+                    "othersPay": {
+                      "description": "The submitter pays nothing; others pay it all.",
+                      "type": "string"
+                    },
                     "sufficientBalance": {
+                      "description": "The submitter can pay, and nobody else is paying.",
+                      "type": "string"
+                    },
+                    "sufficientShare": {
+                      "description": "The submitter can pay their share; co-authors pay the rest.",
                       "type": "string"
                     }
                   },
@@ -4619,6 +4624,8 @@
                     "duplicateScholars",
                     "incompletePayment",
                     "sufficientBalance",
+                    "sufficientShare",
+                    "othersPay",
                     "onlyAuthors"
                   ],
                   "type": "object"
@@ -4714,6 +4721,10 @@
                       "description": "Shown to a venue admin, who may record a submission on behalf of its authors: the author rows are theirs to fill in, not the admin's.",
                       "type": "string"
                     },
+                    "othersShort": {
+                      "description": "Shown whenever someone other than the submitter pays, whatever they hold: the submitter isn't told whether a co-author can.",
+                      "type": "string"
+                    },
                     "payment": {
                       "type": "string"
                     }
@@ -4723,6 +4734,7 @@
                     "authors",
                     "onBehalf",
                     "balance",
+                    "othersShort",
                     "approve",
                     "earnTokens",
                     "convert"

@@ -115,11 +115,9 @@ test('author can create a two-author submission splitting the cost', async ({ pa
 	await page.getByTestId('payment-slider-0').fill('5');
 	await page.getByTestId('payment-slider-1').fill('5');
 
-	// Check that both authors can afford the payment. It should be enabled
-	await page.getByTestId('check-balances').click();
-	await expect(
-		page.locator('text=The paying authors have enough tokens for this submission.')
-	).toBeVisible();
+	// Author1 can pay their own share. Nothing is said about whether author2 can.
+	await page.getByTestId('check-payments').click();
+	await expect(page.locator('text=You have enough tokens for your share.')).toBeVisible();
 
 	// Submit and verify redirect to the new submission page. We need a more
 	// generous URL-wait timeout than the action default because the underlying
@@ -146,6 +144,54 @@ test('author can create a two-author submission splitting the cost', async ({ pa
 		.toBe('1');
 	await page.waitForURL(/\/venue\/.+\/submission\/.+/, { timeout: 30_000 });
 
+	await logout(page);
+});
+
+test('a submitter is not told whether a co-author can pay', async ({ page, context }) => {
+	// Holds none of this currency in the seed, and nothing in the suite pays them any.
+	const BROKE = { email: 'o.access@uni.edu', orcid: '0000-0001-2346-0006' };
+	expect(
+		sql(
+			`select count(*) from public.tokens t join public.scholars s on s.id = t.scholar where s.email = '${BROKE.email}' and t.currency = '${SEED.currency}';`
+		)
+	).toBe('0');
+	const externalID = `TOK-SHORT-${Date.now()}`;
+
+	await login('author1@uni.edu', page, context);
+	await page.goto(`/venue/${VENUE_PATH}/submissions/new`);
+	await page.waitForLoadState('networkidle');
+	await page
+		.getByRole('combobox', { name: 'submission type' })
+		.selectOption({ label: 'Research Article' });
+	await page.getByTestId('submission-title').fill('A co-author without tokens');
+	await page.getByTestId('submission-manuscript-id').fill(externalID);
+	await expect(page.getByTestId('scholar-found-0')).toBeVisible();
+	await page.getByTestId('add-author').click();
+	await page.getByTestId('author-orcid-1').fill(BROKE.orcid);
+	await page.getByTestId('author-orcid-1').blur();
+	await expect(page.getByTestId('scholar-found-1')).toBeVisible();
+
+	// The warning is about any co-author who pays, so it appears before any check.
+	const warning = page.getByText("If a co-author doesn't have enough tokens");
+	await expect(warning).toHaveCount(0);
+	await page.getByTestId('payment-slider-0').fill('9');
+	await page.getByTestId('payment-slider-1').fill('1');
+	await expect(warning).toBeVisible();
+
+	await page.getByTestId('check-payments').click();
+	await expect(page.getByText('You have enough tokens for your share.')).toBeVisible();
+	const submit = page.getByTestId('submit-submission');
+	await expect(submit).toBeEnabled();
+	await page.waitForTimeout(200);
+	await submit.click();
+	await page.waitForURL(/\/venue\/.+\/submission\/.+/, { timeout: 30_000 });
+
+	// The submitter has paid, and the co-author's charge waits for them.
+	expect(
+		sql(
+			`select string_agg(t.status::text, ',' order by t.status::text) from public.transactions t join public.submissions s on s.id = t.submission where s.externalid = '${externalID}';`
+		)
+	).toBe('approved,proposed');
 	await logout(page);
 });
 
@@ -181,10 +227,8 @@ test('author can link a resubmission to a prior submission and is charged the re
 	await page.getByTestId('author-orcid-0').blur();
 	await expect(page.getByTestId('scholar-found-0')).toBeVisible();
 
-	await page.getByTestId('check-balances').click();
-	await expect(
-		page.locator('text=The paying authors have enough tokens for this submission.')
-	).toBeVisible();
+	await page.getByTestId('check-payments').click();
+	await expect(page.locator('text=You have enough tokens for this submission.')).toBeVisible();
 
 	const submitOriginal = page.getByTestId('submit-submission');
 	await expect(submitOriginal).toBeEnabled({ timeout: 5_000 });
@@ -234,10 +278,8 @@ test('author can link a resubmission to a prior submission and is charged the re
 	await page.getByTestId('author-orcid-0').blur();
 	await expect(page.getByTestId('scholar-found-0')).toBeVisible();
 
-	await page.getByTestId('check-balances').click();
-	await expect(
-		page.locator('text=The paying authors have enough tokens for this submission.')
-	).toBeVisible();
+	await page.getByTestId('check-payments').click();
+	await expect(page.locator('text=You have enough tokens for this submission.')).toBeVisible();
 
 	const submitResubmission = page.getByTestId('submit-submission');
 	await expect(submitResubmission).toBeEnabled({ timeout: 5_000 });

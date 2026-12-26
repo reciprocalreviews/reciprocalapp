@@ -75,7 +75,6 @@ import CRUD, {
 	type RoleAnswers,
 	type CallForVolunteersStatus,
 	type Charge,
-	type ChargeCoverage,
 	type EnsureScholarOutcome,
 	type ImportedSubmission,
 	type MarkSubmissionDoneOutcome,
@@ -2646,74 +2645,27 @@ export default class SupabaseCRUD extends CRUD {
 
 	async verifyCharges(
 		charges: Charge[],
-		currency: CurrencyID
-	): Promise<Result<true | ChargeCoverage[] | undefined>> {
-		// First, find the scholars with the specified ORCIDs.
+		currency: CurrencyID,
+		submitter: ScholarID
+	): Promise<Result<boolean>> {
 		const { data: scholars, error: scholarsError } = await this.convertORCIDsToScholars(
 			charges.map((charge) => charge.scholar)
 		);
-
 		if (scholarsError) return { error: scholarsError };
 
-		// Find the scholars that weren't found.
-		if (scholars === undefined) return { data: undefined };
-		if (scholars.length < charges.length)
-			return {
-				data: charges.map((charge) => ({
-					scholar: charge.scholar,
-					// Resolvable but unchecked, versus not a scholar at all. The caller
-					// reports the latter separately, so it must stay distinguishable.
-					covered: scholars.some((s) => s.orcid === charge.scholar) ? true : undefined
-				}))
-			};
+		// Only the submitter's own share is checked. It is the only one create_submission
+		// moves, and theirs is the only balance they may read.
+		const orcid = scholars?.find((scholar) => scholar.id === submitter)?.orcid;
+		const payment = charges.find((charge) => charge.scholar === orcid)?.payment ?? 0;
+		if (payment === 0) return { data: true };
 
-		// Answered in the database, per author, as a yes/no — IN THIS VENUE'S
-		// CURRENCY. The currency filter is not optional: a balance is meaningless
-		// without one, and counting a scholar's holdings across all currencies made
-		// this disagree with the create_submission RPC that ultimately decides, so
-		// the check passed and the submission was then rejected with RR003.
-		//
-		// A yes/no rather than the balances themselves, because balances are private
-		// (#109) and co-authorship puts nobody in the audience for anybody's. It also
-		// keeps working: scholar_balances would rightly return the submitter nothing
-		// about their co-authors, and this would then report every one of them as
-		// unable to pay. The form never showed the number — only who was short.
-		const resolvable = charges
-			.map((charge) => ({
-				charge,
-				id: scholars.find((scholar) => scholar.orcid === charge.scholar)?.id
-			}))
-			.filter((entry): entry is { charge: Charge; id: ScholarID } => entry.id !== undefined)
-			.filter((entry) => entry.charge.payment !== undefined);
-
-		const { data: coverage, error } = await this.client.rpc('authors_can_cover', {
+		// In THIS VENUE'S currency, as create_submission will count it.
+		const { data: balances, error } = await this.client.rpc('scholar_balances', {
 			_currency: currency,
-			_scholars: resolvable.map((entry) => entry.id),
-			_amounts: resolvable.map((entry) => entry.charge.payment as number)
+			_scholars: [submitter]
 		});
-		if (error) {
-			this.error('LoadToken', error);
-			return { error: { message: 'Missing token' } };
-		}
-
-		const covered = new Map(coverage.map((row) => [row.scholar, row.covered]));
-
-		const results: ChargeCoverage[] = charges.map((charge) => {
-			const scholarID = scholars.find((scholar) => scholar.orcid === charge.scholar)?.id;
-			return {
-				scholar: charge.scholar,
-				// Unresolvable scholar, or a charge with no amount: nothing to check.
-				covered:
-					scholarID === undefined || charge.payment === undefined
-						? undefined
-						: (covered.get(scholarID) ?? false)
-			};
-		});
-
-		if (results.some((result) => result.covered !== true)) return { data: results };
-
-		// Otherwise, all is good.
-		return { data: true };
+		if (error) return this.error('LoadToken', error);
+		return { data: (balances.find((row) => row.scholar === submitter)?.count ?? 0) >= payment };
 	}
 
 	async createSubmission(
@@ -2751,7 +2703,7 @@ export default class SupabaseCRUD extends CRUD {
 			.single();
 		if (venueError) return this.error('LoadVenue', venueError);
 
-		const chargeError = await this.verifyCharges(charges, venueRow.currency);
+		const chargeError = await this.verifyCharges(charges, venueRow.currency, creator);
 		if (chargeError.error) return { error: chargeError.error };
 		if (chargeError.data !== true) return { error: { message: this.locale.error.InvalidCharges } };
 

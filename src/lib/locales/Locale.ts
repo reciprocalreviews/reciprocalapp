@@ -504,13 +504,18 @@ export type LocaleText = {
 				notLoggedIn: string;
 				duplicateScholars: string;
 				incompletePayment: string;
+				/** The submitter can pay, and nobody else is paying. */
 				sufficientBalance: string;
+				/** The submitter can pay their share; co-authors pay the rest. */
+				sufficientShare: string;
+				/** The submitter pays nothing; others pay it all. */
+				othersPay: string;
 				onlyAuthors: string;
 			};
 			button: {
 				removeAuthor: ButtonText;
 				addAuthor: ButtonText;
-				checkBalances: ButtonText;
+				checkPayments: ButtonText;
 				submit: ButtonText;
 				/** The submit button in a payment-free venue. */
 				submitFree: ButtonText;
@@ -522,6 +527,9 @@ export type LocaleText = {
 				 * authors: the author rows are theirs to fill in, not the admin's. */
 				onBehalf: string;
 				balance: string;
+				/** Shown whenever someone other than the submitter pays, whatever they hold: the
+				 * submitter isn't told whether a co-author can. */
+				othersShort: string;
 				approve: string;
 				/** Shown when a balance check fails: how to earn the tokens.
 				 * {venue} is the venue's URL. */
@@ -556,7 +564,6 @@ export type LocaleText = {
 			fixedPayment: string;
 			error: {
 				balanceCheck: string;
-				notFound: string;
 				insufficentFunds: string;
 			};
 		};

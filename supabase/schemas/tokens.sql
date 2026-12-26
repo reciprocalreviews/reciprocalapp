@@ -708,49 +708,6 @@ from
 grant
 execute on function public.scholar_balances (uuid, uuid[]) to authenticated;
 
--- authors_can_cover: can each of these scholars afford the charge beside them?
---
--- The new-submission form has to tell a submitter which co-authors cannot cover
--- their share, or the submission fails at create_submission with an RR003 nobody
--- can act on. But the submitter is usually outside the balance audience -- being
--- someone's co-author confers nothing -- so scholar_balances rightly returns them
--- nothing, and the form would report every co-author as broke.
---
--- So this answers the question the form actually asks. It returns a BOOLEAN per
--- author and never an amount: "Amara cannot cover her share" is what the
--- submitter needs, and is strictly less than the exact shortfall the form used to
--- disclose about people who never agreed to share it.
---
--- Deliberately not gated on can_see_balances: a yes/no about a charge the
--- submitter is themselves proposing is a much smaller disclosure than a balance,
--- and gating it would break co-authored submissions entirely.
-create or replace function public.authors_can_cover (
-	_currency uuid,
-	_scholars uuid[],
-	_amounts integer[]
-) returns table (scholar uuid, covered boolean) language sql stable security definer
-set
-	search_path='' as $function$
-	select
-		a.scholar,
-		(
-			select count(*) from public.tokens t
-			where t.currency = _currency and t.scholar = a.scholar
-		) >= a.amount
-	from unnest(_scholars, _amounts) as a (scholar, amount);
-$function$;
-
-alter function public.authors_can_cover (uuid, uuid[], integer[]) OWNER to "postgres";
-
-revoke
-execute on function public.authors_can_cover (uuid, uuid[], integer[])
-from
-	public,
-	anon;
-
-grant
-execute on function public.authors_can_cover (uuid, uuid[], integer[]) to authenticated;
-
 grant all on table public.tokens to anon;
 
 grant all on table public.tokens to authenticated;

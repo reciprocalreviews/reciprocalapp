@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.4 - 2026-12-26
+
+### Changed
+
+- **Submitting no longer reveals whether a co-author has enough tokens.** The form checks only your own share, and co-authors are still emailed to approve theirs.
+
 ## 0.7.3 - 2026-12-26
 
 ### Changed
