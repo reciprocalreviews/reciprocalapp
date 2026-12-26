@@ -15,7 +15,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan (62);
+select plan (63);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -246,6 +246,8 @@ select tests.clear_authentication();
 reset role;
 select id as s5 from ch_scholars where n = 5 \gset
 insert into public.erasures (subject, completed_at) values (:'s3', now());
+-- The list reads the weekly snapshot of balances, so take one of what everyone holds now.
+select public.take_balance_snapshot(clock_timestamp());
 
 select tests.authenticate_as(:'minter');
 select results_eq(
@@ -258,6 +260,22 @@ select is(
 	(select count(*)::int from public.currency_largest_holders(:'cur', 2)), 2,
 	'the list is as long as asked'
 );
+
+-- Live figures would let a minter who wrote a paper see the day its reviewers were paid. Age
+-- s1's row to a week ago: their submission charge five days ago must not show, in either column.
+select tests.clear_authentication();
+reset role;
+update public.balance_snapshots set count = 60, taken_at = now() - interval '7 days'
+where currency = :'cur' and scholar = :'s1';
+select tests.authenticate_as(:'minter');
+select results_eq(
+	format('select balance, last_activity from public.currency_largest_holders(%L, 1)', :'cur'),
+	$$values (60, now() - interval '10 days')$$,
+	'the balance and the date of last activity are both as of the snapshot'
+);
+select tests.clear_authentication();
+reset role;
+select public.take_balance_snapshot(clock_timestamp());
 
 select tests.authenticate_as(:'outsider');
 select throws_ok(
