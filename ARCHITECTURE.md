@@ -13,19 +13,19 @@ Production runtime dependencies are deliberately small. Only three libraries shi
 
 Everything else is build- or test-time tooling. The full set:
 
-| Concern                  | Tool                                           |
-| ------------------------ | ---------------------------------------------- |
-| Frontend framework       | Svelte 5 (runes) + SvelteKit 3                 |
-| Language                 | TypeScript (strict)                            |
-| Hosting                  | Vercel via `@sveltejs/adapter-vercel`          |
-| Database, auth, realtime | Supabase (Postgres + GoTrue + Realtime)        |
-| Edge functions           | Supabase Functions (Deno)                      |
-| Outbound email           | Resend, fronted by an Edge Function            |
-| Unit tests               | Vitest (`src/**/*.unit.ts`)                    |
-| Integration tests        | Playwright, Chromium only (`end2end/`)         |
-| Locale validation        | `ts-json-schema-generator` + `ajv`             |
-| Build runtime            | Node ≥ 22                                      |
-| Code style               | Prettier (tabs, single quotes, 100-char lines) |
+| Concern                  | Tool                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------- |
+| Frontend framework       | Svelte 5 (runes) + SvelteKit 3                                                                    |
+| Language                 | TypeScript 7 (strict); `svelte-check` reads `.svelte` files through `@sveltejs/ts-content-mapper` |
+| Hosting                  | Vercel via `@sveltejs/adapter-vercel`                                                             |
+| Database, auth, realtime | Supabase (Postgres + GoTrue + Realtime)                                                           |
+| Edge functions           | Supabase Functions (Deno)                                                                         |
+| Outbound email           | Resend, fronted by an Edge Function                                                               |
+| Unit tests               | Vitest (`src/**/*.unit.ts`)                                                                       |
+| Integration tests        | Playwright, Chromium only (`end2end/`)                                                            |
+| Locale validation        | `ts-json-schema-generator` + `ajv`                                                                |
+| Build runtime            | Node ≥ 22                                                                                         |
+| Code style               | Prettier (tabs, single quotes, 100-char lines)                                                    |
 
 ## Request flow
 
@@ -1155,7 +1155,7 @@ Each branch push triggers a workflow that runs jobs in this order:
            vercel          ── vercel pull → build → deploy
 ```
 
-`repo-checks` is [ci.yml](.github/workflows/ci.yml) — formatting, generated-type freshness, and `schemas/`-vs-`migrations/` drift — called by both deploy workflows. It triggers on `pull_request` on its own, but `dev` and `main` are pushed to directly, so on the deploy path it only runs because these workflows call it. Without that it never ran on a release at all, which is exactly where a stale `database.ts` or a drifted schema file would first matter.
+`repo-checks` is [ci.yml](.github/workflows/ci.yml) — formatting, type checking, generated-type freshness, and `schemas/`-vs-`migrations/` drift — called by both deploy workflows. It triggers on `pull_request` on its own, but `dev` and `main` are pushed to directly, so on the deploy path it only runs because these workflows call it. Without that it never ran on a release at all, which is exactly where a stale `database.ts` or a drifted schema file would first matter.
 
 Migrations are applied before the Vercel deploy so schema changes are in place before the code that depends on them goes live.
 
@@ -1320,7 +1320,7 @@ the cooldown, and `invariants/erasure.sql` covers the delete that no cascade wou
   click that has to reach a confirm step, because the class going away only proves the root
   mounted, not that the handlers below it are attached.
 - **Combined.** `npm test` runs end2end, then unit, then the pgTAP suites — all three against the one local database, in that order. That is why an e2e test that corrupts shared state is not a local problem: it is the next suite's failure. See the token-ledger rule below.
-- **What gates a pull request.** `ci.yml` (generated types + schema drift), `rls.yml` (all pgTAP), `vitest.yml`, and `locales.yml`. The last two were `workflow_call`-only and so ran first on the push to `dev` — i.e. after review had already passed, which meant a unit test could not actually block the change it was written for. Neither needs Supabase or a browser, so gating on them costs about a minute. Playwright still runs only on the push to `dev`, where the shard matrix is worth its runtime. [pr-target.yml](.github/workflows/pr-target.yml) also runs, but only for pull requests proposing to change `main`; it is not a required check, because a ruleset that requires one requires it of direct pushes too, and `npm run deploy` pushes the release commit to `main` directly.
+- **What gates a pull request.** `ci.yml` (formatting, type checking, generated types + schema drift), `rls.yml` (all pgTAP), `vitest.yml`, and `locales.yml`. The last two were `workflow_call`-only and so ran first on the push to `dev` — i.e. after review had already passed, which meant a unit test could not actually block the change it was written for. Neither needs Supabase or a browser, so gating on them costs about a minute. Playwright still runs only on the push to `dev`, where the shard matrix is worth its runtime. [pr-target.yml](.github/workflows/pr-target.yml) also runs, but only for pull requests proposing to change `main`; it is not a required check, because a ruleset that requires one requires it of direct pushes too, and `npm run deploy` pushes the release commit to `main` directly.
 
 E2E specifics:
 

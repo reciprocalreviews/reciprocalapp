@@ -1,6 +1,6 @@
 {
 	"name": "reciprocalapp",
-	"version": "0.7.2",
+	"version": "0.7.3",
 	"private": true,
 	"scripts": {
 		"prepare": "svelte-kit sync",
@@ -43,6 +43,7 @@
 		"@playwright/test": "^1",
 		"@sveltejs/adapter-vercel": "^7",
 		"@sveltejs/kit": "^3",
+		"@sveltejs/ts-content-mapper": "^0",
 		"@sveltejs/vite-plugin-svelte": "^7",
 		"@types/node": "^26",
 		"ajv-cli": "^5",
@@ -52,9 +53,9 @@
 		"supabase": "^3",
 		"svelte": "^5",
 		"svelte-check": "^4",
-		"ts-json-schema-generator": "^2",
+		"ts-json-schema-generator": "^3",
 		"tslib": "^2",
-		"typescript": "^6",
+		"typescript": "^7",
 		"vercel": "^69",
 		"vite": "^8",
 		"vitest": "^5"
