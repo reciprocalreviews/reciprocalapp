@@ -103,6 +103,8 @@
 		loads,
 		/** The viewer's own accepted volunteer records in this venue */
 		viewerVolunteering,
+		/** Whether the viewer declared a conflict with this submission */
+		viewerConflicted,
 		/** Thank-you notes for this submission, filtered by RLS to the viewer */
 		thanks,
 		/** Assignments the import could not match to a scholar, that this viewer could approve */
@@ -250,17 +252,41 @@
 			: undefined) ?? NullUUID
 	);
 
+	/** Whether the current scholar is recused on this submission: they wrote it, or declared
+	 * a conflict with it. A recused scholar takes no part in handling it, whatever else they
+	 * are at the venue -- the same line the database draws (public.is_recused). */
+	let isRecused = $derived(
+		viewerConflicted ||
+			(submission !== null && scholar !== null && submission.authors.includes(scholar.id))
+	);
+
+	/** Whether a recused viewer would otherwise have handled this submission, and so is owed
+	 * an explanation of why its assignments and controls are missing: a venue admin, or a
+	 * volunteer in the editor role or in a role that approves another. */
+	let recusedFromHandling = $derived(
+		isRecused &&
+			(isAdmin ||
+				(viewerVolunteering ?? []).some(
+					(v) =>
+						v.accepted === 'accepted' &&
+						(roles ?? []).some(
+							(r) => (r.id === v.roleid && r.priority === 0) || r.approver === v.roleid
+						)
+				))
+	);
+
 	/** Whether the current scholar has the highest rank role on this submission */
 	let isEditor = $derived(
-		assignments?.some(
-			(a) =>
-				roles !== null &&
-				a.scholar === scholar?.id &&
-				// Only a seat that was approved, as the database requires: a pending offer or
-				// claim in the editor role must not get editing controls that silently fail.
-				a.approved &&
-				roles.some((r) => r.id === a.role && r.priority === 0)
-		)
+		!isRecused &&
+			assignments?.some(
+				(a) =>
+					roles !== null &&
+					a.scholar === scholar?.id &&
+					// Only a seat that was approved, as the database requires: a pending offer or
+					// claim in the editor role must not get editing controls that silently fail.
+					a.approved &&
+					roles.some((r) => r.id === a.role && r.priority === 0)
+			)
 	);
 
 	/** Whether the viewer may refund and remove this submission: a venue admin or a holder of
@@ -462,7 +488,15 @@
 	let rolesScholarCanApprove = $derived(
 		submission !== null && roles !== null
 			? roles.filter((r) =>
-					canApproveAssignment(submission.id, r, roles, scholar?.id ?? null, isAdmin, assignments)
+					canApproveAssignment(
+						submission.id,
+						r,
+						roles,
+						scholar?.id ?? null,
+						isAdmin,
+						assignments,
+						isRecused
+					)
 				)
 			: []
 	);
@@ -839,7 +873,7 @@
 		{#snippet alerts()}
 			<!-- Assignees arrive from an email expecting the manuscript, which is never here. Until
 			     their work is finished, say where it is. -->
-			{#if awaitingWork && venue !== null}
+			{#if awaitingWork && !isRecused && venue !== null}
 				<Alert
 					tone="info"
 					text={(l) =>
@@ -859,11 +893,18 @@
 				<Alert tone="problem" text={completionFeedback} testid="completion-insufficient" />
 			{/if}
 
+			<!-- An admin or editor who wrote this submission, or declared a conflict with it, sees
+			     none of who is handling it and none of the controls. Say why, so the page does not
+			     read as broken. -->
+			{#if recusedFromHandling}
+				<Alert tone="info" text={(l) => l.page.submission.feedback.recused} testid="recused" />
+			{/if}
+
 			<!-- Nobody is editing this submission yet, and this viewer is one of the venue's
 			     editors, so offer to take it. Until someone does, only venue admins can approve
 			     work on it and it cannot be marked done — and before can_claim_editor_role only
 			     a venue admin could seat the first editor. -->
-			{#if editorRole && canClaimEditor(editorRole, scholar?.id ?? null, viewerVolunteering, submissionHasEditor)}
+			{#if editorRole && canClaimEditor(editorRole, scholar?.id ?? null, viewerVolunteering, submissionHasEditor, isRecused)}
 				<Alert
 					tone="attention"
 					text={(l) => l.page.submission.feedback.needsEditor}
@@ -1343,7 +1384,8 @@
 					roles,
 					scholar?.id ?? null,
 					isAdmin,
-					assignments
+					assignments,
+					isRecused
 				)}
 				{#each assigned as assignment}
 					{@const volunteer = getVolunteer(role.id, assignment.scholar)}

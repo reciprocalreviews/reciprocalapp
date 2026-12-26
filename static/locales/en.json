@@ -1269,6 +1269,7 @@
 				"notLoaded": "This submission does not exist or is not visible to you.",
 				"logIn": "[Log in](/login) to see this submission.",
 				"confidential": "You don't have access to this submission.",
+				"recused": "**You're recused from this submission** because you wrote it or declared a conflict with it. You can't see who is assigned to it or manage its reviewing. Another editor or admin handles it.",
 				"missingAuthors": "Unable to find authors.",
 				"noAuthors": "No visible authors found.",
 				"noExpertise": "No expertise provided.",

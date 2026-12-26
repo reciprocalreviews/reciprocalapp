@@ -2829,12 +2829,14 @@ export default class SupabaseCRUD extends CRUD {
 						[submissionTitle, venueRow.title, venuePath(venueRow), submissionID],
 						venue
 					)
-				: await this.emailEditorsOf(venue, venueRow.admins, 'SubmissionNeedsEditor', [
-						submissionTitle,
-						venueRow.title,
-						venuePath(venueRow),
+				: await this.emailEditorsOf(
+						venue,
+						venueRow.admins,
+						'SubmissionNeedsEditor',
+						[submissionTitle, venueRow.title, venuePath(venueRow), submissionID],
+						null,
 						submissionID
-					]);
+					);
 		if (editorResult.notified) notifications.push(...editorResult.notified);
 
 		return { data: submissionID, notified: notifications };
@@ -2924,7 +2926,11 @@ export default class SupabaseCRUD extends CRUD {
 		admins: ScholarID[],
 		template: EmailType,
 		args: string[],
-		except: ScholarID | null = null
+		except: ScholarID | null = null,
+		/** The submission the notice is about, when it is about one. Anyone recused on it --
+		 * an author, or someone with a declared conflict -- is then left out by the database,
+		 * so an editor is never told about the handling of their own submission. */
+		about: SubmissionID | null = null
 	): Promise<Result> {
 		const { data: roles } = await this.client
 			.from('roles')
@@ -2945,7 +2951,7 @@ export default class SupabaseCRUD extends CRUD {
 			...new Set([...(volunteers ?? []).map((v) => v.scholarid), ...admins])
 		].filter((scholar) => scholar !== except);
 		if (recipients.length === 0) return {};
-		return this.emailScholars(recipients, template, args, venue);
+		return this.queueEmail(template, args, { scholars: recipients, venue, submission: about });
 	}
 
 	async bulkImportSubmissions(
@@ -4212,7 +4218,8 @@ export default class SupabaseCRUD extends CRUD {
 						venuePath(venueRow.data),
 						submission
 					],
-					scholar
+					scholar,
+					submission
 				);
 		}
 
@@ -5139,14 +5146,21 @@ export default class SupabaseCRUD extends CRUD {
 	private async queueEmail(
 		template: EmailType,
 		args: string[],
-		target: { scholars?: ScholarID[]; proposal?: ProposalID; venue?: VenueID | null }
+		target: {
+			scholars?: ScholarID[];
+			proposal?: ProposalID;
+			venue?: VenueID | null;
+			/** The submission a staff notice is about; recused recipients are dropped. */
+			submission?: SubmissionID | null;
+		}
 	): Promise<Result> {
 		const { data, error } = await this.client.rpc('queue_email', {
 			_event: template,
 			_args: args,
 			_scholars: target.scholars ?? undefined,
 			_proposal: target.proposal ?? undefined,
-			_venue: target.venue ?? undefined
+			_venue: target.venue ?? undefined,
+			_submission: target.submission ?? undefined
 		});
 		if (error) return this.error('EmailScholar', error);
 
@@ -5262,7 +5276,8 @@ export default class SupabaseCRUD extends CRUD {
 				venue.admins ?? [],
 				'ConflictDeclared',
 				[submission.title, venuePath(venue), submissionid],
-				scholarid
+				scholarid,
+				submissionid
 			);
 
 		return { data: undefined };

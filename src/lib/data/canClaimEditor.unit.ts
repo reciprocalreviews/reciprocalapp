@@ -38,41 +38,49 @@ const MINE = [volunteer('me', 'editor')];
 
 describe('canClaimEditor', () => {
 	test('an accepted editor can claim a submission nobody is editing', () => {
-		expect(canClaimEditor(EDITOR, 'me', MINE, false)).toBe(true);
+		expect(canClaimEditor(EDITOR, 'me', MINE, false, false)).toBe(true);
 	});
 
 	test('an anonymous viewer cannot', () => {
-		expect(canClaimEditor(EDITOR, null, MINE, false)).toBe(false);
+		expect(canClaimEditor(EDITOR, null, MINE, false, false)).toBe(false);
 	});
 
 	// There is no admin short-circuit here, unlike canApproveAssignment: being a venue
 	// admin is not what this rule is about, and an admin already has a route in through
 	// the ordinary assignment form.
 	test('unloaded data denies rather than allows', () => {
-		expect(canClaimEditor(EDITOR, 'me', null, false)).toBe(false);
-		expect(canClaimEditor(EDITOR, 'me', MINE, undefined)).toBe(false);
+		expect(canClaimEditor(EDITOR, 'me', null, false, false)).toBe(false);
+		expect(canClaimEditor(EDITOR, 'me', MINE, undefined, false)).toBe(false);
 	});
 
 	test('a scholar who does not volunteer for the editor role cannot', () => {
-		expect(canClaimEditor(EDITOR, 'me', [volunteer('someone', 'editor')], false)).toBe(false);
+		expect(canClaimEditor(EDITOR, 'me', [volunteer('someone', 'editor')], false, false)).toBe(
+			false
+		);
 	});
 
 	// `active` false is an unvolunteered role kept on file for the welcome-grant count,
 	// and `invited` is an unanswered invitation. Neither is someone taking work on.
 	test('an inactive or merely invited volunteer cannot', () => {
-		expect(canClaimEditor(EDITOR, 'me', [volunteer('me', 'editor', false)], false)).toBe(false);
-		expect(canClaimEditor(EDITOR, 'me', [volunteer('me', 'editor', true, 'invited')], false)).toBe(
+		expect(canClaimEditor(EDITOR, 'me', [volunteer('me', 'editor', false)], false, false)).toBe(
 			false
 		);
+		expect(
+			canClaimEditor(EDITOR, 'me', [volunteer('me', 'editor', true, 'invited')], false, false)
+		).toBe(false);
 	});
 
 	test('the rule does not extend to non-editor roles', () => {
-		expect(canClaimEditor(AE, 'me', [volunteer('me', 'ae')], false)).toBe(false);
+		expect(canClaimEditor(AE, 'me', [volunteer('me', 'ae')], false, false)).toBe(false);
 	});
 
 	// The whole point of the emptiness test: a second editor on the submission is a second
 	// editor fee when it is marked done.
 	test('nobody can claim a submission that already has an editor', () => {
-		expect(canClaimEditor(EDITOR, 'me', MINE, true)).toBe(false);
+		expect(canClaimEditor(EDITOR, 'me', MINE, true, false)).toBe(false);
+	});
+
+	test('refuses a scholar recused on the submission, even when nobody edits it yet', () => {
+		expect(canClaimEditor(EDITOR, 'me', MINE, false, true)).toBe(false);
 	});
 });

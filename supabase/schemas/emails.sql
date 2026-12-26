@@ -146,7 +146,10 @@ where
 --
 alter table public.emails ENABLE row LEVEL SECURITY;
 
-create policy "senders, recipients, and venue admins can see the emails sent" on public.emails for
+-- Not a venue's admins. They could read every message about their venue, which names who
+-- was invited, assigned and paid -- including on a submission an admin wrote. No page read
+-- the log that way, so the branch is gone rather than narrowed per message.
+create policy "senders and recipients can see the emails sent" on public.emails for
 select
 	to authenticated using (
 		(
@@ -161,10 +164,6 @@ select
 					select
 						auth.uid () as uid
 				)=sender
-			)
-			or (
-				(venue is not null)
-				and public.isAdmin (venue)
 			)
 		)
 	);
@@ -590,18 +589,24 @@ execute on function public.reconcile_email_delivery () to service_role;
 -- RPC (authoritative definition from migration 20260719030000_queue_email_rpc)
 --
 -- `_venue` names the venue a message is about. It sets the row's `venue`, which gives the
--- message the venue's reply address (resolve_venue_reply_to) and a footer naming the venue,
--- and makes the row readable by that venue's admins through the SELECT policy. It is not
--- authorized against the caller, and the residual is the one this function already
--- carries: a caller who tags mail with an unrelated venue chooses no prose and no address,
--- only that replies to their fixed template go to that venue's first admin, and
+-- message the venue's reply address (resolve_venue_reply_to) and a footer naming the venue.
+-- It is not authorized against the caller, and the residual is the one this function
+-- already carries: a caller who tags mail with an unrelated venue chooses no prose and no
+-- address, only that replies to their fixed template go to that venue's first admin, and
 -- emails.sender records who did it.
+--
+-- `_submission` names the submission a notice to a venue's staff is about. Anyone recused
+-- on it -- an author, or someone with a declared conflict -- is dropped from the
+-- recipients here, so a client that addresses "the venue's editors" cannot tell an editor
+-- about the handling of their own submission. Mail addressed TO a submission's authors
+-- passes none. It only ever removes recipients, so it needs no authorization either.
 create or replace function public.queue_email (
 	_event text,
 	_args text[] default '{}',
 	_scholars uuid[] default null,
 	_proposal uuid default null,
-	_venue uuid default null
+	_venue uuid default null,
+	_submission uuid default null
 ) returns jsonb language plpgsql security definer
 set
 	"search_path" to 'public',
@@ -650,7 +655,8 @@ begin
 		select _event, s.id, _caller, _venue, s.email, _reply_to, null, null, to_jsonb(_args)
 		from public.scholars s
 		where s.id = any(_scholars) and s.email is not null
-			and public.notification_allowed(s.id, _event);
+			and public.notification_allowed(s.id, _event)
+			and (_submission is null or not public._is_recused(_submission, s.id));
 
 		-- The same predicate, because this is what the caller is told it sent. Reporting the
 		-- unfiltered list would have the application announce "emailed 4 people" for a notice
@@ -659,7 +665,8 @@ begin
 		into _recipients
 		from public.scholars s
 		where s.id = any(_scholars) and s.email is not null
-			and public.notification_allowed(s.id, _event);
+			and public.notification_allowed(s.id, _event)
+			and (_submission is null or not public._is_recused(_submission, s.id));
 	end if;
 
 	-- Resolve a proposal's editor addresses.
@@ -679,16 +686,16 @@ begin
 end;
 $$;
 
-alter function public.queue_email (text, text[], uuid[], uuid, uuid) OWNER to "postgres";
+alter function public.queue_email (text, text[], uuid[], uuid, uuid, uuid) OWNER to "postgres";
 
 revoke
-execute on function public.queue_email (text, text[], uuid[], uuid, uuid)
+execute on function public.queue_email (text, text[], uuid[], uuid, uuid, uuid)
 from
 	public,
 	anon;
 
 grant
-execute on function public.queue_email (text, text[], uuid[], uuid, uuid) to authenticated;
+execute on function public.queue_email (text, text[], uuid[], uuid, uuid, uuid) to authenticated;
 
 --------------------------------------
 -- The alias, defined once.

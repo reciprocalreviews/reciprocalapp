@@ -1,8 +1,8 @@
 -- RLS tests for public.emails.
 --
 -- Authorization model under test:
---   SELECT  the recipient (scholar = auth.uid()), the sender (sender = auth.uid()),
---           and admins of the email's venue (isAdmin(venue)). Nobody else.
+--   SELECT  the recipient (scholar = auth.uid()) and the sender (sender = auth.uid()).
+--           Nobody else, and not the admins of the email's venue.
 --   INSERT  nobody. There is no insert policy and the privilege is revoked from both
 --           authenticated and anon: inserting a row sends branded mail, so allowing it
 --           made the pipeline an open relay (any signed-in user, any recipient, any
@@ -55,8 +55,8 @@ returning id as copied \gset
 -- ---- Cc visibility, deliberately asymmetric -----------------------------------
 -- `scholar` names only the To recipient, so a Cc'd scholar who is neither the sender nor a
 -- venue admin cannot read the row of a message they actually received. That is a decision
--- rather than an oversight: nothing in the application reads this table, venue admins
--- already see these rows through the isAdmin branch, and widening the policy by address
+-- rather than an oversight: nothing in the application reads this table, and widening the
+-- policy by address
 -- would mean resolving the reader's own scholars.email in a correlated subquery on every
 -- row read, for no consumer. The one place it genuinely mattered — a scholar's own data
 -- export — is handled inside export_scholar_data, which is SECURITY DEFINER and reads
@@ -67,17 +67,19 @@ select is_empty(
 	'a scholar who was merely copied cannot read the email row'
 );
 
+-- Nor can the venue's admin: the log names who was invited, assigned and paid, and an
+-- admin may have written the submission it is about.
 select tests.authenticate_as(:'vadmin');
-select isnt_empty(
+select is_empty(
 	$$ select 1 from public.emails where id = $$ || quote_literal(:'copied'),
-	'a venue admin can still see a message that copied someone'
+	'a venue admin cannot read a message between other people about their venue'
 );
 
 -- ---- Policy shape -------------------------------------------------------------
 select policies_are(
 	'public', 'emails',
 	array[
-		'senders, recipients, and venue admins can see the emails sent',
+		'senders and recipients can see the emails sent',
 		'emails can''t be edited',
 		'emails can''t be deleted'
 	]
@@ -97,9 +99,9 @@ select isnt_empty(
 );
 
 select tests.authenticate_as(:'vadmin');
-select isnt_empty(
+select is_empty(
 	$$ select 1 from public.emails where id = $$ || quote_literal(:'eml'),
-	'a venue admin can see the email sent for their venue'
+	'a venue admin cannot see the email sent for their venue'
 );
 
 select tests.authenticate_as(:'outsider');

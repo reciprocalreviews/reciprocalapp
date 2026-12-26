@@ -108,14 +108,70 @@ create index "idx_assignments_completed" on public.assignments using "btree" (co
 
 --------------------------------------
 -- Functions
+-- Recusal: whether a scholar has a stake in a submission that keeps them out of handling
+-- it. They wrote it, or they declared a conflict of interest on it. One definition, so the
+-- two are never treated differently: a declared conflict used to be checked in some places
+-- and authorship in none, and a venue admin is as likely to submit to their own venue as
+-- to have a conflict with someone who did.
+--
+-- plpgsql rather than sql so the body is not resolved at creation: public.conflicts is
+-- declared after this file. Not callable through the API: it answers about any scholar,
+-- and "does this person have a conflict on that submission" is itself private. Other
+-- SECURITY DEFINER functions call it as their owner.
+create or replace function public._is_recused (_submission uuid, _scholar uuid) returns boolean language plpgsql security definer STABLE
+set
+	search_path to '' as $$
+begin
+	return _scholar is not null and (
+		exists (
+			select 1 from public.submissions s
+			where s.id = _submission and _scholar = any (s.authors)
+		)
+		or exists (
+			select 1 from public.conflicts c
+			where c.submissionid = _submission and c.scholarid = _scholar
+		)
+	);
+end;
+$$;
+
+alter function public._is_recused (uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public._is_recused (uuid, uuid)
+from
+	public,
+	anon,
+	authenticated;
+
+-- The same question about the caller, which is all a policy or a client may ask.
+create or replace function public.is_recused (_submission uuid) returns boolean language sql security definer STABLE
+set
+	search_path to '' as $$
+	select public._is_recused(_submission, (select auth.uid()));
+$$;
+
+alter function public.is_recused (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.is_recused (uuid)
+from
+	public,
+	anon;
+
+grant
+execute on function public.is_recused (uuid) to authenticated;
+
 -- The single definition of "may this scholar approve an assignment for this role
 -- on this submission" — a venue admin, the submission's priority-0 editor, or the
 -- holder of the approving role, each requiring an APPROVED ASSIGNMENT on this
--- submission. Mirrored in TypeScript by src/lib/data/canApproveAssignment.ts.
+-- submission. Never someone recused on the submission, whichever of the three they are:
+-- every policy and function that asks this question inherits that.
+-- Mirrored in TypeScript by src/lib/data/canApproveAssignment.ts.
 create or replace function public.can_approve_assignment (_submission uuid, _role uuid) returns boolean language sql security definer STABLE
 set
 	search_path to '' as $$
-	select exists (
+	select not public.is_recused(_submission) and (exists (
 		-- A venue admin can approve anything in their venue.
 		select 1
 		from public.submissions s
@@ -139,7 +195,7 @@ set
 		  and a.approved
 		  and target.approver is not null
 		  and a.role = target.approver
-	);
+	));
 $$;
 
 alter function public.can_approve_assignment (uuid, uuid) OWNER to "postgres";
@@ -181,11 +237,7 @@ begin
 	  and a.approved
 	  and a.role = target.approver
 	  and a.scholar <> (select auth.uid())
-	  and not exists (
-		select 1
-		from public.conflicts x
-		where x.submissionid = _submission and x.scholarid = a.scholar
-	  )
+	  and not public._is_recused(_submission, a.scholar)
 	  and exists (
 		select 1
 		from public.assignments b
@@ -244,6 +296,8 @@ set
 			and v.active
 			and v.accepted = 'accepted'
 		where s.id = _submission
+		  -- Never a submission the caller wrote or has a conflict on.
+		  and not public.is_recused(_submission)
 		  and not exists (
 				select 1
 				from public.assignments a
@@ -1640,10 +1694,7 @@ begin
 	join public.roles target on target.id = _role
 	where a.submission = _submission and a.approved and a.role = target.approver
 		and a.scholar <> _caller
-		and not exists (
-			select 1 from public.conflicts c
-			where c.submissionid = _submission and c.scholarid = a.scholar
-		);
+		and not public._is_recused(_submission, a.scholar);
 
 	-- Failing that, the submission's editors.
 	if cardinality(_recipients) = 0 then
@@ -1653,10 +1704,7 @@ begin
 		join public.roles r on r.id = a.role
 		where a.submission = _submission and a.approved and r.priority = 0
 			and a.scholar <> _caller
-			and not exists (
-				select 1 from public.conflicts c
-				where c.submissionid = _submission and c.scholarid = a.scholar
-			);
+			and not public._is_recused(_submission, a.scholar);
 	end if;
 
 	-- Failing that, the venue's admins.
@@ -1669,10 +1717,7 @@ begin
 			where v.id = _venue
 		) x
 		where x.scholar <> _caller
-			and not exists (
-				select 1 from public.conflicts c
-				where c.submissionid = _submission and c.scholarid = x.scholar
-			);
+			and not public._is_recused(_submission, x.scholar);
 	end if;
 
 	select s.title into _title from public.submissions s where s.id = _submission;

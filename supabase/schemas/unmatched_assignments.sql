@@ -75,7 +75,7 @@ select
 			public.can_approve_assignment (submission, role)
 			or public.isPriorityZero (venue)
 		)
-		and not public.isConflicted (submission)
+		and not public.is_recused (submission)
 	);
 
 -- A row that will never be matched -- a person who is not coming, or a name that was a
@@ -85,7 +85,7 @@ create policy "approvers can dismiss unmatched assignments" on public.unmatched_
 		public.can_approve_assignment (submission, role)
 		or public.isPriorityZero (venue)
 	)
-	and not public.isConflicted (submission)
+	and not public.is_recused (submission)
 );
 
 --------------------------------------
@@ -149,7 +149,7 @@ begin
 		from public.unmatched_assignments u
 		where u.venue = _venue and u.role = _role and u.name = _name
 			and (public.can_approve_assignment(u.submission, u.role) or public.isPriorityZero(u.venue))
-			and not public.isConflicted(u.submission)
+			and not public.is_recused(u.submission)
 		order by u.created_at
 		for update
 	loop
@@ -298,10 +298,7 @@ begin
 		select ap.recipient, ap.venue, ap.role, ap.name, count(distinct ap.submission) as n
 		from approvers ap
 		where ap.recipient <> _scholar
-			and not exists (
-				select 1 from public.conflicts c
-				where c.submissionid = ap.submission and c.scholarid = ap.recipient
-			)
+			and not public._is_recused(ap.submission, ap.recipient)
 		group by ap.recipient, ap.venue, ap.role, ap.name
 	),
 	per_venue as (

@@ -14,6 +14,11 @@ import type { AssignmentRow, RoleRow, ScholarID, SubmissionID } from '#data/type
  *    submissions they edit.
  * 3. The scholar holds an approved assignment on this submission for the
  *    role that approves the given role (i.e., role.approver).
+ *
+ * And never when the scholar is recused on the submission -- they wrote it, or declared
+ * a conflict with it -- whichever of the three they are. Mirrors
+ * `public.can_approve_assignment`, which refuses the same people through
+ * `public.is_recused`.
  */
 export default function canApproveAssignment(
 	submissionID: SubmissionID,
@@ -21,8 +26,11 @@ export default function canApproveAssignment(
 	roles: RoleRow[] | null,
 	scholarID: ScholarID | null,
 	isAdmin: boolean,
-	assignments: AssignmentRow[] | null
+	assignments: AssignmentRow[] | null,
+	/** Whether the scholar wrote this submission or declared a conflict with it. */
+	recused: boolean
 ): boolean {
+	if (recused) return false;
 	if (isAdmin) return true;
 	if (scholarID === null || assignments === null || roles === null) return false;
 

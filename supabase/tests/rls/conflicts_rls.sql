@@ -1,7 +1,9 @@
 -- RLS tests for public.conflicts.
 --
 -- Authorization model under test:
---   SELECT  any authenticated scholar (using true); anon cannot.
+--   SELECT  the scholar a conflict names, and whoever assigns work on that submission
+--           (can_see_conflicts); nobody else, and never anon. Who among the assigners
+--           is refused for being recused is covered in recusal_rls.sql.
 --   INSERT  admins of the submission's venue, OR a volunteer for the submission's
 --           venue declaring a conflict for *themselves* (the volunteer's scholarid
 --           must equal the conflict's scholarid, and the volunteer's role must
@@ -49,7 +51,7 @@ values (:'sub', :'author', 'pre-existing');
 select policies_are(
 	'public', 'conflicts',
 	array[
-		'anyone can see conflicts',
+		'scholars see their own conflicts, and assigners a submission''s',
 		'admins and volunteers can create conflicts',
 		'admins can update conflicts',
 		'admins can delete conflicts'
@@ -57,11 +59,11 @@ select policies_are(
 );
 
 -- ---- SELECT -------------------------------------------------------------------
--- Any authenticated scholar can see conflicts (using true), even an outsider.
+-- A conflict says who was about to be asked, so an unrelated scholar sees none.
 select tests.authenticate_as(:'outsider');
-select isnt_empty(
+select is_empty(
 	$$ select 1 from public.conflicts where submissionid = $$ || quote_literal(:'sub'),
-	'any authenticated scholar can see conflicts'
+	'an unrelated scholar cannot see conflicts'
 );
 
 -- Anonymous visitors cannot (policy is authenticated-only).

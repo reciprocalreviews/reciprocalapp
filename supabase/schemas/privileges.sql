@@ -484,7 +484,8 @@ execute on function public.queue_email (
 	_args text[],
 	_scholars uuid[],
 	_proposal uuid,
-	_venue uuid
+	_venue uuid,
+	_submission uuid
 )
 from
 	service_role;

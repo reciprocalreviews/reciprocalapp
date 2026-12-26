@@ -1173,6 +1173,8 @@ export type LocaleText = {
 				logIn: string;
 				/** The viewer may not see this submission. */
 				confidential: string;
+				/** Shown to a venue admin or editor who wrote this submission or declared a conflict with it, explaining why its assignments and controls are missing. */
+				recused: string;
 				missingAuthors: string;
 				noAuthors: string;
 				noExpertise: string;

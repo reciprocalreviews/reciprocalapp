@@ -23,13 +23,18 @@ import type { RoleRow, ScholarID, VolunteerRow } from '#data/types.js';
  * 2. The scholar is an active, accepted volunteer on it.
  * 3. Nobody holds that role on the submission yet. An editor already has it; a second one
  *    would mean a second editor fee when it is marked done.
+ * 4. The scholar is not recused on the submission: they did not write it and have not
+ *    declared a conflict with it.
  */
 export default function canClaimEditor(
 	role: RoleRow,
 	scholarID: ScholarID | null,
 	volunteering: VolunteerRow[] | null,
-	hasEditor: boolean | undefined
+	hasEditor: boolean | undefined,
+	/** Whether the scholar wrote this submission or declared a conflict with it. */
+	recused: boolean
 ): boolean {
+	if (recused) return false;
 	if (scholarID === null || volunteering === null || hasEditor === undefined) return false;
 	if (role.priority !== 0) return false;
 	if (hasEditor) return false;
