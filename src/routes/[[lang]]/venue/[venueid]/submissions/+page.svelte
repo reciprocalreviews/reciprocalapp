@@ -831,9 +831,11 @@
 				<Action
 					to="/venue/{venuePath(venue)}/submissions/new"
 					label={(l) =>
-						showPayment
-							? l.page.submissions.action.newSubmission
-							: l.page.submissions.action.newSubmissionFree}
+						venue.hosts_reviews
+							? l.page.venue.action.submitPaper
+							: showPayment
+								? l.page.submissions.action.newSubmission
+								: l.page.submissions.action.newSubmissionFree}
 					testid="submissions-new"
 				/>
 			{/if}

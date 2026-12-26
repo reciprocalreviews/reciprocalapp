@@ -23,6 +23,7 @@ export type SetupStep = (typeof SETUP_STEPS)[number]['id'];
 const SECTIONS: Record<string, SetupStep> = {
 	'default-editor': 'roles',
 	hosting: 'reviewing',
+	'submission-questions': 'reviewing',
 	visibility: 'reviewing',
 	'preference-levels': 'reviewing',
 	'decline-reasons': 'reviewing',

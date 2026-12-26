@@ -43,7 +43,9 @@
 	import Paragraph from '#lib/components/Paragraph.svelte';
 	import Status from '#lib/components/Status.svelte';
 	import Subheader from '#lib/components/Subheader.svelte';
+	import SubmissionDrafts from '#lib/components/SubmissionDrafts.svelte';
 	import SubmissionLink from '#lib/components/SubmissionLink.svelte';
+	import type { DraftSummary } from '#lib/data/SupabaseCRUD.svelte.js';
 	import Tip from '#lib/components/Tip.svelte';
 	import Tokens from '#lib/components/Tokens.svelte';
 	import VerifyEmail from '#lib/components/VerifyEmail.svelte';
@@ -66,6 +68,7 @@
 		balances,
 		transactions,
 		submissions,
+		drafts,
 		currencies,
 		pending,
 		outgoingPending,
@@ -95,6 +98,7 @@
 		balances: Record<string, number>;
 		transactions: number | null;
 		submissions: SubmissionRow[] | null;
+		drafts: DraftSummary[];
 		currencies: CurrencyRow[] | null;
 		minting: CurrencyRow[] | null;
 		pending: TransactionRow[] | null;
@@ -391,6 +395,15 @@
 			text={(l) => l.page.scholar.header.submissions}
 		></Subheader>
 		<Tip>{locale().page.scholar.tip.submissions}</Tip>
+		{#if drafts.length > 0}
+			<Subheader
+				sub
+				icon={SubmissionLabel}
+				id="submissions-drafts"
+				text={(l) => l.page.submissionDraft.header.drafts}
+			></Subheader>
+			<SubmissionDrafts {drafts} showVenue />
+		{/if}
 		{#if submissions === null}
 			<Feedback text={(l) => l.page.scholar.feedback.submissionsNotLoaded}></Feedback>
 		{:else}

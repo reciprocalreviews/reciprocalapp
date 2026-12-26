@@ -69,6 +69,7 @@ test.describe('hosting reviewing', () => {
 	}) => {
 		await login(SEED.scholars.author1.email, page, context);
 		await page.goto(`/venue/${SEED.hostingVenue.path}/submissions/new`);
-		await expect(page.getByTestId('venue-hosts-reviews-notice')).toBeVisible();
+		await expect(page.getByTestId('start-draft')).toBeVisible();
+		await expect(page.getByTestId('submission-manuscript-id')).toHaveCount(0);
 	});
 });

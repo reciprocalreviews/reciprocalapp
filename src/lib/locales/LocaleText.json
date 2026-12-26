@@ -494,6 +494,12 @@
             "CreateRole": {
               "type": "string"
             },
+            "CreateSubmissionDraft": {
+              "type": "string"
+            },
+            "CreateSubmissionQuestion": {
+              "type": "string"
+            },
             "CreateSubmissionType": {
               "type": "string"
             },
@@ -542,6 +548,12 @@
               "type": "string"
             },
             "DeleteRole": {
+              "type": "string"
+            },
+            "DeleteSubmissionDraft": {
+              "type": "string"
+            },
+            "DeleteSubmissionQuestion": {
               "type": "string"
             },
             "DeleteSubmissionType": {
@@ -606,6 +618,9 @@
               "type": "string"
             },
             "EditRoleVolunteerVisibility": {
+              "type": "string"
+            },
+            "EditSubmissionQuestion": {
               "type": "string"
             },
             "EditSubmissionType": {
@@ -795,6 +810,12 @@
             "LoadSubmission": {
               "type": "string"
             },
+            "LoadSubmissionDraft": {
+              "type": "string"
+            },
+            "LoadSubmissionQuestion": {
+              "type": "string"
+            },
             "LoadSubmissionType": {
               "type": "string"
             },
@@ -924,6 +945,9 @@
             "RequestTokenReturnUnverified": {
               "type": "string"
             },
+            "SaveSubmissionDraft": {
+              "type": "string"
+            },
             "ScholarNotFound": {
               "type": "string"
             },
@@ -938,6 +962,10 @@
             },
             "SubmissionNotAuthor": {
               "description": "RR009: the caller is neither a listed author nor a venue admin.",
+              "type": "string"
+            },
+            "TooManySubmissionDrafts": {
+              "description": "RR048: the scholar has as many drafts at this venue as it allows.",
               "type": "string"
             },
             "TransactionApprovalUpdate": {
@@ -1066,6 +1094,10 @@
               "description": "Activating a venue with no web address (RR016). The settings switch is disabled until one is set, so seeing this means the page was stale.",
               "type": "string"
             },
+            "VenueReviewsElsewhere": {
+              "description": "RR047: a draft was started where papers are reviewed in another system.",
+              "type": "string"
+            },
             "VerifyEmail": {
               "type": "string"
             },
@@ -1165,6 +1197,14 @@
             "EditPreferenceLevel",
             "ReorderPreferenceLevel",
             "DeletePreferenceLevel",
+            "CreateSubmissionQuestion",
+            "EditSubmissionQuestion",
+            "DeleteSubmissionQuestion",
+            "CreateSubmissionDraft",
+            "SaveSubmissionDraft",
+            "DeleteSubmissionDraft",
+            "VenueReviewsElsewhere",
+            "TooManySubmissionDrafts",
             "CreateDeclineReason",
             "EditDeclineReason",
             "ReorderDeclineReason",
@@ -1294,6 +1334,8 @@
             "LoadCompensation",
             "LoadPreferenceLevel",
             "LoadDeclineReason",
+            "LoadSubmissionQuestion",
+            "LoadSubmissionDraft",
             "LoadSubmissionType",
             "LoadConflict",
             "ProposeThanks",
@@ -7547,6 +7589,205 @@
               ],
               "type": "object"
             },
+            "submissionDraft": {
+              "additionalProperties": false,
+              "description": "Writing up a paper for a venue that reviews papers here (#59).",
+              "properties": {
+                "audience": {
+                  "additionalProperties": false,
+                  "description": "Under each question: who will read the answer.",
+                  "properties": {
+                    "assigned": {
+                      "type": "string"
+                    },
+                    "editors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "editors",
+                    "assigned"
+                  ],
+                  "type": "object"
+                },
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "delete": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "reload": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "retry": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "start": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "start",
+                    "retry",
+                    "reload",
+                    "delete"
+                  ],
+                  "type": "object"
+                },
+                "choose": {
+                  "description": "The empty choice in a list of answers.",
+                  "type": "string"
+                },
+                "edited": {
+                  "description": "In a list, before the date a draft was last changed.",
+                  "type": "string"
+                },
+                "feedback": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "notFound": {
+                      "description": "The draft is gone, or is somebody else's; the page can't tell which.",
+                      "type": "string"
+                    },
+                    "notHosting": {
+                      "description": "The venue has stopped reviewing papers here since this was begun.",
+                      "type": "string"
+                    },
+                    "notLoaded": {
+                      "type": "string"
+                    },
+                    "notLoggedIn": {
+                      "type": "string"
+                    },
+                    "notYet": {
+                      "description": "What the form doesn't do yet.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "notLoggedIn",
+                    "notFound",
+                    "notLoaded",
+                    "notHosting",
+                    "notYet"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "abstract": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "expertise": {
+                      "$ref": "#/definitions/NotedTextFieldText"
+                    },
+                    "note": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "title": {
+                      "$ref": "#/definitions/TextFieldText"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "abstract",
+                    "expertise",
+                    "note"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "details": {
+                      "type": "string"
+                    },
+                    "drafts": {
+                      "type": "string"
+                    },
+                    "questions": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "drafts",
+                    "details",
+                    "questions"
+                  ],
+                  "type": "object"
+                },
+                "intro": {
+                  "description": "Who can see a draft, and that it saves itself.",
+                  "type": "string"
+                },
+                "leave": {
+                  "description": "Asked when leaving with words that could not be saved.",
+                  "type": "string"
+                },
+                "optional": {
+                  "description": "After a question that can be left unanswered.",
+                  "type": "string"
+                },
+                "status": {
+                  "additionalProperties": false,
+                  "description": "The line that follows the form, saying whether it is saved. `saved` takes `{time}`.",
+                  "properties": {
+                    "failed": {
+                      "type": "string"
+                    },
+                    "saved": {
+                      "type": "string"
+                    },
+                    "saving": {
+                      "type": "string"
+                    },
+                    "stale": {
+                      "type": "string"
+                    },
+                    "tooLong": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "saved",
+                    "saving",
+                    "failed",
+                    "stale",
+                    "tooLong"
+                  ],
+                  "type": "object"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "tooLong": {
+                  "description": "A field is over its length. Takes `{limit}`.",
+                  "type": "string"
+                },
+                "untitled": {
+                  "description": "In a list, a draft whose paper has no title yet.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "intro",
+                "untitled",
+                "edited",
+                "optional",
+                "choose",
+                "tooLong",
+                "leave",
+                "header",
+                "field",
+                "audience",
+                "status",
+                "button",
+                "feedback"
+              ],
+              "type": "object"
+            },
             "submissionPayments": {
               "additionalProperties": false,
               "description": "The admin page that takes a list of manuscript IDs from the venue's reviewing system and says which have been paid for here, and who to write to about the rest.",
@@ -8914,6 +9155,10 @@
                     "newSubmissionFree": {
                       "type": "string"
                     },
+                    "submitPaper": {
+                      "description": "In place of paying for one, where papers are reviewed here.",
+                      "type": "string"
+                    },
                     "volunteer": {
                       "description": "Anchors to the roles below, where volunteering happens.",
                       "type": "string"
@@ -8921,6 +9166,7 @@
                   },
                   "required": [
                     "newSubmission",
+                    "submitPaper",
                     "newSubmissionFree",
                     "volunteer",
                     "activate",
@@ -9058,10 +9304,6 @@
                       "description": "Confirms a compensation request. The fallback for when nobody could be emailed: `handle()` suppresses it whenever the request named who was told, since that is the same news and names the person.",
                       "type": "string"
                     },
-                    "hostsReviews": {
-                      "description": "In place of the submission form at a venue that reviews papers here, until that form exists.",
-                      "type": "string"
-                    },
                     "inactive": {
                       "type": "string"
                     },
@@ -9092,7 +9334,6 @@
                     "inactive",
                     "inactivePrompt",
                     "closedToSubmissions",
-                    "hostsReviews",
                     "inactiveParticipant",
                     "merging"
                   ],
@@ -9939,6 +10180,7 @@
             "proposal",
             "volunteers",
             "venueTransactions",
+            "submissionDraft",
             "newSubmission",
             "bulkImport",
             "submissions",
@@ -10060,7 +10302,6 @@
             },
             "expertisePrompts": {
               "additionalProperties": false,
-              "description": "Asking scholars what they can evaluate: on joining a role, on offering to review a submission, in a venue's settings (where it rewords the questions), and on the profile.",
               "properties": {
                 "offer": {
                   "additionalProperties": false,
@@ -11069,6 +11310,176 @@
               ],
               "type": "object"
             },
+            "submissionQuestions": {
+              "additionalProperties": false,
+              "description": "The questions a venue asks authors who submit here, in its settings (#59).",
+              "properties": {
+                "alwaysRequired": {
+                  "description": "In place of that checkbox for a statement.",
+                  "type": "string"
+                },
+                "audience": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "assigned": {
+                      "type": "string"
+                    },
+                    "editors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "editors",
+                    "assigned"
+                  ],
+                  "type": "object"
+                },
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "delete": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "down": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "up": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "add",
+                    "up",
+                    "down",
+                    "delete"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "choices": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "newPrompt": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "prompt": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "prompt",
+                    "newPrompt",
+                    "choices"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "type": "string"
+                },
+                "kind": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "choice": {
+                      "type": "string"
+                    },
+                    "statement": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "choice",
+                    "statement"
+                  ],
+                  "type": "object"
+                },
+                "none": {
+                  "type": "string"
+                },
+                "options": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "audience": {
+                      "$ref": "#/definitions/OptionsText"
+                    },
+                    "kind": {
+                      "$ref": "#/definitions/OptionsText"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "audience"
+                  ],
+                  "type": "object"
+                },
+                "required": {
+                  "type": "string"
+                },
+                "tip": {
+                  "description": "What they are for, and what changing one does to drafts.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "tip",
+                "none",
+                "required",
+                "alwaysRequired",
+                "kind",
+                "audience",
+                "options",
+                "field",
+                "button"
+              ],
+              "type": "object"
+            },
             "tasks": {
               "additionalProperties": false,
               "properties": {
@@ -11454,6 +11865,7 @@
             }
           },
           "required": [
+            "submissionQuestions",
             "expertisePrompts",
             "load",
             "orcid",

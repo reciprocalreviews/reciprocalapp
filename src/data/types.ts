@@ -61,6 +61,11 @@ export type PreferenceLevelRow = Tables['preference_levels']['Row'];
 export type PreferenceLevelID = PreferenceLevelRow['id'];
 export type DeclineReasonRow = Tables['decline_reasons']['Row'];
 export type DeclineReasonID = DeclineReasonRow['id'];
+export type SubmissionQuestionRow = Tables['submission_questions']['Row'];
+export type SubmissionQuestionID = SubmissionQuestionRow['id'];
+export type SubmissionQuestionKind = Database['public']['Enums']['submission_question_kind'];
+export type SubmissionDraftRow = Tables['submission_drafts']['Row'];
+export type SubmissionDraftID = SubmissionDraftRow['id'];
 export type ConflictRow = Tables['conflicts']['Row'];
 export type ThanksRow = Tables['thanks']['Row'];
 /** A thank-you note as a client reads it. Its author is withheld (#254): the author of a

@@ -486,6 +486,51 @@ export type LocaleText = {
 				remindersOff: string;
 			};
 		};
+		/** Writing up a paper for a venue that reviews papers here (#59). */
+		submissionDraft: {
+			title: string;
+			/** Who can see a draft, and that it saves itself. */
+			intro: string;
+			/** In a list, a draft whose paper has no title yet. */
+			untitled: string;
+			/** In a list, before the date a draft was last changed. */
+			edited: string;
+			/** After a question that can be left unanswered. */
+			optional: string;
+			/** The empty choice in a list of answers. */
+			choose: string;
+			/** A field is over its length. Takes `{limit}`. */
+			tooLong: string;
+			/** Asked when leaving with words that could not be saved. */
+			leave: string;
+			header: { drafts: string; details: string; questions: string };
+			field: {
+				title: TextFieldText;
+				abstract: TextFieldText;
+				expertise: NotedTextFieldText;
+				note: TextFieldText;
+			};
+			/** Under each question: who will read the answer. */
+			audience: { editors: string; assigned: string };
+			/** The line that follows the form, saying whether it is saved. `saved` takes `{time}`. */
+			status: { saved: string; saving: string; failed: string; stale: string; tooLong: string };
+			button: {
+				start: ButtonText;
+				retry: ButtonText;
+				reload: ButtonText;
+				delete: ConfirmButtonText;
+			};
+			feedback: {
+				notLoggedIn: string;
+				/** The draft is gone, or is somebody else's; the page can't tell which. */
+				notFound: string;
+				notLoaded: string;
+				/** The venue has stopped reviewing papers here since this was begun. */
+				notHosting: string;
+				/** What the form doesn't do yet. */
+				notYet: string;
+			};
+		};
 		newSubmission: {
 			title: string;
 			/** The title in a payment-free venue, where nobody pays. */
@@ -1406,6 +1451,8 @@ export type LocaleText = {
 			/** The landing page's actions row. */
 			action: {
 				newSubmission: string;
+				/** In place of paying for one, where papers are reviewed here. */
+				submitPaper: string;
 				newSubmissionFree: string;
 				/** Anchors to the roles below, where volunteering happens. */
 				volunteer: string;
@@ -1445,9 +1492,6 @@ export type LocaleText = {
 				/** In place of the new-submission and import forms while the venue is inactive,
 				 * for someone who reached them by a saved link. */
 				closedToSubmissions: string;
-				/** In place of the submission form at a venue that reviews papers here, until that
-				 * form exists. */
-				hostsReviews: string;
 				/** On the landing page of an inactive venue, for someone who is not an admin but
 				 * still has work under way there. Takes {message}, the admins' message. */
 				inactiveParticipant: string;
@@ -2634,6 +2678,25 @@ export type LocaleText = {
 	view: {
 		/** Asking scholars what they can evaluate: on joining a role, on offering to review a
 		 * submission, in a venue's settings (where it rewords the questions), and on the profile. */
+		/** The questions a venue asks authors who submit here, in its settings (#59). */
+		submissionQuestions: {
+			header: string;
+			/** What they are for, and what changing one does to drafts. */
+			tip: string;
+			none: string;
+			required: string;
+			/** In place of that checkbox for a statement. */
+			alwaysRequired: string;
+			kind: { text: string; choice: string; statement: string };
+			audience: { editors: string; assigned: string };
+			options: { kind: OptionsText; audience: OptionsText };
+			field: {
+				prompt: TextFieldText & { invalid: string };
+				newPrompt: TextFieldText;
+				choices: TextFieldText & { invalid: string };
+			};
+			button: { add: ButtonText; up: ButtonText; down: ButtonText; delete: ConfirmButtonText };
+		};
 		expertisePrompts: {
 			role: {
 				/** The default question on joining a role; {role} is the role's name. */
@@ -3241,6 +3304,16 @@ export type LocaleText = {
 		EditPreferenceLevel: string;
 		ReorderPreferenceLevel: string;
 		DeletePreferenceLevel: string;
+		CreateSubmissionQuestion: string;
+		EditSubmissionQuestion: string;
+		DeleteSubmissionQuestion: string;
+		CreateSubmissionDraft: string;
+		SaveSubmissionDraft: string;
+		DeleteSubmissionDraft: string;
+		/** RR047: a draft was started where papers are reviewed in another system. */
+		VenueReviewsElsewhere: string;
+		/** RR048: the scholar has as many drafts at this venue as it allows. */
+		TooManySubmissionDrafts: string;
 		CreateDeclineReason: string;
 		EditDeclineReason: string;
 		ReorderDeclineReason: string;
@@ -3395,6 +3468,8 @@ export type LocaleText = {
 		LoadCompensation: string;
 		LoadPreferenceLevel: string;
 		LoadDeclineReason: string;
+		LoadSubmissionQuestion: string;
+		LoadSubmissionDraft: string;
 		LoadSubmissionType: string;
 		LoadConflict: string;
 		ProposeThanks: string;

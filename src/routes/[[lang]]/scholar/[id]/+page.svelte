@@ -16,6 +16,7 @@
 		balances,
 		transactions,
 		submissions,
+		drafts,
 		currencies,
 		minting,
 		pending,
@@ -88,6 +89,7 @@
 		{balances}
 		{transactions}
 		{submissions}
+		{drafts}
 		{currencies}
 		{minting}
 		{pending}

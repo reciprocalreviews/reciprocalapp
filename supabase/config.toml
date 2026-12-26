@@ -334,6 +334,8 @@ schema_paths = [
     "./schemas/submission_types.sql",
     "./schemas/compensation.sql",
     "./schemas/submissions.sql",
+    "./schemas/submission_questions.sql",
+    "./schemas/submission_drafts.sql",
     "./schemas/assignments.sql",
     "./schemas/offer_expertise.sql",
     "./schemas/conflicts.sql",
