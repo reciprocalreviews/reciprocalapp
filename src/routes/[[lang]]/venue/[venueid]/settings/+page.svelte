@@ -22,6 +22,7 @@
 	import Options from '#lib/components/Options.svelte';
 	import Page from '#lib/components/Page.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
+	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import Steps from '#lib/components/Steps.svelte';
 	import Subheader from '#lib/components/Subheader.svelte';
 	import Tip from '#lib/components/Tip.svelte';
@@ -35,6 +36,7 @@
 	import {
 		isntEmpty,
 		validInteger,
+		validManuscriptIDPattern,
 		validReplyEmails,
 		validReviewSystemURL,
 		validURL
@@ -55,6 +57,7 @@
 		roles,
 		volunteers,
 		editors,
+		cover,
 		formerDefaultEditor,
 		currency,
 		types,
@@ -131,6 +134,9 @@
 		!venue?.payment_free &&
 			(venue?.admins ?? []).some((admin) => (currency?.minters ?? []).includes(admin))
 	);
+
+	/** Reviewing here takes two people who could each handle a paper the other can't. */
+	const covered = $derived(cover.length >= 2);
 
 	const hasOfferTakingRole = $derived((roles ?? []).some((r) => r.takes_offers));
 </script>
@@ -364,6 +370,66 @@
 				text={(l) => l.page.settings.header.reviewing}
 			/>
 			<Paragraph text={(l) => l.page.settings.tip.reviewing} />
+
+			<!-- Whether papers are reviewed here or in another system (#59). Absent until a steward
+			     enables it, so that no venue is offered a choice it can't make. -->
+			{#if venue.hosting_enabled}
+				<Subheader
+					sub
+					id="hosting"
+					icon={SettingsLabel}
+					text={(l) => l.page.settings.header.hosting}
+				/>
+				<Paragraph text={(l) => l.page.settings.paragraph.hosting} />
+				<EditableText
+					text={venue.manuscript_id_pattern ?? ''}
+					strings={(l) => l.page.settings.field.manuscriptIDPattern}
+					valid={(text) =>
+						validManuscriptIDPattern(text.trim()) || (text.trim() === '' && !venue.hosts_reviews)
+							? undefined
+							: (l) => l.page.settings.field.manuscriptIDPattern.invalid}
+					edit={(text) => db().editVenueManuscriptIDPattern(venue.id, text.trim() || null)}
+					testid="venue-manuscript-id-pattern"
+				/>
+				<div data-testid="venue-cover">
+					<Paragraph text={(l) => l.page.settings.paragraph.hostingCover} />
+					<ul>
+						{#each cover as person (person.id)}
+							<li><ScholarLink id={person} /></li>
+						{/each}
+					</ul>
+				</div>
+				{#if !covered}
+					<Feedback
+						warning
+						inline={false}
+						text={(l) =>
+							venue.hosts_reviews
+								? l.page.settings.feedback.hostingLostCover
+								: l.page.settings.feedback.hostingNeedsCover}
+						testid="venue-hosting-needs-cover"
+					/>
+				{/if}
+				{#if venue.manuscript_id_pattern === null}
+					<Note path={(l) => l.page.settings.feedback.hostingNeedsPattern} />
+				{/if}
+				<!-- Turning it off never waits on anything. -->
+				<Checkbox
+					testid="venue-hosts-reviews"
+					on={venue.hosts_reviews}
+					active={venue.hosts_reviews || (covered && venue.manuscript_id_pattern !== null)}
+					change={(on) => db().setVenueHostsReviews(venue.id, on)}
+					label={(l) => l.page.settings.checkbox.hostsReviews}
+				/>
+				{#if venue.hosts_reviews && !venue.payment_free}
+					<Checkbox
+						testid="venue-review-waits"
+						on={venue.review_waits_for_payment}
+						change={(on) => db().editVenueReviewWaitsForPayment(venue.id, on)}
+						label={(l) => l.page.settings.checkbox.reviewWaitsForPayment}
+					/>
+				{/if}
+			{/if}
 
 			<Subheader
 				sub

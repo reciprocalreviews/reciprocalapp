@@ -83,6 +83,13 @@ export const SEED = {
 		/** Its admins' inactive message, as the venue list renders it. */
 		message: 'SOR 2025 has concluded. Thank you to everyone who reviewed.'
 	},
+	/** The seed's one venue that reviews papers here. The editor and one other are its admins. */
+	hostingVenue: {
+		id: '5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		path: 'open-methods',
+		title: 'Journal of Open Methods',
+		pattern: 'JOM-{year}-{number}'
+	},
 	/** Every seeded submission's manuscript ID begins with this, and nothing else on a
 	 * submissions page does — which is how a spec asserts that IDs are being withheld. */
 	submissionIdPrefix: 'TOK-2025-',
@@ -229,10 +236,10 @@ export const SEED = {
 	}
 } as const;
 
-/** The seed venue's settings, open at one of its steps. The page shows one step at a time, so
+/** A venue's settings (the seed venue's, unless told otherwise), open at one of its steps. The page shows one step at a time, so
  * a control in any other is hidden, and Playwright will wait for it until the test times out. */
-export function settingsPath(step: SetupStep): string {
-	return `/venue/${SEED.venuePath}/settings${hashForStep(step)}`;
+export function settingsPath(step: SetupStep, venue: string = SEED.venuePath): string {
+	return `/venue/${venue}/settings${hashForStep(step)}`;
 }
 
 /**

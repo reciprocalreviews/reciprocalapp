@@ -2,6 +2,16 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.5 - 2026-12-26
+
+### Added
+
+- **Venues can prepare to review papers on Reciprocal Reviews.** Once a steward enables it, a venue's admins choose it in settings, along with how papers are numbered and whether review waits for payment ([#291](https://github.com/reciprocalreviews/reciprocalapp/issues/291)).
+
+### Fixed
+
+- Submissions can only be created through the submission form and the bulk importer. Before, a signed-in scholar could add one directly through the API, skipping the checks on its authors and payments.
+
 ## 0.7.4 - 2026-12-26
 
 ### Changed

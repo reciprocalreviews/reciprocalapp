@@ -638,7 +638,13 @@
             "EditVenueExpertisePrompt": {
               "type": "string"
             },
+            "EditVenueHosting": {
+              "type": "string"
+            },
             "EditVenueInactive": {
+              "type": "string"
+            },
+            "EditVenueManuscriptIDPattern": {
               "type": "string"
             },
             "EditVenuePaymentFree": {
@@ -710,6 +716,22 @@
               "type": "string"
             },
             "GetScholarTransactions": {
+              "type": "string"
+            },
+            "HostingNeedsCover": {
+              "description": "RR045: hosting needs two people who could each handle a paper the other can't.",
+              "type": "string"
+            },
+            "HostingNeedsPattern": {
+              "description": "RR044: hosting needs a manuscript ID pattern.",
+              "type": "string"
+            },
+            "HostingNotEnabled": {
+              "description": "RR043: no steward has enabled hosting for this venue.",
+              "type": "string"
+            },
+            "HostingNotSteward": {
+              "description": "RR010: only stewards let a venue host reviewing here.",
               "type": "string"
             },
             "InvalidCharges": {
@@ -1032,6 +1054,10 @@
               "description": "RR037: an attempt to change a venue's currency directly.",
               "type": "string"
             },
+            "VenueHostsReviews": {
+              "description": "RR046: a paper was recorded at a venue that takes its papers here.",
+              "type": "string"
+            },
             "VenueInactive": {
               "description": "New work at an inactive venue (RR028): a submission, a self-signup, a resumed role, an offer, a call for volunteers, or reopened volunteering. Raised by the database whichever write tried it, so it names the venue's state rather than the action.",
               "type": "string"
@@ -1101,6 +1127,13 @@
             "EditVenueVetThanks",
             "EditVenueWelcomeAmount",
             "EditVenuePaymentFree",
+            "EditVenueHosting",
+            "EditVenueManuscriptIDPattern",
+            "HostingNotSteward",
+            "HostingNotEnabled",
+            "HostingNeedsPattern",
+            "HostingNeedsCover",
+            "VenueHostsReviews",
             "EditVenueTransactionReminderFrequency",
             "EditRoleTakesOffers",
             "EditRoleDesiredAssignments",
@@ -5898,6 +5931,10 @@
                     "anonymousAssignments": {
                       "type": "string"
                     },
+                    "hostsReviews": {
+                      "description": "Checked means new papers are submitted and reviewed here.",
+                      "type": "string"
+                    },
                     "inactive": {
                       "type": "string"
                     },
@@ -5918,6 +5955,10 @@
                       ],
                       "type": "object"
                     },
+                    "reviewWaitsForPayment": {
+                      "description": "Whether review waits until every author has paid their share.",
+                      "type": "string"
+                    },
                     "vetThanks": {
                       "type": "string"
                     }
@@ -5926,6 +5967,8 @@
                     "inactive",
                     "anonymousAssignments",
                     "vetThanks",
+                    "hostsReviews",
+                    "reviewWaitsForPayment",
                     "paymentFree"
                   ],
                   "type": "object"
@@ -5960,6 +6003,18 @@
                     "adminsOnly": {
                       "type": "string"
                     },
+                    "hostingLostCover": {
+                      "description": "The venue hosts reviewing but has dropped below two such people.",
+                      "type": "string"
+                    },
+                    "hostingNeedsCover": {
+                      "description": "Hosting can't be turned on: fewer than two people could handle papers.",
+                      "type": "string"
+                    },
+                    "hostingNeedsPattern": {
+                      "description": "Hosting can't be turned on: no manuscript ID pattern is set.",
+                      "type": "string"
+                    },
                     "logIn": {
                       "type": "string"
                     },
@@ -5976,6 +6031,9 @@
                   },
                   "required": [
                     "adminMints",
+                    "hostingNeedsPattern",
+                    "hostingNeedsCover",
+                    "hostingLostCover",
                     "unknownVenue",
                     "logIn",
                     "adminsOnly",
@@ -6017,6 +6075,29 @@
                     },
                     "inactiveMessage": {
                       "$ref": "#/definitions/TextFieldText"
+                    },
+                    "manuscriptIDPattern": {
+                      "additionalProperties": false,
+                      "description": "How papers reviewed here are numbered. `invalid` states the format rule.",
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
                     },
                     "newDeclineReason": {
                       "additionalProperties": false,
@@ -6187,6 +6268,7 @@
                   "required": [
                     "webAddress",
                     "shortName",
+                    "manuscriptIDPattern",
                     "reviewSystemURL",
                     "replyEmails",
                     "relevantVenues",
@@ -6218,6 +6300,10 @@
                       "type": "string"
                     },
                     "defaultEditor": {
+                      "type": "string"
+                    },
+                    "hosting": {
+                      "description": "Whether papers are reviewed here or in another system (#59).",
                       "type": "string"
                     },
                     "policies": {
@@ -6262,6 +6348,7 @@
                     "defaultEditor",
                     "compensation",
                     "reviewing",
+                    "hosting",
                     "visibility",
                     "preferenceLevels",
                     "declineReasons",
@@ -6336,6 +6423,14 @@
                       "description": "Body of the plan step's \"economics\" card (#65): how welcome and compensation levels keep the token economy in balance, with a worked example.",
                       "type": "string"
                     },
+                    "hosting": {
+                      "description": "Introduces the choice of where reviewing happens, and what it does not change.",
+                      "type": "string"
+                    },
+                    "hostingCover": {
+                      "description": "Precedes the names of everyone who could handle any paper.",
+                      "type": "string"
+                    },
                     "minters": {
                       "description": "Body of the plan step's \"minters\" card (#65): criteria for choosing good minters.",
                       "type": "string"
@@ -6386,6 +6481,8 @@
                     }
                   },
                   "required": [
+                    "hosting",
+                    "hostingCover",
                     "reviewSystemURL",
                     "replyEmails",
                     "defaultEditor",
@@ -8918,13 +9015,31 @@
                       ],
                       "type": "object"
                     },
+                    "hosting": {
+                      "$ref": "#/definitions/CardText",
+                      "description": "Shown only to stewards: whether this venue may host reviewing."
+                    },
                     "setup": {
                       "$ref": "#/definitions/CardText"
                     }
                   },
                   "required": [
+                    "hosting",
                     "setup",
                     "gift"
+                  ],
+                  "type": "object"
+                },
+                "checkbox": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "hostingEnabled": {
+                      "description": "On the steward's card: whether this venue may review papers here.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "hostingEnabled"
                   ],
                   "type": "object"
                 },
@@ -8941,6 +9056,10 @@
                     },
                     "compensationRequested": {
                       "description": "Confirms a compensation request. The fallback for when nobody could be emailed: `handle()` suppresses it whenever the request named who was told, since that is the same news and names the person.",
+                      "type": "string"
+                    },
+                    "hostsReviews": {
+                      "description": "In place of the submission form at a venue that reviews papers here, until that form exists.",
                       "type": "string"
                     },
                     "inactive": {
@@ -8973,6 +9092,7 @@
                     "inactive",
                     "inactivePrompt",
                     "closedToSubmissions",
+                    "hostsReviews",
                     "inactiveParticipant",
                     "merging"
                   ],
@@ -9198,6 +9318,7 @@
                 "button",
                 "feedback",
                 "field",
+                "checkbox",
                 "card",
                 "options",
                 "headers",

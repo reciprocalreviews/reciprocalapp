@@ -676,6 +676,42 @@ values
 		3
 	);
 
+-- A third venue, the one that reviews papers here (#59) rather than in another system. Two
+-- admins, since a venue that hosts needs somebody to handle a paper the other wrote. It shares
+-- the closed venue's currency, so it touches nothing the first venue's flows depend on.
+insert into
+	public.venues (
+		"id",
+		"title",
+		"short_title",
+		"description",
+		"url",
+		"currency",
+		"welcome_amount",
+		"admins",
+		"inactive",
+		"slug",
+		"hosting_enabled",
+		"hosts_reviews",
+		"manuscript_id_pattern"
+	)
+values
+	(
+		'5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'Journal of Open Methods',
+		'JOM',
+		'The Journal of Open Methods publishes research methods anyone can reuse, and reviews them here on Reciprocal Reviews.',
+		'https://jom.science.org',
+		'5e8a0c2e-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'0',
+		'{"d181d165-8b6a-4d79-ad28-a9aece21d813","b8a805bf-0aae-4443-9185-de019a8715cb"}',
+		null,
+		'open-methods',
+		true,
+		true,
+		'JOM-{year}-{number}'
+	);
+
 insert into
 	public.submission_types (
 		id,

@@ -127,6 +127,35 @@ create table if not exists public.venues (
 	offer_expertise_prompt text default null constraint venues_offer_expertise_prompt_check check (
 		offer_expertise_prompt is null
 		or char_length(btrim(offer_expertise_prompt)) between 1 and 300
+	),
+	-- Whether a steward has let this venue host reviewing here (#59), and whether its admins
+	-- have chosen to. Written only by set_venue_hosting_enabled and set_venue_hosts_reviews.
+	-- The choice applies to new papers: each submission records its own in `hosted`.
+	hosting_enabled boolean default false not null,
+	hosts_reviews boolean default false not null,
+	-- For hosted papers: whether review waits until every author has paid their share.
+	review_waits_for_payment boolean default true not null,
+	-- How hosted papers are numbered, such as `ToK-{year}-{number}`. `{number}` appears once,
+	-- so that no two papers share an ID; `{year}` is optional. Mirrored by
+	-- validManuscriptIDPattern in src/lib/validation.ts.
+	manuscript_id_pattern text default null constraint venues_manuscript_id_pattern_check check (
+		manuscript_id_pattern is null
+		or (
+			char_length(manuscript_id_pattern)<=40
+			and char_length(manuscript_id_pattern)-char_length(replace(manuscript_id_pattern, '{number}', ''))=8
+			and replace(
+				replace(manuscript_id_pattern, '{number}', ''),
+				'{year}',
+				''
+			)~'^[A-Za-z0-9._-]*$'
+		)
+	),
+	constraint venues_hosting_check check (
+		not hosts_reviews
+		or (
+			hosting_enabled
+			and manuscript_id_pattern is not null
+		)
 	)
 );
 
@@ -259,6 +288,125 @@ create trigger venue_currency_is_fixed
 before update of currency on public.venues for each row
 execute function public.venue_currency_is_fixed ();
 
+-- _venue_cover: everyone who could handle any paper at a venue that they aren't recused from: its
+-- admins, and its active volunteers in the top role. A venue that hosts reviewing needs two, so
+-- that a paper one of them wrote, or declared a conflict with, still has somebody.
+create or replace function public._venue_cover (_venue uuid) returns table (scholar uuid) language plpgsql stable security definer
+set
+	search_path='' as $function$
+begin
+	return query
+	select unnest(v.admins) from public.venues v where v.id = _venue
+	union
+	select vo.scholarid
+	from public.volunteers vo
+	join public.roles r on r.id = vo.roleid
+	where r.venueid = _venue and r.priority = 0 and vo.active and vo.accepted = 'accepted';
+end;
+$function$;
+
+alter function public._venue_cover (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._venue_cover (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- venue_cover: the same, for the venue's admins and stewards. Nobody else is told: a role's
+-- roster can be hidden.
+create or replace function public.venue_cover (_venue uuid) returns table (scholar uuid) language plpgsql stable security definer
+set
+	search_path='' as $function$
+begin
+	if public.isAdmin(_venue) or public.isSteward() then
+		return query select c.scholar from public._venue_cover(_venue) c order by 1;
+	end if;
+end;
+$function$;
+
+alter function public.venue_cover (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.venue_cover (uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.venue_cover (uuid) to authenticated;
+
+-- set_venue_hosting_enabled: a steward lets a venue host reviewing here, or stops it. Stopping
+-- also returns the venue's new papers to its own system; hosted papers under way are unaffected.
+create or replace function public.set_venue_hosting_enabled (_venue uuid, _enabled boolean) returns void language plpgsql security definer
+set
+	search_path='' as $function$
+begin
+	if not public.isSteward() then
+		raise exception 'Only a steward can enable hosting' using errcode = 'RR010';
+	end if;
+	update public.venues
+	set hosting_enabled = _enabled, hosts_reviews = hosts_reviews and _enabled
+	where id = _venue;
+	if not found then
+		raise exception 'Venue not found';
+	end if;
+end;
+$function$;
+
+alter function public.set_venue_hosting_enabled (uuid, boolean) OWNER to "postgres";
+
+revoke
+execute on function public.set_venue_hosting_enabled (uuid, boolean)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.set_venue_hosting_enabled (uuid, boolean) to authenticated;
+
+-- set_venue_hosts_reviews: an admin chooses whether new papers are reviewed here.
+create or replace function public.set_venue_hosts_reviews (_venue uuid, _hosts boolean) returns void language plpgsql security definer
+set
+	search_path='' as $function$
+declare
+	_row public.venues;
+begin
+	if not public.isAdmin(_venue) then
+		raise exception 'Only this venue''s admins can choose where reviewing happens' using errcode = 'RR006';
+	end if;
+	select * into _row from public.venues where id = _venue for update;
+	if _hosts then
+		if not _row.hosting_enabled then
+			raise exception 'Hosting is not enabled for this venue' using errcode = 'RR043';
+		end if;
+		if _row.manuscript_id_pattern is null then
+			raise exception 'Hosting needs a manuscript ID pattern' using errcode = 'RR044';
+		end if;
+		if (select count(*) from public._venue_cover(_venue)) < 2 then
+			raise exception 'Hosting needs two people who could each handle a paper the other cannot' using errcode = 'RR045';
+		end if;
+	end if;
+	update public.venues set hosts_reviews = _hosts where id = _venue;
+end;
+$function$;
+
+alter function public.set_venue_hosts_reviews (uuid, boolean) OWNER to "postgres";
+
+revoke
+execute on function public.set_venue_hosts_reviews (uuid, boolean)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.set_venue_hosts_reviews (uuid, boolean) to authenticated;
+
 --------------------------------------
 -- Security
 alter table public.venues ENABLE row LEVEL SECURITY;
@@ -304,7 +452,8 @@ from
 	authenticated,
 	anon;
 
--- Signed-in users may update every column except id and currency. A venue's currency changes
+-- Signed-in users may update every column except id, currency, hosting_enabled and
+-- hosts_reviews (see the functions that write those two). A venue's currency changes
 -- only through a currency merger (_finish_merger, a definer function); venue_currency_is_fixed
 -- (RR037) remains as a second guard. A column-level revoke alone would be a no-op under the
 -- table-wide grant, so table UPDATE is revoked and the other columns re-granted.
@@ -334,7 +483,9 @@ update (
 	relevant_venues,
 	default_editor,
 	role_expertise_prompt,
-	offer_expertise_prompt
+	offer_expertise_prompt,
+	review_waits_for_payment,
+	manuscript_id_pattern
 ) on public.venues to authenticated;
 
 alter publication supabase_realtime

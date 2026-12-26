@@ -265,6 +265,8 @@ export function rpcErrorKey(
 const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	/** An inactive venue takes no new work (#42). */
 	RR028: 'VenueInactive',
+	/** A venue that hosts reviewing takes no papers recorded from another system (#59). */
+	RR046: 'VenueHostsReviews',
 	/** A venue needs a web address before it can be activated. */
 	RR016: 'VenueNeedsWebAddress',
 	/** A single mint is at most 20 tokens (MintMaximum). */
@@ -373,7 +375,7 @@ export type ProposalSupporter = QueryData<ReturnType<typeof proposalSupportersQu
  * them in for whoever public.can_see_submission_authors admits. Selecting `*` is refused
  * outright, since it names them. */
 const SUBMISSION_COLUMNS =
-	'id, venue, externalid, previousid, previous, submission_type, title, expertise, status, completed_at, offers_closed, imported, note, created_at';
+	'id, venue, externalid, previousid, previous, submission_type, title, expertise, status, completed_at, offers_closed, imported, note, created_at, hosted, stage, abstract';
 
 function assignmentsForApprovalQuery(client: SupabaseClient<Database>, roleIDs: RoleID[]) {
 	return (
@@ -1406,6 +1408,47 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenuePaymentFree(id: VenueID, paymentFree: boolean) {
 		return this.updateVenue(id, { payment_free: paymentFree }, 'EditVenuePaymentFree');
+	}
+
+	async setVenueHostingEnabled(id: VenueID, enabled: boolean): Promise<Result> {
+		const { error } = await this.client.rpc('set_venue_hosting_enabled', {
+			_venue: id,
+			_enabled: enabled
+		});
+		return error
+			? this.error(rpcErrorKey(error, 'EditVenueHosting', { RR010: 'HostingNotSteward' }), error)
+			: {};
+	}
+
+	async setVenueHostsReviews(id: VenueID, hosts: boolean): Promise<Result> {
+		const { error } = await this.client.rpc('set_venue_hosts_reviews', {
+			_venue: id,
+			_hosts: hosts
+		});
+		return error
+			? this.error(
+					rpcErrorKey(error, 'EditVenueHosting', {
+						RR043: 'HostingNotEnabled',
+						RR044: 'HostingNeedsPattern',
+						RR045: 'HostingNeedsCover'
+					}),
+					error
+				)
+			: {};
+	}
+
+	async getVenueCover(id: VenueID): Promise<ReadResult<Pick<ScholarRow, 'id' | 'name'>[] | null>> {
+		const { data, error } = await this.client.rpc('venue_cover', { _venue: id });
+		if (error) return { data: null, ...this.error('LoadScholar', error) };
+		return this.getScholarNames(data.map(({ scholar }) => scholar));
+	}
+
+	async editVenueManuscriptIDPattern(id: VenueID, pattern: string | null) {
+		return this.updateVenue(id, { manuscript_id_pattern: pattern }, 'EditVenueManuscriptIDPattern');
+	}
+
+	async editVenueReviewWaitsForPayment(id: VenueID, waits: boolean) {
+		return this.updateVenue(id, { review_waits_for_payment: waits }, 'EditVenueHosting');
 	}
 
 	async editVenueTransactionReminderFrequency(id: VenueID, days: number) {

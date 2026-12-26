@@ -112,14 +112,16 @@ select is(
 );
 
 --------------------------------------------------------------------------------
--- The INSERT policy on imported rows says the same
+-- The import is the only way in: nobody inserts an imported row directly
 --------------------------------------------------------------------------------
 select tests.authenticate_as(:'editor');
-select lives_ok(
+select throws_ok(
 	$$ insert into public.submissions (venue, externalid, submission_type, authors, payments, transactions, imported)
 	   values ($$ || quote_literal(:'ven') || $$, 'DIRECT-1', $$ || quote_literal(:'stype')
 		|| $$, '{}', '{}', '{}', true) $$,
-	'an editor may insert an imported row'
+	'42501',
+	null,
+	'an editor cannot insert an imported row'
 );
 select tests.clear_authentication();
 
@@ -130,16 +132,18 @@ select throws_ok(
 		|| $$, '{}', '{}', '{}', true) $$,
 	'42501',
 	null,
-	'a volunteer in a lower-priority role may not insert an imported row'
+	'nor can a volunteer in a lower role'
 );
 select tests.clear_authentication();
 
 select tests.authenticate_as(:'admin');
-select lives_ok(
+select throws_ok(
 	$$ insert into public.submissions (venue, externalid, submission_type, authors, payments, transactions, imported)
 	   values ($$ || quote_literal(:'ven') || $$, 'DIRECT-3', $$ || quote_literal(:'stype')
 		|| $$, '{}', '{}', '{}', true) $$,
-	'an admin may still insert an imported row'
+	'42501',
+	null,
+	'nor can an admin'
 );
 select tests.clear_authentication();
 

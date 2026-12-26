@@ -14,7 +14,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan (16);
+select plan (15);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -52,16 +52,6 @@ update public.venues set inactive = 'Closed for the season.' where id = :'ven';
 -- ---- Refused: new work ---------------------------------------------------------
 
 select tests.authenticate_as(:'author');
-
-select throws_ok (
-	format(
-		$$insert into public.submissions (venue, externalid, submission_type, authors, payments, transactions)
-		values (%L, 'IV-1', %L, array[%L]::uuid[], array[0], array['00000000-0000-0000-0000-000000000000']::uuid[])$$,
-		:'ven', :'stype', :'author'
-	),
-	'RR028', 'This venue is inactive',
-	'a direct submission insert is refused'
-);
 
 select throws_ok (
 	format(
