@@ -36,7 +36,9 @@ export const load: PageLoad = async ({ parent, params }) => {
 		// The venue's preference levels (may be empty), for rendering offer labels.
 		{ data: preferenceLevels },
 		// The reasons an approver may choose from when declining an offer or claim.
-		{ data: declineReasons }
+		{ data: declineReasons },
+		// The viewer's own declared conflicts, to know whether they are recused here.
+		{ data: viewerConflicts }
 	] = await Promise.all([
 		db.getSubmission(submissionid),
 		db.getSubmissionAssignments(submissionid),
@@ -47,7 +49,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		db.getVenueSubmissionEditors(venueid),
 		db.getVenueSubmissionTypes(venueid),
 		db.getVenuePreferenceLevels(venueid),
-		db.getVenueDeclineReasons(venueid)
+		db.getVenueDeclineReasons(venueid),
+		scholar === null ? { data: [] } : db.getScholarConflicts(scholar.id)
 	]);
 
 	// A submission the viewer can't see, or that isn't there, leaves nothing to show, so
@@ -150,6 +153,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		declineReasons: declineReasons ?? [],
 		loads: loads ?? [],
 		viewerVolunteering,
+		viewerConflicted: (viewerConflicts ?? []).some((c) => c.submissionid === submissionid),
 		thanks
 	};
 };

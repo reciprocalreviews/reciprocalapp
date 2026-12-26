@@ -37,57 +37,81 @@ function assignment(
 
 describe('canApproveAssignment', () => {
 	test('a venue admin can approve any role', () => {
-		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', true, [])).toBe(true);
+		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', true, [], false)).toBe(true);
 	});
 
 	// The admin branch short-circuits before the null guards, so it survives
 	// data that has not loaded.
 	test('a venue admin can approve even before assignments load', () => {
-		expect(canApproveAssignment('s1', REVIEWER, null, null, true, null)).toBe(true);
+		expect(canApproveAssignment('s1', REVIEWER, null, null, true, null, false)).toBe(true);
 	});
 
 	test('an anonymous viewer cannot', () => {
-		expect(canApproveAssignment('s1', REVIEWER, ROLES, null, false, [])).toBe(false);
+		expect(canApproveAssignment('s1', REVIEWER, ROLES, null, false, [], false)).toBe(false);
 	});
 
 	test('unloaded assignments or roles deny rather than allow', () => {
-		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, null)).toBe(false);
-		expect(canApproveAssignment('s1', REVIEWER, null, 'me', false, [])).toBe(false);
+		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, null, false)).toBe(false);
+		expect(canApproveAssignment('s1', REVIEWER, null, 'me', false, [], false)).toBe(false);
 	});
 
 	test('an unrelated scholar cannot', () => {
-		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, [])).toBe(false);
+		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, [], false)).toBe(false);
 	});
 
 	test('the priority-0 editor of this submission can approve any role', () => {
 		const assignments = [assignment('me', 'editor', true)];
-		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, assignments)).toBe(true);
-		expect(canApproveAssignment('s1', AE, ROLES, 'me', false, assignments)).toBe(true);
+		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, assignments, false)).toBe(true);
+		expect(canApproveAssignment('s1', AE, ROLES, 'me', false, assignments, false)).toBe(true);
 	});
 
 	test('an editor whose own assignment is not yet approved cannot', () => {
 		expect(
-			canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, [assignment('me', 'editor', false)])
+			canApproveAssignment(
+				's1',
+				REVIEWER,
+				ROLES,
+				'me',
+				false,
+				[assignment('me', 'editor', false)],
+				false
+			)
 		).toBe(false);
 	});
 
 	test('a holder of the role that approves this role can', () => {
 		// REVIEWER.approver is 'ae'.
 		expect(
-			canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, [assignment('me', 'ae', true)])
+			canApproveAssignment(
+				's1',
+				REVIEWER,
+				ROLES,
+				'me',
+				false,
+				[assignment('me', 'ae', true)],
+				false
+			)
 		).toBe(true);
 	});
 
 	test('a holder of some OTHER role cannot', () => {
 		expect(
-			canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, [assignment('me', 'reviewer', true)])
+			canApproveAssignment(
+				's1',
+				REVIEWER,
+				ROLES,
+				'me',
+				false,
+				[assignment('me', 'reviewer', true)],
+				false
+			)
 		).toBe(false);
 	});
 
 	test('a role with no approver has no approver branch', () => {
 		// EDITOR.approver is null, so only the priority-0 branch can grant it.
 		expect(
-			canApproveAssignment('s1', EDITOR, ROLES, 'me', false, [assignment('me', 'ae', true)])
+			canApproveAssignment('s1', EDITOR, ROLES, 'me', false, [assignment('me', 'ae', true)], false)
 		).toBe(false);
 	});
 
@@ -95,25 +119,60 @@ describe('canApproveAssignment', () => {
 	// grants nothing here.
 	test('an approved assignment on another submission does not carry over', () => {
 		expect(
-			canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, [
-				assignment('me', 'editor', true, 's2')
-			])
+			canApproveAssignment(
+				's1',
+				REVIEWER,
+				ROLES,
+				'me',
+				false,
+				[assignment('me', 'editor', true, 's2')],
+				false
+			)
 		).toBe(false);
 	});
 
 	test("another scholar's approved assignment does not grant it to me", () => {
 		expect(
-			canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, [
-				assignment('someone', 'editor', true)
-			])
+			canApproveAssignment(
+				's1',
+				REVIEWER,
+				ROLES,
+				'me',
+				false,
+				[assignment('someone', 'editor', true)],
+				false
+			)
 		).toBe(false);
 	});
 
 	test('an assignment whose role is not in the roles list is ignored', () => {
 		expect(
-			canApproveAssignment('s1', REVIEWER, ROLES, 'me', false, [
-				assignment('me', 'deleted-role', true)
-			])
+			canApproveAssignment(
+				's1',
+				REVIEWER,
+				ROLES,
+				'me',
+				false,
+				[assignment('me', 'deleted-role', true)],
+				false
+			)
+		).toBe(false);
+	});
+
+	test('refuses anyone recused on the submission, whatever else they are', () => {
+		// A venue admin who wrote the submission.
+		expect(canApproveAssignment('s1', REVIEWER, ROLES, 'me', true, [], true)).toBe(false);
+		// Its seated editor, likewise.
+		expect(
+			canApproveAssignment(
+				's1',
+				REVIEWER,
+				ROLES,
+				'me',
+				false,
+				[assignment('me', 'editor', true)],
+				true
+			)
 		).toBe(false);
 	});
 });

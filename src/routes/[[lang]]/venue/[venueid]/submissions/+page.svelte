@@ -174,6 +174,17 @@
 	/** True if the current user is an admin of this venue */
 	const isAdmin = $derived(uid !== null && venue !== null && venue.admins.includes(uid));
 
+	/** Whether the viewer is recused on a submission: they wrote it, or declared a conflict
+	 * with it. The same line the database draws (public.is_recused); a recused viewer
+	 * approves nothing on it and cannot claim it, whatever else they are at the venue. */
+	function isRecusedOn(submission: { id: SubmissionID; authors: ScholarID[] }): boolean {
+		return (
+			uid !== null &&
+			(submission.authors.includes(uid) ||
+				(conflicts ?? []).some((c) => c.scholarid === uid && c.submissionid === submission.id))
+		);
+	}
+
 	/** True if the current user holds the venue's priority-0 role, which lets them bulk
 	 * import alongside its admins and see manuscript IDs. For importing, an affordance
 	 * only: bulk_import_submissions re-checks with public.isPriorityZero. Non-admins' `volunteering` is active rows only, so an
@@ -715,7 +726,17 @@
 					id: submission.externalid,
 					reason: locale().page.submissions.bulk.verdict.done
 				});
-			else if (!canApproveAssignment(submission.id, role, roles, uid, isAdmin, assignments))
+			else if (
+				!canApproveAssignment(
+					submission.id,
+					role,
+					roles,
+					uid,
+					isAdmin,
+					assignments,
+					isRecusedOn(submission)
+				)
+			)
 				skipped.push({
 					id: submission.externalid,
 					reason: locale().page.submissions.bulk.skip.notYours
@@ -1369,7 +1390,7 @@
 												label={(l) =>
 													l.page.submissions.status.needsEditor.replace('{role}', editorRoleName)}
 											/>
-											{#if editorRole && canClaimEditor(editorRole, uid, volunteering, submissionsWithEditor?.has(submission.id))}
+											{#if editorRole && canClaimEditor(editorRole, uid, volunteering, submissionsWithEditor?.has(submission.id), isRecusedOn(submission))}
 												<Button
 													small
 													testid="claim-editor-{index}"
@@ -1452,7 +1473,8 @@
 												roles,
 												uid,
 												isAdmin,
-												assignments
+												assignments,
+												isRecusedOn(submission)
 											)}
 											<!-- If the current scholar is an approver of this submission, show the current assignemnts -->
 											{#if isApproverHere}

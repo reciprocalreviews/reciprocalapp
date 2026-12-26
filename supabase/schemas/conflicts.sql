@@ -23,23 +23,76 @@ grant all on table public.conflicts to "service_role";
 -- Security
 alter table public.conflicts ENABLE row LEVEL SECURITY;
 
-create policy "anyone can see conflicts" on public.conflicts for
+-- Who may read the conflicts on a submission, other than the scholar each one names: the
+-- people who assign work on it, and only those with no stake in it themselves. A conflict
+-- says who was asked or about to be asked, and its reason can say why, so it is as private
+-- as the assignment it prevents. It was readable by every signed-in scholar.
+--
+-- SECURITY DEFINER because the seated-approver branch reads public.assignments, which the
+-- caller may see only through can_approve_assignment.
+create or replace function public.can_see_conflicts (_submission uuid) returns boolean language sql security definer STABLE
+set
+	search_path to '' as $$
+	select not public.is_recused(_submission) and exists (
+		select 1
+		from public.submissions s
+		where s.id = _submission
+			and (
+				public.isAdmin(s.venue)
+				or public.isPriorityZero(s.venue)
+				-- Whoever is seated on this submission in a role that approves another.
+				or exists (
+					select 1
+					from public.assignments a
+					join public.roles approved_role on approved_role.approver = a.role
+					where a.submission = _submission
+						and a.scholar = (select auth.uid())
+						and a.approved
+				)
+			)
+	);
+$$;
+
+alter function public.can_see_conflicts (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.can_see_conflicts (uuid)
+from
+	public,
+	anon;
+
+grant
+execute on function public.can_see_conflicts (uuid) to authenticated;
+
+create policy "scholars see their own conflicts, and assigners a submission's" on public.conflicts for
 select
-	to authenticated using (true);
+	to authenticated using (
+		scholarid=(
+			select
+				auth.uid ()
+		)
+		or public.can_see_conflicts (submissionid)
+	);
 
 create policy "admins and volunteers can create conflicts" on "public"."conflicts" as permissive for insert to authenticated
 with
 	check (
 		(
-			public.isadmin (
-				(
-					select
-						submissions.venue
-					from
-						public.submissions
-					where
-						(submissions.id=conflicts.submissionid)
+			-- An admin records a conflict for anyone, except on a submission the admin
+			-- wrote or has a conflict with: that would be choosing their own reviewers by
+			-- elimination.
+			(
+				public.isadmin (
+					(
+						select
+							submissions.venue
+						from
+							public.submissions
+						where
+							(submissions.id=conflicts.submissionid)
+					)
 				)
+				and not public.is_recused (conflicts.submissionid)
 			)
 			-- A volunteer declares their own conflicts, never someone else's. Declaring one
 			-- also steps a seated editor down (see _hand_off_editor_on_conflict), so a
@@ -101,8 +154,11 @@ for update
 					(submissions.id=conflicts.submissionid)
 			)
 		)
+		and not public.is_recused (conflicts.submissionid)
 	);
 
+-- Not an admin's own conflict, and not one on a submission they wrote: withdrawing it
+-- would hand back the access it took away.
 create policy "admins can delete conflicts" on public.conflicts for DELETE to authenticated using (
 	(
 		(
@@ -116,6 +172,7 @@ create policy "admins can delete conflicts" on public.conflicts for DELETE to au
 						(submissions.id=conflicts.submissionid)
 				)
 			)
+			and not public.is_recused (conflicts.submissionid)
 		)
 	)
 );

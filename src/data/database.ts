@@ -922,6 +922,9 @@ isOneToOne: false
 "_finish_submission":
 { Args: { "_closer": string,"_mint_purpose_template": string,"_payment_purpose_template": string,"_submission_id": string }; Returns: Json
                            },
+"_is_recused":
+{ Args: { "_scholar": string,"_submission": string }; Returns: boolean
+                           },
 "_live_amount":
 { Args: { "_amount": number,"_currency": string }; Returns: number
                            },
@@ -1017,6 +1020,9 @@ isOneToOne: false
                            },
 "can_see_balances":
 { Args: { "_currency": string }; Returns: boolean
+                           },
+"can_see_conflicts":
+{ Args: { "_submission": string }; Returns: boolean
                            },
 "can_see_submission_authors":
 { Args: { "_submission": string }; Returns: boolean
@@ -1144,6 +1150,9 @@ isOneToOne: false
 "forget_scholar":
 { Args: { "_scholar": string }; Returns: Json
                            },
+"is_recused":
+{ Args: { "_submission": string }; Returns: boolean
+                           },
 "isadmin":
 { Args: { "_venueid": string }; Returns: boolean
                            },
@@ -1256,7 +1265,7 @@ isOneToOne: false
 { Args: { "_args": (string)[],"_currency": string,"_scholar": string }; Returns: number
                            },
 "queue_email":
-{ Args: { "_args"?: (string)[],"_event": string,"_proposal"?: string,"_scholars"?: (string)[],"_venue"?: string }; Returns: Json
+{ Args: { "_args"?: (string)[],"_event": string,"_proposal"?: string,"_scholars"?: (string)[],"_submission"?: string,"_venue"?: string }; Returns: Json
                            },
 "queue_exchange_reminders":
 { Args: Record<PropertyKey, never>; Returns: number

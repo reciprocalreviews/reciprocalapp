@@ -1058,6 +1058,13 @@ begin
         raise exception 'Only an approved editor (priority-0) can mark this submission done';
     end if;
 
+    -- An editor seated on a submission they wrote or have a conflict with does not get to
+    -- finish it, or to be paid for editing it.
+    if public.is_recused(_submission_id) then
+        raise exception 'You wrote this submission or have a conflict with it, so another editor must finish it'
+            using errcode = '42501';
+    end if;
+
     -- Find blockers: any non-editor (priority > 0) assignment that is
     -- approved but not yet completed. These must be completed individually
     -- (via complete_assignment) before the submission can be marked done.
@@ -1179,6 +1186,13 @@ begin
           and r.priority = 0
     ) then
         raise exception 'Only an approved editor (priority-0) can close this submission';
+    end if;
+
+    -- An editor seated on a submission they wrote or have a conflict with does not get to
+    -- finish it, or to be paid for editing it.
+    if public.is_recused(_submission_id) then
+        raise exception 'You wrote this submission or have a conflict with it, so another editor must finish it'
+            using errcode = '42501';
     end if;
 
     -- The outstanding assignments: mark_submission_done's blockers.

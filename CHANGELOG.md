@@ -7,6 +7,12 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 ### Changed
 
 - Updated dependencies, including TypeScript 7.1, Svelte 5.63, SvelteKit 3.7, the Supabase CLI 3.8 and the Vercel CLI 69.10.
+- **A declared conflict is now visible only to the scholar who declared it and the people who assign work on that submission.** Any signed-in scholar could read them before.
+- **Venue admins can no longer read the log of emails sent about their venue.** No page showed it.
+
+### Fixed
+
+- **Authors now count as conflicted on their own submission everywhere.** A venue admin or editor who wrote a submission could see and manage who was assigned to it; they no longer can, and the submission page tells them another editor or admin handles it.
 
 ## 0.7.2 - 2026-12-22
 

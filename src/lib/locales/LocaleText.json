@@ -7018,6 +7018,10 @@
                       "description": "What paying someone new in a sharing role pays when a coin toss decides it; {min}, {max}.",
                       "type": "string"
                     },
+                    "recused": {
+                      "description": "Shown to a venue admin or editor who wrote this submission or declared a conflict with it, explaining why its assignments and controls are missing.",
+                      "type": "string"
+                    },
                     "refunded": {
                       "description": "After refunding and removing this submission.",
                       "type": "string"
@@ -7047,6 +7051,7 @@
                     "steppedDown",
                     "logIn",
                     "confidential",
+                    "recused",
                     "missingAuthors",
                     "noAuthors",
                     "noExpertise",
