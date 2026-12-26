@@ -9,6 +9,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - Updated dependencies, including TypeScript 7.1, Svelte 5.63, SvelteKit 3.7, the Supabase CLI 3.8 and the Vercel CLI 69.10.
 - **A declared conflict is now visible only to the scholar who declared it and the people who assign work on that submission.** Any signed-in scholar could read them before.
 - **Venue admins can no longer read the log of emails sent about their venue.** No page showed it.
+- **Other people's token balances are now shown as of the previous Monday, and only to minters and the people who assign work at a venue.** They were live and visible to every active volunteer, so a payment could be traced to the day it was made; your own balance is still live.
 
 ### Fixed
 

@@ -1468,7 +1468,7 @@
 				"role": "Role",
 				"scholar": "Scholar",
 				"expertise": "Expertise",
-				"balance": "Current balance",
+				"balance": "Balance as of Monday",
 				"load": "Assigned / max",
 				"action": "Action"
 			},
@@ -2281,10 +2281,10 @@
 					"header": "largest holders",
 					"note": "Ask scholars holding more than they will use to give some back."
 				},
-				"tip": "Minters can see these balances because they answer for the supply. Asking is only a request: nothing moves unless the holder gives, and each holder is asked at most once every 90 days. See [Managing a currency](/help/managing-a-currency).",
+				"tip": "Minters can see these balances because they answer for the supply. They are as of Monday, like every balance that isn't your own, so that a payment can't be traced to the day it was made. Asking is only a request: nothing moves unless the holder gives, and each holder is asked at most once every 90 days. See [Managing a currency](/help/managing-a-currency).",
 				"headers": {
 					"scholar": "scholar",
-					"balance": "holds",
+					"balance": "held on Monday",
 					"activity": "last moved tokens",
 					"action": ""
 				},
@@ -2301,7 +2301,7 @@
 				"askedToday": "Asked today",
 				"self": "That's you",
 				"dialog": {
-					"intro": "Email **{name}**, who holds {balance} tokens, asking whether they would give some back to a venue's reserve or to colleagues who need them. They'll see your contact address, and replies come to you.",
+					"intro": "Email **{name}**, who held {balance} tokens on Monday, asking whether they would give some back to a venue's reserve or to colleagues who need them. They'll see your contact address, and replies come to you.",
 					"note": {
 						"label": "a note from you (optional)",
 						"placeholder": "Why you're asking",

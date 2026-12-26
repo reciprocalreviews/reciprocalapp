@@ -486,13 +486,108 @@ from
 grant
 execute on function public.currency_holder_counts (uuid) to authenticated;
 
+-- balance_snapshots: what each scholar held of each currency at the start of the week.
+--
+-- Other people's balances are read from here, never live. A live balance moves the
+-- moment its holder is paid, so anyone who could watch one could tell who was paid for
+-- reviewing a submission the moment it closed -- including an author who also staffs the
+-- venue. A week's lag breaks that link: by the time the number moves, every payment of
+-- the week is in it together.
+--
+-- One row per scholar holding any of a currency, replaced whole by
+-- public.take_balance_snapshot. No policy and no grant: it is read only through
+-- scholar_balances and currency_largest_holders, which decide who may ask. Not audited
+-- and not published to realtime, since it is derived from the token ledger and a
+-- subscription to it would be the live feed this exists to remove.
+create table if not exists public.balance_snapshots (
+	currency uuid not null,
+	scholar uuid not null,
+	count integer not null,
+	-- The instant the balances are as of: 00:00 UTC on a Monday, except in seeded
+	-- development data.
+	taken_at timestamp with time zone not null,
+	constraint balance_snapshots_pkey primary key (currency, scholar)
+);
+
+alter table public.balance_snapshots OWNER to "postgres";
+
+alter table only public.balance_snapshots
+add constraint "balance_snapshots_currency_fkey" foreign KEY (currency) references public.currencies (id) on delete cascade;
+
+alter table only public.balance_snapshots
+add constraint "balance_snapshots_scholar_fkey" foreign KEY (scholar) references public.scholars (id) on delete cascade;
+
+alter table public.balance_snapshots ENABLE row LEVEL SECURITY;
+
+revoke all on table public.balance_snapshots
+from
+	anon,
+	authenticated;
+
+grant all on table public.balance_snapshots to "service_role";
+
+-- take_balance_snapshot: replace the snapshot with what everyone held at `_at`, which
+-- defaults to the most recent Monday at 00:00 UTC.
+--
+-- Read from the token ledger (public.tokens_as_of), not from public.tokens, so the answer
+-- does not depend on when the job happens to run: a job that runs late, or is run again
+-- by hand midweek, produces the same Monday snapshot. Run weekly by the
+-- `balance-snapshot` cron job. plpgsql so the body is not resolved at creation:
+-- tokens_as_of is declared after this file.
+create or replace function public.take_balance_snapshot (_at timestamp with time zone default null) returns integer language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_as_of timestamp with time zone := coalesce(
+		_at,
+		date_trunc('week', now() at time zone 'utc') at time zone 'utc'
+	);
+	_count integer;
+begin
+	delete from public.balance_snapshots where true;
+
+	insert into public.balance_snapshots (currency, scholar, count, taken_at)
+	select t.currency, t.scholar, count(*)::integer, _as_of
+	from public.tokens_as_of(_as_of) t
+	-- A scholar erased or a currency retired since then has nothing to show.
+	join public.scholars s on s.id = t.scholar
+	join public.currencies c on c.id = t.currency
+	where t.scholar is not null
+	group by t.currency, t.scholar;
+
+	get diagnostics _count = row_count;
+	return _count;
+end;
+$$;
+
+alter function public.take_balance_snapshot (timestamp with time zone) OWNER to "postgres";
+
+revoke
+execute on function public.take_balance_snapshot (timestamp with time zone)
+from
+	public,
+	anon,
+	authenticated;
+
+grant
+execute on function public.take_balance_snapshot (timestamp with time zone) to service_role;
+
 -- can_see_balances: may the caller see OTHER scholars' balances in this currency?
 --
 -- #109 resolved: balances are not public, and no feature is wanted to make them
--- public. The audience is the people who run and staff the reviewing the currency
--- pays for -- they decide who to assign and who is undercompensated, and DESIGN.md
--- asks them to prioritize the scholars most in need of paid work, which is not a
--- judgement anyone can make blind.
+-- public. The audience is the people who assign the reviewing the currency pays for --
+-- they decide who to assign and who is undercompensated, and DESIGN.md asks them to
+-- prioritize the scholars most in need of paid work, which is not a judgement anyone can
+-- make blind. That is a venue's admins and whoever volunteers for, or holds an active
+-- seat in, its top role or a role that approves another, plus the currency's minters,
+-- who answer for its supply. The same people as public.can_scout_volunteers, except that
+-- a volunteer must still be active: unvolunteering keeps the row (it is what stops a
+-- welcome grant being made twice), so accepting alone would leave visibility behind
+-- forever.
+--
+-- It used to be every active volunteer at a venue on the currency. A reviewer does not
+-- assign anyone, and a pool that wide put a submission's authors in it whenever they
+-- also reviewed for the venue.
 --
 -- Deliberately NOT the authors of a submission. An author can reach a submission
 -- page and see who is reviewing it, but what those reviewers hold is none of their
@@ -500,12 +595,14 @@ execute on function public.currency_holder_counts (uuid) to authenticated;
 -- it a second time in the row order.
 --
 -- Takes a currency rather than a row, so a caller evaluates it ONCE. Keeping this
--- out of the tokens policy is the whole reason the audience can be this broad
--- without costing anything per row.
-create or replace function public.can_see_balances (_currency uuid) returns boolean language sql stable security definer
+-- out of the tokens policy is the whole reason the audience costs nothing per row.
+-- plpgsql so the body is not resolved at creation: public.assignments is declared after
+-- this file.
+create or replace function public.can_see_balances (_currency uuid) returns boolean language plpgsql stable security definer
 set
 	search_path='' as $function$
-	select
+begin
+	return
 		-- Minters answer for the currency's supply.
 		public.isminter((select auth.uid()), _currency)
 		-- Venue admins, who need not be volunteers anywhere.
@@ -514,20 +611,39 @@ set
 			where ve.currency = _currency
 				and (select auth.uid()) = any (ve.admins)
 		)
-		-- The reviewing pool: anyone holding an accepted, still-active role at a
-		-- venue using this currency. `active` matters -- unvolunteering keeps the
-		-- row (it is what stops a welcome grant being made twice), so accepting
-		-- alone would leave visibility behind forever.
+		-- Whoever assigns work at a venue that pays in it: an accepted, still-active
+		-- volunteer in its top role or a role that approves another.
 		or exists (
 			select 1
 			from public.volunteers v
-			join public.roles r on r.id = v.roleid
-			join public.venues ve on ve.id = r.venueid
+			join public.roles held on held.id = v.roleid
+			join public.venues ve on ve.id = held.venueid
 			where v.scholarid = (select auth.uid())
 				and v.accepted = 'accepted'
 				and v.active
 				and ve.currency = _currency
+				and (
+					held.priority = 0
+					or exists (select 1 from public.roles r where r.approver = held.id)
+				)
+		)
+		-- Or someone seated in such a role on a submission still open, who may be
+		-- approving without a volunteer record.
+		or exists (
+			select 1
+			from public.assignments a
+			join public.roles held on held.id = a.role
+			join public.venues ve on ve.id = a.venue
+			where a.scholar = (select auth.uid())
+				and a.approved
+				and not a.completed
+				and ve.currency = _currency
+				and (
+					held.priority = 0
+					or exists (select 1 from public.roles r where r.approver = held.id)
+				)
 		);
+end;
 $function$;
 
 alter function public.can_see_balances (uuid) OWNER to "postgres";
@@ -553,6 +669,9 @@ execute on function public.can_see_balances (uuid) to authenticated;
 -- at all, and since scholars.id is publicly readable, an attacker could harvest
 -- every id and reconstruct the platform's entire balance table from it.
 --
+-- Your own balance is live. Everyone else's is what they held at the start of the week
+-- (public.balance_snapshots), and only for the audience above.
+--
 -- Filters rather than raising. A caller outside the audience still gets their own
 -- row: a reviewer's submission page must not error just because they may not see
 -- their peers' balances, it must simply stop showing them.
@@ -561,18 +680,22 @@ execute on function public.can_see_balances (uuid) to authenticated;
 create or replace function public.scholar_balances (_currency uuid, _scholars uuid[]) returns table (scholar uuid, count bigint) language sql stable security definer
 set
 	search_path='' as $function$
+	-- Your own balance is always yours to see, as it stands now.
 	select t.scholar, count(*)
 	from public.tokens t
 	where t.currency = _currency
+		and t.scholar = (select auth.uid())
 		and t.scholar = any (_scholars)
-		and (
-			-- Your own balance is always yours to see.
-			t.scholar = (select auth.uid())
-			-- Everyone else's, only for the currency's reviewing audience. Constant
-			-- for the call, so it is evaluated once and not once per token.
-			or public.can_see_balances(_currency)
-		)
-	group by t.scholar;
+	group by t.scholar
+	union all
+	-- Everyone else's, as of the snapshot, for the currency's assigning audience.
+	-- Constant for the call, so it is evaluated once and not once per row.
+	select b.scholar, b.count::bigint
+	from public.balance_snapshots b
+	where b.currency = _currency
+		and b.scholar = any (_scholars)
+		and b.scholar is distinct from (select auth.uid())
+		and public.can_see_balances(_currency);
 $function$;
 
 alter function public.scholar_balances (uuid, uuid[]) OWNER to "postgres";

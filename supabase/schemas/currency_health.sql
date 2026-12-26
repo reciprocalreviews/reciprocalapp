@@ -675,8 +675,11 @@ grant all on table public.token_return_requests to "service_role";
 
 -- currency_largest_holders: the scholars holding the most of a currency, for its minters.
 -- Raises for anyone else, rather than returning nothing, because the page only asks on a
--- minter's behalf and a silent empty list would hide a broken check. `last_activity` is their
--- latest approved transaction in the currency; `active` is whether they volunteer at one of
+-- minter's behalf and a silent empty list would hide a broken check. Balances are those of
+-- the weekly snapshot (public.balance_snapshots), like every balance that is not the
+-- caller's own: a minter may have written a submission too. `last_activity` is their latest
+-- approved transaction in the currency up to that snapshot, since a later date would say
+-- who was just paid; `active` is whether they volunteer at one of
 -- its paying venues; `erased` whether their account was erased; `requested_at` when a minter
 -- last asked them to give tokens back.
 create or replace function public.currency_largest_holders (_currency uuid, _limit integer default 10) returns table (
@@ -697,11 +700,10 @@ begin
 
 	return query
 	with held as (
-		select t.scholar, count(*)::integer as n
-		from public.tokens t
-		where t.currency = _currency and t.scholar is not null
-		group by t.scholar
-		order by count(*) desc, t.scholar
+		select b.scholar, b.count as n, b.taken_at
+		from public.balance_snapshots b
+		where b.currency = _currency
+		order by b.count desc, b.scholar
 		limit greatest(least(_limit, 50), 1)
 	)
 	select
@@ -711,6 +713,7 @@ begin
 		(
 			select max(x.created_at) from public.transactions x
 			where x.currency = _currency and x.status = 'approved'
+				and x.created_at <= h.taken_at
 				and (x.from_scholar = h.scholar or x.to_scholar = h.scholar)
 		),
 		h.scholar in (select a from private.currency_active_scholars (_currency) a),

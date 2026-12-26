@@ -113,6 +113,8 @@ test('an assignee who never volunteered shows their real balance, not 0', async 
 	// A scholar can be assigned without a volunteer record (an admin seats them directly).
 	// The page used to fetch balances only for volunteers, so such an assignee read 0 tokens
 	// even right after being paid. author2 holds tokens and has no Reviewer volunteer row.
+	// The page shows other people's balances as of the weekly snapshot, so that is what the
+	// row is compared with, not what they hold at this moment.
 	const ASSIGNEE = SEED.scholars.author2;
 	expect(
 		Number(
@@ -123,7 +125,7 @@ test('an assignee who never volunteered shows their real balance, not 0', async 
 	).toBe(0);
 	const balance = Number(
 		sql(
-			`select count(*) from public.tokens where scholar = '${ASSIGNEE.id}' and currency = '${CURRENCY_ID}';`
+			`select coalesce((select count from public.balance_snapshots where scholar = '${ASSIGNEE.id}' and currency = '${CURRENCY_ID}'), 0);`
 		)
 	);
 	expect(balance).toBeGreaterThan(0);

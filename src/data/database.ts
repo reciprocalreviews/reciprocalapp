@@ -93,6 +93,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"balance_snapshots": {
+                  Row: {
+                    "count": number,"currency": string,"scholar": string,"taken_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "count": number,"currency": string,"scholar": string,"taken_at": string
+                  }
+                  Update: {
+                    "count"?: number,"currency"?: string,"scholar"?: string,"taken_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "balance_snapshots_currency_fkey"
+      columns: ["currency"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "balance_snapshots_scholar_fkey"
+      columns: ["scholar"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"compensation": {
                   Row: {
                     "amount": number | null,"rationale": string,"role": string,"submission_type": string
@@ -1368,6 +1394,9 @@ isOneToOne: false
                            },
 "submission_offers_closed":
 { Args: { "_submission": string }; Returns: boolean
+                           },
+"take_balance_snapshot":
+{ Args: { "_at"?: string }; Returns: number
                            },
 "tokens_as_of":
 { Args: { "_at"?: string }; Returns: {

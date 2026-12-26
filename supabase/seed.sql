@@ -3773,3 +3773,9 @@ values
 		'82246928-ad37-11f0-a071-bb5db9b6e698',
 		'2026-01-23 14:05:00+00'
 	);
+
+-- What everyone holds now, as the balances other people see. In production this is the
+-- weekly snapshot of the previous Monday; seeded data is all newer than that, so a
+-- snapshot as of Monday would be empty.
+select
+	public.take_balance_snapshot (clock_timestamp());
