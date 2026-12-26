@@ -65,6 +65,12 @@ create table if not exists public.transactions (
 	-- as a charge. Not client-settable: the INSERT allowlist below omits it, which is
 	-- also what keeps a client from recording a burn that destroyed nothing.
 	exchange uuid,
+	-- The submission this charged for or paid for work on, when it is about one. It
+	-- decides who a payment is hidden from (transaction_hidden below). Written only by
+	-- the functions that charge and pay, and not client-settable: the INSERT and UPDATE
+	-- allowlists below omit it. Its foreign key is declared in submissions.sql, which
+	-- loads after this file.
+	submission uuid,
 	-- Require that there is either a scholar or venue source but not both
 	constraint check_from check ((num_nonnulls (from_scholar, from_venue)<=1)),
 	-- Require exactly one destination -- except for the half of a conversion or merger
@@ -191,6 +197,42 @@ create or replace trigger transactions_immutable_check
 before update on public.transactions for each row
 execute function public.transactions_immutable ();
 
+-- Whether a payment is hidden from the caller: it paid for work on a submission the
+-- caller is recused from -- one they wrote, or declared a conflict with -- and went to
+-- someone who is not one of its authors. A payment names its recipient, so to a minter
+-- or venue admin who wrote the submission it names their reviewer. The charge its authors
+-- paid and any refund to them stay visible: those are the caller's own business.
+--
+-- Only the minter and venue-admin branches of the SELECT policy ask this. The creator,
+-- giver and receiver branches are the transaction's own parties.
+--
+-- plpgsql rather than sql so the body is not resolved at creation: public.submissions and
+-- public.is_recused are declared after this file.
+create or replace function public.transaction_hidden (_submission uuid, _to_scholar uuid) returns boolean language plpgsql security definer STABLE
+set
+	search_path to '' as $$
+begin
+	return _submission is not null
+		and _to_scholar is not null
+		and public.is_recused(_submission)
+		and not exists (
+			select 1 from public.submissions s
+			where s.id = _submission and _to_scholar = any (s.authors)
+		);
+end;
+$$;
+
+alter function public.transaction_hidden (uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public.transaction_hidden (uuid, uuid)
+from
+	public,
+	anon;
+
+grant
+execute on function public.transaction_hidden (uuid, uuid) to authenticated;
+
 -- History is never deleted. See the DELETE policy below.
 revoke delete on public.transactions
 from
@@ -315,7 +357,8 @@ select
 						auth.uid () as uid
 				)=to_scholar
 			)
-			-- Minters can see all transactions
+			-- Minters can see all transactions, except a payment for work on a
+			-- submission they are recused from
 			or (
 				(
 					select
@@ -330,10 +373,13 @@ select
 							(currencies.id=transactions.currency)
 					)::uuid[]
 				)
+				and not public.transaction_hidden (submission, to_scholar)
 			)
-			-- Giving venue admins can see the venue's transactions given
+			-- Giving venue admins can see the venue's transactions given, with the
+			-- same exception
 			or (
 				(from_venue is not null)
+				and not public.transaction_hidden (submission, to_scholar)
 				and (
 					(
 						select

@@ -156,6 +156,16 @@ from
 -- Indexes
 create index submissions_previous_index on public.submissions using btree (previous);
 
+-- The submission a transaction charged for or paid for work on. Declared here, not with
+-- the column, because public.transactions loads before this file. A deleted submission
+-- leaves its transactions standing, unlinked.
+alter table only public.transactions
+add constraint "transactions_submission_fkey" foreign KEY (submission) references public.submissions (id) on delete set null;
+
+create index transactions_submission_index on public.transactions using btree (submission)
+where
+	submission is not null;
+
 create index submissions_scholar_index on public.submissions using btree (authors);
 
 create index submissions_venue_index on public.submissions using btree (venue);
@@ -394,6 +404,9 @@ begin
 		_venue, _external_id, _previous_id, _previous, _submission_type,
 		_authors, _payments, _transactions, coalesce(_title, ''), _expertise, _note
 	) returning id into _submission_id;
+
+	-- The charges were made before the submission existed, so they are linked to it now.
+	update public.transactions set submission = _submission_id where id = any (_transactions);
 
 	-- Seat the venue's editor, when public._choose_editor names one: its default editor, or
 	-- the only editor who could take this submission. Otherwise nobody is seated, and the
@@ -958,10 +971,10 @@ begin
 
             insert into public.transactions (
                 id, creator, from_scholar, from_venue, to_scholar, to_venue,
-                tokens, currency, purpose, status
+                tokens, currency, purpose, status, submission
             ) values (
                 _txn_id, _caller, null, _submission.venue, _editor.scholar_id, null,
-                _token_ids, _venue.currency, _payment_purpose, 'approved'
+                _token_ids, _venue.currency, _payment_purpose, 'approved', _submission.id
             );
 
             perform set_config('app.txn', '', true);

@@ -1901,10 +1901,10 @@ begin
     -- Record the approved transaction.
     insert into public.transactions (
         id, creator, from_scholar, from_venue, to_scholar, to_venue,
-        tokens, currency, purpose, status
+        tokens, currency, purpose, status, submission
     ) values (
         _txn_id, _caller, null, _assignment.venue, _assignment.scholar, null,
-        _token_ids, _venue.currency, _payment_purpose, 'approved'
+        _token_ids, _venue.currency, _payment_purpose, 'approved', _assignment.submission
     );
 
     perform set_config('app.txn', '', true);

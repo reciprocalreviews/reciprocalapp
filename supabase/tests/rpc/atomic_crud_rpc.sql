@@ -13,7 +13,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(51);
 
 -- ---- Shared fixtures (owner context) -----------------------------------------
 select tests.clear_authentication();
@@ -334,6 +334,15 @@ select lives_ok(
 	'a venue admin can add a submission on behalf of its authors'
 );
 select tests.clear_authentication();
+
+-- Every charge records the submission it paid for.
+select is(
+	(select count(*)::int from public.submissions s
+		join public.transactions t on t.id = any (s.transactions)
+		where s.venue = :'ven' and t.submission is distinct from s.id),
+	0,
+	'create_submission links each charge to its submission'
+);
 
 --------------------------------------------------------------------------------
 -- create_volunteer

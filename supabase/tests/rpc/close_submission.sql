@@ -17,7 +17,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan (13);
+select plan (14);
 
 alter table public.emails disable trigger send_on_email_insert;
 
@@ -147,6 +147,16 @@ select is(
 	(select status::text from public.submissions where id = :'sub'),
 	'done',
 	'the submission is done'
+);
+
+-- Both payments record the submission they were for, which is what hides them from a
+-- minter or admin recused on it (transactions_recusal_rls.sql).
+select is(
+	(select count(*)::int from public.transactions
+		where from_venue = :'ven' and to_scholar in (:'did', :'editor')
+			and status = 'approved' and submission = :'sub'),
+	2,
+	'the reviewer''s and the editor''s payments are linked to the submission'
 );
 
 select * from finish();

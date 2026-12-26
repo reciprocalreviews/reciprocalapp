@@ -723,14 +723,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "amount": number,"created_at": string,"creator": string,"currency": string,"decline_reason": string | null,"decliner": string | null,"exchange": string | null,"from_scholar": string | null,"from_venue": string | null,"id": string,"purpose": string,"seq": number,"status": Database["public"]['Enums']["transaction_status"],"to_scholar": string | null,"to_venue": string | null,"tokens": (string)[]
+                    "amount": number,"created_at": string,"creator": string,"currency": string,"decline_reason": string | null,"decliner": string | null,"exchange": string | null,"from_scholar": string | null,"from_venue": string | null,"id": string,"purpose": string,"seq": number,"status": Database["public"]['Enums']["transaction_status"],"submission": string | null,"to_scholar": string | null,"to_venue": string | null,"tokens": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: never,"created_at"?: string,"creator": string,"currency": string,"decline_reason"?: string | null,"decliner"?: string | null,"exchange"?: string | null,"from_scholar"?: string | null,"from_venue"?: string | null,"id"?: string,"purpose": string,"seq"?: number,"status": Database["public"]['Enums']["transaction_status"],"to_scholar"?: string | null,"to_venue"?: string | null,"tokens": (string)[]
+                    "amount"?: never,"created_at"?: string,"creator": string,"currency": string,"decline_reason"?: string | null,"decliner"?: string | null,"exchange"?: string | null,"from_scholar"?: string | null,"from_venue"?: string | null,"id"?: string,"purpose": string,"seq"?: number,"status": Database["public"]['Enums']["transaction_status"],"submission"?: string | null,"to_scholar"?: string | null,"to_venue"?: string | null,"tokens": (string)[]
                   }
                   Update: {
-                    "amount"?: never,"created_at"?: string,"creator"?: string,"currency"?: string,"decline_reason"?: string | null,"decliner"?: string | null,"exchange"?: string | null,"from_scholar"?: string | null,"from_venue"?: string | null,"id"?: string,"purpose"?: string,"seq"?: number,"status"?: Database["public"]['Enums']["transaction_status"],"to_scholar"?: string | null,"to_venue"?: string | null,"tokens"?: (string)[]
+                    "amount"?: never,"created_at"?: string,"creator"?: string,"currency"?: string,"decline_reason"?: string | null,"decliner"?: string | null,"exchange"?: string | null,"from_scholar"?: string | null,"from_venue"?: string | null,"id"?: string,"purpose"?: string,"seq"?: number,"status"?: Database["public"]['Enums']["transaction_status"],"submission"?: string | null,"to_scholar"?: string | null,"to_venue"?: string | null,"tokens"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -768,6 +768,12 @@ isOneToOne: false
       columns: ["from_venue"]
 isOneToOne: false
       referencedRelation: "venues"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_submission_fkey"
+      columns: ["submission"]
+isOneToOne: false
+      referencedRelation: "submissions"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "transactions_to_scholar_fkey"
@@ -1367,6 +1373,9 @@ isOneToOne: false
 { Args: { "_at"?: string }; Returns: {
               "currency": string,"scholar": string,"token": string,"venue": string
             }[]
+                           },
+"transaction_hidden":
+{ Args: { "_submission": string,"_to_scholar": string }; Returns: boolean
                            },
 "transfer_tokens":
 { Args: { "_amount": number,"_currency": string,"_from": string,"_from_kind": string,"_purpose": string,"_to": string,"_to_kind": string,"_transaction": string }; Returns: Json
