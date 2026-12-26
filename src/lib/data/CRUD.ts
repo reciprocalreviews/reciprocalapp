@@ -44,6 +44,11 @@ import {
 	type PreferenceLevelID,
 	type PreferenceLevelRow,
 	type DeclineReasonID,
+	type SubmissionDraftID,
+	type SubmissionDraftRow,
+	type SubmissionQuestionID,
+	type SubmissionQuestionKind,
+	type SubmissionQuestionRow,
 	type DeclineReasonRow,
 	type VisibleThanks,
 	type ThanksID,
@@ -60,6 +65,7 @@ import type {
 } from '@supabase/supabase-js';
 import type { EmailType, OptionalEmailType } from '../../email/templates';
 import type { ORCIDWorkJournal } from './orcidProfile';
+import type { DraftFields } from './submissionDraft';
 import type SupabaseCRUD from './SupabaseCRUD.svelte';
 import type {
 	AssignmentAwaitingCompensation,
@@ -76,7 +82,8 @@ import type {
 	VenueCommitment,
 	VenueEditor,
 	VenueSettingsVolunteer,
-	VenueVolunteer
+	VenueVolunteer,
+	DraftSummary
 } from './SupabaseCRUD.svelte';
 
 export const DatabaseSymbol = Symbol('database');
@@ -831,6 +838,37 @@ export default abstract class CRUD {
 	): Promise<Result>;
 	abstract deletePreferenceLevel(id: PreferenceLevelID): Promise<Result>;
 	/** Create a new decline reason for a venue, appended after the highest current rank. */
+	// What a venue that reviews papers here asks its authors (#59).
+	abstract createSubmissionQuestion(
+		venue: VenueID,
+		kind: SubmissionQuestionKind,
+		prompt: string,
+		options: string[]
+	): Promise<Result<SubmissionQuestionRow>>;
+	abstract editSubmissionQuestion(
+		id: SubmissionQuestionID,
+		change: Partial<Pick<SubmissionQuestionRow, 'prompt' | 'options' | 'required' | 'audience'>>
+	): Promise<Result>;
+	/** Move a question one place earlier (-1) or later (1) among its venue's. */
+	abstract reorderSubmissionQuestion(
+		question: SubmissionQuestionRow,
+		questions: SubmissionQuestionRow[],
+		direction: -1 | 1
+	): Promise<Result>;
+	abstract deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result>;
+
+	// Papers being written up for a venue that reviews here. Only ever the caller's own.
+	/** Start a draft, returning its id. */
+	abstract createSubmissionDraft(venue: VenueID): Promise<Result<SubmissionDraftID>>;
+	/** Replace a draft's contents, given the revision they were edited from. `stale` when
+	 * another save has happened since, in which case nothing was written. */
+	abstract saveSubmissionDraft(
+		id: SubmissionDraftID,
+		revision: number,
+		fields: DraftFields
+	): Promise<Result<Pick<SubmissionDraftRow, 'revision' | 'updated_at'> | 'stale'>>;
+	abstract deleteSubmissionDraft(id: SubmissionDraftID): Promise<Result>;
+
 	abstract createDeclineReason(venue: VenueID, text: string): Promise<Result<DeclineReasonRow>>;
 	abstract editDeclineReasonText(id: DeclineReasonID, text: string): Promise<Result>;
 	/** Swap the ranks of the reason and its neighbor in the given direction. */
@@ -1348,6 +1386,15 @@ export default abstract class CRUD {
 	abstract getVenuePreferenceLevels(
 		venue: VenueID
 	): Promise<ReadResult<PreferenceLevelRow[] | null>>;
+	abstract getVenueSubmissionQuestions(
+		venue: VenueID
+	): Promise<ReadResult<SubmissionQuestionRow[] | null>>;
+	/** The caller's drafts, at one venue or everywhere, last edited first. */
+	abstract getMySubmissionDrafts(venue?: VenueID): Promise<ReadResult<DraftSummary[] | null>>;
+	/** One of the caller's drafts, or null if it is gone or somebody else's. */
+	abstract getSubmissionDraft(
+		id: SubmissionDraftID
+	): Promise<ReadResult<SubmissionDraftRow | null>>;
 	abstract getVenueDeclineReasons(venue: VenueID): Promise<ReadResult<DeclineReasonRow[] | null>>;
 
 	abstract getVenueVolunteers(venue: VenueID): Promise<ReadResult<VenueVolunteer[] | null>>;

@@ -11,6 +11,7 @@
 		active = true,
 		label,
 		hideLabel = false,
+		plain = false,
 		toggle = undefined,
 		testid = undefined
 	}: {
@@ -24,6 +25,8 @@
 		 * chip around it: for a checkbox whose meaning its place already shows, such as
 		 * selecting a table row. */
 		hideLabel?: boolean;
+		/** Show the label as written, not as markdown: for one somebody typed. */
+		plain?: boolean;
 		/** Told the new state on every click, for a box that reflects state kept elsewhere. */
 		toggle?: undefined | ((on: boolean) => void);
 		testid?: string | undefined;
@@ -48,7 +51,7 @@
 				await handle(change(on));
 			}
 		}}
-	/>{#if !hideLabel}<span class="text"><Text path={label} markdown /></span>{/if}
+	/>{#if !hideLabel}<span class="text"><Text path={label} markdown={!plain} /></span>{/if}
 </label>
 
 <style>

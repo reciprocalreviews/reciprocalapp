@@ -1,3 +1,4 @@
+import type { DraftFields } from './submissionDraft.js';
 import {
 	isCurrencyHealth,
 	isLargestHolder,
@@ -28,6 +29,11 @@ import type {
 	PreferenceLevelID,
 	PreferenceLevelRow,
 	DeclineReasonID,
+	SubmissionDraftID,
+	SubmissionDraftRow,
+	SubmissionQuestionID,
+	SubmissionQuestionKind,
+	SubmissionQuestionRow,
 	DeclineReasonRow,
 	ProposalID,
 	ProposalRow,
@@ -376,6 +382,15 @@ export type ProposalSupporter = QueryData<ReturnType<typeof proposalSupportersQu
  * outright, since it names them. */
 const SUBMISSION_COLUMNS =
 	'id, venue, externalid, previousid, previous, submission_type, title, expertise, status, completed_at, offers_closed, imported, note, created_at, hosted, stage, abstract';
+
+function submissionDraftsQuery(client: SupabaseClient<Database>) {
+	return client
+		.from('submission_drafts')
+		.select('id, venue, title, updated_at, venues(id, title, slug)')
+		.order('updated_at', { ascending: false });
+}
+/** A draft as a list shows it: which paper, where, and when it was last touched. */
+export type DraftSummary = QueryData<ReturnType<typeof submissionDraftsQuery>>[number];
 
 function assignmentsForApprovalQuery(client: SupabaseClient<Database>, roleIDs: RoleID[]) {
 	return (
@@ -1822,6 +1837,31 @@ export default class SupabaseCRUD extends CRUD {
 					journals: workJournals(row.scholars?.orcid_profiles?.work_journals)
 				});
 		return { data: [...byScholar.values()] };
+	}
+
+	async getVenueSubmissionQuestions(
+		venue: VenueID
+	): Promise<ReadResult<SubmissionQuestionRow[] | null>> {
+		return this.rows(
+			'LoadSubmissionQuestion',
+			this.client.from('submission_questions').select('*').eq('venueid', venue).order('rank')
+		);
+	}
+
+	async getMySubmissionDrafts(venue?: VenueID): Promise<ReadResult<DraftSummary[] | null>> {
+		// The policy admits only the caller's own.
+		const query = submissionDraftsQuery(this.client);
+		return this.rows('LoadSubmissionDraft', venue === undefined ? query : query.eq('venue', venue));
+	}
+
+	async getSubmissionDraft(id: SubmissionDraftID): Promise<ReadResult<SubmissionDraftRow | null>> {
+		const { data, error } = await this.client
+			.from('submission_drafts')
+			.select('*')
+			.eq('id', id)
+			.maybeSingle();
+		if (error) return { data: null, ...this.error('LoadSubmissionDraft', error) };
+		return { data };
 	}
 
 	async getVenueDeclineReasons(venue: VenueID): Promise<ReadResult<DeclineReasonRow[] | null>> {
@@ -4022,6 +4062,114 @@ export default class SupabaseCRUD extends CRUD {
 	async deletePreferenceLevel(id: PreferenceLevelID): Promise<Result> {
 		const { error } = await this.client.from('preference_levels').delete().eq('id', id);
 		return this.errorOrEmpty('DeletePreferenceLevel', error);
+	}
+
+	// ─────────────────────────────────────────────────────────────────────────
+	// Submission questions and drafts, for venues that review papers here (#59)
+	// ─────────────────────────────────────────────────────────────────────────
+
+	async createSubmissionQuestion(
+		venue: VenueID,
+		kind: SubmissionQuestionKind,
+		prompt: string,
+		options: string[]
+	): Promise<Result<SubmissionQuestionRow>> {
+		const { data: existing, error: existingError } = await this.client
+			.from('submission_questions')
+			.select('rank')
+			.eq('venueid', venue)
+			.order('rank', { ascending: false })
+			.limit(1);
+		if (existingError) return this.error('CreateSubmissionQuestion', existingError);
+		const rank = existing.length === 0 ? 0 : existing[0].rank + 1;
+
+		const { data, error } = await this.client
+			.from('submission_questions')
+			.insert({ venueid: venue, kind, prompt, options, rank })
+			.select()
+			.single();
+		if (error) return this.error('CreateSubmissionQuestion', error);
+		return { data };
+	}
+
+	async editSubmissionQuestion(
+		id: SubmissionQuestionID,
+		change: Partial<Pick<SubmissionQuestionRow, 'prompt' | 'options' | 'required' | 'audience'>>
+	): Promise<Result> {
+		const { error } = await this.client.from('submission_questions').update(change).eq('id', id);
+		return this.errorOrEmpty('EditSubmissionQuestion', error);
+	}
+
+	async reorderSubmissionQuestion(
+		question: SubmissionQuestionRow,
+		questions: SubmissionQuestionRow[],
+		direction: -1 | 1
+	): Promise<Result> {
+		const sorted = [...questions].sort((a, b) => a.rank - b.rank);
+		const index = sorted.findIndex((q) => q.id === question.id);
+		const neighbor = sorted[index + direction];
+		if (index < 0 || neighbor === undefined) return {};
+
+		// The same sentinel swap as reorderPreferenceLevel, for the same unique constraint.
+		const sentinel = Math.max(...sorted.map((q) => q.rank)) + 1;
+		for (const [id, rank] of [
+			[question.id, sentinel],
+			[neighbor.id, question.rank],
+			[question.id, neighbor.rank]
+		] satisfies [string, number][]) {
+			const { error } = await this.client
+				.from('submission_questions')
+				.update({ rank })
+				.eq('id', id);
+			if (error) return this.error('EditSubmissionQuestion', error);
+		}
+		return {};
+	}
+
+	async deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result> {
+		const { error } = await this.client.from('submission_questions').delete().eq('id', id);
+		return this.errorOrEmpty('DeleteSubmissionQuestion', error);
+	}
+
+	async createSubmissionDraft(venue: VenueID): Promise<Result<SubmissionDraftID>> {
+		const { data, error } = await this.client.rpc('create_submission_draft', { _venue: venue });
+		if (error)
+			return this.error(
+				rpcErrorKey(error, 'CreateSubmissionDraft', {
+					RR047: 'VenueReviewsElsewhere',
+					RR048: 'TooManySubmissionDrafts'
+				}),
+				error
+			);
+		return { data };
+	}
+
+	async saveSubmissionDraft(
+		id: SubmissionDraftID,
+		revision: number,
+		fields: DraftFields
+	): Promise<Result<Pick<SubmissionDraftRow, 'revision' | 'updated_at'> | 'stale'>> {
+		const { data, error } = await this.client
+			.rpc('save_submission_draft', {
+				_draft: id,
+				_revision: revision,
+				_title: fields.title,
+				_abstract: fields.abstract,
+				_expertise: fields.expertise,
+				_note: fields.note,
+				_answers: fields.answers,
+				_submission_type: fields.submissionType ?? undefined,
+				_previous: fields.previous ?? undefined
+			})
+			.single();
+		if (error?.code === 'RR050') return { data: 'stale' };
+		if (error) return this.error('SaveSubmissionDraft', error);
+		return { data };
+	}
+
+	async deleteSubmissionDraft(id: SubmissionDraftID): Promise<Result> {
+		const { error } = await this.client.from('submission_drafts').delete().eq('id', id);
+		return this.errorOrEmpty('DeleteSubmissionDraft', error);
 	}
 
 	// ─────────────────────────────────────────────────────────────────────────

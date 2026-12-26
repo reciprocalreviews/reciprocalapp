@@ -554,6 +554,77 @@
 				"remindersOff": "Reminders are off for this venue. Drag the slider above 0 to enable them."
 			}
 		},
+		"submissionDraft": {
+			"title": "Submit a paper",
+			"intro": "Write up your paper here before submitting it. Drafts save as you type, and only you can see them.",
+			"untitled": "Untitled draft",
+			"edited": "edited",
+			"optional": "(optional)",
+			"choose": "Choose one",
+			"tooLong": "Use {limit} characters or fewer.",
+			"leave": "Your latest changes aren't saved. Leave anyway?",
+			"header": {
+				"drafts": "Drafts",
+				"details": "Details",
+				"questions": "Questions from this venue"
+			},
+			"field": {
+				"title": {
+					"label": "title",
+					"placeholder": "title"
+				},
+				"abstract": {
+					"label": "abstract",
+					"placeholder": "abstract"
+				},
+				"expertise": {
+					"label": "expertise needed to review (optional)",
+					"placeholder": "topics and methods",
+					"note": "Helps editors find reviewers."
+				},
+				"note": {
+					"label": "note to editors and reviewers (optional)",
+					"placeholder": "anything they should know"
+				}
+			},
+			"audience": {
+				"editors": "Only editors will see your answer.",
+				"assigned": "Everyone assigned to your paper will see your answer, including reviewers."
+			},
+			"status": {
+				"saved": "Saved {time}",
+				"saving": "Saving…",
+				"failed": "Not saved. Check your connection.",
+				"stale": "This draft was changed in another tab or device, so changes here can't be saved. Copy anything you need, then reload.",
+				"tooLong": "Not saved, because a field is too long."
+			},
+			"button": {
+				"start": {
+					"label": "Start a draft",
+					"tip": "Begin writing up a paper for this venue"
+				},
+				"retry": {
+					"label": "Try again",
+					"tip": "Try saving again"
+				},
+				"reload": {
+					"label": "Reload",
+					"tip": "Load the latest version of this draft"
+				},
+				"delete": {
+					"label": "Delete draft",
+					"tip": "Delete this draft for good",
+					"warn": "Delete this draft for good?"
+				}
+			},
+			"feedback": {
+				"notLoggedIn": "[Log in](/login) to submit a paper.",
+				"notFound": "This draft doesn't exist, or isn't yours.",
+				"notLoaded": "Unable to load your drafts.",
+				"notHosting": "This venue has stopped reviewing papers here, so this draft can't be submitted. You can still read, change or delete it.",
+				"notYet": "Adding authors, paying and submitting aren't ready yet. Your draft will be here when they are."
+			}
+		},
 		"newSubmission": {
 			"title": "Pay for a submission",
 			"titleFree": "Register a submission",
@@ -1594,7 +1665,6 @@
 				"inactive": "This venue is **inactive**, so only its admins can see its details. Their message: *{message}*",
 				"inactivePrompt": "This venue is **inactive**, so only admins can see it. Everyone else sees the message you set in settings.",
 				"closedToSubmissions": "This venue is inactive, so it isn't taking submissions. Activate it in settings to open it.",
-				"hostsReviews": "This venue reviews papers on Reciprocal Reviews, and its submission form isn't ready yet.",
 				"inactiveParticipant": "This venue is **inactive**, so it isn't taking new submissions, volunteers, or offers. You can still finish your work on submissions under review. The admins' message: *{message}*",
 				"merging": "This venue's currency is being merged into another, so payments and charges are paused. This usually takes a few minutes."
 			},
@@ -1655,6 +1725,7 @@
 			},
 			"action": {
 				"newSubmission": "Pay for a submission",
+				"submitPaper": "Submit a paper",
 				"newSubmissionFree": "Register a submission",
 				"volunteer": "Volunteer",
 				"activate": "Activate in settings",
@@ -3172,6 +3243,65 @@
 			"venue": "Told to this venue",
 			"orcid": "From ORCID"
 		},
+		"submissionQuestions": {
+			"header": "Questions for authors",
+			"tip": "Ask authors for anything else you need when they submit, such as whether a study had ethics approval. Changing a question also changes it in drafts under way.",
+			"none": "No questions. Authors give a title, abstract and submission type.",
+			"required": "**Required**: Authors must answer to submit.",
+			"alwaysRequired": "required",
+			"kind": {
+				"text": "Written answer",
+				"choice": "Choice",
+				"statement": "Statement to agree to"
+			},
+			"audience": {
+				"editors": "Editors only",
+				"assigned": "Everyone assigned to the paper"
+			},
+			"options": {
+				"kind": {
+					"label": "kind"
+				},
+				"audience": {
+					"label": "who sees the answer"
+				}
+			},
+			"field": {
+				"prompt": {
+					"label": "question",
+					"placeholder": "question",
+					"invalid": "Use 1 to 1,000 characters."
+				},
+				"newPrompt": {
+					"label": "new question",
+					"placeholder": "e.g., Did this study have ethics approval?"
+				},
+				"choices": {
+					"label": "choices, one per line",
+					"placeholder": "choices",
+					"invalid": "List 2 to 50 different choices, one per line."
+				}
+			},
+			"button": {
+				"add": {
+					"label": "Add question",
+					"tip": "Ask authors this after the last question"
+				},
+				"up": {
+					"label": "Up",
+					"tip": "Ask this earlier"
+				},
+				"down": {
+					"label": "Down",
+					"tip": "Ask this later"
+				},
+				"delete": {
+					"label": "Delete",
+					"tip": "Stop asking this",
+					"warn": "Delete this question?"
+				}
+			}
+		},
 		"expertisePrompts": {
 			"role": {
 				"question": "Which topics and methods could you evaluate as {role} here? List short phrases, separated by commas.",
@@ -3426,6 +3556,14 @@
 		"EditPreferenceLevel": "Unable to update preference level",
 		"ReorderPreferenceLevel": "Unable to reorder preference levels",
 		"DeletePreferenceLevel": "Unable to delete preference level",
+		"CreateSubmissionQuestion": "Unable to add the question",
+		"EditSubmissionQuestion": "Unable to change the question",
+		"DeleteSubmissionQuestion": "Unable to delete the question",
+		"CreateSubmissionDraft": "Unable to start a draft",
+		"SaveSubmissionDraft": "Unable to save the draft",
+		"DeleteSubmissionDraft": "Unable to delete the draft",
+		"VenueReviewsElsewhere": "This venue doesn't review papers here.",
+		"TooManySubmissionDrafts": "You have 20 drafts for this venue, the most allowed. Delete one to start another.",
 		"CreateDeclineReason": "Unable to create decline reason",
 		"EditDeclineReason": "Unable to update decline reason",
 		"ReorderDeclineReason": "Unable to reorder decline reasons",
@@ -3531,6 +3669,8 @@
 		"LoadProposal": "Unable to load proposal data.",
 		"LoadCompensation": "Unable to load compensation data.",
 		"LoadPreferenceLevel": "Unable to load preference level data.",
+		"LoadSubmissionQuestion": "Unable to load the venue's questions.",
+		"LoadSubmissionDraft": "Unable to load drafts.",
 		"LoadDeclineReason": "Unable to load decline reasons.",
 		"LoadSubmissionType": "Unable to load submission type data.",
 		"LoadConflict": "Unable to load conflict data.",

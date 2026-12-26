@@ -547,6 +547,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"submission_drafts": {
+                  Row: {
+                    "abstract": string,"answers": NonNullable<Json>,"created_at": string,"creator": string,"expertise": string,"id": string,"note": string,"previous": string | null,"revision": number,"submission_type": string | null,"title": string,"updated_at": string,"venue": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abstract"?: string,"answers"?: NonNullable<Json>,"created_at"?: string,"creator": string,"expertise"?: string,"id"?: string,"note"?: string,"previous"?: string | null,"revision"?: number,"submission_type"?: string | null,"title"?: string,"updated_at"?: string,"venue": string
+                  }
+                  Update: {
+                    "abstract"?: string,"answers"?: NonNullable<Json>,"created_at"?: string,"creator"?: string,"expertise"?: string,"id"?: string,"note"?: string,"previous"?: string | null,"revision"?: number,"submission_type"?: string | null,"title"?: string,"updated_at"?: string,"venue"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "submission_drafts_creator_fkey"
+      columns: ["creator"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submission_drafts_previous_fkey"
+      columns: ["previous"]
+isOneToOne: false
+      referencedRelation: "submissions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submission_drafts_submission_type_fkey"
+      columns: ["submission_type"]
+isOneToOne: false
+      referencedRelation: "submission_types"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submission_drafts_venue_fkey"
+      columns: ["venue"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"submission_questions": {
+                  Row: {
+                    "audience": Database["public"]['Enums']["submission_question_audience"],"created_at": string,"id": string,"kind": Database["public"]['Enums']["submission_question_kind"],"options": (string)[],"prompt": string,"rank": number,"required": boolean,"venueid": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audience"?: Database["public"]['Enums']["submission_question_audience"],"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["submission_question_kind"],"options"?: (string)[],"prompt": string,"rank": number,"required"?: boolean,"venueid": string
+                  }
+                  Update: {
+                    "audience"?: Database["public"]['Enums']["submission_question_audience"],"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["submission_question_kind"],"options"?: (string)[],"prompt"?: string,"rank"?: number,"required"?: boolean,"venueid"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "submission_questions_venueid_fkey"
+      columns: ["venueid"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"submission_types": {
                   Row: {
                     "description": string,"id": string,"name": string,"revision_of": string | null,"submission_cost": number,"venue": string
@@ -1121,6 +1179,9 @@ isOneToOne: false
 "create_submission":
 { Args: { "_authors": (string)[],"_expertise": string,"_external_id": string,"_note": string,"_payments": (number)[],"_previous": string,"_previous_id": string,"_purpose": string,"_submission_type": string,"_title": string,"_venue": string }; Returns: Json
                            },
+"create_submission_draft":
+{ Args: { "_venue": string }; Returns: string
+                           },
 "create_volunteer":
 { Args: { "_accepted": boolean,"_compensate": boolean,"_expertise"?: string,"_papers": number,"_roleid": string,"_scholarid": string }; Returns: Json
                            },
@@ -1354,6 +1415,11 @@ isOneToOne: false
 "request_token_return":
 { Args: { "_currency": string,"_note"?: string,"_scholar": string }; Returns: number
                            },
+"save_submission_draft":
+{ Args: { "_abstract": string,"_answers": Json,"_draft": string,"_expertise": string,"_note": string,"_previous"?: string,"_revision": number,"_submission_type"?: string,"_title": string }; Returns: {
+              "revision": number,"updated_at": string
+            }[]
+                           },
 "scholar_approver_roles":
 { Args: Record<PropertyKey, never>; Returns: {
               "role": string
@@ -1461,7 +1527,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","invited": "invited"|"accepted"|"declined","submission_stage": "submitted"|"withdrawn","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
+            "exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","invited": "invited"|"accepted"|"declined","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1581,7 +1647,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"invited": ["invited", "accepted", "declined"],"submission_stage": ["submitted", "withdrawn"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
+            "exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"invited": ["invited", "accepted", "declined"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
           }
         }
 } as const

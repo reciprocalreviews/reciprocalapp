@@ -40,6 +40,8 @@
 --   * `email_verifications` — holds a sha256 token hash and a not-yet-verified
 --     address. Copying a credential-like value into a second, longer-lived table
 --     widens its exposure for no gain; the row is ephemeral by design.
+--   * `submission_drafts` — unfinished papers, which only their writer may read and which
+--     must be gone when deleted. This log keeps whole rows forever.
 --   * `token_events` and `audit_log` themselves — auditing an append-only log is
 --     circular, and both already have their own guards.
 --------------------------------------
@@ -122,8 +124,8 @@ declare
 	_t text;
 	_audited text[] := array[
 		'assignments', 'compensation', 'conflicts', 'currencies', 'decline_reasons', 'exchanges',
-		'preference_levels', 'proposals', 'roles', 'scholars', 'submission_types',
-		'submissions', 'supporters', 'thanks', 'transactions', 'unmatched_assignments', 'venues',
+		'preference_levels', 'proposals', 'roles', 'scholars', 'submission_questions',
+		'submission_types', 'submissions', 'supporters', 'thanks', 'transactions', 'unmatched_assignments', 'venues',
 		'volunteers'
 	];
 begin

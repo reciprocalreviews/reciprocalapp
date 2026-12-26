@@ -141,6 +141,9 @@ begin
 	delete from public.offer_expertise e using public.assignments a
 	where e.assignment = a.id and a.scholar = _scholar;
 
+	-- Papers they had begun and not submitted. Nobody else has ever seen them.
+	delete from public.submission_drafts where creator = _scholar;
+
 	-- The verification email itself. It is attributed to NOBODY — null scholar, null sender,
 	-- so that no branch of the emails SELECT policy matches it and the requester cannot read
 	-- the token back out of `args` — which means the redaction pass below, keyed on exactly
@@ -345,6 +348,9 @@ begin
 		'scholar', (select to_jsonb(s) from public.scholars s where s.id = _target),
 		'volunteering', (select coalesce(jsonb_agg(to_jsonb(v)), '[]'::jsonb) from public.volunteers v where v.scholarid = _target),
 		'submissions', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from public.submissions x where _target = any (x.authors)),
+		-- Only their writer may read drafts, so an export a steward runs for someone gets null.
+		'submission_drafts', case when _target = _caller then
+			(select coalesce(jsonb_agg(to_jsonb(d)), '[]'::jsonb) from public.submission_drafts d where d.creator = _target) end,
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.
 		'offer_expertise', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)

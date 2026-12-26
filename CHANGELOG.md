@@ -2,6 +2,13 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.6 - 2026-12-26
+
+### Added
+
+- **Drafts for venues that review papers here.** Authors can write up a paper, leave, and pick it up later; drafts save as you type and only you can see them ([#291](https://github.com/reciprocalreviews/reciprocalapp/issues/291)).
+- **Questions for authors.** Venues that review papers here can ask their own questions, including statements authors must agree to, and choose who sees each answer.
+
 ## 0.7.5 - 2026-12-26
 
 ### Added

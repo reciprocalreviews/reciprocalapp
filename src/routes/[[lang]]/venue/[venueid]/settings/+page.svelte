@@ -48,6 +48,7 @@
 	import WebAddress from './WebAddress.svelte';
 	import TokenPlanner from './TokenPlanner.svelte';
 	import DeclineReasons from './DeclineReasons.svelte';
+	import SubmissionQuestions from './SubmissionQuestions.svelte';
 	import Roles from '../Roles.svelte';
 
 	let { data } = $props();
@@ -58,6 +59,7 @@
 		volunteers,
 		editors,
 		cover,
+		questions,
 		formerDefaultEditor,
 		currency,
 		types,
@@ -429,6 +431,15 @@
 						label={(l) => l.page.settings.checkbox.reviewWaitsForPayment}
 					/>
 				{/if}
+
+				<Subheader
+					sub
+					id="submission-questions"
+					icon={SettingsLabel}
+					text={(l) => l.view.submissionQuestions.header}
+				/>
+				<Tip><Text path={(l) => l.view.submissionQuestions.tip} /></Tip>
+				<SubmissionQuestions {venue} {questions} />
 			{/if}
 
 			<Subheader

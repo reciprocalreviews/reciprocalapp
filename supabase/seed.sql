@@ -739,6 +739,81 @@ values
 		4
 	);
 
+-- What the hosting venue takes, and what it asks authors.
+insert into
+	public.submission_types (
+		id,
+		venue,
+		name,
+		description,
+		revision_of,
+		submission_cost
+	)
+values
+	(
+		'5e8a0c41-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'Method',
+		'A research method others can reuse, with evidence that it works.',
+		null,
+		5
+	),
+	(
+		'5e8a0c42-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'Method - Revision',
+		'A revision of a method this journal has already reviewed.',
+		'5e8a0c41-bd41-11f1-9b6e-3f0c2a7d4e51',
+		2
+	);
+
+insert into
+	public.submission_questions (
+		id,
+		venueid,
+		kind,
+		prompt,
+		options,
+		required,
+		audience,
+		rank
+	)
+values
+	(
+		'5e8a0c43-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'choice',
+		'Did your study need ethics approval?',
+		array[
+			'Yes, and it was approved',
+			'No, it involved no people or animals',
+			'No, for another reason'
+		],
+		true,
+		'editors',
+		0
+	),
+	(
+		'5e8a0c44-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'text',
+		'Where can readers find your materials?',
+		'{}',
+		false,
+		'assigned',
+		1
+	),
+	(
+		'5e8a0c45-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'statement',
+		'This paper is not under review anywhere else.',
+		'{}',
+		true,
+		'editors',
+		2
+	);
+
 insert into
 	public.compensation (submission_type, role, amount, rationale)
 values

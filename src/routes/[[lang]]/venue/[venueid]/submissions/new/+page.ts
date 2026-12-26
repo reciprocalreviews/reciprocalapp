@@ -18,6 +18,10 @@ export const load: PageLoad = async ({ parent, params }) => {
 		? await db.getMyPriorSubmissions(venueid)
 		: { data: [] };
 
+	// Where papers are reviewed here, this page starts one instead, or picks one back up.
+	const { data: drafts } =
+		venue?.hosts_reviews && scholar ? await db.getMySubmissionDrafts(venueid) : { data: [] };
+
 	// What the submitter could convert into this venue's currency (#34): each other
 	// currency they hold enough of, with an active rate into this one. Their own balances
 	// only: a co-author's are private (#109), so the form can offer this to nobody else.
@@ -55,6 +59,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 	return {
 		venue,
 		submissionTypes,
+		drafts,
 		conversions,
 		currencyName,
 		priorSubmissions: priorSubmissions ?? [],

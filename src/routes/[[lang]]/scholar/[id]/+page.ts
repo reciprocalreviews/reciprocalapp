@@ -1,6 +1,7 @@
 import type {
 	AssignmentAwaitingCompensation,
 	AssignmentForApproval,
+	DraftSummary,
 	ScholarTask
 } from '#lib/data/SupabaseCRUD.svelte.js';
 import type { RoleID, SubmissionRow } from '#data/types.js';
@@ -102,6 +103,11 @@ export const load: PageLoad = async ({ parent, params }) => {
 		? await db.getMySubmissions()
 		: { data: [] as SubmissionRow[] };
 
+	// Papers they have begun for venues that review here, which nobody else can read.
+	const { data: drafts } = viewingSelf
+		? await db.getMySubmissionDrafts()
+		: { data: [] as DraftSummary[] };
+
 	// The work actually waiting on this scholar. The four reads below all answer for
 	// auth.uid(), not for the profile being viewed, and Scholar.svelte draws the Tasks
 	// table only on your own profile — so asking on someone else's spent four round
@@ -151,6 +157,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		balances,
 		transactions: transactions,
 		submissions: submissions,
+		drafts: drafts ?? [],
 		currencies: currencies,
 		minting: minting,
 		pending: pending,
