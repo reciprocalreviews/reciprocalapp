@@ -408,7 +408,7 @@ If scholar ID corresponds to the authenticated user, it should also allow the sc
 
   Three things are deliberately outside the rule, because none is a person's balance. A **venue's reserve** stays visible to any signed-in scholar: it is institutional, and someone deciding whether to volunteer is entitled to know whether the venue can actually pay. A currency's **total supply and holder counts** stay public, since the oversight on minting is the public ledger. A currency's **health** — how balances are spread and whether scholars earn what they spend, as counts of people in buckets — is visible to any signed-in scholar, but only once ten scholars are active at its venues, so that no bucket can single someone out.
 
-  One consequence worth stating plainly: a co-author must still be told whether they can cover their share of a submission charge, or a shared submission fails for a reason nobody can act on. The platform answers that as a **yes or no**, never as an amount.
+  A submitter is **not told whether a co-author can cover their share**, because any answer, asked often enough, gives away a balance. The form checks only the submitter's own share, and warns that the submission stays unpaid until every co-author has paid.
 
 ### Venue List `/venues`
 

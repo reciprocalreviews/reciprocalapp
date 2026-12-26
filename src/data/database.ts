@@ -1027,11 +1027,6 @@ isOneToOne: false
               "count": number,"role": string,"scholar": string
             }[]
                            },
-"authors_can_cover":
-{ Args: { "_amounts": (number)[],"_currency": string,"_scholars": (string)[] }; Returns: {
-              "covered": boolean,"scholar": string
-            }[]
-                           },
 "backfill_orcid_profiles":
 { Args: { "_limit"?: number }; Returns: number
                            },

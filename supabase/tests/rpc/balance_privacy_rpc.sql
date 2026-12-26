@@ -21,7 +21,7 @@
 begin;
 
 \ir ../_helpers/helpers.sql.inc
-select plan(20);
+select plan(21);
 
 --------------------------------------------------------------------------------
 -- Fixtures: one currency, one venue on it, and a second venue on a DIFFERENT
@@ -181,28 +181,30 @@ select throws_ok(
 );
 
 --------------------------------------------------------------------------------
--- authors_can_cover answers can/cannot without disclosing an amount. It is
--- deliberately NOT gated: a submitter must be told which co-authors cannot pay,
--- or a co-authored submission fails at create_submission with an RR003 nobody can
--- act on. A yes/no about a charge the submitter is themselves proposing is a far
--- smaller disclosure than a balance.
+-- A submitter learns nothing about whether a co-author can pay. The check that
+-- answered yes or no for anyone let repeated questions find an exact balance.
+-- Submitting works without it: the co-author's charge waits for their approval.
 --------------------------------------------------------------------------------
-select tests.authenticate_as(:'nobody');
-select results_eq(
-	$$ select covered from public.authors_can_cover(
-		current_setting('pg_temp.cur')::uuid,
-		array[current_setting('pg_temp.holder')::uuid],
-		array[13]) $$,
-	$$ values (true) $$,
-	'an outsider learns a co-author CAN cover exactly their charge'
+select tests.clear_authentication();
+reset role;
+select hasnt_function('public', 'authors_can_cover', 'nothing answers whether someone else can cover a charge');
+select tests.create_submission_type(:'ven', 5) as stype \gset
+select tests.authenticate_as(:'holder');
+select lives_ok(
+	format(
+		$$ select public.create_submission(%L, 'BP-1', null, null, %L, array[%L, %L]::uuid[], array[3, 2], 'T', 'E', null, 'Payment') $$,
+		:'ven', :'stype', :'holder', :'nobody'
+	),
+	'a submission can be made with a co-author who holds nothing'
 );
+select tests.clear_authentication();
+reset role;
 select results_eq(
-	$$ select covered from public.authors_can_cover(
-		current_setting('pg_temp.cur')::uuid,
-		array[current_setting('pg_temp.holder')::uuid],
-		array[14]) $$,
-	$$ values (false) $$,
-	'and CANNOT cover one token more -- a boolean, never the balance itself'
+	$$ select t.from_scholar = current_setting('pg_temp.holder')::uuid, t.status::text
+		from public.transactions t join public.submissions s on s.id = t.submission
+		where s.externalid = 'BP-1' order by 1 $$,
+	$$ values (false, 'proposed'), (true, 'approved') $$,
+	'the submitter has paid their share and the co-author has been asked for theirs'
 );
 
 select * from finish();

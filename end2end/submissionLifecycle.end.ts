@@ -47,10 +47,8 @@ test('editor manually adds a single submission with themselves as the sole autho
 	// As the sole author, they pay the submission type's full cost (10), with no slider.
 	await expect(page.getByTestId('payment-fixed-0')).toHaveText('10 tokens');
 
-	await page.getByTestId('check-balances').click();
-	await expect(
-		page.locator('text=The paying authors have enough tokens for this submission.')
-	).toBeVisible();
+	await page.getByTestId('check-payments').click();
+	await expect(page.locator('text=You have enough tokens for this submission.')).toBeVisible();
 
 	// The submit button briefly re-disables whenever a charge field changes
 	// (NewSubmission resets affordability in a $effect), so wait for it to settle
@@ -132,10 +130,8 @@ test('a venue admin records a submission on another scholar’s behalf', async (
 		page.locator('text=Only authors of a submission can create a submission.')
 	).toHaveCount(0);
 
-	await page.getByTestId('check-balances').click();
-	await expect(
-		page.locator('text=The paying authors have enough tokens for this submission.')
-	).toBeVisible();
+	await page.getByTestId('check-payments').click();
+	await expect(page.locator('text=Every author has an account.')).toBeVisible();
 
 	const submit = page.getByTestId('submit-submission');
 	await expect(submit).toBeEnabled({ timeout: 5_000 });

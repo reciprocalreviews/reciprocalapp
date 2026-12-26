@@ -161,7 +161,7 @@ test.describe.serial('exchange rates', () => {
 		await page.getByTestId('submission-title').fill('Short of tokens');
 		await page.getByTestId('submission-manuscript-id').fill(`TOK-XCH-${Date.now()}`);
 		await expect(page.getByTestId('scholar-found-0')).toBeVisible();
-		await page.getByTestId('check-balances').click();
+		await page.getByTestId('check-payments').click();
 
 		// 4 of the other currency is two bundles of 2, worth 6 of this one.
 		const offer = page.getByTestId('convert-offer-0');
