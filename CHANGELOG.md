@@ -2,6 +2,13 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.10 - 2026-12-26
+
+### Fixed
+
+- Fixed an occasional “Unable to load submissions” message on a venue's submissions page. Reloading the page used to clear it.
+- Updated internal tooling for stability.
+
 ## 0.7.9 - 2026-12-26
 
 ### Added
