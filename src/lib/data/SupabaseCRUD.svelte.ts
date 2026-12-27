@@ -30,6 +30,7 @@ import type {
 	PreferenceLevelRow,
 	DeclineReasonID,
 	SubmissionDraftID,
+	SubmissionAnswerRow,
 	SubmissionDraftRow,
 	SubmissionQuestionID,
 	SubmissionQuestionKind,
@@ -87,6 +88,7 @@ import CRUD, {
 	type MatchAssignmentsResult,
 	type AssignFromListResult,
 	type BulkSubmissionRow,
+	type SubmissionPerson,
 	type CloseSubmissionsOutcome,
 	type ListAssignment,
 	type SubmissionPayments,
@@ -273,6 +275,10 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR028: 'VenueInactive',
 	/** A venue that hosts reviewing takes no papers recorded from another system (#59). */
 	RR046: 'VenueHostsReviews',
+	/** A paper reviewed here waits until its authors have paid, unless the venue says not to. */
+	RR052: 'AwaitingPayment',
+	/** Its manuscript ID and authors are fixed when it is submitted. */
+	RR053: 'HostedSubmissionFixed',
 	/** A venue needs a web address before it can be activated. */
 	RR016: 'VenueNeedsWebAddress',
 	/** A single mint is at most 20 tokens (MintMaximum). */
@@ -2833,20 +2839,40 @@ export default class SupabaseCRUD extends CRUD {
 		const submissionID = stringField(data, 'submission_id');
 		if (submissionID === null) return { error: { message: this.locale.error.NewSubmission } };
 
+		const notified = await this.notifyOfSubmission(
+			creator,
+			submissionID,
+			title.trim() ? title : externalID,
+			venueRow,
+			authors.map((scholar, index) => ({ scholar, payment: charges[index]?.payment ?? 0 })),
+			stringField(data, 'editor')
+		);
+
+		return { data: submissionID, notified };
+	}
+
+	/** Tell the people a new submission waits on: each co-author with a charge to approve, and its
+	 * editor, or everyone who could be. */
+	private async notifyOfSubmission(
+		creator: ScholarID,
+		submissionID: SubmissionID,
+		submissionTitle: string,
+		venue: Pick<VenueRow, 'id' | 'title' | 'admins' | 'slug'>,
+		authors: { scholar: ScholarID; payment: number }[],
+		editor: ScholarID | null
+	): Promise<Notification[]> {
 		// Tell each charged co-author that a proposed charge awaits their
 		// approval — the submitter's own charge already settled in the RPC, and
 		// without this email a co-author would only discover the charge by
 		// visiting their dashboard. Per-recipient, since each charge differs.
 		const notifications: Notification[] = [];
-		const submissionTitle = title.trim() ? title : externalID;
-		for (const [index, author] of authors.entries()) {
-			const payment = charges[index]?.payment ?? 0;
+		for (const { scholar: author, payment } of authors) {
 			if (author === creator || payment === 0) continue;
 			const emailResult = await this.emailScholars(
 				[author],
 				'SubmissionCharged',
-				[submissionTitle, venueRow.title, payment.toString(), author],
-				venue
+				[submissionTitle, venue.title, payment.toString(), author],
+				venue.id
 			);
 			if (emailResult.notified) notifications.push(...emailResult.notified);
 		}
@@ -2855,26 +2881,25 @@ export default class SupabaseCRUD extends CRUD {
 		// sole editor when there is exactly one and reports who; otherwise nobody is
 		// editing it yet and somebody has to pick it up — the step that previously had no
 		// prompt at all, which is how a submission could sit unnoticed indefinitely.
-		const editor = stringField(data, 'editor');
 		const editorResult =
 			editor !== null
 				? await this.emailScholars(
 						[editor],
 						'SubmissionAssignedEditor',
-						[submissionTitle, venueRow.title, venuePath(venueRow), submissionID],
-						venue
+						[submissionTitle, venue.title, venuePath(venue), submissionID],
+						venue.id
 					)
 				: await this.emailEditorsOf(
-						venue,
-						venueRow.admins,
+						venue.id,
+						venue.admins,
 						'SubmissionNeedsEditor',
-						[submissionTitle, venueRow.title, venuePath(venueRow), submissionID],
+						[submissionTitle, venue.title, venuePath(venue), submissionID],
 						null,
 						submissionID
 					);
 		if (editorResult.notified) notifications.push(...editorResult.notified);
 
-		return { data: submissionID, notified: notifications };
+		return notifications;
 	}
 
 	/**
@@ -4159,7 +4184,8 @@ export default class SupabaseCRUD extends CRUD {
 				_note: fields.note,
 				_answers: fields.answers,
 				_submission_type: fields.submissionType ?? undefined,
-				_previous: fields.previous ?? undefined
+				_previous: fields.previous ?? undefined,
+				_people: fields.people
 			})
 			.single();
 		if (error?.code === 'RR050') return { data: 'stale' };
@@ -4170,6 +4196,52 @@ export default class SupabaseCRUD extends CRUD {
 	async deleteSubmissionDraft(id: SubmissionDraftID): Promise<Result> {
 		const { error } = await this.client.from('submission_drafts').delete().eq('id', id);
 		return this.errorOrEmpty('DeleteSubmissionDraft', error);
+	}
+
+	async submitDraft(
+		id: SubmissionDraftID,
+		revision: number,
+		fields: DraftFields,
+		venue: VenueID,
+		submitter: ScholarID
+	): Promise<Result<SubmissionID>> {
+		const { data: venueRow, error: venueError } = await this.client
+			.from('venues')
+			.select('id, title, admins, slug')
+			.eq('id', venue)
+			.single();
+		if (venueError) return this.error('LoadVenue', venueError);
+
+		const { data, error } = await this.client.rpc('submit_draft', {
+			_draft: id,
+			_revision: revision
+		});
+		if (error)
+			return rpcError(this, error, 'SubmitDraft', {
+				RR003: 'TransferTokensInsufficient',
+				RR007: 'SubmissionPaymentsWrong',
+				RR008: 'SubmissionDuplicateAuthor',
+				RR009: 'SubmissionNotAuthor',
+				RR047: 'VenueReviewsElsewhere',
+				RR049: 'SubmissionDraftGone',
+				RR050: 'SubmissionDraftChanged',
+				RR051: 'SubmissionIncomplete'
+			});
+		const submission = stringField(data, 'submission_id');
+		if (submission === null) return { error: { message: this.locale.error.SubmitDraft } };
+
+		// It is submitted whatever becomes of these.
+		const notified = await this.notifyOfSubmission(
+			submitter,
+			submission,
+			fields.title,
+			venueRow,
+			fields.people.flatMap(({ scholar, payment }) =>
+				scholar === null ? [] : [{ scholar, payment }]
+			),
+			stringField(data, 'editor')
+		);
+		return { data: submission, notified };
 	}
 
 	// ─────────────────────────────────────────────────────────────────────────
@@ -5140,6 +5212,30 @@ export default class SupabaseCRUD extends CRUD {
 		// PostgREST's max_rows, which would otherwise silently cut off a large venue's list.
 		return this.inChunks('LoadTransaction', submissions, (chunk) =>
 			this.client.rpc('submission_charges', { _submissions: chunk })
+		);
+	}
+
+	async getAwaitingPayment(submission: SubmissionID): Promise<ReadResult<boolean>> {
+		const { data, error } = await this.client.rpc('awaits_payment', { _submission: submission });
+		if (error) return { data: false, ...this.error('LoadTransaction', error) };
+		return { data };
+	}
+
+	async getSubmissionPeople(
+		submission: SubmissionID
+	): Promise<ReadResult<SubmissionPerson[] | null>> {
+		return this.rows(
+			'LoadScholar',
+			this.client.rpc('submission_people_for', { _submission: submission })
+		);
+	}
+
+	async getSubmissionAnswers(
+		submission: SubmissionID
+	): Promise<ReadResult<SubmissionAnswerRow[] | null>> {
+		return this.rows(
+			'LoadSubmissionQuestion',
+			this.client.from('submission_answers').select('*').eq('submission', submission).order('rank')
 		);
 	}
 

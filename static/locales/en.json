@@ -566,7 +566,31 @@
 			"header": {
 				"drafts": "Drafts",
 				"details": "Details",
-				"questions": "Questions from this venue"
+				"authors": "Authors",
+				"questions": "Questions from this venue",
+				"payment": "Payment",
+				"submit": "Submit"
+			},
+			"authors": {
+				"note": "List everyone who wrote this paper, in order. Editors use this list to avoid reviewers with conflicts of interest. Only authors with a Reciprocal Reviews account can see the paper here or help pay.",
+				"you": "(you)",
+				"noAccount": "no account"
+			},
+			"payment": {
+				"cost": "Submitting a **{type}** costs **{cost}** tokens.",
+				"sole": "You pay all of it, because you're the only author listed with an account.",
+				"balance": "You have {count} tokens."
+			},
+			"problem": {
+				"type": "Choose a submission type.",
+				"title": "Add a title.",
+				"abstract": "Add an abstract.",
+				"people": "Give a name and email address for each author without an account.",
+				"duplicates": "List each author only once.",
+				"questions": "Answer this venue's required questions.",
+				"payments": "Make the payments add up to the cost. They add up to {sum} of {cost} tokens.",
+				"tokens": "Get enough tokens for your share.",
+				"length": "Shorten any field that's too long."
 			},
 			"field": {
 				"title": {
@@ -585,10 +609,27 @@
 				"note": {
 					"label": "note to editors and reviewers (optional)",
 					"placeholder": "anything they should know"
+				},
+				"author": {
+					"label": "add an author",
+					"placeholder": "ORCID, email or name"
+				},
+				"name": {
+					"label": "name",
+					"placeholder": "name"
+				},
+				"email": {
+					"label": "email",
+					"placeholder": "email",
+					"invalid": "Enter an email address."
+				},
+				"affiliation": {
+					"label": "affiliation (optional)",
+					"placeholder": "affiliation"
 				}
 			},
 			"audience": {
-				"editors": "Only editors will see your answer.",
+				"editors": "Only editors and admins will see your answer.",
 				"assigned": "Everyone assigned to your paper will see your answer, including reviewers."
 			},
 			"status": {
@@ -615,6 +656,36 @@
 					"label": "Delete draft",
 					"tip": "Delete this draft for good",
 					"warn": "Delete this draft for good?"
+				},
+				"addAuthor": {
+					"label": "Add author",
+					"tip": "Add this person as the last author"
+				},
+				"addWithoutAccount": {
+					"label": "Add someone without an account",
+					"tip": "List an author by name and email address"
+				},
+				"up": {
+					"label": "↑",
+					"tip": "Move this author earlier"
+				},
+				"down": {
+					"label": "↓",
+					"tip": "Move this author later"
+				},
+				"remove": {
+					"label": "✕",
+					"tip": "Remove this author"
+				},
+				"submit": {
+					"label": "Submit",
+					"tip": "Submit this paper for review",
+					"warn": "Pay {payment} tokens and submit?"
+				},
+				"submitFree": {
+					"label": "Submit",
+					"tip": "Submit this paper for review",
+					"warn": "Submit for review?"
 				}
 			},
 			"feedback": {
@@ -622,7 +693,11 @@
 				"notFound": "This draft doesn't exist, or isn't yours.",
 				"notLoaded": "Unable to load your drafts.",
 				"notHosting": "This venue has stopped reviewing papers here, so this draft can't be submitted. You can still read, change or delete it.",
-				"notYet": "Adding authors, paying and submitting aren't ready yet. Your draft will be here when they are."
+				"noFiles": "Uploading the paper itself isn't ready yet. Submitting sends only what's on this page.",
+				"remaining": "Before you can submit:",
+				"ready": "Ready to submit. You can't change the authors, abstract or answers afterwards.",
+				"waits": "Your co-authors will be emailed to approve their payments. Review starts once everyone has paid.",
+				"questionsChanged": "This venue just changed its questions. Check your answers, then submit again."
 			}
 		},
 		"newSubmission": {
@@ -677,7 +752,7 @@
 				"othersShort": "If a co-author doesn't have enough tokens, this submission stays unpaid until they do, so check with them first.",
 				"approve": "Each paying author will need to approve their payment. Non-paying co-authors don't owe anything, so no approval is needed from them.",
 				"earnTokens": "Short on tokens? [Volunteer to review for this venue]({venue}) to earn them — reviewing is how tokens enter the community.",
-				"convert": "You hold {held} {name} tokens, which convert to as many as {gets} {currency} tokens. [Convert them]({link}), then check again."
+				"convert": "You hold {held} {name} tokens, which convert to as many as {gets} {currency} tokens. [Convert them]({link}), then come back and check again."
 			},
 			"field": {
 				"authorOrcid": {
@@ -1161,7 +1236,8 @@
 					"paid": "someone has been paid for work on it",
 					"deleted": "deleted",
 					"short": "the venue's reserve can't cover its refunds",
-					"refunded": "refunded and removed"
+					"refunded": "refunded and removed",
+					"unpaid": "its authors haven't all paid"
 				}
 			}
 		},
@@ -1284,7 +1360,8 @@
 				"ready": "ready",
 				"keep": "kept for matching later",
 				"seated": "assigned",
-				"kept": "kept for matching later"
+				"kept": "kept for matching later",
+				"unpaid": "its authors haven't all paid"
 			}
 		},
 		"unmatched": {
@@ -1330,6 +1407,8 @@
 		"submission": {
 			"title": "Submission",
 			"header": {
+				"abstract": "Abstract",
+				"answers": "Answers from the authors",
 				"authors": "Authors",
 				"venue": "Venue",
 				"assignments": "Assignments",
@@ -1366,7 +1445,9 @@
 				"splitPaid": "Holders of this role share its pay, and one has already been paid in full. Pay is split among those holding the role when each is paid, so seat everyone who shares it before paying any of them.",
 				"refunded": "Refunded the authors and removed the submission.",
 				"sharedBy": "shared by {count}",
-				"payRange": "{min} or {max} tokens, by coin toss"
+				"payRange": "{min} or {max} tokens, by coin toss",
+				"awaitingPayment": "**This submission is unpaid.** Until every author pays, it can't be opened to volunteers and only its editor can be assigned. An admin can change this in the venue's settings.",
+				"awaitingPaymentAuthor": "**This submission is unpaid.** Review starts once every author has paid."
 			},
 			"button": {
 				"payMissedWork": {
@@ -1592,7 +1673,15 @@
 				"anonymized": "anonymized",
 				"you": "you",
 				"declinedBy": "declined by",
-				"compensationOnly": "Assign in the reviewing system first, and only after the scholar has agreed."
+				"compensationOnly": "Assign in the reviewing system first, and only after the scholar has agreed.",
+				"noAccount": "no account"
+			},
+			"answers": {
+				"agreed": "Agreed",
+				"audience": {
+					"editors": "Seen by editors and admins",
+					"assigned": "Seen by everyone assigned"
+				}
 			},
 			"declineOfferPrompt": "You don't have to answer an offer, and leaving it is fine. But if you decline it, tell the volunteer why: your reason is emailed to them with your name, and they will see it beside their offer.",
 			"declineClaimPrompt": "Tell them why you're declining this request for compensation. Your reason is emailed to them with your name.",
@@ -3247,7 +3336,7 @@
 			"header": "Questions for authors",
 			"tip": "Ask authors for anything else you need when they submit, such as whether a study had ethics approval. Changing a question also changes it in drafts under way.",
 			"none": "No questions. Authors give a title, abstract and submission type.",
-			"required": "**Required**: Authors must answer to submit.",
+			"required": "required",
 			"alwaysRequired": "required",
 			"kind": {
 				"text": "Written answer",
@@ -3255,9 +3344,10 @@
 				"statement": "Statement to agree to"
 			},
 			"audience": {
-				"editors": "Editors only",
+				"editors": "Editors and admins",
 				"assigned": "Everyone assigned to the paper"
 			},
+			"reveals": "Answers can tell reviewers who the authors are, even where reviewing is anonymous.",
 			"options": {
 				"kind": {
 					"label": "kind"
@@ -3564,6 +3654,14 @@
 		"DeleteSubmissionDraft": "Unable to delete the draft",
 		"VenueReviewsElsewhere": "This venue doesn't review papers here.",
 		"TooManySubmissionDrafts": "You have 20 drafts for this venue, the most allowed. Delete one to start another.",
+		"SubmitDraft": "Unable to submit this paper",
+		"SubmissionDraftGone": "This draft was already submitted or deleted.",
+		"SubmissionDraftChanged": "This draft was changed in another tab or device. Reload, check it, then submit again.",
+		"SubmissionIncomplete": "Something required is missing. Check the form, then submit again.",
+		"SubmissionPaymentsWrong": "The payments don't add up to the submission's cost.",
+		"SubmissionDuplicateAuthor": "An author is listed more than once.",
+		"AwaitingPayment": "This submission's authors haven't all paid, so only its editor can be assigned and it can't be opened to volunteers.",
+		"HostedSubmissionFixed": "The manuscript ID and authors can't be changed after a paper is submitted here.",
 		"CreateDeclineReason": "Unable to create decline reason",
 		"EditDeclineReason": "Unable to update decline reason",
 		"ReorderDeclineReason": "Unable to reorder decline reasons",

@@ -80,7 +80,10 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: assignmentScholars },
 		{ data: assigneeEmails },
 		{ data: loads },
-		{ data: compensation }
+		{ data: compensation },
+		{ data: people },
+		{ data: answers },
+		{ data: awaitingPayment }
 	] = await Promise.all([
 		submission === null ? { data: null } : db.getScholarsByIDs(submission.authors),
 		// Prefer the explicit on-platform link (submission.previous FK); fall back to the
@@ -118,7 +121,11 @@ export const load: PageLoad = async ({ parent, params }) => {
 		db.getAssignmentLoads(venueid, assignmentScholarIDs),
 		// What each role is paid for this submission's type, so the editor closing it out can
 		// see what each choice to pay costs before committing to it.
-		submission === null ? { data: [] } : db.getCompensationByTypes([submission.submission_type])
+		submission === null ? { data: [] } : db.getCompensationByTypes([submission.submission_type]),
+		// What a paper reviewed here has and one reviewed elsewhere doesn't.
+		submission?.hosted ? db.getSubmissionPeople(submission.id) : { data: [] },
+		submission?.hosted ? db.getSubmissionAnswers(submission.id) : { data: [] },
+		submission?.hosted ? db.getAwaitingPayment(submission.id) : { data: false }
 	]);
 
 	// Wave 3: the token balances of each volunteer and each assignee in the venue's currency,
@@ -139,6 +146,9 @@ export const load: PageLoad = async ({ parent, params }) => {
 		compensation: compensation ?? [],
 		unmatched: unmatched ?? [],
 		authors,
+		people: people ?? [],
+		answers: answers ?? [],
+		awaitingPayment,
 		previous: previous !== null && previous.length > 0 ? previous[0] : null,
 		transactions,
 		assignments,

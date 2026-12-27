@@ -503,12 +503,52 @@ export type LocaleText = {
 			tooLong: string;
 			/** Asked when leaving with words that could not be saved. */
 			leave: string;
-			header: { drafts: string; details: string; questions: string };
+			header: {
+				drafts: string;
+				details: string;
+				authors: string;
+				questions: string;
+				payment: string;
+				submit: string;
+			};
+			authors: {
+				/** Who to list, and what an account lets a co-author do. */
+				note: string;
+				/** After the submitter's own name. */
+				you: string;
+				/** Beside an author without an account. */
+				noAccount: string;
+			};
+			payment: {
+				/** Takes `{type}` and `{cost}`. */
+				cost: string;
+				/** Nobody else with an account is listed. */
+				sole: string;
+				/** Takes `{count}`. */
+				balance: string;
+			};
+			/** What is left to do before submitting, by DraftProblem. */
+			problem: {
+				type: string;
+				title: string;
+				abstract: string;
+				people: string;
+				duplicates: string;
+				questions: string;
+				/** Takes `{sum}` and `{cost}`. */
+				payments: string;
+				tokens: string;
+				length: string;
+			};
 			field: {
 				title: TextFieldText;
 				abstract: TextFieldText;
 				expertise: NotedTextFieldText;
 				note: TextFieldText;
+				author: TextFieldText;
+				name: TextFieldText;
+				email: TextFieldText & { invalid: string };
+				affiliation: TextFieldText;
 			};
 			/** Under each question: who will read the answer. */
 			audience: { editors: string; assigned: string };
@@ -519,6 +559,15 @@ export type LocaleText = {
 				retry: ButtonText;
 				reload: ButtonText;
 				delete: ConfirmButtonText;
+				addAuthor: ButtonText;
+				addWithoutAccount: ButtonText;
+				up: ButtonText;
+				down: ButtonText;
+				remove: ButtonText;
+				/** The confirmation takes `{payment}`. */
+				submit: ConfirmButtonText;
+				/** When the submitter pays nothing. */
+				submitFree: ConfirmButtonText;
 			};
 			feedback: {
 				notLoggedIn: string;
@@ -527,8 +576,15 @@ export type LocaleText = {
 				notLoaded: string;
 				/** The venue has stopped reviewing papers here since this was begun. */
 				notHosting: string;
-				/** What the form doesn't do yet. */
-				notYet: string;
+				/** The paper's files can't be added yet. */
+				noFiles: string;
+				/** What is left to do, before the list of `problem`s. */
+				remaining: string;
+				ready: string;
+				/** Others are paying, and the venue's review waits for them. */
+				waits: string;
+				/** The venue's questions changed while the form was open. */
+				questionsChanged: string;
 			};
 		};
 		newSubmission: {
@@ -1021,6 +1077,8 @@ export type LocaleText = {
 				verdict: {
 					missing: string;
 					recused: string;
+					/** Its authors haven't all paid, so it can't be opened. */
+					unpaid: string;
 					done: string;
 					unpriced: string;
 					closed: string;
@@ -1143,6 +1201,7 @@ export type LocaleText = {
 				conflicted: string;
 				already: string;
 				held: string;
+				unpaid: string;
 				waiting: string;
 				ready: string;
 				keep: string;
@@ -1192,6 +1251,8 @@ export type LocaleText = {
 				paid: string;
 				declinedToPay: string;
 				nonPaying: string;
+				/** Beside an author without an account. */
+				noAccount: string;
 				anonymized: string;
 				you: string;
 				/** Precedes the approver who declined an offer, in the declined offer's row. */
@@ -1208,7 +1269,15 @@ export type LocaleText = {
 			/** The last choice beside the venue's decline reasons: none of them fits, so the
 			 * approver writes the reason themselves. */
 			declineOwnReason: string;
+			answers: {
+				/** An author agreed to a statement. */
+				agreed: string;
+				/** Who can read an answer, shown to those who read them all. */
+				audience: { editors: string; assigned: string };
+			};
 			header: {
+				abstract: string;
+				answers: string;
 				authors: string;
 				venue: string;
 				assignments: string;
@@ -1258,6 +1327,9 @@ export type LocaleText = {
 				compensationOnlyLinked: string;
 				/** To someone assigned to this submission and not yet paid: the manuscript is in
 				 * the venue's own reviewing system, not here. `{venue}` is its short name. */
+				/** A paper reviewed here waits for its authors to pay. For its editors, then its authors. */
+				awaitingPayment: string;
+				awaitingPaymentAuthor: string;
 				manuscriptElsewhere: string;
 				/** The same, when the venue has given its reviewing system's address, `{system}`. */
 				manuscriptElsewhereLinked: string;
@@ -2689,6 +2761,8 @@ export type LocaleText = {
 			alwaysRequired: string;
 			kind: { text: string; choice: string; statement: string };
 			audience: { editors: string; assigned: string };
+			/** Under a question whose answer everyone assigned sees. */
+			reveals: string;
 			options: { kind: OptionsText; audience: OptionsText };
 			field: {
 				prompt: TextFieldText & { invalid: string };
@@ -3314,6 +3388,21 @@ export type LocaleText = {
 		VenueReviewsElsewhere: string;
 		/** RR048: the scholar has as many drafts at this venue as it allows. */
 		TooManySubmissionDrafts: string;
+		SubmitDraft: string;
+		/** RR049: the draft was deleted or already submitted. */
+		SubmissionDraftGone: string;
+		/** RR050: the draft was saved in another tab since this one read it. */
+		SubmissionDraftChanged: string;
+		/** RR051: something the form requires is missing. */
+		SubmissionIncomplete: string;
+		/** RR007: the payments don't add up to the cost. */
+		SubmissionPaymentsWrong: string;
+		/** RR008: someone is listed as an author twice. */
+		SubmissionDuplicateAuthor: string;
+		/** RR052: a paper reviewed here is unpaid, so nobody but its editor can be assigned. */
+		AwaitingPayment: string;
+		/** RR053: an ID or author list was edited on a paper reviewed here. */
+		HostedSubmissionFixed: string;
 		CreateDeclineReason: string;
 		EditDeclineReason: string;
 		ReorderDeclineReason: string;

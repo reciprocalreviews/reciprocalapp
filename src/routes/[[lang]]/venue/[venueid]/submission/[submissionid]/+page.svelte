@@ -73,6 +73,12 @@
 		venue,
 		/** The authors of the submission viewing viewed */
 		authors,
+		/** Everyone who wrote a paper reviewed here, with or without accounts */
+		people,
+		/** Its authors' answers to the venue's questions, those the viewer may read */
+		answers,
+		/** Whether its review is waiting for its authors to pay */
+		awaitingPayment,
 		/** The previous submission, if there is one */
 		previous,
 		/** Transactions related to the submission, if visible */
@@ -671,9 +677,11 @@
 <!-- Under any row whose buttons include Assign: the same reminder as above the table, in
      brief, where the approver's eye is when they click. -->
 {#snippet assignNote()}
-	<p class="assign-note" data-testid="assign-note">
-		<Text path={(l) => l.page.submission.cell.compensationOnly} />
-	</p>
+	{#if !submission?.hosted}
+		<p class="assign-note" data-testid="assign-note">
+			<Text path={(l) => l.page.submission.cell.compensationOnly} />
+		</p>
+	{/if}
 {/snippet}
 
 <!--
@@ -815,7 +823,7 @@
 				<!-- An inactive venue may close it to volunteers but not reopen it (#42). -->
 				<Checkbox
 					on={!submission.offers_closed}
-					active={venue?.inactive === null || !submission.offers_closed}
+					active={!submission.offers_closed || (venue?.inactive === null && !awaitingPayment)}
 					change={(on) => db().updateSubmissionOffersClosed(submission.id, !on)}
 					label={(l) => l.page.submission.checkbox.openToVolunteers}
 					testid="submission-open-to-volunteers"
@@ -873,7 +881,7 @@
 		{#snippet alerts()}
 			<!-- Assignees arrive from an email expecting the manuscript, which is never here. Until
 			     their work is finished, say where it is. -->
-			{#if awaitingWork && !isRecused && venue !== null}
+			{#if awaitingWork && !isRecused && venue !== null && !submission.hosted}
 				<Alert
 					tone="info"
 					text={(l) =>
@@ -886,6 +894,18 @@
 								: l.page.submission.feedback.manuscriptElsewhere}
 					inputs={{ venue: venueBarName(venue), system: venue.review_system_url ?? '' }}
 					testid="manuscript-elsewhere"
+				/>
+			{/if}
+
+			<!-- A paper reviewed here waits for its authors to pay, so say why nobody can be assigned. -->
+			{#if awaitingPayment}
+				<Alert
+					tone="attention"
+					text={(l) =>
+						isAuthor
+							? l.page.submission.feedback.awaitingPaymentAuthor
+							: l.page.submission.feedback.awaitingPayment}
+					testid="awaiting-payment"
 				/>
 			{/if}
 
@@ -1038,57 +1058,104 @@
 
 		<Subheader icon={ScholarLabel} text={(l) => l.page.submission.header.authors}></Subheader>
 
-		{#each submission.authors as author, idx}
-			{@const authorIndex = authors.findIndex((a) => a.id === author)}
-			<!-- Payments and charges line up with submission.authors, so index them by idx.
+		<!-- An element of its own because a snippet directly inside a component is passed to it. -->
+		<div class="people">
+			{#snippet authorRow(author: ScholarID, idx: number)}
+				{@const authorIndex = authors.findIndex((a) => a.id === author)}
+				<!-- Payments and charges line up with submission.authors, so index them by idx.
 			     authorIndex is a position in the loaded scholar rows, whose order is not. -->
-			{@const payment = submission.payments[idx]}
-			{@const transactionId = submission.transactions[idx]}
-			{@const transaction = authorTransactions === null ? undefined : authorTransactions[idx]}
-			{@const scholar = authorIndex > -1 ? new Scholar(authors[authorIndex]) : undefined}
-			<Row>
-				{#if authorIndex === undefined}
-					<Feedback error text={(l) => l.page.submission.feedback.missingAuthors}></Feedback>
-				{:else if isEditor || isAuthor || (isAssigned && !scholarAssignmentRoles.some((r) => r.anonymous_authors))}
-					<ScholarLink id={scholar ?? author}></ScholarLink>
-					{#if payment !== undefined}
-						{#if transactionId === NullUUID}
-							{locale().page.submission.cell.nonPaying}
-						{:else if transaction === undefined}
-							<Status good={false} label={(l) => l.page.submission.status.unknownTransaction} />
-						{:else}
-							{#if transaction.status === 'proposed'}
-								{locale().page.submission.cell.proposesToPay}
-							{:else if transaction.status === 'approved'}
-								{locale().page.submission.cell.paid}
-							{:else if transaction.status === 'declined'}
-								{locale().page.submission.cell.declinedToPay}
+				{@const payment = submission.payments[idx]}
+				{@const transactionId = submission.transactions[idx]}
+				{@const transaction = authorTransactions === null ? undefined : authorTransactions[idx]}
+				{@const scholar = authorIndex > -1 ? new Scholar(authors[authorIndex]) : undefined}
+				<Row>
+					{#if authorIndex === undefined}
+						<Feedback error text={(l) => l.page.submission.feedback.missingAuthors}></Feedback>
+					{:else if isEditor || isAuthor || (isAssigned && !scholarAssignmentRoles.some((r) => r.anonymous_authors))}
+						<ScholarLink id={scholar ?? author}></ScholarLink>
+						{#if payment !== undefined}
+							{#if transactionId === NullUUID}
+								{locale().page.submission.cell.nonPaying}
+							{:else if transaction === undefined}
+								<Status good={false} label={(l) => l.page.submission.status.unknownTransaction} />
+							{:else}
+								{#if transaction.status === 'proposed'}
+									{locale().page.submission.cell.proposesToPay}
+								{:else if transaction.status === 'approved'}
+									{locale().page.submission.cell.paid}
+								{:else if transaction.status === 'declined'}
+									{locale().page.submission.cell.declinedToPay}
+								{/if}
+								<Tokens amount={payment} />
 							{/if}
-							<Tokens amount={payment} />
 						{/if}
-					{/if}
-				{:else}
-					<!-- The same lock the submissions list uses, so both views mark a withheld
+					{:else}
+						<!-- The same lock the submissions list uses, so both views mark a withheld
 					     author the same way. The word stays: there is room for it here, and a
 					     bare glyph would otherwise be the only signal. -->
-					<em>{UnknownLabel} {locale().page.submission.cell.anonymized}</em>
+						<em>{UnknownLabel} {locale().page.submission.cell.anonymized}</em>
+					{/if}
+				</Row>
+			{/snippet}
+
+			<!-- A paper reviewed here lists everyone who wrote it, in order; submissions.authors has only
+		     those with accounts, who are the ones with a charge to show. -->
+			{#each people as person (person.position)}
+				{#if person.scholar !== null}
+					{@render authorRow(person.scholar, submission.authors.indexOf(person.scholar))}
+				{:else}
+					<Row>
+						<span data-testid="author-without-account">
+							{person.name}{#if person.affiliation}, {person.affiliation}{/if}
+							{#if person.email}(<a href="mailto:{person.email}">{person.email}</a>){/if}
+							<em>{locale().page.submission.cell.noAccount}</em>
+						</span>
+					</Row>
 				{/if}
-			</Row>
-		{:else}
-			<!-- An empty list is either a submission with no authors on record (an import not yet
+			{/each}
+			{#each people.length > 0 ? [] : submission.authors as author, idx}
+				{@render authorRow(author, idx)}
+			{:else}
+				<!-- An empty list is either a submission with no authors on record (an import not yet
 			     matched) or one whose authors the database withholds from this viewer (#254). Only
 			     those who run the submission can tell the two apart, and only they can fix the first. -->
-			{#if isEditor || isAuthor || isAdmin}
-				<Feedback error text={(l) => l.page.submission.feedback.noAuthors} />
-			{:else}
-				<Row><em>{UnknownLabel} {locale().page.submission.cell.anonymized}</em></Row>
+				{#if people.length > 0}<!-- Listed above. -->{:else if isEditor || isAuthor || isAdmin}
+					<Feedback error text={(l) => l.page.submission.feedback.noAuthors} />
+				{:else}
+					<Row><em>{UnknownLabel} {locale().page.submission.cell.anonymized}</em></Row>
+				{/if}
+			{/each}
+		</div>
+
+		{#if submission.hosted}
+			<Subheader icon={EditLabel} text={(l) => l.page.submission.header.abstract}></Subheader>
+			<p class="written" data-testid="submission-abstract">{submission.abstract}</p>
+
+			{#if answers.length > 0}
+				<Subheader icon={EditLabel} text={(l) => l.page.submission.header.answers}></Subheader>
+				<dl data-testid="submission-answers">
+					{#each answers as answer (answer.id)}
+						<dt>{answer.prompt}</dt>
+						<dd>
+							<span class="written">
+								{#if answer.kind === 'statement'}
+									{locale().page.submission.answers.agreed}
+								{:else}{answer.answer}{/if}
+							</span>
+							<!-- Anyone who can read every answer should know who else reads each. -->
+							{#if isAuthor || isEditor || isAdmin}
+								<small>{locale().page.submission.answers.audience[answer.audience]}</small>
+							{/if}
+						</dd>
+					{/each}
+				</dl>
 			{/if}
-		{/each}
+		{/if}
 
 		<!-- The IDs are in the details above for everyone. Here, those who may correct them
 		     can: a scholar who finds the original manuscript's ID only after paying has
 		     nowhere else to put it. -->
-		{#if canCorrect}
+		{#if canCorrect && !submission.hosted}
 			<Subheader icon={EditLabel} text={(l) => l.page.submission.header.manuscript}></Subheader>
 			<EditableText
 				strings={(l) => l.page.submission.field.externalID}
@@ -1158,7 +1225,7 @@
 			     applies. What can still happen is paying someone whose work was missed when the
 			     submission was closed, in one step: pay_missed_work. -->
 			<Feedback testid="missed-work" text={(l) => l.page.submission.feedback.missedWork} />
-		{:else if rolesScholarCanApprove.length > 0 && venue !== null}
+		{:else if rolesScholarCanApprove.length > 0 && venue !== null && !submission.hosted}
 			<Feedback
 				testid="compensation-only"
 				text={(l) =>
@@ -1699,6 +1766,33 @@
 {/if}
 
 <style>
+	.people {
+		display: contents;
+	}
+
+	/* As the author typed it, line breaks included. */
+	.written {
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+
+	dl {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-half);
+		margin: 0;
+	}
+
+	dt {
+		font-weight: bold;
+	}
+
+	dd {
+		margin: 0 0 var(--spacing) 0;
+		display: flex;
+		flex-direction: column;
+	}
+
 	.offer-answer {
 		margin-block-end: var(--spacing);
 	}

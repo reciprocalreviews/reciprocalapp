@@ -1,7 +1,23 @@
 import type { Database } from '#data/database.js';
-import type { SubmissionID, SubmissionQuestionRow, SubmissionTypeID } from '#data/types.js';
+import type {
+	ScholarID,
+	SubmissionID,
+	SubmissionQuestionRow,
+	SubmissionTypeID
+} from '#data/types.js';
+import { validEmail } from '../validation';
 
 type DraftRow = Database['public']['Tables']['submission_drafts']['Row'];
+
+/** One of a paper's authors, in a draft. Someone without an account has no `scholar`, is named
+ * by the rest, and pays nothing. */
+export type DraftPerson = {
+	scholar: ScholarID | null;
+	name: string;
+	email: string;
+	affiliation: string;
+	payment: number;
+};
 
 /** What an author writes in a draft, as the form holds it. */
 export type DraftFields = {
@@ -13,6 +29,8 @@ export type DraftFields = {
 	previous: SubmissionID | null;
 	/** Answers to the venue's questions, by question id. A statement agreed to is `AGREED`. */
 	answers: Record<string, string>;
+	/** Who wrote the paper, in order. */
+	people: DraftPerson[];
 };
 
 /** The answer recorded when an author makes a statement. */
@@ -24,7 +42,10 @@ export const DRAFT_LIMITS = {
 	abstract: 10000,
 	expertise: 1000,
 	note: 5000,
-	answer: 5000
+	answer: 5000,
+	name: 200,
+	email: 320,
+	affiliation: 300
 };
 
 /** Read a draft's answers, which the database types only as JSON. */
@@ -36,6 +57,93 @@ export function parseAnswers(answers: unknown): Record<string, string> {
 	return read;
 }
 
+/** Read a draft's authors, which the database types only as JSON. */
+export function parsePeople(people: unknown): DraftPerson[] {
+	if (!Array.isArray(people)) return [];
+	const text = (value: unknown) => (typeof value === 'string' ? value : '');
+	return people.flatMap((person: unknown) => {
+		if (typeof person !== 'object' || person === null) return [];
+		const scholar = 'scholar' in person ? text(person.scholar) : '';
+		const payment = 'payment' in person ? person.payment : 0;
+		return [
+			{
+				scholar: scholar === '' ? null : scholar,
+				name: 'name' in person ? text(person.name) : '',
+				email: 'email' in person ? text(person.email) : '',
+				affiliation: 'affiliation' in person ? text(person.affiliation) : '',
+				payment: typeof payment === 'number' ? payment : 0
+			}
+		];
+	});
+}
+
+/** Someone listed by their account. */
+export function linkedPerson(scholar: ScholarID): DraftPerson {
+	return { scholar, name: '', email: '', affiliation: '', payment: 0 };
+}
+
+/** The authors with what each will pay: all of it when only one has an account, and nothing
+ * when the paper is free or they have no account. */
+export function settledPeople(people: DraftPerson[], cost: number): DraftPerson[] {
+	const payers = people.filter((person) => person.scholar !== null);
+	return people.map((person) => ({
+		...person,
+		payment: cost === 0 || person.scholar === null ? 0 : payers.length === 1 ? cost : person.payment
+	}));
+}
+
+/** What stops a draft being submitted, in the order the form asks. `submit_draft` decides; this
+ * says so first. */
+export type DraftProblem =
+	| 'type'
+	| 'title'
+	| 'abstract'
+	| 'people'
+	| 'duplicates'
+	| 'questions'
+	| 'payments'
+	| 'tokens'
+	| 'length';
+
+export function draftProblems(
+	fields: DraftFields,
+	context: {
+		questions: Pick<SubmissionQuestionRow, 'id' | 'kind' | 'options' | 'required'>[];
+		cost: number;
+		submitter: ScholarID;
+		/** How many of the venue's tokens the submitter has. */
+		balance: number;
+	}
+): DraftProblem[] {
+	const people = settledPeople(fields.people, context.cost);
+	const keys = people.map((person) => person.scholar ?? person.email.trim().toLowerCase());
+	const named = keys.filter((key) => key !== '');
+	const own = people.find((person) => person.scholar === context.submitter)?.payment ?? 0;
+	const problems: [DraftProblem, boolean][] = [
+		['type', fields.submissionType === null],
+		['title', fields.title.trim() === ''],
+		['abstract', fields.abstract.trim() === ''],
+		[
+			'people',
+			people.some(
+				(person) =>
+					person.scholar === null && (person.name.trim() === '' || !validEmail(person.email))
+			)
+		],
+		['duplicates', new Set(named).size !== named.length],
+		[
+			'questions',
+			context.questions.some(
+				(question) => question.required && !answered(question, fields.answers[question.id])
+			)
+		],
+		['payments', people.reduce((sum, person) => sum + person.payment, 0) !== context.cost],
+		['tokens', own > context.balance],
+		['length', !withinLimits(fields)]
+	];
+	return problems.filter(([, wrong]) => wrong).map(([problem]) => problem);
+}
+
 export function draftFields(draft: DraftRow): DraftFields {
 	return {
 		title: draft.title,
@@ -44,7 +152,8 @@ export function draftFields(draft: DraftRow): DraftFields {
 		note: draft.note,
 		submissionType: draft.submission_type,
 		previous: draft.previous,
-		answers: parseAnswers(draft.answers)
+		answers: parseAnswers(draft.answers),
+		people: parsePeople(draft.people)
 	};
 }
 
@@ -58,7 +167,8 @@ export function sameDraft(a: DraftFields, b: DraftFields): boolean {
 			rest.note,
 			rest.submissionType,
 			rest.previous,
-			Object.entries(answers).sort(([x], [y]) => (x < y ? -1 : 1))
+			Object.entries(answers).sort(([x], [y]) => (x < y ? -1 : 1)),
+			rest.people.map((p) => [p.scholar, p.name, p.email, p.affiliation, p.payment])
 		]);
 	return text(a) === text(b);
 }
@@ -70,7 +180,13 @@ export function withinLimits(fields: DraftFields): boolean {
 		fields.abstract.length <= DRAFT_LIMITS.abstract &&
 		fields.expertise.length <= DRAFT_LIMITS.expertise &&
 		fields.note.length <= DRAFT_LIMITS.note &&
-		Object.values(fields.answers).every((answer) => answer.length <= DRAFT_LIMITS.answer)
+		Object.values(fields.answers).every((answer) => answer.length <= DRAFT_LIMITS.answer) &&
+		fields.people.every(
+			(person) =>
+				person.name.length <= DRAFT_LIMITS.name &&
+				person.email.length <= DRAFT_LIMITS.email &&
+				person.affiliation.length <= DRAFT_LIMITS.affiliation
+		)
 	);
 }
 

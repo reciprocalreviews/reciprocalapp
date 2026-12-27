@@ -144,6 +144,22 @@ begin
 	-- Papers they had begun and not submitted. Nobody else has ever seen them.
 	delete from public.submission_drafts where creator = _scholar;
 
+	-- Where someone listed them as an author by address, before or without an account. The entry
+	-- stays, blank, so that the other authors keep their order.
+	if _old_email is not null then
+		update public.submission_people
+		set name = '', email = null, affiliation = ''
+		where lower(email) = lower(_old_email);
+
+		update public.submission_drafts d
+		set people = (
+			select coalesce(jsonb_agg(p.value order by p.ordinality), '[]'::jsonb)
+			from jsonb_array_elements(d.people) with ordinality as p
+			where lower(coalesce(p.value ->> 'email', '')) <> lower(_old_email)
+		)
+		where position(lower(_old_email) in lower(d.people::text)) > 0;
+	end if;
+
 	-- The verification email itself. It is attributed to NOBODY — null scholar, null sender,
 	-- so that no branch of the emails SELECT policy matches it and the requester cannot read
 	-- the token back out of `args` — which means the redaction pass below, keyed on exactly
@@ -351,6 +367,11 @@ begin
 		-- Only their writer may read drafts, so an export a steward runs for someone gets null.
 		'submission_drafts', case when _target = _caller then
 			(select coalesce(jsonb_agg(to_jsonb(d)), '[]'::jsonb) from public.submission_drafts d where d.creator = _target) end,
+		-- Their own entry on each paper, not their co-authors' addresses.
+		'authorship', (select coalesce(jsonb_agg(to_jsonb(p)), '[]'::jsonb) from public.submission_people p
+			where p.scholar = _target or lower(p.email) = lower(_target_email)),
+		'submission_answers', (select coalesce(jsonb_agg(to_jsonb(w)), '[]'::jsonb)
+			from public.submission_answers w join public.submissions x on x.id = w.submission where _target = any (x.authors)),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.
 		'offer_expertise', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)

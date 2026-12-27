@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
 	import type {
+		ScholarID,
 		SubmissionDraftRow,
 		SubmissionQuestionRow,
 		SubmissionRow,
@@ -12,37 +13,50 @@
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import Options from '#lib/components/Options.svelte';
+	import Note from '#lib/components/Note.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
+	import ScholarLink from '#lib/components/ScholarLink.svelte';
+	import Slider from '#lib/components/Slider.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import Tip from '#lib/components/Tip.svelte';
 	import { Autosave, type AutosaveStatus } from '#lib/data/autosave.js';
 	import { getDB } from '#lib/data/CRUD.js';
+	import type { SubmitterFunds } from '#lib/data/conversions.js';
 	import {
 		AGREED,
 		DRAFT_LIMITS,
 		draftFields,
+		draftProblems,
+		linkedPerson,
 		sameDraft,
+		settledPeople,
 		withinLimits,
 		type DraftFields
 	} from '#lib/data/submissionDraft.js';
 	import { venuePath } from '#lib/data/venuePath.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
-	import { addError } from '#routes/feedback.svelte.js';
+	import { addError, handle } from '#routes/feedback.svelte.js';
 	import { onDestroy } from 'svelte';
+	import EarnTokens from '../../EarnTokens.svelte';
+	import AuthorList from './AuthorList.svelte';
 
 	let {
 		venue,
 		draft,
 		submissionTypes,
 		priorSubmissions,
-		questions
+		questions,
+		submitter,
+		funds
 	}: {
 		venue: VenueRow;
 		draft: SubmissionDraftRow;
 		submissionTypes: SubmissionType[];
 		priorSubmissions: Pick<SubmissionRow, 'id' | 'externalid' | 'title' | 'submission_type'>[];
 		questions: SubmissionQuestionRow[];
+		submitter: ScholarID;
+		funds: SubmitterFunds;
 	} = $props();
 
 	const db = getDB();
@@ -52,12 +66,18 @@
 	 * must not replace what is being typed. The page remounts this for a different draft. */
 	// svelte-ignore state_referenced_locally
 	let fields = $state<DraftFields>(draftFields(draft));
+	// Whoever writes a draft is one of its authors, since only an author can submit it.
+	// svelte-ignore state_referenced_locally
+	if (fields.people.length === 0) fields.people = [linkedPerson(submitter)];
 	/** The revision the next save is made from. */
 	// svelte-ignore state_referenced_locally
 	let revision = draft.revision;
 	// svelte-ignore state_referenced_locally
 	let savedAt = $state(draft.updated_at);
 	let status = $state<AutosaveStatus>('saved');
+
+	const chosenType = $derived(submissionTypes.find((type) => type.id === fields.submissionType));
+	const cost = $derived(chosenType?.submission_cost ?? 0);
 
 	/** Set once leaving is deliberate, so nothing asks about unsaved words. */
 	let leaving = false;
@@ -92,8 +112,62 @@
 		const text = JSON.stringify(now);
 		if (text === noticed) return;
 		noticed = text;
-		if (withinLimits(now)) autosave.change(now);
+		if (withinLimits(now)) autosave.change(settled(now));
 	});
+
+	/** The fields with each author's payment as it will be charged. */
+	function settled(from: DraftFields): DraftFields {
+		return { ...from, people: settledPeople(from.people, cost) };
+	}
+
+	const people = $derived(settledPeople(fields.people, cost));
+	const payers = $derived(people.filter((person) => person.scholar !== null));
+	const paid = $derived(people.reduce((sum, person) => sum + person.payment, 0));
+	const ownPayment = $derived(people.find((person) => person.scholar === submitter)?.payment ?? 0);
+	const problems = $derived(
+		draftProblems(fields, { questions, cost, submitter, balance: funds.balance })
+	);
+
+	/** Give a sole payer's share a number of its own once there is somebody to split it with. */
+	$effect(() => {
+		if (payers.length !== 1) return;
+		const payer = fields.people.find((person) => person.scholar !== null);
+		if (payer && payer.payment !== cost) payer.payment = cost;
+	});
+
+	async function submit() {
+		// An answer is recorded with the question's wording, so it has to be the wording on screen.
+		const { data: latest, error: loadError } = await db().getVenueSubmissionQuestions(venue.id);
+		if (loadError) return addError(loadError);
+		if (JSON.stringify(latest) !== JSON.stringify(questions)) {
+			await invalidateAll();
+			return addError({ message: locale().page.submissionDraft.feedback.questionsChanged });
+		}
+
+		const final = settled($state.snapshot(fields));
+		autosave.change(final);
+		await autosave.flush();
+		// The line at the bottom of the page says what went wrong.
+		if (status !== 'saved') return;
+
+		// Before handle() reloads this page's data, which no longer has a draft.
+		leaving = true;
+		const { data, error, notified } = await db().submitDraft(
+			draft.id,
+			revision,
+			final,
+			venue.id,
+			submitter
+		);
+		if (error || data === undefined) {
+			leaving = false;
+			if (error) addError(error);
+			return;
+		}
+		autosave.stop();
+		await goto(`/venue/${venuePath(venue)}/submission/${data}`);
+		await handle(Promise.resolve({ data, notified }));
+	}
 
 	const unsaved = $derived(status !== 'saved' || tooLong);
 
@@ -213,6 +287,9 @@
 			/>
 		</div>
 
+		<h3><Text path={(l) => l.page.submissionDraft.header.authors} /></h3>
+		<AuthorList bind:people={fields.people} {submitter} {tooLongFor} />
+
 		{#if questions.length > 0}
 			<h3><Text path={(l) => l.page.submissionDraft.header.questions} /></h3>
 			{#each questions as question, index (question.id)}
@@ -263,25 +340,112 @@
 				</div>
 			{/each}
 		{/if}
+
+		{#if chosenType !== undefined && cost > 0}
+			<h3><Text path={(l) => l.page.submissionDraft.header.payment} /></h3>
+			<div data-testid="draft-cost">
+				<Paragraph
+					text={(l) => l.page.submissionDraft.payment.cost}
+					inputs={{ type: chosenType.name, cost: cost.toString() }}
+				/>
+			</div>
+			{#if payers.length === 1}
+				<Note path={(l) => l.page.submissionDraft.payment.sole} />
+			{:else}
+				{#each fields.people as person, index (person)}
+					{#if person.scholar !== null}
+						<div class="share">
+							<ScholarLink id={person.scholar} />
+							<Slider
+								strings={(l) => ({ ...l.page.newSubmission.slider.payment, label: undefined })}
+								bind:value={person.payment}
+								min={0}
+								max={cost}
+								step={1}
+								testid="draft-payment-{index}"
+							/>
+						</div>
+					{/if}
+				{/each}
+				<!-- Shown whatever co-authors hold: saying who is short would reveal their balance. -->
+				{#if paid > ownPayment}
+					<Note path={(l) => l.page.newSubmission.note.othersShort} />
+				{/if}
+			{/if}
+			{#if ownPayment > 0}
+				<div data-testid="draft-balance">
+					<Paragraph
+						text={(l) => l.page.submissionDraft.payment.balance}
+						inputs={{ count: funds.balance.toLocaleString() }}
+					/>
+				</div>
+				{#if ownPayment > funds.balance}
+					<EarnTokens {venue} conversions={funds.conversions} currencyName={funds.currencyName} />
+				{/if}
+			{/if}
+		{/if}
+
+		<h3><Text path={(l) => l.page.submissionDraft.header.submit} /></h3>
+		<Feedback inline={false} text={(l) => l.page.submissionDraft.feedback.noFiles} />
+		{#if problems.length > 0}
+			<div class="problems" data-testid="draft-problems">
+				<Text path={(l) => l.page.submissionDraft.feedback.remaining} />
+				<ul>
+					{#each problems as problem (problem)}
+						<li data-testid="draft-problem-{problem}">
+							<Text
+								path={(l) => l.page.submissionDraft.problem[problem]}
+								inputs={{ sum: paid.toString(), cost: cost.toString() }}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{:else}
+			<Note path={(l) => l.page.submissionDraft.feedback.ready} />
+			{#if paid > ownPayment}
+				<Note
+					path={(l) =>
+						venue.review_waits_for_payment
+							? l.page.submissionDraft.feedback.waits
+							: l.page.newSubmission.note.approve}
+				/>
+			{/if}
+		{/if}
 	</Form>
 </div>
 
-<Feedback inline={false} text={(l) => l.page.submissionDraft.feedback.notYet} />
-
-<Button
-	strings={(l) => l.page.submissionDraft.button.delete}
-	testid="draft-delete"
-	action={async () => {
-		// Let a save under way finish, so it can't arrive after the draft is gone. Not through
-		// handle(), which would reload this page's data and show the draft as missing first.
-		await autosave.flush();
-		const { error } = await db().deleteSubmissionDraft(draft.id);
-		if (error) return addError(error);
-		leaving = true;
-		autosave.stop();
-		await goto(`/venue/${venuePath(venue)}/submissions/new`);
-	}}
-/>
+<div class="actions">
+	<Button
+		strings={(l) =>
+			ownPayment > 0
+				? {
+						...l.page.submissionDraft.button.submit,
+						warn: l.page.submissionDraft.button.submit.warn.replace(
+							'{payment}',
+							ownPayment.toString()
+						)
+					}
+				: l.page.submissionDraft.button.submitFree}
+		active={problems.length === 0 && venue.hosts_reviews && status !== 'stale'}
+		testid="draft-submit"
+		action={submit}
+	/>
+	<Button
+		strings={(l) => l.page.submissionDraft.button.delete}
+		testid="draft-delete"
+		action={async () => {
+			// Let a save under way finish, so it can't arrive after the draft is gone. Not through
+			// handle(), which would reload this page's data and show the draft as missing first.
+			await autosave.flush();
+			const { error } = await db().deleteSubmissionDraft(draft.id);
+			if (error) return addError(error);
+			leaving = true;
+			autosave.stop();
+			await goto(`/venue/${venuePath(venue)}/submissions/new`);
+		}}
+	/>
+</div>
 
 <!-- Follows the form down the page, since the change being saved is wherever the author is. -->
 <div
@@ -325,6 +489,18 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--spacing-half);
+	}
+
+	.share,
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--spacing);
+	}
+
+	.problems ul {
+		margin-block-start: var(--spacing-half);
 	}
 
 	.status {

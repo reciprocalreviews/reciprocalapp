@@ -547,16 +547,42 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"submission_drafts": {
+                },"submission_answers": {
                   Row: {
-                    "abstract": string,"answers": NonNullable<Json>,"created_at": string,"creator": string,"expertise": string,"id": string,"note": string,"previous": string | null,"revision": number,"submission_type": string | null,"title": string,"updated_at": string,"venue": string
+                    "answer": string,"audience": Database["public"]['Enums']["submission_question_audience"],"id": string,"kind": Database["public"]['Enums']["submission_question_kind"],"prompt": string,"question": string | null,"rank": number,"submission": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "abstract"?: string,"answers"?: NonNullable<Json>,"created_at"?: string,"creator": string,"expertise"?: string,"id"?: string,"note"?: string,"previous"?: string | null,"revision"?: number,"submission_type"?: string | null,"title"?: string,"updated_at"?: string,"venue": string
+                    "answer": string,"audience": Database["public"]['Enums']["submission_question_audience"],"id"?: string,"kind": Database["public"]['Enums']["submission_question_kind"],"prompt": string,"question"?: string | null,"rank": number,"submission": string
                   }
                   Update: {
-                    "abstract"?: string,"answers"?: NonNullable<Json>,"created_at"?: string,"creator"?: string,"expertise"?: string,"id"?: string,"note"?: string,"previous"?: string | null,"revision"?: number,"submission_type"?: string | null,"title"?: string,"updated_at"?: string,"venue"?: string
+                    "answer"?: string,"audience"?: Database["public"]['Enums']["submission_question_audience"],"id"?: string,"kind"?: Database["public"]['Enums']["submission_question_kind"],"prompt"?: string,"question"?: string | null,"rank"?: number,"submission"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "submission_answers_question_fkey"
+      columns: ["question"]
+isOneToOne: false
+      referencedRelation: "submission_questions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submission_answers_submission_fkey"
+      columns: ["submission"]
+isOneToOne: false
+      referencedRelation: "submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"submission_drafts": {
+                  Row: {
+                    "abstract": string,"answers": NonNullable<Json>,"created_at": string,"creator": string,"expertise": string,"id": string,"note": string,"people": NonNullable<Json>,"previous": string | null,"revision": number,"submission_type": string | null,"title": string,"updated_at": string,"venue": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abstract"?: string,"answers"?: NonNullable<Json>,"created_at"?: string,"creator": string,"expertise"?: string,"id"?: string,"note"?: string,"people"?: NonNullable<Json>,"previous"?: string | null,"revision"?: number,"submission_type"?: string | null,"title"?: string,"updated_at"?: string,"venue": string
+                  }
+                  Update: {
+                    "abstract"?: string,"answers"?: NonNullable<Json>,"created_at"?: string,"creator"?: string,"expertise"?: string,"id"?: string,"note"?: string,"people"?: NonNullable<Json>,"previous"?: string | null,"revision"?: number,"submission_type"?: string | null,"title"?: string,"updated_at"?: string,"venue"?: string
                   }
                   Relationships: [
                     {
@@ -582,6 +608,32 @@ isOneToOne: false
       columns: ["venue"]
 isOneToOne: false
       referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"submission_people": {
+                  Row: {
+                    "affiliation": string,"email": string | null,"name": string,"position": number,"scholar": string | null,"submission": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "affiliation"?: string,"email"?: string | null,"name"?: string,"position": number,"scholar"?: string | null,"submission": string
+                  }
+                  Update: {
+                    "affiliation"?: string,"email"?: string | null,"name"?: string,"position"?: number,"scholar"?: string | null,"submission"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "submission_people_scholar_fkey"
+      columns: ["scholar"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submission_people_submission_fkey"
+      columns: ["submission"]
+isOneToOne: false
+      referencedRelation: "submissions"
       referencedColumns: ["id"]
     }
                   ]
@@ -911,6 +963,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"venue_manuscript_numbers": {
+                  Row: {
+                    "next": number,"venue": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "next"?: number,"venue": string
+                  }
+                  Update: {
+                    "next"?: number,"venue"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venue_manuscript_numbers_venue_fkey"
+      columns: ["venue"]
+isOneToOne: true
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"venues": {
                   Row: {
                     "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"default_editor": string | null,"description": string,"hosting_enabled": boolean,"hosts_reviews": boolean,"id": string,"inactive": string | null,"manuscript_id_pattern": string | null,"offer_expertise_prompt": string | null,"payment_free": boolean,"relevant_venues": (string)[],"reply_emails": (string)[],"review_system_url": string | null,"review_waits_for_payment": boolean,"role_expertise_prompt": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
@@ -998,13 +1070,22 @@ isOneToOne: false
 "_authorize_bulk_submissions":
 { Args: { "_venue": string }; Returns: string
                            },
+"_awaiting_payment":
+{ Args: { "_submission": string }; Returns: boolean
+                           },
 "_backfill_shortfall_mints":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"_charge_authors":
+{ Args: { "_authors": (string)[],"_caller": string,"_currency": string,"_payments": (number)[],"_purpose": string,"_venue": string }; Returns: (string)[]
                            },
 "_choose_editor":
 { Args: { "_authors": (string)[],"_submission": string,"_venue": string }; Returns: {
               "role": string,"scholar": string
             }[]
+                           },
+"_edits_submission":
+{ Args: { "_submission": string }; Returns: boolean
                            },
 "_enroll_volunteer":
 { Args: { "_caller": string,"_volunteer": string }; Returns: undefined
@@ -1017,6 +1098,9 @@ isOneToOne: false
                            },
 "_finish_submission":
 { Args: { "_closer": string,"_mint_purpose_template": string,"_payment_purpose_template": string,"_submission_id": string }; Returns: Json
+                           },
+"_is_answer":
+{ Args: { "_answer": string,"_question": Omit<Database["public"]['Tables']["submission_questions"]['Row'], Database["public"]['Tables']["submission_questions"]['ComputedFields']> }; Returns: boolean
                            },
 "_is_recused":
 { Args: { "_scholar": string,"_submission": string }; Returns: boolean
@@ -1032,6 +1116,9 @@ isOneToOne: false
                            },
 "_move_tokens":
 { Args: { "_amount": number,"_currency": string,"_from_scholar": string,"_from_venue": string,"_mint_creator"?: string,"_mint_purpose"?: string,"_mint_shortfall"?: boolean,"_shortfall_message"?: string,"_to_scholar": string,"_to_venue": string }; Returns: (string)[]
+                           },
+"_next_manuscript_id":
+{ Args: { "_previous": string,"_venue": string }; Returns: string
                            },
 "_notify_exchange":
 { Args: { "_actor": string,"_detail": string,"_event": string,"_exchange": string }; Returns: undefined
@@ -1055,6 +1142,9 @@ isOneToOne: false
                            },
 "_rescale":
 { Args: { "_amount": number,"_from": number,"_to": number }; Returns: number
+                           },
+"_seat_editor":
+{ Args: { "_submission": string }; Returns: string
                            },
 "_settle_exchange":
 { Args: { "_actor": string,"_exchange": string }; Returns: boolean
@@ -1096,6 +1186,9 @@ isOneToOne: false
               "count": number,"role": string,"scholar": string
             }[]
                            },
+"awaits_payment":
+{ Args: { "_submission": string }; Returns: boolean
+                           },
 "backfill_orcid_profiles":
 { Args: { "_limit"?: number }; Returns: number
                            },
@@ -1110,6 +1203,9 @@ isOneToOne: false
                            },
 "can_claim_editor_role":
 { Args: { "_role": string,"_submission": string }; Returns: boolean
+                           },
+"can_read_answer":
+{ Args: { "_audience": Database["public"]['Enums']["submission_question_audience"],"_submission": string }; Returns: boolean
                            },
 "can_scout_volunteers":
 { Args: { "_venue": string }; Returns: boolean
@@ -1416,7 +1512,7 @@ isOneToOne: false
 { Args: { "_currency": string,"_note"?: string,"_scholar": string }; Returns: number
                            },
 "save_submission_draft":
-{ Args: { "_abstract": string,"_answers": Json,"_draft": string,"_expertise": string,"_note": string,"_previous"?: string,"_revision": number,"_submission_type"?: string,"_title": string }; Returns: {
+{ Args: { "_abstract": string,"_answers": Json,"_draft": string,"_expertise": string,"_note": string,"_people"?: Json,"_previous"?: string,"_revision": number,"_submission_type"?: string,"_title": string }; Returns: {
               "revision": number,"updated_at": string
             }[]
                            },
@@ -1476,6 +1572,14 @@ isOneToOne: false
                            },
 "submission_offers_closed":
 { Args: { "_submission": string }; Returns: boolean
+                           },
+"submission_people_for":
+{ Args: { "_submission": string }; Returns: {
+              "affiliation": string,"email": string,"name": string,"position": number,"scholar": string
+            }[]
+                           },
+"submit_draft":
+{ Args: { "_draft": string,"_revision": number }; Returns: Json
                            },
 "take_balance_snapshot":
 { Args: { "_at"?: string }; Returns: number

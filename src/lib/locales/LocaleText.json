@@ -413,6 +413,10 @@
             "AssignFromList": {
               "type": "string"
             },
+            "AwaitingPayment": {
+              "description": "RR052: a paper reviewed here is unpaid, so nobody but its editor can be assigned.",
+              "type": "string"
+            },
             "BackfillORCIDProfiles": {
               "type": "string"
             },
@@ -733,6 +737,10 @@
             "GetScholarTransactions": {
               "type": "string"
             },
+            "HostedSubmissionFixed": {
+              "description": "RR053: an ID or author list was edited on a paper reviewed here.",
+              "type": "string"
+            },
             "HostingNeedsCover": {
               "description": "RR045: hosting needs two people who could each handle a paper the other can't.",
               "type": "string"
@@ -957,11 +965,34 @@
             "SetSubmissionsOpenToVolunteers": {
               "type": "string"
             },
+            "SubmissionDraftChanged": {
+              "description": "RR050: the draft was saved in another tab since this one read it.",
+              "type": "string"
+            },
+            "SubmissionDraftGone": {
+              "description": "RR049: the draft was deleted or already submitted.",
+              "type": "string"
+            },
+            "SubmissionDuplicateAuthor": {
+              "description": "RR008: someone is listed as an author twice.",
+              "type": "string"
+            },
+            "SubmissionIncomplete": {
+              "description": "RR051: something the form requires is missing.",
+              "type": "string"
+            },
             "SubmissionLocked": {
               "type": "string"
             },
             "SubmissionNotAuthor": {
               "description": "RR009: the caller is neither a listed author nor a venue admin.",
+              "type": "string"
+            },
+            "SubmissionPaymentsWrong": {
+              "description": "RR007: the payments don't add up to the cost.",
+              "type": "string"
+            },
+            "SubmitDraft": {
               "type": "string"
             },
             "TooManySubmissionDrafts": {
@@ -1205,6 +1236,14 @@
             "DeleteSubmissionDraft",
             "VenueReviewsElsewhere",
             "TooManySubmissionDrafts",
+            "SubmitDraft",
+            "SubmissionDraftGone",
+            "SubmissionDraftChanged",
+            "SubmissionIncomplete",
+            "SubmissionPaymentsWrong",
+            "SubmissionDuplicateAuthor",
+            "AwaitingPayment",
+            "HostedSubmissionFixed",
             "CreateDeclineReason",
             "EditDeclineReason",
             "ReorderDeclineReason",
@@ -1903,6 +1942,9 @@
                     "seated": {
                       "type": "string"
                     },
+                    "unpaid": {
+                      "type": "string"
+                    },
                     "waiting": {
                       "type": "string"
                     }
@@ -1917,6 +1959,7 @@
                     "conflicted",
                     "already",
                     "held",
+                    "unpaid",
                     "waiting",
                     "ready",
                     "keep",
@@ -6859,6 +6902,37 @@
             "submission": {
               "additionalProperties": false,
               "properties": {
+                "answers": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agreed": {
+                      "description": "An author agreed to a statement.",
+                      "type": "string"
+                    },
+                    "audience": {
+                      "additionalProperties": false,
+                      "description": "Who can read an answer, shown to those who read them all.",
+                      "properties": {
+                        "assigned": {
+                          "type": "string"
+                        },
+                        "editors": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "editors",
+                        "assigned"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "agreed",
+                    "audience"
+                  ],
+                  "type": "object"
+                },
                 "button": {
                   "additionalProperties": false,
                   "properties": {
@@ -6996,6 +7070,10 @@
                     "declinedToPay": {
                       "type": "string"
                     },
+                    "noAccount": {
+                      "description": "Beside an author without an account.",
+                      "type": "string"
+                    },
                     "nonPaying": {
                       "type": "string"
                     },
@@ -7014,6 +7092,7 @@
                     "paid",
                     "declinedToPay",
                     "nonPaying",
+                    "noAccount",
                     "anonymized",
                     "you",
                     "declinedBy",
@@ -7091,6 +7170,13 @@
                     "alreadyAssigned": {
                       "type": "string"
                     },
+                    "awaitingPayment": {
+                      "description": "A paper reviewed here waits for its authors to pay. For its editors, then its authors.",
+                      "type": "string"
+                    },
+                    "awaitingPaymentAuthor": {
+                      "type": "string"
+                    },
                     "compensationOnly": {
                       "description": "Above wherever an approver assigns someone: assigning in RR only records the work for compensation, so they must also assign the person in the venue's own reviewing system. `{venue}` is the venue's short name.",
                       "type": "string"
@@ -7127,7 +7213,6 @@
                       "type": "string"
                     },
                     "manuscriptElsewhere": {
-                      "description": "To someone assigned to this submission and not yet paid: the manuscript is in the venue's own reviewing system, not here. `{venue}` is its short name.",
                       "type": "string"
                     },
                     "manuscriptElsewhereLinked": {
@@ -7218,6 +7303,8 @@
                     "unmatched",
                     "compensationOnly",
                     "compensationOnlyLinked",
+                    "awaitingPayment",
+                    "awaitingPaymentAuthor",
                     "manuscriptElsewhere",
                     "manuscriptElsewhereLinked",
                     "manuscriptElsewhereUnpaid",
@@ -7299,6 +7386,12 @@
                 "header": {
                   "additionalProperties": false,
                   "properties": {
+                    "abstract": {
+                      "type": "string"
+                    },
+                    "answers": {
+                      "type": "string"
+                    },
                     "assignments": {
                       "type": "string"
                     },
@@ -7320,6 +7413,8 @@
                     }
                   },
                   "required": [
+                    "abstract",
+                    "answers",
                     "authors",
                     "venue",
                     "assignments",
@@ -7576,6 +7671,7 @@
                 "declineOfferPrompt",
                 "declineClaimPrompt",
                 "declineOwnReason",
+                "answers",
                 "header",
                 "feedback",
                 "button",
@@ -7610,13 +7706,48 @@
                   ],
                   "type": "object"
                 },
+                "authors": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "noAccount": {
+                      "description": "Beside an author without an account.",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "Who to list, and what an account lets a co-author do.",
+                      "type": "string"
+                    },
+                    "you": {
+                      "description": "After the submitter's own name.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "note",
+                    "you",
+                    "noAccount"
+                  ],
+                  "type": "object"
+                },
                 "button": {
                   "additionalProperties": false,
                   "properties": {
+                    "addAuthor": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "addWithoutAccount": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "delete": {
                       "$ref": "#/definitions/ConfirmButtonText"
                     },
+                    "down": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "reload": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "remove": {
                       "$ref": "#/definitions/ButtonText"
                     },
                     "retry": {
@@ -7624,13 +7755,31 @@
                     },
                     "start": {
                       "$ref": "#/definitions/ButtonText"
+                    },
+                    "submit": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "The confirmation takes `{payment}`."
+                    },
+                    "submitFree": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "When the submitter pays nothing."
+                    },
+                    "up": {
+                      "$ref": "#/definitions/ButtonText"
                     }
                   },
                   "required": [
                     "start",
                     "retry",
                     "reload",
-                    "delete"
+                    "delete",
+                    "addAuthor",
+                    "addWithoutAccount",
+                    "up",
+                    "down",
+                    "remove",
+                    "submit",
+                    "submitFree"
                   ],
                   "type": "object"
                 },
@@ -7645,6 +7794,10 @@
                 "feedback": {
                   "additionalProperties": false,
                   "properties": {
+                    "noFiles": {
+                      "description": "The paper's files can't be added yet.",
+                      "type": "string"
+                    },
                     "notFound": {
                       "description": "The draft is gone, or is somebody else's; the page can't tell which.",
                       "type": "string"
@@ -7659,8 +7812,19 @@
                     "notLoggedIn": {
                       "type": "string"
                     },
-                    "notYet": {
-                      "description": "What the form doesn't do yet.",
+                    "questionsChanged": {
+                      "description": "The venue's questions changed while the form was open.",
+                      "type": "string"
+                    },
+                    "ready": {
+                      "type": "string"
+                    },
+                    "remaining": {
+                      "description": "What is left to do, before the list of `problem`s.",
+                      "type": "string"
+                    },
+                    "waits": {
+                      "description": "Others are paying, and the venue's review waits for them.",
                       "type": "string"
                     }
                   },
@@ -7669,7 +7833,11 @@
                     "notFound",
                     "notLoaded",
                     "notHosting",
-                    "notYet"
+                    "noFiles",
+                    "remaining",
+                    "ready",
+                    "waits",
+                    "questionsChanged"
                   ],
                   "type": "object"
                 },
@@ -7679,8 +7847,39 @@
                     "abstract": {
                       "$ref": "#/definitions/TextFieldText"
                     },
+                    "affiliation": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "author": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "email": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
                     "expertise": {
                       "$ref": "#/definitions/NotedTextFieldText"
+                    },
+                    "name": {
+                      "$ref": "#/definitions/TextFieldText"
                     },
                     "note": {
                       "$ref": "#/definitions/TextFieldText"
@@ -7693,27 +7892,43 @@
                     "title",
                     "abstract",
                     "expertise",
-                    "note"
+                    "note",
+                    "author",
+                    "name",
+                    "email",
+                    "affiliation"
                   ],
                   "type": "object"
                 },
                 "header": {
                   "additionalProperties": false,
                   "properties": {
+                    "authors": {
+                      "type": "string"
+                    },
                     "details": {
                       "type": "string"
                     },
                     "drafts": {
                       "type": "string"
                     },
+                    "payment": {
+                      "type": "string"
+                    },
                     "questions": {
+                      "type": "string"
+                    },
+                    "submit": {
                       "type": "string"
                     }
                   },
                   "required": [
                     "drafts",
                     "details",
-                    "questions"
+                    "authors",
+                    "questions",
+                    "payment",
+                    "submit"
                   ],
                   "type": "object"
                 },
@@ -7728,6 +7943,75 @@
                 "optional": {
                   "description": "After a question that can be left unanswered.",
                   "type": "string"
+                },
+                "payment": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "balance": {
+                      "description": "Takes `{count}`.",
+                      "type": "string"
+                    },
+                    "cost": {
+                      "description": "Takes `{type}` and `{cost}`.",
+                      "type": "string"
+                    },
+                    "sole": {
+                      "description": "Nobody else with an account is listed.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "cost",
+                    "sole",
+                    "balance"
+                  ],
+                  "type": "object"
+                },
+                "problem": {
+                  "additionalProperties": false,
+                  "description": "What is left to do before submitting, by DraftProblem.",
+                  "properties": {
+                    "abstract": {
+                      "type": "string"
+                    },
+                    "duplicates": {
+                      "type": "string"
+                    },
+                    "length": {
+                      "type": "string"
+                    },
+                    "payments": {
+                      "description": "Takes `{sum}` and `{cost}`.",
+                      "type": "string"
+                    },
+                    "people": {
+                      "type": "string"
+                    },
+                    "questions": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "tokens": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "abstract",
+                    "people",
+                    "duplicates",
+                    "questions",
+                    "payments",
+                    "tokens",
+                    "length"
+                  ],
+                  "type": "object"
                 },
                 "status": {
                   "additionalProperties": false,
@@ -7780,6 +8064,9 @@
                 "tooLong",
                 "leave",
                 "header",
+                "authors",
+                "payment",
+                "problem",
                 "field",
                 "audience",
                 "status",
@@ -8270,6 +8557,10 @@
                           "description": "The reserve cannot cover a refund, so nothing changed.",
                           "type": "string"
                         },
+                        "unpaid": {
+                          "description": "Its authors haven't all paid, so it can't be opened.",
+                          "type": "string"
+                        },
                         "unpriced": {
                           "type": "string"
                         },
@@ -8280,6 +8571,7 @@
                       "required": [
                         "missing",
                         "recused",
+                        "unpaid",
                         "done",
                         "unpriced",
                         "closed",
@@ -11461,6 +11753,10 @@
                 "required": {
                   "type": "string"
                 },
+                "reveals": {
+                  "description": "Under a question whose answer everyone assigned sees.",
+                  "type": "string"
+                },
                 "tip": {
                   "description": "What they are for, and what changing one does to drafts.",
                   "type": "string"
@@ -11474,6 +11770,7 @@
                 "alwaysRequired",
                 "kind",
                 "audience",
+                "reveals",
                 "options",
                 "field",
                 "button"

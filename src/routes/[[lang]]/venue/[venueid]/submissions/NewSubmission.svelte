@@ -19,6 +19,7 @@
 	import Table from '#lib/components/Table.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
+	import type { Conversion } from '#lib/data/conversions.js';
 	import type { ScholarMatch } from '#lib/data/SupabaseCRUD.svelte.js';
 	import {
 		duplicateScholars,
@@ -32,6 +33,7 @@
 	import { getAuth } from '#routes/Auth.svelte.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
+	import EarnTokens from './EarnTokens.svelte';
 
 	let {
 		venue,
@@ -61,7 +63,7 @@
 		scholarORCID?: string | null;
 		/** Other currencies the submitter holds that convert into this venue's (#34), with
 		 * how many of this venue's tokens each would become. */
-		conversions?: { currency: string; name: string; held: number; gets: number }[];
+		conversions?: Conversion[];
 		/** This venue's currency's name, for that offer. */
 		currencyName?: string;
 	} = $props();
@@ -440,27 +442,7 @@
 
 			{#if typeof affordable === 'function'}
 				<Feedback error text={affordable} />
-				<!-- A failed balance check is a dead end without this: volunteering
-				     to review is how a scholar earns the tokens to submit. -->
-				<Paragraph
-					text={(l) => l.page.newSubmission.note.earnTokens}
-					inputs={{ venue: `/venue/${venuePath(venue)}` }}
-				/>
-				<!-- Or they may already hold the tokens, in another community's currency. -->
-				{#each conversions as conversion, index (conversion.currency)}
-					<div data-testid="convert-offer-{index}">
-						<Paragraph
-							text={(l) => l.page.newSubmission.note.convert}
-							inputs={{
-								held: conversion.held.toLocaleString(),
-								name: conversion.name,
-								gets: conversion.gets.toLocaleString(),
-								currency: currencyName,
-								link: `/currency/${conversion.currency}/exchange#convert`
-							}}
-						/>
-					</div>
-				{/each}
+				<EarnTokens {venue} {conversions} {currencyName} />
 			{:else if affordable === true}
 				<Feedback
 					text={(l) =>

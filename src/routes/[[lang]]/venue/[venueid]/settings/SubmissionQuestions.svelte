@@ -9,6 +9,7 @@
 	import Options from '#lib/components/Options.svelte';
 	import Tag from '#lib/components/Tag.svelte';
 	import TextField from '#lib/components/TextField.svelte';
+	import Tip from '#lib/components/Tip.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
 	import { parseChoices, validChoices } from '#lib/data/submissionDraft.js';
 	import Text from '#lib/locales/Text.svelte';
@@ -116,6 +117,11 @@
 						{DeleteLabel}
 					</Button>
 				</div>
+				{#if question.audience === 'assigned'}
+					<div data-testid="submission-question-reveals-{index}">
+						<Tip border={false}><Text path={(l) => l.view.submissionQuestions.reveals} /></Tip>
+					</div>
+				{/if}
 			</li>
 		{/each}
 	</ol>
@@ -201,8 +207,15 @@
 		display: flex;
 		flex-direction: row;
 		flex-wrap: wrap;
-		align-items: center;
+		/* The last line of each, so that everything sits level with the chosen audience rather
+		   than with the label above it. */
+		align-items: last baseline;
 		gap: var(--spacing);
+	}
+
+	/* Checkboxes align themselves to the top of whatever holds them. */
+	.settings > :global(label) {
+		align-self: last baseline;
 	}
 
 	.wide {

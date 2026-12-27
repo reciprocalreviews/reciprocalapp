@@ -8,6 +8,7 @@ import type { BulkSubmissionRow, BulkSubmissionVerdict } from './CRUD';
 const VERDICTS: readonly BulkSubmissionVerdict[] = [
 	'missing',
 	'recused',
+	'unpaid',
 	'done',
 	'unpriced',
 	'closed',
