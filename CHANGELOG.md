@@ -4,6 +4,10 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 ## 0.7.13 - 2026-12-27
 
+### Added
+
+- **A rich text editor, first for venue descriptions.** Write with a toolbar, shortcuts or Markdown, switch between them at any time, and paste from Word or Google Docs.
+
 ### Changed
 
 - **Venue descriptions keep the line breaks their admins type,** and admins see the description formatted, as visitors do. Images, tables and raw HTML in a description show as the characters typed.

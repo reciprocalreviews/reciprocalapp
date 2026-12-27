@@ -63,7 +63,8 @@ test('a venue description shows its formatting, and no more than that', async ({
 		await page.waitForLoadState('networkidle');
 		await check();
 		// Editing starts from the Markdown itself.
-		await page.getByTestId('venue-description-toggle').click();
+		await page.getByTestId('venue-description-edit').click();
+		await page.getByTestId('venue-description-markdown').check();
 		await expect(page.getByTestId('venue-description')).toHaveValue(lines.join('\n'));
 		expect(elsewhere).toEqual([]);
 	} finally {
@@ -95,9 +96,9 @@ test('editor edits venue title, description, and URL', async ({ page, context })
 		const newDescription = `Description updated by e2e at ${Date.now()}`;
 		const newUrl = `https://example.com/e2e-${Date.now()}`;
 
-		await page.getByTestId('venue-description-toggle').click();
-		await page.getByTestId('venue-description').fill(newDescription);
-		await page.getByTestId('venue-description-toggle').click();
+		await page.getByTestId('venue-description-edit').click();
+		await page.getByRole('textbox', { name: 'Description' }).fill(newDescription);
+		await page.getByTestId('venue-description-save').click();
 		await expect(page.getByText(newDescription)).toBeVisible();
 
 		// Title, short name and URL are all settings now (#176). They used to be edited

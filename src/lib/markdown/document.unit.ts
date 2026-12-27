@@ -64,6 +64,14 @@ describe('Markdown and the editor', () => {
 		expect(serialize(parse('_new_'), '_old_')).toBe('*new*');
 	});
 
+	test('a web address is a link, whether or not anyone made it one', () => {
+		const typed = nodes.doc.create(null, [
+			nodes.paragraph.create(null, schema.text('See https://example.org/a_b.'))
+		]);
+		expect(serialize(typed)).toBe('See https://example.org/a_b.');
+		expect(serialize(parse(serialize(typed)))).toBe('See <https://example.org/a_b>.');
+	});
+
 	test('formatting on the spaces around a word is dropped', () => {
 		const doc = nodes.doc.create(null, [
 			nodes.paragraph.create(null, [
@@ -120,7 +128,7 @@ function madeUp(seed: number): Node {
 	};
 	const pick = <T>(options: readonly T[]) => options[random(options.length)];
 	const words =
-		'word|a|1.|2)|#|##|-|+|*|**|_|__|snake_case|>|<b>|<|&amp;|&|`|``|```|~~~|---|===|=|[x](y)|[|]|(|)|!|![|\\|\\*|$x_1$|“so”|强调。|é|😀|https://x.org/a_b|mailto:a|:|"|\'|{x}|\\||1|-1|.|a*b|[^1]:'
+		'word|a|1.|2)|#|##|-|+|*|**|_|__|snake_case|>|<b>|<|&amp;|&|`|``|```|~~~|---|===|=|[x](y)|[|]|(|)|!|![|\\|\\*|$x_1$|“so”|强调。|é|😀|https:|mailto:|:|"|\'|{x}|\\||1|-1|.|a*b|[^1]:'
 			.split('|')
 			.filter((word) => word !== '');
 	const markSets: readonly Mark[][] = [

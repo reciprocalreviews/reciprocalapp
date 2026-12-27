@@ -1950,7 +1950,8 @@
 					"invalid": "Must be a valid URL"
 				},
 				"description": {
-					"placeholder": "Venue description."
+					"label": "Description",
+					"placeholder": "What this venue publishes, and who it's for"
 				},
 				"typeName": {
 					"placeholder": "name"
@@ -3984,6 +3985,117 @@
 				"cooldown": "You just requested a link — check your inbox, or try again in a minute.",
 				"notConfigured": "This site isn't set up to send email yet. Please report this to an administrator.",
 				"signedOut": "You've been signed out. Sign in again to verify your email."
+			}
+		},
+		"richText": {
+			"mode": {
+				"legend": "Write in",
+				"rich": "Rich text",
+				"markdown": "Markdown"
+			},
+			"toolbar": "Formatting",
+			"tools": {
+				"bold": {
+					"label": "Bold",
+					"tip": "Bold"
+				},
+				"italic": {
+					"label": "Italic",
+					"tip": "Italic"
+				},
+				"code": {
+					"label": "Code",
+					"tip": "Code, within a line"
+				},
+				"link": {
+					"label": "Link",
+					"tip": "Add or change a link"
+				},
+				"heading": {
+					"label": "Heading",
+					"tip": "Heading"
+				},
+				"subheading": {
+					"label": "Subheading",
+					"tip": "Subheading"
+				},
+				"quote": {
+					"label": "Quote",
+					"tip": "Quote"
+				},
+				"codeBlock": {
+					"label": "Code block",
+					"tip": "Block of code"
+				},
+				"bullets": {
+					"label": "• List",
+					"tip": "Bulleted list"
+				},
+				"numbers": {
+					"label": "1. List",
+					"tip": "Numbered list"
+				},
+				"indent": {
+					"label": "→",
+					"tip": "Move list item in"
+				},
+				"outdent": {
+					"label": "←",
+					"tip": "Move list item out"
+				},
+				"undo": {
+					"label": "↶",
+					"tip": "Undo"
+				},
+				"redo": {
+					"label": "↷",
+					"tip": "Redo"
+				}
+			},
+			"link": {
+				"address": {
+					"label": "Link to",
+					"placeholder": "https://…"
+				},
+				"invalid": "Links can go to a website or an email address.",
+				"apply": {
+					"label": "Set link",
+					"tip": "Link to this address"
+				},
+				"remove": {
+					"label": "Remove link",
+					"tip": "Keep the text, without the link"
+				},
+				"cancel": {
+					"label": "$delete",
+					"tip": "Go back to the text"
+				}
+			},
+			"failed": "The rich text editor didn't load, so you're writing in Markdown. Nothing you wrote is lost.",
+			"help": {
+				"summary": "Formatting help",
+				"keys": "**Tab** leaves the text, and **Alt+F10** moves to the toolbar.",
+				"rich": "Use {mod} with **B** for bold, **I** for italic, **E** for code, **K** for a link, **]** and **[** to move a list item in and out, and **Z** to undo. Starting a line with `#`, `-`, `1.` or `>` and a space makes a heading, list or quote.",
+				"markdown": "`# Heading`, `**bold**`, `*italic*`, `[link](https://…)`, `- list`, `1. list`, `> quote` and `` `code` ``. Images, tables and HTML show as you typed them."
+			}
+		},
+		"prose": {
+			"edit": {
+				"label": "$edit",
+				"tip": "Edit this text"
+			},
+			"save": {
+				"label": "Save",
+				"tip": "Save this text"
+			},
+			"cancel": {
+				"label": "Cancel",
+				"tip": "Stop editing"
+			},
+			"discard": {
+				"label": "Cancel",
+				"tip": "Stop editing without saving",
+				"warn": "Discard your changes?"
 			}
 		}
 	},
