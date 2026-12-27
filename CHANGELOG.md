@@ -8,6 +8,8 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 - **Files from authors.** Admins of a venue that reviews papers here can now say which files authors should send, in which formats, how large, and who can open them (#292).
 - **Authors can upload their paper's files to a draft.** Each file is checked against its format when it arrives, and a paper can't be submitted until every file the venue requires is there (#292).
+- **Editors and reviewers can open a submitted paper's files.** Files save under names that don't say who wrote them, and every download is recorded for stewards to look up (#292).
+- **New versions of a paper's files.** Authors can upload them until someone is assigned to review, and after that when an editor allows it; everyone assigned is told and can still open the version they started with (#292).
 
 ## 0.7.10 - 2026-12-26
 

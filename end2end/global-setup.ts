@@ -64,5 +64,31 @@ function refuseFunctionCalls() {
 		`select vault.update_secret(id, null, 'secret_key_paused') from vault.secrets where name = 'secret_key'`
 	);
 	sql(`select vault.create_secret('refused-during-tests', 'secret_key')`);
+	awaitRefusals();
 	sql(`delete from net._http_response`);
+}
+
+/** Wait until every edge function refuses the database. One still starting answers with a gateway
+ * error, which global-teardown could not tell from a call that got through. */
+function awaitRefusals() {
+	const functions = ['resend', 'orcid', 'files'];
+	const url = `replace(private.get_secret('supabase_url'), '127.0.0.1', 'host.docker.internal') || '/functions/v1/'`;
+	for (let attempt = 0; attempt < 30; attempt++) {
+		sql(`delete from net._http_response`);
+		sql(
+			`select net.http_post(url := ${url} || f, headers := jsonb_build_object('Content-Type', 'application/json', 'apikey', 'refused-during-tests'), body := jsonb_build_object('action', 'remove')) from unnest(array['${functions.join("','")}']) f`
+		);
+		execSync('sleep 2');
+		if (
+			sql(`select count(*) from net._http_response where status_code = 403`) ===
+			functions.length.toString()
+		)
+			return;
+	}
+	const answers = sql(
+		`select string_agg(coalesce(status_code::text, error_msg, '?'), ', ') from net._http_response`
+	);
+	throw new Error(
+		`[global-setup] Not every edge function refused the database after a minute. They answered: ${answers || 'nothing'}`
+	);
 }

@@ -46,8 +46,9 @@ export type TransactionID = TransactionRow['id'];
 export type TokenID = Tables['tokens']['Row']['id'];
 export type TokenRow = Tables['tokens']['Row'];
 export type TransactionStatus = Database['public']['Enums']['transaction_status'];
-/** Without `submitter`, which no client may read: it names an author. */
-export type SubmissionRow = Omit<Tables['submissions']['Row'], 'submitter'>;
+/** Without what no client may read: `submitter` names an author, and `new_files_allowed` says that
+ * someone is reviewing the paper. */
+export type SubmissionRow = Omit<Tables['submissions']['Row'], 'submitter' | 'new_files_allowed'>;
 export type SubmissionID = SubmissionRow['id'];
 export type SubmissionStatus = Database['public']['Enums']['submission_status'];
 export type AssignmentRow = Tables['assignments']['Row'];
@@ -68,6 +69,11 @@ export type FileKindID = FileKindRow['id'];
 /** A file in one of the caller's drafts. */
 export type DraftFile = Database['public']['Functions']['draft_files']['Returns'][number];
 export type SubmissionFileID = DraftFile['id'];
+/** A version of one of a submitted paper's files. */
+export type PaperFile = Database['public']['Functions']['paper_files']['Returns'][number];
+export type PaperFilesStatus = Database['public']['Enums']['paper_files_status'];
+/** One time somebody opened a file. */
+export type FileDownload = Database['public']['Functions']['file_download_log']['Returns'][number];
 export type FileFormat = Database['public']['Enums']['file_format'];
 export type SubmissionQuestionKind = Database['public']['Enums']['submission_question_kind'];
 export type SubmissionDraftRow = Tables['submission_drafts']['Row'];

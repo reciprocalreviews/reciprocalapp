@@ -27,13 +27,14 @@ export default function globalTeardown() {
 		`select vault.update_secret(id, null, 'secret_key') from vault.secrets where name = 'secret_key_paused'`
 	);
 	// Every call the database made should have been refused. One that wasn't may have reached
-	// Resend or ORCID.
+	// Resend or ORCID. The gateway's own 502 is neither, since no
+	// function was there to answer it.
 	const accepted = sql(
-		`select count(*) from net._http_response where status_code is not null and status_code <> 403`
+		`select count(*) || ' (' || string_agg(distinct status_code || ' ' || regexp_replace(left(content, 200), '\\s+', ' ', 'g'), '; ') || ')' from net._http_response where status_code <> 403 and not (status_code = 502 and content like '%invalid response was received from the upstream server%') having count(*) > 0`
 	);
-	if (accepted !== '0')
+	if (accepted !== '')
 		throw new Error(
-			`[global-teardown] Edge functions accepted ${accepted} call(s) from the database during the run, so tests may have contacted outside services. See refuseFunctionCalls in global-setup.ts.`
+			`[global-teardown] Edge functions did not refuse calls from the database during the run, so tests may have contacted outside services: ${accepted}. See refuseFunctionCalls in global-setup.ts.`
 		);
 
 	// One line, deliberately: sql() hands the statement to `docker exec` as a

@@ -42,6 +42,9 @@ import type {
 	SubmissionDraftRow,
 	FileFormat,
 	DraftFile,
+	FileDownload,
+	PaperFile,
+	PaperFilesStatus,
 	FileKindID,
 	FileKindRow,
 	SubmissionQuestionID,
@@ -307,6 +310,8 @@ const FILE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR060: 'FileNotTaken',
 	RR061: 'TooManyUploads',
 	RR062: 'FileGone',
+	RR063: 'FilesLocked',
+	RR064: 'TooManyVersions',
 	mismatch: 'FileMismatch'
 };
 
@@ -1921,6 +1926,16 @@ export default class SupabaseCRUD extends CRUD {
 
 	async getDraftFiles(draft: SubmissionDraftID): Promise<ReadResult<DraftFile[] | null>> {
 		return this.rows('LoadDraftFiles', this.client.rpc('draft_files', { _draft: draft }));
+	}
+
+	async getPaperFiles(submission: SubmissionID): Promise<ReadResult<PaperFile[] | null>> {
+		return this.rows('LoadPaperFiles', this.client.rpc('paper_files', { _submission: submission }));
+	}
+
+	async getPaperFilesStatus(
+		submission: SubmissionID
+	): Promise<ReadResult<PaperFilesStatus | null>> {
+		return this.row('LoadPaperFiles', this.client.rpc('files_status', { _submission: submission }));
 	}
 
 	async getVenueSubmissionQuestions(
@@ -4321,14 +4336,31 @@ export default class SupabaseCRUD extends CRUD {
 		return this.error((code !== null && FILE_ERRORS[code]) || fallback);
 	}
 
-	async uploadDraftFile(
+	uploadDraftFile(
 		draft: SubmissionDraftID,
 		kind: FileKindID,
 		file: File,
 		onProgress: (sent: number) => void
 	): Promise<Result> {
+		return this.uploadFile({ draft, kind }, file, onProgress);
+	}
+
+	uploadPaperFile(
+		submission: SubmissionID,
+		kind: FileKindID,
+		file: File,
+		onProgress: (sent: number) => void
+	): Promise<Result> {
+		return this.uploadFile({ submission, kind }, file, onProgress);
+	}
+
+	private async uploadFile(
+		place: { kind: FileKindID } & ({ draft: SubmissionDraftID } | { submission: SubmissionID }),
+		file: File,
+		onProgress: (sent: number) => void
+	): Promise<Result> {
 		const { data, error } = await this.askFiles(
-			{ action: 'start', draft, kind, name: file.name, size: file.size },
+			{ action: 'start', ...place, name: file.name, size: file.size },
 			'UploadFile'
 		);
 		if (error) return { error };
@@ -4345,6 +4377,28 @@ export default class SupabaseCRUD extends CRUD {
 		const { error } = await this.client.rpc('remove_draft_file', { _file: id });
 		if (error) return rpcError(this, error, 'RemoveFile', FILE_ERRORS);
 		return {};
+	}
+
+	async allowNewFiles(submission: SubmissionID, allow: boolean): Promise<Result> {
+		const { error } = await this.client.rpc('allow_new_files', {
+			_submission: submission,
+			_allow: allow
+		});
+		return this.errorOrEmpty('AllowNewFiles', error);
+	}
+
+	async getFileDownloads(venue: VenueID, manuscript: string): Promise<Result<FileDownload[]>> {
+		const { data, error } = await allRows((from, to) =>
+			this.client
+				.rpc('file_download_log', { _venue: venue, _manuscript: manuscript })
+				.range(from, to)
+		);
+		if (error)
+			return rpcError(this, error, 'LoadFileDownloads', {
+				RR065: 'PaperNotFound',
+				RR066: 'FileDownloadsRefused'
+			});
+		return { data: data ?? [] };
 	}
 
 	async getFileAddress(id: SubmissionFileID): Promise<Result<string>> {

@@ -53,6 +53,9 @@ import {
 	type DraftFile,
 	type FileKindID,
 	type FileKindRow,
+	type FileDownload,
+	type PaperFile,
+	type PaperFilesStatus,
 	type SubmissionQuestionID,
 	type SubmissionQuestionKind,
 	type SubmissionQuestionRow,
@@ -965,6 +968,17 @@ export default abstract class CRUD {
 		onProgress: (sent: number) => void
 	): Promise<Result>;
 	abstract removeDraftFile(id: SubmissionFileID): Promise<Result>;
+	/** Add a version of one of a submitted paper's files, as one of its authors. */
+	abstract uploadPaperFile(
+		submission: SubmissionID,
+		kind: FileKindID,
+		file: File,
+		onProgress: (sent: number) => void
+	): Promise<Result>;
+	/** Let a paper's authors send one new file after a reviewer was assigned, or stop letting them. */
+	abstract allowNewFiles(submission: SubmissionID, allow: boolean): Promise<Result>;
+	/** Who opened a paper's files, latest first, found by its manuscript ID. For stewards. */
+	abstract getFileDownloads(venue: VenueID, manuscript: string): Promise<Result<FileDownload[]>>;
 	/** An address that downloads a file, for a minute. Asking for one is logged as a download. */
 	abstract getFileAddress(id: SubmissionFileID): Promise<Result<string>>;
 	/** Submit a draft as it was last saved, which `revision` and `fields` describe: charge its
@@ -1552,6 +1566,12 @@ export default abstract class CRUD {
 	): Promise<ReadResult<SubmissionDraftRow | null>>;
 	/** The files in one of the caller's drafts. */
 	abstract getDraftFiles(draft: SubmissionDraftID): Promise<ReadResult<DraftFile[] | null>>;
+	/** The versions of a submitted paper's files that the caller may open, latest first. */
+	abstract getPaperFiles(submission: SubmissionID): Promise<ReadResult<PaperFile[] | null>>;
+	/** Whether its authors can add files. Null for anyone but them and its editors. */
+	abstract getPaperFilesStatus(
+		submission: SubmissionID
+	): Promise<ReadResult<PaperFilesStatus | null>>;
 	abstract getVenueDeclineReasons(venue: VenueID): Promise<ReadResult<DeclineReasonRow[] | null>>;
 
 	abstract getVenueVolunteers(venue: VenueID): Promise<ReadResult<VenueVolunteer[] | null>>;

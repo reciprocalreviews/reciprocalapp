@@ -364,6 +364,9 @@
               "description": "add_to_role or add_to_role_and_match refused someone who declined the role (RR027).",
               "type": "string"
             },
+            "AllowNewFiles": {
+              "type": "string"
+            },
             "AlreadyApproved": {
               "type": "string"
             },
@@ -761,6 +764,10 @@
               "description": "Exporting a scholar's data failed.",
               "type": "string"
             },
+            "FileDownloadsRefused": {
+              "description": "RR066: the steward wrote, reviews or has a conflict with the paper.",
+              "type": "string"
+            },
             "FileGone": {
               "description": "RR062: it was replaced or removed, or isn't theirs.",
               "type": "string"
@@ -771,6 +778,10 @@
             },
             "FileNotTaken": {
               "description": "RR060: the venue doesn't take a file of that kind, format or size.",
+              "type": "string"
+            },
+            "FilesLocked": {
+              "description": "RR063: someone is assigned to review the paper, or it is out of review.",
               "type": "string"
             },
             "GetOfferExpertise": {
@@ -850,6 +861,9 @@
             "LoadExchange": {
               "type": "string"
             },
+            "LoadFileDownloads": {
+              "type": "string"
+            },
             "LoadFileKind": {
               "type": "string"
             },
@@ -863,6 +877,9 @@
               "type": "string"
             },
             "LoadOfferBudget": {
+              "type": "string"
+            },
+            "LoadPaperFiles": {
               "type": "string"
             },
             "LoadPendingEmailVerification": {
@@ -973,6 +990,10 @@
             "OpenFile": {
               "type": "string"
             },
+            "PaperNotFound": {
+              "description": "RR065: no paper reviewed at this venue has that ID.",
+              "type": "string"
+            },
             "PayMissedWork": {
               "description": "Recording and paying for missed work on a done submission failed.",
               "type": "string"
@@ -1079,6 +1100,10 @@
             },
             "TooManyUploads": {
               "description": "RR061: too many uploads were started and not finished.",
+              "type": "string"
+            },
+            "TooManyVersions": {
+              "description": "RR064: a file has 20 versions.",
               "type": "string"
             },
             "TransactionApprovalUpdate": {
@@ -1327,6 +1352,13 @@
             "UploadFile",
             "OpenFile",
             "RemoveFile",
+            "LoadPaperFiles",
+            "AllowNewFiles",
+            "LoadFileDownloads",
+            "FilesLocked",
+            "TooManyVersions",
+            "PaperNotFound",
+            "FileDownloadsRefused",
             "FileNotTaken",
             "TooManyUploads",
             "FileGone",
@@ -7854,6 +7886,103 @@
                   ],
                   "type": "object"
                 },
+                "files": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "allow": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "author": {
+                      "additionalProperties": false,
+                      "description": "What each group is told about whether files can change.",
+                      "properties": {
+                        "allowed": {
+                          "type": "string"
+                        },
+                        "locked": {
+                          "type": "string"
+                        },
+                        "open": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "open",
+                        "locked",
+                        "allowed"
+                      ],
+                      "type": "object"
+                    },
+                    "choose": {
+                      "type": "string"
+                    },
+                    "download": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "earlier": {
+                      "description": "Opens the versions before the latest. Takes `{count}`.",
+                      "type": "string"
+                    },
+                    "editor": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowed": {
+                          "type": "string"
+                        },
+                        "locked": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "locked",
+                        "allowed"
+                      ],
+                      "type": "object"
+                    },
+                    "isNew": {
+                      "description": "Marks one that arrived after the viewer was assigned.",
+                      "type": "string"
+                    },
+                    "recorded": {
+                      "description": "Under the section's heading.",
+                      "type": "string"
+                    },
+                    "replace": {
+                      "description": "The authors' controls to add a version, and a file they didn't send at first.",
+                      "type": "string"
+                    },
+                    "stop": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "uploaded": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "description": "Beside each version. Takes `{version}` and `{date}`.",
+                      "type": "string"
+                    },
+                    "zip": {
+                      "description": "Beside a ZIP.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "recorded",
+                    "version",
+                    "isNew",
+                    "earlier",
+                    "zip",
+                    "replace",
+                    "choose",
+                    "uploaded",
+                    "author",
+                    "editor",
+                    "download",
+                    "allow",
+                    "stop"
+                  ],
+                  "type": "object"
+                },
                 "header": {
                   "additionalProperties": false,
                   "properties": {
@@ -7872,6 +8001,9 @@
                     "expertise": {
                       "type": "string"
                     },
+                    "files": {
+                      "type": "string"
+                    },
                     "manuscript": {
                       "description": "The section where authors and the editor correct the manuscript IDs.",
                       "type": "string"
@@ -7885,6 +8017,7 @@
                   },
                   "required": [
                     "abstract",
+                    "files",
                     "answers",
                     "authors",
                     "venue",
@@ -8149,6 +8282,7 @@
                 "declineClaimPrompt",
                 "declineOwnReason",
                 "answers",
+                "files",
                 "header",
                 "feedback",
                 "button",
@@ -8409,6 +8543,10 @@
                       "description": "The control that chooses a file, and replaces one.",
                       "type": "string"
                     },
+                    "kept": {
+                      "description": "That files aren't given to anyone else.",
+                      "type": "string"
+                    },
                     "leave": {
                       "description": "Asked when leaving during an upload.",
                       "type": "string"
@@ -8459,7 +8597,8 @@
                     "checking",
                     "outdated",
                     "problem",
-                    "leave"
+                    "leave",
+                    "kept"
                   ],
                   "type": "object"
                 },
@@ -10119,6 +10258,10 @@
                 "card": {
                   "additionalProperties": false,
                   "properties": {
+                    "downloads": {
+                      "$ref": "#/definitions/CardText",
+                      "description": "Shown only to stewards: who opened a paper's files."
+                    },
                     "gift": {
                       "additionalProperties": false,
                       "properties": {
@@ -10155,6 +10298,7 @@
                   },
                   "required": [
                     "hosting",
+                    "downloads",
                     "setup",
                     "gift"
                   ],
@@ -10170,6 +10314,53 @@
                   },
                   "required": [
                     "hostingEnabled"
+                  ],
+                  "type": "object"
+                },
+                "downloads": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "erased": {
+                      "description": "An account since erased.",
+                      "type": "string"
+                    },
+                    "find": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "headers": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "at": {
+                          "type": "string"
+                        },
+                        "file": {
+                          "type": "string"
+                        },
+                        "scholar": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "scholar",
+                        "at"
+                      ],
+                      "type": "object"
+                    },
+                    "manuscript": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "none": {
+                      "description": "The paper's files haven't been opened.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "manuscript",
+                    "find",
+                    "none",
+                    "erased",
+                    "headers"
                   ],
                   "type": "object"
                 },
@@ -10443,6 +10634,7 @@
                 "button",
                 "feedback",
                 "field",
+                "downloads",
                 "checkbox",
                 "card",
                 "options",
