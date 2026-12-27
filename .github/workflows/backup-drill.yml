@@ -148,6 +148,48 @@ jobs:
           AGE_IDENTITY=/tmp/identity.txt MANIFEST_OUT=/tmp/manifest.json ./supabase/dr/drill.sh | tee /tmp/drill.out
           shred -u /tmp/identity.txt 2>/dev/null || rm -f /tmp/identity.txt
 
+      # The database lists files; this proves the files themselves come back. A sample
+      # is restored into the runner's own storage and read back against each file's
+      # fingerprint, and every file is checked for having a backup at all.
+      - name: Restore a sample of files
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          TARGET: ${{ github.event.inputs.target || 'production' }}
+          IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          PGSSLMODE: disable
+          SAMPLE: 20
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          (umask 077; printf '%s' "$IDENTITY" > "$work/identity")
+          # The newest hourly tail that has the record of deleted files.
+          tail_key=$(aws s3api list-objects-v2 --bucket "$BACKUP_S3_BUCKET" --prefix "$TARGET/tail/" \
+            --endpoint-url "$BACKUP_S3_ENDPOINT" --query 'Contents[].[Key]' --output text \
+            | grep '/deleted_files\.csv\.age$' | sort | tail -1 || true)
+          DELETED_FILES=none
+          if [ -n "$tail_key" ]; then
+            aws s3 cp "s3://$BACKUP_S3_BUCKET/$tail_key" "$work/deleted_files.csv.age" \
+              --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
+            docker run --rm -v "$work:/w" public.ecr.aws/docker/library/alpine:3 sh -c \
+              'apk add --no-cache age >/dev/null && age -d -i /w/identity /w/deleted_files.csv.age' > "$work/deleted_files.csv"
+            DELETED_FILES="$work/deleted_files.csv"
+          fi
+          eval "$(supabase status -o env 2>/dev/null | grep -E '^(S3_PROTOCOL_[A-Z_]+|STORAGE_S3_URL)=')"
+          export DELETED_FILES AGE_IDENTITY="$work/identity" \
+            STORAGE_ENDPOINT="$STORAGE_S3_URL" STORAGE_REGION="$S3_PROTOCOL_REGION" \
+            STORAGE_ACCESS_KEY_ID="$S3_PROTOCOL_ACCESS_KEY_ID" STORAGE_SECRET_ACCESS_KEY="$S3_PROTOCOL_ACCESS_KEY_SECRET"
+          ./supabase/dr/restore-files.sh 2>&1 | tee /tmp/files.out
+
       - name: Use the tests that match the backup
         # The suite at HEAD expects every migration on HEAD, and the backup only
         # has the ones production had applied when it was taken. A migration that
@@ -178,6 +220,8 @@ jobs:
             echo
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' /tmp/drill.out 2>/dev/null || echo "(drill produced no output)"
+            echo
+            cat /tmp/files.out 2>/dev/null || echo "(no files were restored)"
             echo '```'
             echo
             echo 'The elapsed time above is the measured restore time. Record it in RECOVERY.md.'

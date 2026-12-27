@@ -25,6 +25,8 @@
 #               send_on_email_insert trigger posts every row to the edge function.
 #               A tail that mails your users on replay is worse than a lost hour
 #               of send records.
+#   `submission_files` — not in the change log, because a file's original name often
+#               names its authors. Files uploaded since the dump are lost with it.
 #   `tokens`, `transactions`, and the other mutable tables — reconstructed by
 #               replaying token_events and audit_log, so copying them too would
 #               be redundant and would reintroduce the ordering problem the logs
@@ -34,6 +36,11 @@
 # hour has a `scholars` row inside audit_log and an `auth.users` row nowhere —
 # and scholars.id references auth.users(id), so replaying without it fails on the
 # foreign key.
+#
+# DELETED FILES ARE INCLUDED, all of them and not only the window's. The dump lists
+# every file deleted after it was taken, and backups keep copies for up to 90 days,
+# so restore-files.sh needs this to keep a restore from bringing them back. It is a
+# random id and some times per file, and says nothing about whose it was.
 #
 # THE WINDOW OVERLAPS ON PURPOSE. Scheduled GitHub workflows can run 20–30 minutes
 # late under load, so an exactly-one-hour window would leave holes. Three hours at
@@ -110,6 +117,11 @@ copy_out "select * from public.token_events where at >= $CUT order by seq" token
 copy_out "select * from public.audit_log where at >= $CUT order by seq" audit_log.csv
 copy_out "select * from auth.users where created_at >= $CUT" auth_users.csv
 copy_out "select * from auth.identities where created_at >= $CUT" auth_identities.csv
+
+# Guarded, because this workflow runs from `dev` and can be ahead of production.
+if [ "$(pgrun "psql \"\$PGURL\" -X -tAc \"select to_regclass('public.deleted_files') is not null\"" | tr -d '[:space:]')" = "t" ]; then
+	copy_out "select * from public.deleted_files order by deleted_at" deleted_files.csv
+fi
 
 # The watermarks a replay stops at, and the counts to check it against.
 pgrun "psql \"\$PGURL\" -X -tAc \"

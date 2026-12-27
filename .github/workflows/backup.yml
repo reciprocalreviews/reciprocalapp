@@ -124,6 +124,29 @@ jobs:
             echo "promoted to $tier"
           done
 
+      # Last, so that a problem with a file never costs the database its backup. Runs
+      # from `dev`, so the script does nothing, with a warning, for a project that has
+      # no files table yet, or no files and no storage key.
+      - name: Load the DR images
+        uses: ./.github/actions/dr-images
+
+      - name: Back up files
+        env:
+          DB_URL: ${{ github.event.inputs.target == 'staging' && secrets.STAGING_DB_URL || secrets.PRODUCTION_DB_URL }}
+          TARGET: ${{ steps.plan.outputs.target }}
+          STORAGE_ACCESS_KEY_ID: ${{ github.event.inputs.target == 'staging' && secrets.STAGING_STORAGE_ACCESS_KEY_ID || secrets.PRODUCTION_STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ github.event.inputs.target == 'staging' && secrets.STAGING_STORAGE_SECRET_ACCESS_KEY || secrets.PRODUCTION_STORAGE_SECRET_ACCESS_KEY }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          AGE_RECIPIENT="$(grep -oE 'age1[0-9a-z]+' supabase/dr/backup-recipient.age.pub | paste -sd' ' -)"
+          export AGE_RECIPIENT
+          ./supabase/dr/backup-files.sh 2>&1 | tee /tmp/files.out
+          { echo '### Files'; echo; echo '```'; cat /tmp/files.out; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Report failure loudly
         if: failure()
         run: |
@@ -135,5 +158,6 @@ jobs:
             echo 'A silent backup failure is the worst outcome here: it looks'
             echo 'identical to success until the day you need a restore. Check that'
             echo 'the pooler URL still resolves and the bucket credential has not'
-            echo 'expired, then re-run with **Run workflow**.'
+            echo 'expired, then re-run with **Run workflow**. If only "Back up files"'
+            echo 'failed, the database itself was backed up.'
           } >> "$GITHUB_STEP_SUMMARY"
