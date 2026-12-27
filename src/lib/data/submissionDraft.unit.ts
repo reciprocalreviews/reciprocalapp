@@ -148,8 +148,9 @@ describe('draftProblems', () => {
 		).toEqual(['type', 'title', 'abstract', 'people', 'files', 'questions', 'tokens']);
 	});
 	test('reports on PDFs have to be read only where a venue asks', () => {
-		const file: Pick<DraftFile, 'kind' | 'format' | 'size' | 'acknowledged'> = {
+		const file: Pick<DraftFile, 'kind' | 'alternative' | 'format' | 'size' | 'acknowledged'> = {
 			kind: 'k',
+			alternative: false,
 			format: 'pdf',
 			size: 9,
 			acknowledged: false

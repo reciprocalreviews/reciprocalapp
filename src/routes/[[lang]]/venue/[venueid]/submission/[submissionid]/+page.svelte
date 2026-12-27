@@ -87,6 +87,8 @@
 		files,
 		filesStatus,
 		fileKinds,
+		/** The latest request for an accessible version of one of its PDFs */
+		accessibilityRequest,
 		/** Whether its review is waiting for its authors to pay */
 		awaitingPayment,
 		/** The previous submission, if there is one */
@@ -1327,6 +1329,8 @@
 					{files}
 					status={filesStatus}
 					kinds={fileKinds}
+					request={accessibilityRequest}
+					canAsk={isAssigned && !isRecused && underReview}
 					{isAuthor}
 					decides={handlesAuthors}
 					reports={venue.pdf_reports}

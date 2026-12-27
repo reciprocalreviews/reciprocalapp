@@ -345,12 +345,12 @@ begin
 	if exists (
 		select from public.venue_file_kinds k
 		where k.venueid = _v.id and k.required and not k.retired and not exists (
-			select from public.submission_files f where f.draft = _draft and f.kind = k.id and f.state = 'ready'
+			select from public.submission_files f where f.draft = _draft and f.kind = k.id and f.state = 'ready' and not f.alternative
 		)
 	) or exists (
 		select from public.submission_files f
 		join public.venue_file_kinds k on k.id = f.kind
-		where f.draft = _draft and f.state = 'ready' and not public._takes_file(k, f.format, f.size)
+		where f.draft = _draft and f.state = 'ready' and not public._takes_file(k, f.format, f.size, f.alternative)
 	) then
 		raise exception 'The venue needs files that it takes' using errcode = 'RR051';
 	end if;

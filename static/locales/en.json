@@ -683,7 +683,12 @@
 				},
 				"leave": "A file is still uploading and won't be added. Leave anyway?",
 				"kept": "We don't send your files to outside services, such as plagiarism or AI checkers.",
-				"read": "I've read the report on this PDF"
+				"read": "I've read the report on this PDF",
+				"accessible": {
+					"header": "{name}, accessible version",
+					"about": "For anyone who can't read the PDF, such as with a screen reader. Add one if the report on your PDF found problems you can't fix.",
+					"names": "Word and OpenDocument files store their author's name, and we don't check them for it, so remove it first."
+				}
 			},
 			"audience": {
 				"editors": "Only editors and admins will see your answer.",
@@ -1902,6 +1907,27 @@
 				"stop": {
 					"label": "Stop allowing it",
 					"tip": "Lock the files again"
+				},
+				"accessible": {
+					"header": "{name}, accessible version",
+					"asked": {
+						"author": "On {date}, someone assigned to this paper asked for a version of this file they can read. Any of its authors can add one, even while the other files are locked.",
+						"editor": "On {date}, someone assigned to this paper asked for a version of this file they can read. Its authors have been told and can add one.",
+						"assigned": "Someone asked for one on {date}. The authors and editor have been told, and everyone assigned hears when it arrives."
+					},
+					"adding": "It can be a PDF, Word, OpenDocument or plain text file. Word and OpenDocument files store their author's name, and we don't check them for it, so remove it first.",
+					"closed": "The editor closed the last request without an accessible version. You can ask again, or write to the editor.",
+					"cannot": "Can't read this PDF?",
+					"sharing": "You can ask for an accessible version. We tell the authors and the editor that someone assigned needs one, but not who, and we don't save your name with the request. If only one person is assigned, the editor could guess.",
+					"ask": {
+						"label": "Ask for an accessible version",
+						"tip": "Ask without saying who you are"
+					},
+					"close": {
+						"label": "Close this request",
+						"tip": "Close it without an accessible version",
+						"warn": "Close this without an accessible version?"
+					}
 				}
 			}
 		},
@@ -4063,6 +4089,10 @@
 		"RemoveFile": "Unable to remove the file",
 		"LoadPaperFiles": "Unable to load this paper's files.",
 		"AllowNewFiles": "Unable to change whether files are locked",
+		"RequestAccessibleVersion": "Unable to ask for an accessible version",
+		"CloseAccessibilityRequest": "Unable to close this request",
+		"PaperNotUnderReview": "This paper is no longer under review, so nothing was asked.",
+		"AlreadyRequested": "Someone has already asked for an accessible version of one of this paper's files. You can ask once that request is answered.",
 		"LoadFileDownloads": "Unable to load the downloads",
 		"FilesLocked": "This paper's files are locked, so the file wasn't added.",
 		"TooManyVersions": "This file already has 20 versions, the most it can.",

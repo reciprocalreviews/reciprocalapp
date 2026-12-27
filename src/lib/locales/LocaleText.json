@@ -375,6 +375,10 @@
             "AlreadyMinter": {
               "type": "string"
             },
+            "AlreadyRequested": {
+              "description": "RR069: a request is already open.",
+              "type": "string"
+            },
             "AlreadySteward": {
               "description": "The scholar being promoted is already a steward.",
               "type": "string"
@@ -458,6 +462,9 @@
             },
             "CannotDemoteSelf": {
               "description": "RR013: stepping down is an act another steward performs.",
+              "type": "string"
+            },
+            "CloseAccessibilityRequest": {
               "type": "string"
             },
             "CloseSubmissions": {
@@ -996,6 +1003,10 @@
               "description": "RR065: no paper reviewed at this venue has that ID.",
               "type": "string"
             },
+            "PaperNotUnderReview": {
+              "description": "RR068: the paper was withdrawn or finished.",
+              "type": "string"
+            },
             "PayMissedWork": {
               "description": "Recording and paying for missed work on a done submission failed.",
               "type": "string"
@@ -1046,6 +1057,9 @@
             },
             "ReportsNotRead": {
               "description": "RR067: the venue needs the reports on its PDFs to be read first.",
+              "type": "string"
+            },
+            "RequestAccessibleVersion": {
               "type": "string"
             },
             "RequestTokenReturn": {
@@ -1360,6 +1374,10 @@
             "RemoveFile",
             "LoadPaperFiles",
             "AllowNewFiles",
+            "RequestAccessibleVersion",
+            "CloseAccessibilityRequest",
+            "PaperNotUnderReview",
+            "AlreadyRequested",
             "LoadFileDownloads",
             "FilesLocked",
             "TooManyVersions",
@@ -7897,6 +7915,69 @@
                 "files": {
                   "additionalProperties": false,
                   "properties": {
+                    "accessible": {
+                      "additionalProperties": false,
+                      "description": "A version of a PDF for people who can't read it, and asking for one. Nobody is told who asked, so nothing here may suggest it.",
+                      "properties": {
+                        "adding": {
+                          "description": "Beside an author's control to add one.",
+                          "type": "string"
+                        },
+                        "ask": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "asked": {
+                          "additionalProperties": false,
+                          "description": "That someone asked, to each group. Takes `{date}`.",
+                          "properties": {
+                            "assigned": {
+                              "type": "string"
+                            },
+                            "author": {
+                              "type": "string"
+                            },
+                            "editor": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "author",
+                            "editor",
+                            "assigned"
+                          ],
+                          "type": "object"
+                        },
+                        "cannot": {
+                          "description": "Opens what asking shares, and the button to ask.",
+                          "type": "string"
+                        },
+                        "close": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        },
+                        "closed": {
+                          "description": "To someone assigned, after the editor closed the last request.",
+                          "type": "string"
+                        },
+                        "header": {
+                          "description": "Takes `{name}`, the kind of file.",
+                          "type": "string"
+                        },
+                        "sharing": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "header",
+                        "asked",
+                        "adding",
+                        "closed",
+                        "cannot",
+                        "sharing",
+                        "ask",
+                        "close"
+                      ],
+                      "type": "object"
+                    },
                     "allow": {
                       "$ref": "#/definitions/ConfirmButtonText"
                     },
@@ -7991,7 +8072,8 @@
                     "download",
                     "check",
                     "allow",
-                    "stop"
+                    "stop",
+                    "accessible"
                   ],
                   "type": "object"
                 },
@@ -8534,6 +8616,29 @@
                   "additionalProperties": false,
                   "description": "The files the venue takes.",
                   "properties": {
+                    "accessible": {
+                      "additionalProperties": false,
+                      "description": "The place for a version of a PDF for people who can't read it.",
+                      "properties": {
+                        "about": {
+                          "type": "string"
+                        },
+                        "header": {
+                          "description": "Takes `{name}`, the kind of file.",
+                          "type": "string"
+                        },
+                        "names": {
+                          "description": "That other formats store names too, which the report doesn't cover.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "header",
+                        "about",
+                        "names"
+                      ],
+                      "type": "object"
+                    },
                     "audience": {
                       "additionalProperties": false,
                       "description": "Who will open it.",
@@ -8619,7 +8724,8 @@
                     "problem",
                     "leave",
                     "kept",
-                    "read"
+                    "read",
+                    "accessible"
                   ],
                   "type": "object"
                 },

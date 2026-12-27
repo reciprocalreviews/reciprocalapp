@@ -562,6 +562,23 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submission/$4">Upload a file</rr-button>'
 		]
 	},
+	// To its authors and whoever edits it, with the same arguments. Nobody is told who asked.
+	AccessibleVersionRequested: {
+		subject: 'An accessible version of "$1" is needed',
+		paragraphs: [
+			'Someone assigned to "$1" at $2 can\'t read one of its PDFs, and has asked for an accessible version. We don\'t say who.',
+			"Its authors can add one as a PDF, Word, OpenDocument or plain text file, even while the paper's other files are locked.",
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
+	// To everyone assigned who can open it, with the same arguments.
+	AccessibleVersionAdded: {
+		subject: 'An accessible version of "$1" was added',
+		paragraphs: [
+			'The authors of "$1" at $2 added an accessible version of one of its PDFs.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
 	WithdrawnAssignment: {
 		subject: '"$1" was withdrawn',
 		paragraphs: [

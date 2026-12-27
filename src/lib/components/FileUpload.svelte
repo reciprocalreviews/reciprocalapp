@@ -1,9 +1,13 @@
 <script lang="ts">
-	import type { FileKindRow } from '#data/types.js';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import FileInput from '#lib/components/FileInput.svelte';
 	import type { Result } from '#lib/data/CRUD.js';
-	import { fileEndings, fileProblem, type FileProblem } from '#lib/data/fileKinds.js';
+	import {
+		fileEndings,
+		fileProblem,
+		type FileLimits,
+		type FileProblem
+	} from '#lib/data/fileKinds.js';
 	import type Locale from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { handle } from '#routes/feedback.svelte.js';
@@ -20,7 +24,7 @@
 		testid,
 		index
 	}: {
-		kind: FileKindRow;
+		kind: FileLimits;
 		label: (l: Locale) => string;
 		/** The id of what names the kind on the page */
 		labelledby: string;

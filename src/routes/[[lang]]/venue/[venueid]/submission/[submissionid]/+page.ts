@@ -87,7 +87,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: authorChanges },
 		{ data: files },
 		{ data: filesStatus },
-		{ data: fileKinds }
+		{ data: fileKinds },
+		{ data: accessibilityRequest }
 	] = await Promise.all([
 		submission === null ? { data: null } : db.getScholarsByIDs(submission.authors),
 		// Prefer the explicit on-platform link (submission.previous FK); fall back to the
@@ -134,7 +135,10 @@ export const load: PageLoad = async ({ parent, params }) => {
 		// Its files are only for people with a part in it, who are never signed out.
 		submission?.hosted && scholar !== null ? db.getPaperFiles(submission.id) : { data: [] },
 		submission?.hosted && scholar !== null ? db.getPaperFilesStatus(submission.id) : { data: null },
-		submission?.hosted && scholar !== null ? db.getVenueFileKinds(submission.venue) : { data: [] }
+		submission?.hosted && scholar !== null ? db.getVenueFileKinds(submission.venue) : { data: [] },
+		submission?.hosted && scholar !== null
+			? db.getAccessibilityRequest(submission.id)
+			: { data: null }
 	]);
 
 	// Wave 3: the token balances of each volunteer and each assignee in the venue's currency,
@@ -161,6 +165,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		files: files ?? [],
 		filesStatus,
 		fileKinds: fileKinds ?? [],
+		accessibilityRequest,
 		awaitingPayment,
 		previous: previous !== null && previous.length > 0 ? previous[0] : null,
 		transactions,

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { login } from '../src/routes/login';
+import { GOOD_PDF, testPDF } from '../src/lib/data/testPDF';
 import { PDF, SEED, addManuscript, asScholar, sql } from './test-utils';
 
 // Opening a submitted paper's files and adding versions (#292), through the pages, the edge
@@ -140,5 +141,102 @@ test.describe('files of a submitted paper', () => {
 		await expect(steward.getByTestId('downloads')).toContainText(EDITOR.name);
 		await expect(steward.getByTestId('downloads')).toContainText(REVIEWER.name);
 		await expect(steward.getByTestId('downloads')).toContainText(name);
+	});
+
+	test('a reviewer asks for an accessible version, unnamed, and an author adds one', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		const paper = submit('Hard to read');
+		const path = `/submission/${paper.id}`;
+		const readable = {
+			name: 'Ann Author readable.txt',
+			mimeType: 'text/plain',
+			buffer: Buffer.from('The whole paper, as text.')
+		};
+		assign(REVIEWER.id, paper.id);
+
+		await open(page, AUTHOR.email, path);
+		await expect(page.getByTestId('paper-file-input-0')).toHaveCount(0);
+		await expect(page.getByTestId('paper-accessible-0')).toHaveCount(0);
+		await expect(page.getByTestId('accessible-ask-0')).toHaveCount(0);
+
+		// The reviewer is told what asking shares before they ask.
+		const reviewer = await (await browser.newContext()).newPage();
+		await open(reviewer, REVIEWER.email, path);
+		await reviewer.getByTestId('accessible-ask-0').locator('summary').click();
+		await expect(reviewer.getByTestId('accessible-ask-0')).toContainText('the editor could guess');
+		await reviewer.getByTestId('accessible-ask-button-0').click();
+		await expect(reviewer.getByTestId('accessible-asked')).toBeVisible();
+		await expect(reviewer.getByTestId('accessible-ask-0')).toHaveCount(0);
+
+		// Its editor closes it, which the reviewer can see and ask again.
+		const editor = await (await browser.newContext()).newPage();
+		await open(editor, EDITOR.email, path);
+		await expect(editor.getByTestId('accessible-asked')).toContainText('someone assigned');
+		await expect(editor.getByTestId('accessible-asked')).not.toContainText(REVIEWER.name);
+		await editor.getByTestId('accessible-close').click();
+		await editor.getByRole('button', { name: 'Close this without' }).click();
+		await expect(editor.getByTestId('accessible-asked')).toHaveCount(0);
+		await reviewer.reload();
+		await expect(reviewer.getByTestId('accessible-closed')).toBeVisible();
+		await reviewer.waitForLoadState('networkidle');
+		await reviewer.getByTestId('accessible-ask-0').locator('summary').click();
+		await reviewer.getByTestId('accessible-ask-button-0').click();
+		await expect(reviewer.getByTestId('accessible-asked')).toBeVisible();
+
+		// An author can add one, and only that, while the files are locked.
+		await page.reload();
+		await page.waitForLoadState('networkidle');
+		await expect(page.getByTestId('files-status')).toContainText('locked');
+		await expect(page.getByTestId('accessible-asked')).toContainText('someone assigned');
+		await expect(page.getByTestId('paper-file-input-0')).toHaveCount(0);
+		await page.getByTestId('paper-accessible-input-0').setInputFiles(readable);
+		await expect(page.getByTestId('paper-accessible-0')).toContainText(readable.name);
+		await expect(page.getByTestId('accessible-asked')).toHaveCount(0);
+		await expect(page.getByTestId('paper-accessible-input-0')).toHaveCount(0);
+
+		// The reviewer opens it, under a name that doesn't say whose it is.
+		await reviewer.reload();
+		await reviewer.waitForLoadState('networkidle');
+		await expect(reviewer.getByText('Ann Author')).toHaveCount(0);
+		const waiting = reviewer.waitForEvent('download');
+		await reviewer.getByTestId('paper-accessible-0').getByTestId('paper-file-download').click();
+		const download = await waiting;
+		expect(download.suggestedFilename()).toBe(`${paper.manuscript}-manuscript-accessible-v1.txt`);
+		expect(readFileSync(await download.path())).toEqual(readable.buffer);
+	});
+
+	test('an author adds an accessible version to a draft', async ({ page }) => {
+		const draft = sql(
+			`with d as (insert into public.submission_drafts (venue, creator, title) values ('${VENUE.id}', '${AUTHOR.id}', 'Two ways to read it') returning id) select id from d`
+		);
+		await open(page, AUTHOR.email, `/submissions/draft/${draft}`);
+		await expect(page.getByTestId('draft-accessible-0')).toHaveCount(0);
+		await page.getByTestId('draft-file-input-0').setInputFiles(PDF);
+		await expect(page.getByTestId('draft-file-name-0')).toHaveText(PDF.name);
+		// It takes documents, and a PDF gets a report of its own.
+		await page.getByTestId('draft-accessible-input-0').setInputFiles({
+			name: 'a.zip',
+			mimeType: 'application/zip',
+			buffer: Buffer.from('PK')
+		});
+		await expect(page.getByTestId('draft-accessible-problem-0')).toBeVisible();
+		await page.getByTestId('draft-accessible-input-0').setInputFiles({
+			name: 'tagged.pdf',
+			mimeType: 'application/pdf',
+			buffer: Buffer.from(testPDF(GOOD_PDF))
+		});
+		await expect(page.getByTestId('draft-accessible-name-0')).toHaveText('tagged.pdf');
+		await expect(page.getByTestId('draft-accessible-report-0-summary')).toContainText(
+			'No problems detected'
+		);
+		await expect(page.getByTestId('draft-file-name-0')).toHaveText(PDF.name);
+		// It goes with the PDF.
+		await page.getByTestId('draft-file-remove-0').click();
+		await page.getByRole('button', { name: 'Remove this file?' }).click();
+		await expect(page.getByTestId('draft-accessible-0')).toHaveCount(0);
+		expect(sql(`select count(*) from public.submission_files where draft = '${draft}'`)).toBe('0');
 	});
 });

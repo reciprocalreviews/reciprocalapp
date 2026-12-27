@@ -18,6 +18,11 @@ create type public.paper_files_status as enum('open', 'locked', 'allowed', 'clos
 
 alter type public.paper_files_status OWNER to "postgres";
 
+-- Whether a request for an accessible version is waiting, got one, or was closed without.
+create type public.accessibility_request_state as enum('open', 'added', 'closed');
+
+alter type public.accessibility_request_state OWNER to "postgres";
+
 create table if not exists public.submission_files (
 	-- Also the file's name in storage
 	id uuid default gen_random_uuid() not null primary key,
@@ -25,6 +30,9 @@ create table if not exists public.submission_files (
 	draft uuid default null references public.submission_drafts (id) on delete cascade,
 	submission uuid default null references public.submissions (id) on delete cascade,
 	kind uuid not null references public.venue_file_kinds (id),
+	-- Whether it is an accessible version of the PDF of that kind, for people who can't read the
+	-- PDF. It has versions of its own, and the PDF's audience.
+	alternative boolean not null default false,
 	-- Counts up as authors replace a submitted file. A draft keeps only its latest. Given when an
 	-- upload is found good, so that one given up on leaves no gap.
 	version integer not null default 1 constraint submission_files_version_check check (version>0),
@@ -50,7 +58,7 @@ create table if not exists public.submission_files (
 	)
 );
 
-create unique index submission_files_version_index on public.submission_files using btree (submission, kind, version)
+create unique index submission_files_version_index on public.submission_files using btree (submission, kind, alternative, version)
 where
 	state='ready';
 
@@ -83,6 +91,27 @@ create table if not exists public.deleted_files (
 	removed_at timestamp with time zone default null
 );
 
+-- Requests from people assigned to a paper for an accessible version of one of its PDFs. It
+-- deliberately does not record who asked, and nothing may: not a column, a log or an email's
+-- sender. Asking says something about a person's disability to people who may work out who they are.
+create table if not exists public.accessibility_requests (
+	id uuid default gen_random_uuid() not null primary key,
+	submission uuid not null references public.submissions (id) on delete cascade,
+	kind uuid not null references public.venue_file_kinds (id),
+	state public.accessibility_request_state not null default 'open',
+	created_at timestamp with time zone not null default now(),
+	closed_at timestamp with time zone default null,
+	constraint accessibility_requests_closed_check check ((state='open')=(closed_at is null))
+);
+
+create unique index accessibility_requests_open_index on public.accessibility_requests using btree (submission)
+where
+	state='open';
+
+create index accessibility_requests_submission_index on public.accessibility_requests using btree (submission);
+
+create index accessibility_requests_kind_index on public.accessibility_requests using btree (kind);
+
 create index deleted_files_waiting_index on public.deleted_files using btree (removable_at)
 where
 	removed_at is null;
@@ -95,15 +124,20 @@ alter table public.file_downloads OWNER to postgres;
 
 alter table public.deleted_files OWNER to postgres;
 
+alter table public.accessibility_requests OWNER to postgres;
+
 alter table public.submission_files ENABLE row LEVEL SECURITY;
 
 alter table public.file_downloads ENABLE row LEVEL SECURITY;
 
 alter table public.deleted_files ENABLE row LEVEL SECURITY;
 
+alter table public.accessibility_requests ENABLE row LEVEL SECURITY;
+
 revoke all on table public.submission_files,
 public.file_downloads,
-public.deleted_files
+public.deleted_files,
+public.accessibility_requests
 from
 	anon,
 	authenticated,
@@ -208,29 +242,57 @@ execute on function public.files_removed (uuid[]) to service_role;
 
 --------------------------------------
 -- Uploading
--- Whether a kind takes a file like this one.
+-- Whether a kind takes a file like this one. An accessible version comes in whichever format suits
+-- it, not only the kind's, and can still be added to a paper after the venue stops asking for it.
 create or replace function public._takes_file (
 	_kind public.venue_file_kinds,
 	_format public.file_format,
-	_size bigint
+	_size bigint,
+	_alternative boolean
 ) returns boolean language sql immutable
 set
 	search_path='' as $$
-	select not _kind.retired and _format = any (_kind.formats) and _size between 1 and _kind.max_mb * 1048576::bigint;
+	select case
+		when _alternative then _format in ('pdf', 'docx', 'odt', 'txt')
+		else not _kind.retired and _format = any (_kind.formats)
+	end and _size between 1 and _kind.max_mb * 1048576::bigint;
 $$;
 
 alter function public._takes_file (
 	public.venue_file_kinds,
 	public.file_format,
-	bigint
+	bigint,
+	boolean
 ) OWNER to "postgres";
 
 revoke
 execute on function public._takes_file (
 	public.venue_file_kinds,
 	public.file_format,
-	bigint
+	bigint,
+	boolean
 )
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- Whether a draft or a submitted paper has a PDF of a kind, which an accessible version goes with.
+create or replace function public._has_pdf (_draft uuid, _submission uuid, _kind uuid) returns boolean language sql security definer stable
+set
+	search_path='' as $$
+	select exists (
+		select from public.submission_files f
+		where (f.draft = _draft or f.submission = _submission) and f.kind = _kind
+			and not f.alternative and f.state = 'ready' and f.format = 'pdf'
+	);
+$$;
+
+alter function public._has_pdf (uuid, uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public._has_pdf (uuid, uuid, uuid)
 from
 	public,
 	anon,
@@ -245,7 +307,8 @@ create or replace function public._add_file (
 	_venue uuid,
 	_kind uuid,
 	_name text,
-	_size bigint
+	_size bigint,
+	_alternative boolean
 ) returns uuid language plpgsql security definer
 set
 	search_path='' as $function$
@@ -259,24 +322,27 @@ begin
 	_ending := case _ending when 'jpeg' then 'jpg' else _ending end;
 	select f into _format from unnest(enum_range(null::public.file_format)) f where f::text = _ending;
 	select * into _row from public.venue_file_kinds where id = _kind and venueid = _venue;
-	if not found or _format is null or not public._takes_file(_row, _format, _size) then
+	if not found or _format is null or not public._takes_file(_row, _format, _size, _alternative) then
 		raise exception 'The venue does not take that file' using errcode = 'RR060';
+	end if;
+	if _alternative and not public._has_pdf(_draft, _submission, _kind) then
+		raise exception 'There is no PDF for this to be a version of' using errcode = 'RR060';
 	end if;
 	perform pg_advisory_xact_lock(hashtextextended('submission_files' || _caller::text, 0));
 	if (select count(*) from public.submission_files where uploader = _caller and state = 'pending') >= 30 then
 		raise exception 'Too many unfinished uploads' using errcode = 'RR061';
 	end if;
-	insert into public.submission_files (draft, submission, kind, original_name, size, format, uploader)
-	values (_draft, _submission, _kind, right(_name, 300), _size, _format, _caller)
+	insert into public.submission_files (draft, submission, kind, alternative, original_name, size, format, uploader)
+	values (_draft, _submission, _kind, _alternative, right(_name, 300), _size, _format, _caller)
 	returning id into _id;
 	return _id;
 end;
 $function$;
 
-alter function public._add_file (uuid, uuid, uuid, uuid, text, bigint) OWNER to "postgres";
+alter function public._add_file (uuid, uuid, uuid, uuid, text, bigint, boolean) OWNER to "postgres";
 
 revoke
-execute on function public._add_file (uuid, uuid, uuid, uuid, text, bigint)
+execute on function public._add_file (uuid, uuid, uuid, uuid, text, bigint, boolean)
 from
 	public,
 	anon,
@@ -285,7 +351,13 @@ from
 
 -- Start a file for the caller's draft. The edge function calls this as the caller, then signs the
 -- link; on its own it uploads nothing.
-create or replace function public.start_file_upload (_draft uuid, _kind uuid, _name text, _size bigint) returns uuid language plpgsql security definer
+create or replace function public.start_file_upload (
+	_draft uuid,
+	_kind uuid,
+	_name text,
+	_size bigint,
+	_alternative boolean default false
+) returns uuid language plpgsql security definer
 set
 	search_path='' as $function$
 declare
@@ -295,21 +367,21 @@ begin
 	if not found then
 		raise exception 'Draft not found' using errcode = 'RR049';
 	end if;
-	return public._add_file(_draft, null, _venue, _kind, _name, _size);
+	return public._add_file(_draft, null, _venue, _kind, _name, _size, _alternative);
 end;
 $function$;
 
-alter function public.start_file_upload (uuid, uuid, text, bigint) OWNER to "postgres";
+alter function public.start_file_upload (uuid, uuid, text, bigint, boolean) OWNER to "postgres";
 
 revoke
-execute on function public.start_file_upload (uuid, uuid, text, bigint)
+execute on function public.start_file_upload (uuid, uuid, text, bigint, boolean)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.start_file_upload (uuid, uuid, text, bigint) to authenticated;
+execute on function public.start_file_upload (uuid, uuid, text, bigint, boolean) to authenticated;
 
 create or replace function public._files_status (_submission uuid) returns public.paper_files_status language sql security definer stable
 set
@@ -359,12 +431,43 @@ from
 grant
 execute on function public.files_status (uuid) to authenticated;
 
+-- Whether a paper's files can be added to now. Once they lock, only the accessible version that
+-- somebody has asked for can be.
+create or replace function public._takes_new_file (
+	_submission uuid,
+	_kind uuid,
+	_alternative boolean
+) returns boolean language sql security definer stable
+set
+	search_path='' as $$
+	select case public._files_status(_submission)
+		when 'open' then true
+		when 'allowed' then true
+		when 'locked' then _alternative and exists (
+			select from public.accessibility_requests r
+			where r.submission = _submission and r.kind = _kind and r.state = 'open'
+		)
+		else false
+	end;
+$$;
+
+alter function public._takes_new_file (uuid, uuid, boolean) OWNER to "postgres";
+
+revoke
+execute on function public._takes_new_file (uuid, uuid, boolean)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- Start a new version of a submitted paper's file, or one it was submitted without.
 create or replace function public.start_version_upload (
 	_submission uuid,
 	_kind uuid,
 	_name text,
-	_size bigint
+	_size bigint,
+	_alternative boolean default false
 ) returns uuid language plpgsql security definer
 set
 	search_path='' as $function$
@@ -372,32 +475,32 @@ begin
 	if not public.isAuthor(_submission) then
 		raise exception 'Only a paper''s authors can add to its files' using errcode = '42501';
 	end if;
-	if public._files_status(_submission) not in ('open', 'allowed') then
+	if not public._takes_new_file(_submission, _kind, _alternative) then
 		raise exception 'This paper''s files are locked' using errcode = 'RR063';
 	end if;
 	if (
 		select count(*) from public.submission_files
-		where submission = _submission and kind = _kind and state = 'ready'
+		where submission = _submission and kind = _kind and alternative = _alternative and state = 'ready'
 	) >= 20 then
 		raise exception 'This file has as many versions as it can' using errcode = 'RR064';
 	end if;
 	return public._add_file(
-		null, _submission, (select venue from public.submissions where id = _submission), _kind, _name, _size
+		null, _submission, (select venue from public.submissions where id = _submission), _kind, _name, _size, _alternative
 	);
 end;
 $function$;
 
-alter function public.start_version_upload (uuid, uuid, text, bigint) OWNER to "postgres";
+alter function public.start_version_upload (uuid, uuid, text, bigint, boolean) OWNER to "postgres";
 
 revoke
-execute on function public.start_version_upload (uuid, uuid, text, bigint)
+execute on function public.start_version_upload (uuid, uuid, text, bigint, boolean)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.start_version_upload (uuid, uuid, text, bigint) to authenticated;
+execute on function public.start_version_upload (uuid, uuid, text, bigint, boolean) to authenticated;
 
 -- Let a paper's authors send one new file although a reviewer is assigned, or stop letting them.
 create or replace function public.allow_new_files (_submission uuid, _allow boolean) returns void language plpgsql security definer
@@ -461,13 +564,16 @@ execute on function public.check_file_upload (uuid) to authenticated;
 
 -- The edge function found the file to be what it said. In a draft it takes the place of the last.
 -- In a submitted paper it is the next version: the files lock again, and everyone who can open it
--- is told.
+-- is told. An accessible version answers a request for one, and otherwise counts as the new file
+-- an editor allowed.
 create or replace function public.finish_file_upload (_file uuid, _sha256 text) returns void language plpgsql security definer
 set
 	search_path='' as $function$
 declare
 	_row public.submission_files;
 	_version integer := 1;
+	_event text := 'NewFileVersion';
+	_answers boolean := false;
 begin
 	-- One at a time per draft or paper, so that two uploads of a kind can't both stay or share a
 	-- version, and a draft isn't submitted halfway through this.
@@ -483,31 +589,46 @@ begin
 	end if;
 	if _row.submission is not null then
 		-- Someone may have been assigned, or the paper withdrawn, while the file was on its way.
-		if public._files_status(_row.submission) not in ('open', 'allowed') or not exists (
+		if not public._takes_new_file(_row.submission, _row.kind, _row.alternative) or not exists (
 			select from public.submissions s where s.id = _row.submission and _row.uploader = any (s.authors)
 		) then
 			raise exception 'This paper''s files are locked' using errcode = 'RR063';
 		end if;
 		select coalesce(max(version), 0) + 1 into _version
 		from public.submission_files
-		where submission = _row.submission and kind = _row.kind and state = 'ready';
+		where submission = _row.submission and kind = _row.kind and alternative = _row.alternative and state = 'ready';
 		if _version > 20 then
 			raise exception 'This file has as many versions as it can' using errcode = 'RR064';
 		end if;
+	end if;
+	-- The PDF may have been removed while this was on its way.
+	if _row.alternative and not public._has_pdf(_row.draft, _row.submission, _row.kind) then
+		raise exception 'There is no PDF for this to be a version of' using errcode = 'RR060';
 	end if;
 	update public.submission_files
 	set state = 'ready', sha256 = _sha256, ready_at = now(), version = _version
 	where id = _file;
 	if _row.submission is null then
 		delete from public.submission_files
-		where draft = _row.draft and kind = _row.kind and state = 'ready' and id <> _file;
+		where draft = _row.draft and kind = _row.kind and state = 'ready' and id <> _file
+			-- An accessible version stays while there is a PDF.
+			and (alternative = _row.alternative or (alternative and _row.format <> 'pdf'));
 		return;
 	end if;
 
-	update public.submissions set new_files_allowed = false where id = _row.submission and new_files_allowed;
-	perform public._tell_handlers(_row.submission, 'NewFileVersion');
+	if _row.alternative then
+		_event := 'AccessibleVersionAdded';
+		update public.accessibility_requests set state = 'added', closed_at = now()
+		where submission = _row.submission and kind = _row.kind and state = 'open';
+		_answers := found;
+	end if;
+	if not _answers then
+		update public.submissions set new_files_allowed = false where id = _row.submission and new_files_allowed;
+	end if;
+	-- Everyone, so that being told doesn't say who asked for an accessible version.
+	perform public._tell_handlers(_row.submission, _event);
 	insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
-	select distinct on (sc.id) 'NewFileVersion', sc.id, null::uuid, v.id, sc.email, null, null,
+	select distinct on (sc.id) _event, sc.id, null::uuid, v.id, sc.email, null, null,
 		jsonb_build_array(s.title, v.title, coalesce(v.slug, v.id::text), s.id::text)
 	from public.assignments a
 	join public.roles r on r.id = a.role
@@ -556,6 +677,7 @@ execute on function public.reject_file_upload (uuid) to service_role;
 create or replace function public.draft_files (_draft uuid) returns table (
 	id uuid,
 	kind uuid,
+	alternative boolean,
 	original_name text,
 	size bigint,
 	format public.file_format,
@@ -564,7 +686,7 @@ create or replace function public.draft_files (_draft uuid) returns table (
 ) language sql security definer stable
 set
 	search_path='' as $$
-	select f.id, f.kind, f.original_name, f.size, f.format, f.ready_at, f.acknowledged_at is not null
+	select f.id, f.kind, f.alternative, f.original_name, f.size, f.format, f.ready_at, f.acknowledged_at is not null
 	from public.submission_files f
 	join public.submission_drafts d on d.id = f.draft
 	where d.id = _draft and d.creator = (select auth.uid()) and f.state = 'ready';
@@ -582,14 +704,22 @@ from
 grant
 execute on function public.draft_files (uuid) to authenticated;
 
+-- An accessible version goes with the PDF it is a version of.
 create or replace function public.remove_draft_file (_file uuid) returns void language plpgsql security definer
 set
 	search_path='' as $function$
+declare
+	_row public.submission_files;
 begin
 	delete from public.submission_files f using public.submission_drafts d
-	where f.id = _file and f.state = 'ready' and d.id = f.draft and d.creator = (select auth.uid());
+	where f.id = _file and f.state = 'ready' and d.id = f.draft and d.creator = (select auth.uid())
+	returning f.* into _row;
 	if not found then
 		raise exception 'File not found' using errcode = 'RR062';
+	end if;
+	if not _row.alternative then
+		delete from public.submission_files
+		where draft = _row.draft and kind = _row.kind and alternative and state = 'ready';
 	end if;
 end;
 $function$;
@@ -680,6 +810,7 @@ set
 					and not exists (
 						select from public.submission_files later
 						where later.submission = _file.submission and later.kind = _file.kind
+							and later.alternative = _file.alternative
 							and later.state = 'ready' and later.version > _file.version
 							and later.ready_at <= since
 					)
@@ -709,6 +840,7 @@ set
 				'-',
 				nullif(btrim(regexp_replace(s.externalid, '[^[:alnum:]._]+', '-', 'g'), '-.'), ''),
 				coalesce(nullif(btrim(left(regexp_replace(lower(k.name), '[^[:alnum:]]+', '-', 'g'), 60), '-'), ''), 'file'),
+				case when _file.alternative then 'accessible' end,
 				'v' || _file.version
 			) || '.' || _file.format
 			from public.submissions s, public.venue_file_kinds k
@@ -727,13 +859,15 @@ from
 	authenticated,
 	service_role;
 
--- A submitted paper's files that the caller may open, latest first within each kind. What the
+-- A submitted paper's files that the caller may open, by kind, its PDF or other file before any
+-- accessible version, latest first. What the
 -- author called one is only for those who may know who the authors are.
 create or replace function public.paper_files (_submission uuid) returns table (
 	id uuid,
 	kind uuid,
 	kind_name text,
 	audience public.submission_question_audience,
+	alternative boolean,
 	version integer,
 	name text,
 	original_name text,
@@ -745,14 +879,14 @@ create or replace function public.paper_files (_submission uuid) returns table (
 ) language sql security definer stable
 set
 	search_path='' as $$
-	select f.id, k.id, k.name, k.audience, f.version, public._file_name(f),
+	select f.id, k.id, k.name, k.audience, f.alternative, f.version, public._file_name(f),
 		case when public.can_see_submission_authors(_submission) then nullif(f.original_name, '') end,
 		f.size, f.format, f.ready_at,
 		coalesce(f.ready_at > public._assigned_since(_submission), false)
 	from public.submission_files f
 	join public.venue_file_kinds k on k.id = f.kind
 	where f.submission = _submission and public._can_open_file(f)
-	order by k.retired, k.rank, k.id, f.version desc;
+	order by k.retired, k.rank, k.id, f.alternative, f.version desc;
 $$;
 
 alter function public.paper_files (uuid) OWNER to "postgres";
@@ -846,3 +980,106 @@ from
 
 grant
 execute on function public.file_download_log (uuid, text) to authenticated;
+
+--------------------------------------
+-- Asking for an accessible version
+-- Ask a paper's authors and editor for a version of a PDF that the caller can read. Only for someone
+-- assigned to it who can open the PDF. Nothing kept or sent says who asked, including that an
+-- editor who asked is emailed like any other.
+create or replace function public.request_accessible_version (_submission uuid, _kind uuid) returns void language plpgsql security definer
+set
+	search_path='' as $function$
+begin
+	if public._assigned_since(_submission) is null or not exists (
+		select from public.submission_files f
+		where f.submission = _submission and f.kind = _kind and f.format = 'pdf' and not f.alternative
+			and public._can_open_file(f)
+	) then
+		raise exception 'File not found' using errcode = 'RR062';
+	end if;
+	if public._files_status(_submission) = 'closed' then
+		raise exception 'This paper is no longer under review' using errcode = 'RR068';
+	end if;
+	insert into public.accessibility_requests (submission, kind) values (_submission, _kind)
+	on conflict do nothing;
+	if not found then
+		raise exception 'Someone has already asked' using errcode = 'RR069';
+	end if;
+	perform public._tell_authors(_submission, 'AccessibleVersionRequested', null, '');
+	perform public._tell_handlers(_submission, 'AccessibleVersionRequested');
+end;
+$function$;
+
+alter function public.request_accessible_version (uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public.request_accessible_version (uuid, uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.request_accessible_version (uuid, uuid) to authenticated;
+
+-- Close a paper's open request without an accessible version.
+create or replace function public.close_accessibility_request (_submission uuid) returns void language plpgsql security definer
+set
+	search_path='' as $function$
+begin
+	if not public._edits_submission(_submission) then
+		raise exception 'Only a paper''s editors can close a request' using errcode = '42501';
+	end if;
+	update public.accessibility_requests set state = 'closed', closed_at = now()
+	where submission = _submission and state = 'open';
+end;
+$function$;
+
+alter function public.close_accessibility_request (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.close_accessibility_request (uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.close_accessibility_request (uuid) to authenticated;
+
+-- The latest request about a paper under review, for its authors, the people editing it, and
+-- anyone assigned who can open what was asked about. Dated only by the day, since the time could
+-- point to who was at work then.
+create or replace function public.accessibility_request (_submission uuid) returns table (
+	kind uuid,
+	state public.accessibility_request_state,
+	asked_on date
+) language sql security definer stable
+set
+	search_path='' as $$
+	select r.kind, r.state, r.created_at::date
+	from public.accessibility_requests r
+	where r.submission = _submission and public._files_status(_submission) <> 'closed'
+		and (
+			public.isAuthor(_submission)
+			or public._edits_submission(_submission)
+			or exists (
+				select from public.submission_files f
+				where f.submission = _submission and f.kind = r.kind and public._can_open_file(f)
+			)
+		)
+	order by r.state = 'open' desc, r.closed_at desc
+	limit 1;
+$$;
+
+alter function public.accessibility_request (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.accessibility_request (uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.accessibility_request (uuid) to authenticated;
