@@ -21,6 +21,10 @@ export type NotedTextFieldText = TextFieldText & {
 };
 
 /** An optional warning text for confirm buttons */
+/** A problem with a PDF, which can say `{pages}` or `{names}`, and how to fix it in the tools
+ * papers are written in. Markdown, apart from `found`. */
+export type PDFFix = { found: string; word?: string; latex?: string; other: string };
+
 export type ConfirmButtonText = ButtonText & { warn: string };
 
 /** Text for the Options (select) component */
@@ -593,6 +597,7 @@ export type LocaleText = {
 				down: ButtonText;
 				remove: ButtonText;
 				download: ButtonText;
+				checkFile: ButtonText;
 				removeFile: ConfirmButtonText;
 				/** The confirmation takes `{payment}`. */
 				submit: ConfirmButtonText;
@@ -1371,6 +1376,7 @@ export type LocaleText = {
 				author: { open: string; locked: string; allowed: string };
 				editor: { locked: string; allowed: string };
 				download: ButtonText;
+				check: ButtonText;
 				allow: ConfirmButtonText;
 				stop: ButtonText;
 			};
@@ -2913,6 +2919,45 @@ export type LocaleText = {
 		/** Asking scholars what they can evaluate: on joining a role, on offering to review a
 		 * submission, in a venue's settings (where it rewords the questions), and on the profile. */
 		/** The questions a venue asks authors who submit here, in its settings (#59). */
+		/** What a check of a PDF found (#293). Never says a PDF is accessible, or anonymous, since only
+		 * a person can judge that. */
+		pdfReport: {
+			checking: string;
+			/** Nothing was found. */
+			none: string;
+			one: string;
+			/** `{count}` problems were found. */
+			some: string;
+			/** Only the first `{read}` of its `{pages}` pages were checked in time. */
+			partial: string;
+			/** Why it couldn't be checked. */
+			failed: { locked: string; unreadable: string };
+			header: { reading: string; names: string; manual: string };
+			/** What a person has to check. */
+			manual: string[];
+			/** Opens how to fix a problem. */
+			fix: string;
+			word: string;
+			latex: string;
+			other: string;
+			/** What gets in the way of reading it, by `ReadingProblem`. */
+			reading: {
+				scanned: PDFFix;
+				untagged: PDFFix;
+				title: PDFFix;
+				language: PDFFix;
+				figures: PDFFix;
+				headings: PDFFix;
+				tables: PDFFix;
+			};
+			/** Where it says who wrote it, by `NameProblem`. */
+			names: {
+				author: PDFFix;
+				details: PDFFix;
+				comments: PDFFix;
+				firstPage: PDFFix;
+			};
+		};
 		/** The files a venue that reviews papers here takes from its authors. */
 		fileKinds: {
 			header: string;

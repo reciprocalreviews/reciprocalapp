@@ -736,6 +736,10 @@
 					"label": "Download",
 					"tip": "Download this file"
 				},
+				"checkFile": {
+					"label": "Check this PDF",
+					"tip": "Look for accessibility problems and authors' names"
+				},
 				"removeFile": {
 					"label": "Remove",
 					"tip": "Remove this file from your draft",
@@ -1883,6 +1887,10 @@
 				"download": {
 					"label": "Download",
 					"tip": "Download this file"
+				},
+				"check": {
+					"label": "Check this PDF",
+					"tip": "Look for accessibility problems and authors' names"
 				},
 				"allow": {
 					"label": "Allow a new file",
@@ -3557,6 +3565,99 @@
 		"expertise": {
 			"venue": "Told to this venue",
 			"orcid": "From ORCID"
+		},
+		"pdfReport": {
+			"checking": "Checking this PDF…",
+			"none": "No problems detected. That doesn't mean everyone can read it, so please check the list below too.",
+			"one": "1 problem found in this PDF.",
+			"some": "{count} problems found in this PDF.",
+			"partial": "This is a long PDF, so we only checked the first {read} of its {pages} pages.",
+			"failed": {
+				"locked": "We couldn't check this PDF, because it needs a password. Reviewers won't be able to open it either.",
+				"unreadable": "We couldn't check this PDF. You can still use it, but make sure that it opens."
+			},
+			"header": {
+				"reading": "What makes it hard to read",
+				"names": "Names reviewers could see",
+				"manual": "What we can't check"
+			},
+			"manual": [
+				"Whether it reads in the right order with a screen reader.",
+				"Whether descriptions of figures say what matters.",
+				"Whether text that came from a scan is correct.",
+				"Whether colors have enough contrast, and nothing depends on color alone.",
+				"Whether you can be recognized from the writing, links, figures or acknowledgements."
+			],
+			"fix": "How to fix it",
+			"word": "Word",
+			"latex": "LaTeX",
+			"other": "Anything else",
+			"reading": {
+				"scanned": {
+					"found": "Pages that look like pictures of text: {pages}. A screen reader finds nothing to read there.",
+					"other": "Export the PDF from the original document instead of scanning it. If you only have a scan, run text recognition (OCR) on it, then check the text."
+				},
+				"untagged": {
+					"found": "It has no tags, so a screen reader can't tell headings, lists, tables or figures apart.",
+					"word": "Don't print to PDF. On Windows, use File > Save As, choose PDF, then Options, and tick “Document structure tags for accessibility”. On a Mac, choose the option for accessibility when you save as PDF.",
+					"latex": "With LaTeX from November 2025 or later, put `\\DocumentMetadata{lang=en, tagging=on}` before `\\documentclass`. Some templates don't support this yet, including IEEE's and Springer's LNCS. If yours doesn't, you can't fix this yourself.",
+					"other": "Look for a tagged or accessible PDF option when you export. If there isn't one, a PDF editor may be able to add tags."
+				},
+				"title": {
+					"found": "It has no title in its details, so a screen reader announces the file's name.",
+					"word": "Fill in the title in the document's properties, then export it again.",
+					"latex": "With hyperref, add `\\hypersetup{pdftitle={Your title}}`.",
+					"other": "Set the title in the document's properties, then export it again."
+				},
+				"language": {
+					"found": "It doesn't say what language it's in, so a screen reader may pronounce it wrongly.",
+					"word": "Set the proofing language for the whole document, then export it again.",
+					"latex": "Put `\\DocumentMetadata{lang=en}` before `\\documentclass`, with your language's code.",
+					"other": "Set the document's language, then export it again."
+				},
+				"figures": {
+					"found": "Figures with no description on pages: {pages}.",
+					"word": "Add alt text to each picture and chart, or mark it as decorative.",
+					"latex": "Describe each figure: `\\includegraphics[alt={What it shows}]{figure}`. Use `artifact` in place of `alt` if it's only decoration.",
+					"other": "Add alt text to each figure, then export it again."
+				},
+				"headings": {
+					"found": "Headings that skip a level on pages: {pages}.",
+					"word": "Use the built-in styles Heading 1, Heading 2 and so on, in order.",
+					"latex": "Use `\\section`, `\\subsection` and so on, in order. If you do already, your template causes this and you can't fix it yourself.",
+					"other": "Use heading styles in order, starting from the first level."
+				},
+				"tables": {
+					"found": "Tables with no header cells on pages: {pages}.",
+					"word": "Select the table, open its design tab, and tick “Header Row”.",
+					"latex": "Say which rows are headers in LaTeX's settings for tagged tables. Not every table package supports this yet.",
+					"other": "Mark each table's header row, then export it again."
+				}
+			},
+			"names": {
+				"author": {
+					"found": "Its details name an author: {names}.",
+					"word": "On Windows, use File > Info > Check for Issues > Inspect Document, and remove the document properties and personal information. On a Mac, clear the author in the document's properties. Then export it again.",
+					"latex": "Remove `\\author` or use your template's anonymous option, and clear `pdfauthor` if you set it.",
+					"other": "Clear the author in the document's properties, then export it again."
+				},
+				"details": {
+					"found": "Its title or other details mention: {names}.",
+					"word": "Check the title, subject and keywords in the document's properties, then export it again.",
+					"latex": "Check `pdftitle`, `pdfsubject` and `pdfkeywords`.",
+					"other": "Check the title, subject and keywords in the document's properties, then export it again."
+				},
+				"comments": {
+					"found": "It has comments by: {names}.",
+					"word": "Delete the comments and accept or reject every tracked change, then export it again.",
+					"other": "Delete the comments, then export it again."
+				},
+				"firstPage": {
+					"found": "The first page mentions: {names}.",
+					"latex": "Use your template's anonymous option if it has one.",
+					"other": "Take the names, affiliations and email addresses off the first page. If you're citing your own work, this may be fine."
+				}
+			}
 		},
 		"fileKinds": {
 			"header": "Files from authors",

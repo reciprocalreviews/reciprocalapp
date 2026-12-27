@@ -1,6 +1,6 @@
 {
 	"name": "reciprocalapp",
-	"version": "0.7.11",
+	"version": "0.7.12",
 	"private": true,
 	"scripts": {
 		"prepare": "svelte-kit sync",
@@ -64,7 +64,8 @@
 	"dependencies": {
 		"@supabase/ssr": "^0",
 		"@supabase/supabase-js": "^2",
-		"marked": "^18"
+		"marked": "^18",
+		"pdfjs-dist": "^6.5.438"
 	},
 	"imports": {
 		"#lib/*": "./src/lib/*",

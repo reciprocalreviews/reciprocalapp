@@ -24,3 +24,10 @@ export function sendFile(
 		request.send(file);
 	});
 }
+
+/** What is at an address `getFileAddress` gave, to look at here rather than save. */
+export async function fetchFile(address: string): Promise<Blob> {
+	const response = await fetch(address);
+	if (!response.ok) throw new Error(`The file could not be fetched: ${response.status}`);
+	return response.blob();
+}

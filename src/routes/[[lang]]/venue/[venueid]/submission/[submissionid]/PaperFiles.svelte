@@ -3,10 +3,13 @@
 	import Button from '#lib/components/Button.svelte';
 	import FileUpload from '#lib/components/FileUpload.svelte';
 	import Note from '#lib/components/Note.svelte';
+	import PDFReport from '#lib/components/PDFReport.svelte';
 	import Row from '#lib/components/Row.svelte';
 	import Status from '#lib/components/Status.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
-	import { fileSize } from '#lib/data/fileKinds.js';
+	import { fileSize, formatOf } from '#lib/data/fileKinds.js';
+	import { fetchFile } from '#lib/data/fileTransfer.js';
+	import { PDFCheck } from '#lib/data/PDFCheck.svelte.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { addError, handle } from '#routes/feedback.svelte.js';
@@ -19,7 +22,8 @@
 		status,
 		kinds,
 		isAuthor,
-		decides
+		decides,
+		authors
 	}: {
 		submission: SubmissionID;
 		/** Latest first within each kind */
@@ -31,6 +35,8 @@
 		isAuthor: boolean;
 		/** Whether the viewer edits this paper */
 		decides: boolean;
+		/** The names of who wrote the paper, for an author's check of a PDF */
+		authors: string[];
 	} = $props();
 
 	const db = getDB();
@@ -60,6 +66,25 @@
 		return groups;
 	});
 
+	/** What was found in the latest PDF of each kind, since this page was opened. For authors. */
+	let checks = $state<Record<string, PDFCheck | undefined>>({});
+
+	async function send(kind: FileKindRow, file: File, onProgress: (sent: number) => void) {
+		const before = checks[kind.id];
+		const check = formatOf(file.name) === 'pdf' ? new PDFCheck(file) : undefined;
+		checks[kind.id] = check;
+		const result = await db().uploadPaperFile(submission, kind.id, file, onProgress);
+		// The latest version is still the one it was.
+		if (result.error && checks[kind.id] === check) checks[kind.id] = before;
+		return result;
+	}
+
+	async function inspect(file: PaperFile) {
+		const { data, error } = await db().getFileAddress(file.id);
+		if (error) return addError(error);
+		if (data) checks[file.kind] = new PDFCheck(fetchFile(data));
+	}
+
 	async function download(file: PaperFile) {
 		const { data, error } = await db().getFileAddress(file.id);
 		if (error) return addError(error);
@@ -73,14 +98,14 @@
 		{kind}
 		label={(l) => (replacing ? l.page.submission.files.replace : l.page.submission.files.choose)}
 		labelledby="paper-file-{kind.id}"
-		send={(file, onProgress) => db().uploadPaperFile(submission, kind.id, file, onProgress)}
+		send={(file, onProgress) => send(kind, file, onProgress)}
 		done={text.uploaded}
 		testid="paper-file"
 		{index}
 	/>
 {/snippet}
 
-{#snippet version(file: PaperFile, kind?: FileKindRow, index = 0)}
+{#snippet version(file: PaperFile, latest: boolean, kind?: FileKindRow, index = 0)}
 	<div class="row" data-testid="paper-file-version">
 		<span class="name">{file.original_name ?? file.name}</span>
 		<span>
@@ -98,6 +123,14 @@
 			action={() => download(file)}
 			testid="paper-file-download"
 		/>
+		{#if latest && isAuthor && file.format === 'pdf' && !checks[file.kind]}
+			<Button
+				small
+				strings={(l) => l.page.submission.files.check}
+				action={() => inspect(file)}
+				testid="paper-file-check"
+			/>
+		{/if}
 		{#if adding && kind}{@render uploader(kind, index, true)}{/if}
 	</div>
 {/snippet}
@@ -121,13 +154,21 @@
 			{/if}
 		</div>
 		{#if latest}
-			{@render version(latest, group.kind, index)}
+			{@render version(latest, true, group.kind, index)}
 			{#if latest.format === 'zip'}<Note path={(l) => l.page.submission.files.zip} />{/if}
+		{/if}
+		{#if isAuthor && checks[group.id]}
+			{@const check = checks[group.id]}
+			{#if check}<PDFReport
+					{check}
+					authors={(latest?.audience ?? group.kind?.audience) === 'assigned' ? authors : null}
+					testid="paper-file-report-{index}"
+				/>{/if}
 		{/if}
 		{#if earlier.length > 0}
 			<details data-testid="paper-file-earlier">
 				<summary>{text.earlier.replace('{count}', earlier.length.toString())}</summary>
-				{#each earlier as file (file.id)}{@render version(file)}{/each}
+				{#each earlier as file (file.id)}{@render version(file, false)}{/each}
 			</details>
 		{/if}
 		{#if !latest && group.kind}

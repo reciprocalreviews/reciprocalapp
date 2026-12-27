@@ -44,7 +44,6 @@
     },
     "ConfirmButtonText": {
       "additionalProperties": false,
-      "description": "An optional warning text for confirm buttons",
       "properties": {
         "label": {
           "description": "The button label to show",
@@ -7913,6 +7912,9 @@
                       ],
                       "type": "object"
                     },
+                    "check": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "choose": {
                       "type": "string"
                     },
@@ -7978,6 +7980,7 @@
                     "author",
                     "editor",
                     "download",
+                    "check",
                     "allow",
                     "stop"
                   ],
@@ -8349,6 +8352,9 @@
                     "addWithoutAccount": {
                       "$ref": "#/definitions/ButtonText"
                     },
+                    "checkFile": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "delete": {
                       "$ref": "#/definitions/ConfirmButtonText"
                     },
@@ -8396,6 +8402,7 @@
                     "down",
                     "remove",
                     "download",
+                    "checkFile",
                     "removeFile",
                     "submit",
                     "submitFree"
@@ -12033,6 +12040,166 @@
               ],
               "type": "object"
             },
+            "pdfReport": {
+              "additionalProperties": false,
+              "description": "What a check of a PDF found (#293). Never says a PDF is accessible, or anonymous, since only a person can judge that.",
+              "properties": {
+                "checking": {
+                  "type": "string"
+                },
+                "failed": {
+                  "additionalProperties": false,
+                  "description": "Why it couldn't be checked.",
+                  "properties": {
+                    "locked": {
+                      "type": "string"
+                    },
+                    "unreadable": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "locked",
+                    "unreadable"
+                  ],
+                  "type": "object"
+                },
+                "fix": {
+                  "description": "Opens how to fix a problem.",
+                  "type": "string"
+                },
+                "header": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "manual": {
+                      "type": "string"
+                    },
+                    "names": {
+                      "type": "string"
+                    },
+                    "reading": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reading",
+                    "names",
+                    "manual"
+                  ],
+                  "type": "object"
+                },
+                "latex": {
+                  "type": "string"
+                },
+                "manual": {
+                  "description": "What a person has to check.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "names": {
+                  "additionalProperties": false,
+                  "description": "Where it says who wrote it, by `NameProblem`.",
+                  "properties": {
+                    "author": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "comments": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "details": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "firstPage": {
+                      "$ref": "#/definitions/PDFFix"
+                    }
+                  },
+                  "required": [
+                    "author",
+                    "details",
+                    "comments",
+                    "firstPage"
+                  ],
+                  "type": "object"
+                },
+                "none": {
+                  "description": "Nothing was found.",
+                  "type": "string"
+                },
+                "one": {
+                  "type": "string"
+                },
+                "other": {
+                  "type": "string"
+                },
+                "partial": {
+                  "description": "Only the first `{read}` of its `{pages}` pages were checked in time.",
+                  "type": "string"
+                },
+                "reading": {
+                  "additionalProperties": false,
+                  "description": "What gets in the way of reading it, by `ReadingProblem`.",
+                  "properties": {
+                    "figures": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "headings": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "language": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "scanned": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "tables": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "title": {
+                      "$ref": "#/definitions/PDFFix"
+                    },
+                    "untagged": {
+                      "$ref": "#/definitions/PDFFix"
+                    }
+                  },
+                  "required": [
+                    "scanned",
+                    "untagged",
+                    "title",
+                    "language",
+                    "figures",
+                    "headings",
+                    "tables"
+                  ],
+                  "type": "object"
+                },
+                "some": {
+                  "description": "`{count}` problems were found.",
+                  "type": "string"
+                },
+                "word": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "checking",
+                "none",
+                "one",
+                "some",
+                "partial",
+                "failed",
+                "header",
+                "manual",
+                "fix",
+                "word",
+                "latex",
+                "other",
+                "reading",
+                "names"
+              ],
+              "type": "object"
+            },
             "roles": {
               "additionalProperties": false,
               "properties": {
@@ -13151,6 +13318,7 @@
             }
           },
           "required": [
+            "pdfReport",
             "fileKinds",
             "submissionQuestions",
             "expertisePrompts",
@@ -13405,6 +13573,29 @@
           "type": "string"
         }
       },
+      "type": "object"
+    },
+    "PDFFix": {
+      "additionalProperties": false,
+      "description": "A problem with a PDF, which can say `{pages}` or `{names}`, and how to fix it in the tools papers are written in. Markdown, apart from `found`.",
+      "properties": {
+        "found": {
+          "type": "string"
+        },
+        "latex": {
+          "type": "string"
+        },
+        "other": {
+          "type": "string"
+        },
+        "word": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "found",
+        "other"
+      ],
       "type": "object"
     },
     "SliderText": {
