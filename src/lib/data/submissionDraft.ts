@@ -192,7 +192,7 @@ export function draftProblems(
 	context: {
 		questions: Pick<SubmissionQuestionRow, 'id' | 'kind' | 'options' | 'required'>[];
 		kinds: Pick<FileKindRow, 'id' | 'required' | 'formats' | 'max_mb'>[];
-		files: Pick<DraftFile, 'kind' | 'format' | 'size' | 'acknowledged'>[];
+		files: Pick<DraftFile, 'kind' | 'alternative' | 'format' | 'size' | 'acknowledged'>[];
 		/** Whether the venue needs the reports on its PDFs to have been read. */
 		reportsRead: boolean;
 		cost: number;

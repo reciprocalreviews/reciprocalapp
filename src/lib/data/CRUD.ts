@@ -64,7 +64,8 @@ import {
 	type VisibleThanks,
 	type ThanksID,
 	type NotificationSettingRow,
-	type ThanksStatus
+	type ThanksStatus,
+	type AccessibilityRequest
 } from '../../data/types';
 import { getContext, setContext } from 'svelte';
 import type Scholar from './Scholar.svelte';
@@ -961,11 +962,13 @@ export default abstract class CRUD {
 		fields: DraftFields
 	): Promise<Result<Pick<SubmissionDraftRow, 'revision' | 'updated_at'> | 'stale'>>;
 	abstract deleteSubmissionDraft(id: SubmissionDraftID): Promise<Result>;
-	/** Put a file in a draft, in place of any it has of that kind. `onProgress` hears how much has
+	/** Put a file in a draft, in place of any it has of that kind. An `alternative` is an accessible
+	 * version of the kind's PDF, beside it. `onProgress` hears how much has
 	 * been sent, from 0 to 1. */
 	abstract uploadDraftFile(
 		draft: SubmissionDraftID,
 		kind: FileKindID,
+		alternative: boolean,
 		file: File,
 		onProgress: (sent: number) => void
 	): Promise<Result>;
@@ -975,11 +978,16 @@ export default abstract class CRUD {
 	abstract uploadPaperFile(
 		submission: SubmissionID,
 		kind: FileKindID,
+		alternative: boolean,
 		file: File,
 		onProgress: (sent: number) => void
 	): Promise<Result>;
 	/** Let a paper's authors send one new file after a reviewer was assigned, or stop letting them. */
 	abstract allowNewFiles(submission: SubmissionID, allow: boolean): Promise<Result>;
+	/** Ask for a version of one of a paper's PDFs that the viewer can read. Nobody learns who asked. */
+	abstract requestAccessibleVersion(submission: SubmissionID, kind: FileKindID): Promise<Result>;
+	/** Close a paper's open request without one, as its editor. */
+	abstract closeAccessibilityRequest(submission: SubmissionID): Promise<Result>;
 	/** Who opened a paper's files, latest first, found by its manuscript ID. For stewards. */
 	abstract getFileDownloads(venue: VenueID, manuscript: string): Promise<Result<FileDownload[]>>;
 	/** An address that downloads a file, for a minute. Asking for one is logged as a download. */
@@ -1575,6 +1583,10 @@ export default abstract class CRUD {
 	abstract getPaperFilesStatus(
 		submission: SubmissionID
 	): Promise<ReadResult<PaperFilesStatus | null>>;
+	/** The latest request for an accessible version of one of a paper's PDFs, for those it concerns. */
+	abstract getAccessibilityRequest(
+		submission: SubmissionID
+	): Promise<ReadResult<AccessibilityRequest | null>>;
 	abstract getVenueDeclineReasons(venue: VenueID): Promise<ReadResult<DeclineReasonRow[] | null>>;
 
 	abstract getVenueVolunteers(venue: VenueID): Promise<ReadResult<VenueVolunteer[] | null>>;

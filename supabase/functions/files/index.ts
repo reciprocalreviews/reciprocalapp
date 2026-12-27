@@ -14,7 +14,7 @@ import { FILE_TYPES, FileEnds, looksLike } from '../_shared/files.ts';
  * and signs a link only once that has agreed. The database function checks access and writes the
  * download log, so there is no link without a log entry.
  *
- * - `start` { draft or submission, kind, name, size }: a link to upload one file to.
+ * - `start` { draft or submission, kind, alternative, name, size }: a link to upload one file to.
  * - `finish` { file }: read what arrived, and accept or refuse it.
  * - `download` { file }: a link that works for a minute.
  * - `remove` { files }: delete them. Only the database asks, from private.sweep_files.
@@ -81,7 +81,8 @@ async function handle(request: Request): Promise<Response> {
 		const upload = {
 			_kind: text(body.kind),
 			_name: text(body.name),
-			_size: typeof body.size === 'number' ? body.size : 0
+			_size: typeof body.size === 'number' ? body.size : 0,
+			_alternative: body.alternative === true
 		};
 		const { data: id, error } = await (typeof body.submission === 'string'
 			? caller.rpc('start_version_upload', { _submission: body.submission, ...upload })

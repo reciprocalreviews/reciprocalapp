@@ -13,6 +13,18 @@ export const FILE_FORMATS = [
 	'zip'
 ] as const satisfies FileFormat[];
 
+/** What an accessible version of a PDF can be, whatever the venue takes: `_takes_file`. */
+export const ACCESSIBLE_FORMATS = ['pdf', 'docx', 'odt', 'txt'] as const satisfies FileFormat[];
+
+/** What a file is measured against. */
+export type FileLimits = Pick<FileKindRow, 'formats' | 'max_mb'>;
+
+/** The limits on an accessible version of a kind of file, which the venue may no longer ask for. */
+export const accessibleLimits = (kind: Pick<FileKindRow, 'max_mb'> | undefined): FileLimits => ({
+	formats: [...ACCESSIBLE_FORMATS],
+	max_mb: kind?.max_mb ?? MOST_MB
+});
+
 /** What a venue can make of the reports on authors' PDFs, in the order they are offered. */
 export const PDF_REPORT_SETTINGS = [
 	'off',
@@ -63,7 +75,7 @@ export function formatOf(name: string): FileFormat | undefined {
 export type FileProblem = 'format' | 'large' | 'empty';
 
 export function fileProblem(
-	kind: Pick<FileKindRow, 'formats' | 'max_mb'>,
+	kind: FileLimits,
 	file: { name: string; size: number }
 ): FileProblem | undefined {
 	const format = formatOf(file.name);
@@ -72,16 +84,26 @@ export function fileProblem(
 	return file.size === 0 ? 'empty' : undefined;
 }
 
+/** Whether a venue has stopped taking a file since it was uploaded. */
+export const outdated = (
+	kind: FileLimits,
+	file: Pick<DraftFile, 'alternative' | 'format' | 'size'>
+): boolean =>
+	fileProblem(file.alternative ? accessibleLimits(kind) : kind, {
+		name: `.${file.format}`,
+		size: file.size
+	}) !== undefined;
+
 /** Whether a draft has the files its venue takes: every required one, and none that the venue
  * has stopped taking since it was uploaded. */
 export function filesComplete(
 	kinds: Pick<FileKindRow, 'id' | 'required' | 'formats' | 'max_mb'>[],
-	files: Pick<DraftFile, 'kind' | 'format' | 'size'>[]
+	files: Pick<DraftFile, 'kind' | 'alternative' | 'format' | 'size'>[]
 ): boolean {
 	return kinds.every((kind) => {
-		const file = files.find((f) => f.kind === kind.id);
-		if (file === undefined) return !kind.required;
-		return fileProblem(kind, { name: `.${file.format}`, size: file.size }) === undefined;
+		const own = files.filter((f) => f.kind === kind.id);
+		if (kind.required && own.every((f) => f.alternative)) return false;
+		return own.every((file) => !outdated(kind, file));
 	});
 }
 

@@ -5,6 +5,7 @@ import {
 	toggleFormat,
 	validKindName,
 	fileEndings,
+	accessibleLimits,
 	fileProblem,
 	filesComplete,
 	fileSize,
@@ -59,11 +60,20 @@ describe('files authors choose', () => {
 		expect(fileProblem(kind, { name: 'a.docx', size: 1 })).toBe('format');
 	});
 	test('wants every required file, and none the venue stopped taking', () => {
-		const file = { kind: 'k', format: 'pdf' as const, size: 10 };
+		const file = { kind: 'k', alternative: false, format: 'pdf' as const, size: 10 };
 		expect(filesComplete([kind], [file])).toBe(true);
 		expect(filesComplete([kind], [])).toBe(false);
 		expect(filesComplete([{ ...kind, required: false }], [])).toBe(true);
 		expect(filesComplete([{ ...kind, required: false, formats: ['zip'] }], [file])).toBe(false);
+	});
+	test('takes an accessible version in formats of its own, beside the file it needs', () => {
+		const file = { kind: 'k', alternative: false, format: 'pdf' as const, size: 10 };
+		const accessible = { ...file, alternative: true, format: 'docx' as const };
+		expect(filesComplete([kind], [accessible, file])).toBe(true);
+		expect(filesComplete([kind], [accessible])).toBe(false);
+		expect(filesComplete([kind], [file, { ...accessible, format: 'zip' }])).toBe(false);
+		expect(filesComplete([kind], [file, { ...accessible, size: 1048577 }])).toBe(false);
+		expect(accessibleLimits(undefined).max_mb).toBe(50);
 	});
 	test('gives sizes in the units limits have', () => {
 		expect(fileSize(10)).toBe('1 KB');

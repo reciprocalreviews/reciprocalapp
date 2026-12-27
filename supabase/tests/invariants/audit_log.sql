@@ -129,13 +129,14 @@ select is(
 );
 
 -- tokens is covered by token_events instead; emails is already immutable and
--- would duplicate every message body; email_verifications holds a token hash.
+-- would duplicate every message body; email_verifications holds a token hash; and the log would
+-- keep who asked for an accessible version, as the actor.
 select is(
 	(select count(*)::int from pg_trigger t
 		join pg_class c on c.oid = t.tgrelid
 		join pg_namespace n on n.oid = c.relnamespace
 		where n.nspname = 'public'
-			and c.relname in ('tokens', 'emails', 'email_verifications', 'token_events', 'audit_log')
+			and c.relname in ('tokens', 'emails', 'email_verifications', 'token_events', 'audit_log', 'accessibility_requests')
 			and t.tgname like '%\_audit' and not t.tgisinternal),
 	0,
 	'the deliberately excluded tables are not audited'

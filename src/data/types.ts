@@ -72,6 +72,9 @@ export type SubmissionFileID = DraftFile['id'];
 /** A version of one of a submitted paper's files. */
 export type PaperFile = Database['public']['Functions']['paper_files']['Returns'][number];
 export type PaperFilesStatus = Database['public']['Enums']['paper_files_status'];
+/** The latest request for an accessible version of one of a paper's PDFs. Never who asked. */
+export type AccessibilityRequest =
+	Database['public']['Functions']['accessibility_request']['Returns'][number];
 /** One time somebody opened a file. */
 export type FileDownload = Database['public']['Functions']['file_download_log']['Returns'][number];
 /** What a venue makes of the reports on authors' PDFs. */

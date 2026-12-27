@@ -584,6 +584,14 @@ export type LocaleText = {
 				kept: string;
 				/** The box saying a PDF's report was read, at a venue that asks. */
 				read: string;
+				/** The place for a version of a PDF for people who can't read it. */
+				accessible: {
+					/** Takes `{name}`, the kind of file. */
+					header: string;
+					about: string;
+					/** That other formats store names too, which the report doesn't cover. */
+					names: string;
+				};
 			};
 			/** Under each question: who will read the answer. */
 			audience: { editors: string; assigned: string };
@@ -1382,6 +1390,23 @@ export type LocaleText = {
 				check: ButtonText;
 				allow: ConfirmButtonText;
 				stop: ButtonText;
+				/** A version of a PDF for people who can't read it, and asking for one. Nobody is
+				 * told who asked, so nothing here may suggest it. */
+				accessible: {
+					/** Takes `{name}`, the kind of file. */
+					header: string;
+					/** That someone asked, to each group. Takes `{date}`. */
+					asked: { author: string; editor: string; assigned: string };
+					/** Beside an author's control to add one. */
+					adding: string;
+					/** To someone assigned, after the editor closed the last request. */
+					closed: string;
+					/** Opens what asking shares, and the button to ask. */
+					cannot: string;
+					sharing: string;
+					ask: ButtonText;
+					close: ConfirmButtonText;
+				};
 			};
 			header: {
 				abstract: string;
@@ -3626,6 +3651,12 @@ export type LocaleText = {
 		RemoveFile: string;
 		LoadPaperFiles: string;
 		AllowNewFiles: string;
+		RequestAccessibleVersion: string;
+		CloseAccessibilityRequest: string;
+		/** RR068: the paper was withdrawn or finished. */
+		PaperNotUnderReview: string;
+		/** RR069: a request is already open. */
+		AlreadyRequested: string;
 		LoadFileDownloads: string;
 		/** RR063: someone is assigned to review the paper, or it is out of review. */
 		FilesLocked: string;

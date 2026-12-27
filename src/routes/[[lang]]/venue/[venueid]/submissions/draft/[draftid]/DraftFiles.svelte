@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type {
 		DraftFile,
-		FileKindID,
 		FileKindRow,
 		PDFReportSetting,
 		ScholarID,
@@ -14,7 +13,13 @@
 	import PDFReport from '#lib/components/PDFReport.svelte';
 	import Tip from '#lib/components/Tip.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
-	import { fileProblem, fileSize, formatOf } from '#lib/data/fileKinds.js';
+	import {
+		accessibleLimits,
+		fileSize,
+		formatOf,
+		outdated,
+		type FileLimits
+	} from '#lib/data/fileKinds.js';
 	import { fetchFile } from '#lib/data/fileTransfer.js';
 	import { PDFCheck } from '#lib/data/PDFCheck.svelte.js';
 	import type { DraftPerson } from '#lib/data/submissionDraft.js';
@@ -44,14 +49,17 @@
 	const db = getDB();
 	const locale = getLocaleContext();
 
-	/** Which kinds have a file on its way. */
-	let busy = $state<Record<FileKindID, boolean>>({});
+	/** One place for a file: a kind's own, or the accessible version of its PDF. */
+	const place = (kind: string, alternative: boolean) => (alternative ? `${kind}-accessible` : kind);
+
+	/** Which places have a file on its way. */
+	let busy = $state<Record<string, boolean>>({});
 	$effect(() => {
 		uploading = Object.values(busy).filter(Boolean).length;
 	});
 
-	/** What was found in each kind's PDF, since this page was opened. */
-	let checks = $state<Record<FileKindID, PDFCheck | undefined>>({});
+	/** What was found in each place's PDF, since this page was opened. */
+	let checks = $state<Record<string, PDFCheck | undefined>>({});
 
 	/** The names of authors listed by their accounts, which the draft doesn't hold. */
 	let accounts = $state<Record<ScholarID, string>>({});
@@ -74,33 +82,42 @@
 		)
 	);
 
-	async function send(kind: FileKindRow, file: File, onProgress: (sent: number) => void) {
-		const before = checks[kind.id];
+	async function send(
+		kind: FileKindRow,
+		alternative: boolean,
+		file: File,
+		onProgress: (sent: number) => void
+	) {
+		const at = place(kind.id, alternative);
+		const before = checks[at];
 		const check = formatOf(file.name) === 'pdf' ? new PDFCheck(file) : undefined;
-		checks[kind.id] = check;
-		const result = await db().uploadDraftFile(draft, kind.id, file, onProgress);
+		checks[at] = check;
+		const result = await db().uploadDraftFile(draft, kind.id, alternative, file, onProgress);
 		// The draft still has the file it had.
-		if (result.error && checks[kind.id] === check) checks[kind.id] = before;
+		if (result.error && checks[at] === check) checks[at] = before;
 		return result;
 	}
 
 	async function inspect(file: DraftFile) {
 		const { data, error } = await db().getFileAddress(file.id);
 		if (error) return addError(error);
-		if (data) checks[file.kind] = new PDFCheck(fetchFile(data));
+		if (data) checks[place(file.kind, file.alternative)] = new PDFCheck(fetchFile(data));
 	}
 
 	async function remove(file: DraftFile) {
-		if (await handle(db().removeDraftFile(file.id))) checks[file.kind] = undefined;
+		if (!(await handle(db().removeDraftFile(file.id)))) return;
+		checks[place(file.kind, file.alternative)] = undefined;
+		// Its accessible version went with it.
+		if (!file.alternative) checks[place(file.kind, true)] = undefined;
 	}
 
-	const takes = (kind: FileKindRow) =>
+	const takes = (limits: FileLimits) =>
 		locale()
 			.page.submissionDraft.files.takes.replace(
 				'{formats}',
-				kind.formats.map((format) => locale().view.fileKinds.format[format]).join(', ')
+				limits.formats.map((format) => locale().view.fileKinds.format[format]).join(', ')
 			)
-			.replace('{size}', kind.max_mb.toString());
+			.replace('{size}', limits.max_mb.toString());
 
 	async function download(file: DraftFile) {
 		const { data, error } = await db().getFileAddress(file.id);
@@ -110,85 +127,114 @@
 	}
 </script>
 
-{#snippet chooser(kind: FileKindRow, index: number, replacing: boolean)}
-	<FileUpload
-		{kind}
-		label={(l) =>
-			replacing ? l.page.submissionDraft.files.replace : l.page.submissionDraft.files.choose}
-		labelledby="file-{kind.id}"
-		send={(file, onProgress) => send(kind, file, onProgress)}
-		bind:busy={() => busy[kind.id] ?? false, (on) => (busy[kind.id] = on)}
-		testid="draft-file"
-		{index}
-	/>
+{#snippet slot(kind: FileKindRow, index: number, alternative: boolean)}
+	{@const at = place(kind.id, alternative)}
+	{@const file = files.find((f) => f.kind === kind.id && f.alternative === alternative)}
+	{@const testid = alternative ? 'draft-accessible' : 'draft-file'}
+	{@const check = checks[at]}
+	{#snippet chooser()}
+		<FileUpload
+			kind={alternative ? accessibleLimits(kind) : kind}
+			label={(l) =>
+				file ? l.page.submissionDraft.files.replace : l.page.submissionDraft.files.choose}
+			labelledby="file-{at}"
+			send={(chosen, onProgress) => send(kind, alternative, chosen, onProgress)}
+			bind:busy={() => busy[at] ?? false, (on) => (busy[at] = on)}
+			{testid}
+			{index}
+		/>
+	{/snippet}
+	{#if file}
+		<div class="row">
+			<span class="name" data-testid="{testid}-name-{index}">{file.original_name}</span>
+			<span>{fileSize(file.size)}</span>
+			<Button
+				small
+				strings={(l) => l.page.submissionDraft.button.download}
+				action={() => download(file)}
+				testid="{testid}-download-{index}"
+			/>
+			{#if file.format === 'pdf' && !check}
+				<Button
+					small
+					strings={(l) => l.page.submissionDraft.button.checkFile}
+					action={() => inspect(file)}
+					testid="{testid}-check-{index}"
+				/>
+			{/if}
+			{@render chooser()}
+			<Button
+				small
+				strings={(l) => l.page.submissionDraft.button.removeFile}
+				active={!busy[at]}
+				action={() => remove(file)}
+				testid="{testid}-remove-{index}"
+			/>
+		</div>
+		{#if outdated(kind, file)}
+			<Feedback warning inline={false} text={(l) => l.page.submissionDraft.files.outdated} />
+		{/if}
+	{:else}
+		<div class="row">{@render chooser()}</div>
+	{/if}
+	{#if check}
+		<PDFReport
+			{check}
+			authors={kind.audience === 'assigned' ? authors : null}
+			testid="{testid}-report-{index}"
+			about={reports === 'off' ? 'names' : 'all'}
+		/>
+	{/if}
+	{#if reports === 'acknowledge' && file?.format === 'pdf'}
+		<!-- The report has to be there to have been read, but not to have found nothing, or even
+		     to have worked. -->
+		<Checkbox
+			on={file.acknowledged}
+			active={!busy[at] && (file.acknowledged || check?.result !== undefined)}
+			change={(on) => db().acknowledgeReport(file.id, on)}
+			label={(l) => l.page.submissionDraft.files.read}
+			testid="{testid}-read-{index}"
+		/>
+	{/if}
 {/snippet}
 
 {#each kinds as kind, index (kind.id)}
-	{@const file = files.find((f) => f.kind === kind.id)}
 	<div class="file" role="group" aria-labelledby="file-{kind.id}" data-testid="draft-file-{index}">
 		<div id="file-{kind.id}">
 			<strong>{kind.name}</strong>
 			{#if !kind.required}<Text path={(l) => l.page.submissionDraft.optional} />{/if}
 		</div>
 		{#if kind.guidance !== ''}<div>{kind.guidance}</div>{/if}
-		{#if file}
-			<div class="row">
-				<span class="name" data-testid="draft-file-name-{index}">{file.original_name}</span>
-				<span>{fileSize(file.size)}</span>
-				<Button
-					small
-					strings={(l) => l.page.submissionDraft.button.download}
-					action={() => download(file)}
-					testid="draft-file-download-{index}"
-				/>
-				{#if file.format === 'pdf' && !checks[kind.id]}
-					<Button
-						small
-						strings={(l) => l.page.submissionDraft.button.checkFile}
-						action={() => inspect(file)}
-						testid="draft-file-check-{index}"
-					/>
-				{/if}
-				{@render chooser(kind, index, true)}
-				<Button
-					small
-					strings={(l) => l.page.submissionDraft.button.removeFile}
-					active={!busy[kind.id]}
-					action={() => remove(file)}
-					testid="draft-file-remove-{index}"
-				/>
-			</div>
-			{#if fileProblem(kind, { name: `.${file.format}`, size: file.size })}
-				<Feedback warning inline={false} text={(l) => l.page.submissionDraft.files.outdated} />
-			{/if}
-		{:else}
-			<div class="row">{@render chooser(kind, index, false)}</div>
-		{/if}
-		{#if checks[kind.id]}
-			{@const check = checks[kind.id]}
-			{#if check}<PDFReport
-					{check}
-					authors={kind.audience === 'assigned' ? authors : null}
-					testid="draft-file-report-{index}"
-					about={reports === 'off' ? 'names' : 'all'}
-				/>{/if}
-		{/if}
-		{#if reports === 'acknowledge' && file?.format === 'pdf'}
-			<!-- The report has to be there to have been read, but not to have found nothing, or even
-			     to have worked. -->
-			<Checkbox
-				on={file.acknowledged}
-				active={!busy[kind.id] && (file.acknowledged || checks[kind.id]?.result !== undefined)}
-				change={(on) => db().acknowledgeReport(file.id, on)}
-				label={(l) => l.page.submissionDraft.files.read}
-				testid="draft-file-read-{index}"
-			/>
-		{/if}
+		{@render slot(kind, index, false)}
 		<Tip border={false}>
 			{takes(kind)}
 			{locale().page.submissionDraft.files.audience[kind.audience]}
 		</Tip>
 	</div>
+	{#if files.some((f) => f.kind === kind.id && !f.alternative && f.format === 'pdf')}
+		{@const at = place(kind.id, true)}
+		<div
+			class="file accessible"
+			role="group"
+			aria-labelledby="file-{at}"
+			data-testid="draft-accessible-{index}"
+		>
+			<div id="file-{at}">
+				<strong>
+					{locale().page.submissionDraft.files.accessible.header.replace('{name}', () => kind.name)}
+				</strong>
+				<Text path={(l) => l.page.submissionDraft.optional} />
+			</div>
+			<div><Text path={(l) => l.page.submissionDraft.files.accessible.about} /></div>
+			{@render slot(kind, index, true)}
+			<Tip border={false}>
+				{takes(accessibleLimits(kind))}
+				{#if kind.audience === 'assigned'}
+					{locale().page.submissionDraft.files.accessible.names}
+				{/if}
+			</Tip>
+		</div>
+	{/if}
 {/each}
 
 <style>
@@ -197,6 +243,13 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--spacing-half);
+	}
+
+	.accessible {
+		/* Its indent comes out of its width. */
+		box-sizing: border-box;
+		padding-inline-start: var(--spacing);
+		border-inline-start: var(--border-width) solid var(--border-color);
 	}
 
 	.row {

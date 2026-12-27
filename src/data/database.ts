@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "assignments": {
+            "accessibility_requests": {
+                  Row: {
+                    "closed_at": string | null,"created_at": string,"id": string,"kind": string,"state": Database["public"]['Enums']["accessibility_request_state"],"submission": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"state"?: Database["public"]['Enums']["accessibility_request_state"],"submission": string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"state"?: Database["public"]['Enums']["accessibility_request_state"],"submission"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "accessibility_requests_kind_fkey"
+      columns: ["kind"]
+isOneToOne: false
+      referencedRelation: "venue_file_kinds"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "accessibility_requests_submission_fkey"
+      columns: ["submission"]
+isOneToOne: false
+      referencedRelation: "submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assignments": {
                   Row: {
                     "approved": boolean,"approved_at": string | null,"compensation_requested_at": string | null,"completed": boolean,"created_at": string,"decline_reason": string | null,"decline_reason_id": string | null,"declined_at": string | null,"declined_by": string | null,"id": string,"offer": boolean,"preferenceid": string | null,"role": string,"scholar": string,"submission": string,"venue": string
                   }
@@ -711,14 +737,14 @@ isOneToOne: false
                   ]
                 },"submission_files": {
                   Row: {
-                    "acknowledged_at": string | null,"created_at": string,"draft": string | null,"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"original_name": string,"ready_at": string | null,"sha256": string | null,"size": number,"state": Database["public"]['Enums']["file_state"],"submission": string | null,"uploader": string | null,"version": number,"_can_open_file": boolean | null,"_file_name": string | null
+                    "acknowledged_at": string | null,"alternative": boolean,"created_at": string,"draft": string | null,"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"original_name": string,"ready_at": string | null,"sha256": string | null,"size": number,"state": Database["public"]['Enums']["file_state"],"submission": string | null,"uploader": string | null,"version": number,"_can_open_file": boolean | null,"_file_name": string | null
                   }
                   ComputedFields: "_can_open_file" | "_file_name"
                   Insert: {
-                    "acknowledged_at"?: string | null,"created_at"?: string,"draft"?: string | null,"format": Database["public"]['Enums']["file_format"],"id"?: string,"kind": string,"original_name": string,"ready_at"?: string | null,"sha256"?: string | null,"size": number,"state"?: Database["public"]['Enums']["file_state"],"submission"?: string | null,"uploader"?: string | null,"version"?: number
+                    "acknowledged_at"?: string | null,"alternative"?: boolean,"created_at"?: string,"draft"?: string | null,"format": Database["public"]['Enums']["file_format"],"id"?: string,"kind": string,"original_name": string,"ready_at"?: string | null,"sha256"?: string | null,"size": number,"state"?: Database["public"]['Enums']["file_state"],"submission"?: string | null,"uploader"?: string | null,"version"?: number
                   }
                   Update: {
-                    "acknowledged_at"?: string | null,"created_at"?: string,"draft"?: string | null,"format"?: Database["public"]['Enums']["file_format"],"id"?: string,"kind"?: string,"original_name"?: string,"ready_at"?: string | null,"sha256"?: string | null,"size"?: number,"state"?: Database["public"]['Enums']["file_state"],"submission"?: string | null,"uploader"?: string | null,"version"?: number
+                    "acknowledged_at"?: string | null,"alternative"?: boolean,"created_at"?: string,"draft"?: string | null,"format"?: Database["public"]['Enums']["file_format"],"id"?: string,"kind"?: string,"original_name"?: string,"ready_at"?: string | null,"sha256"?: string | null,"size"?: number,"state"?: Database["public"]['Enums']["file_state"],"submission"?: string | null,"uploader"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1218,7 +1244,7 @@ isOneToOne: false
           }
           Functions: {
             "_add_file":
-{ Args: { "_draft": string,"_kind": string,"_name": string,"_size": number,"_submission": string,"_venue": string }; Returns: string
+{ Args: { "_alternative": boolean,"_draft": string,"_kind": string,"_name": string,"_size": number,"_submission": string,"_venue": string }; Returns: string
                            },
 "_apply_authors":
 { Args: { "_people": Json,"_proposer": string,"_submission": string }; Returns: undefined
@@ -1281,6 +1307,9 @@ isOneToOne: false
                            },
 "_hand_off_editor":
 { Args: { "_scholar": string,"_submission_id": string }; Returns: string
+                           },
+"_has_pdf":
+{ Args: { "_draft": string,"_kind": string,"_submission": string }; Returns: boolean
                            },
 "_invite_author":
 { Args: { "_person": string }; Returns: undefined
@@ -1350,7 +1379,10 @@ isOneToOne: false
 { Args: { "_scholar": string,"_submission": string }; Returns: undefined
                            },
 "_takes_file":
-{ Args: { "_format": Database["public"]['Enums']["file_format"],"_kind": Omit<Database["public"]['Tables']["venue_file_kinds"]['Row'], Database["public"]['Tables']["venue_file_kinds"]['ComputedFields']>,"_size": number }; Returns: boolean
+{ Args: { "_alternative": boolean,"_format": Database["public"]['Enums']["file_format"],"_kind": Omit<Database["public"]['Tables']["venue_file_kinds"]['Row'], Database["public"]['Tables']["venue_file_kinds"]['ComputedFields']>,"_size": number }; Returns: boolean
+                           },
+"_takes_new_file":
+{ Args: { "_alternative": boolean,"_kind": string,"_submission": string }; Returns: boolean
                            },
 "_tell_authors":
 { Args: { "_event": string,"_except": string,"_name": string,"_submission": string }; Returns: undefined
@@ -1374,6 +1406,11 @@ isOneToOne: false
                            },
 "accept_role_invite":
 { Args: { "_expertise"?: string,"_papers"?: number,"_response": Database["public"]['Enums']["invited"],"_volunteer_id": string }; Returns: Json
+                           },
+"accessibility_request":
+{ Args: { "_submission": string }; Returns: {
+              "asked_on": string,"kind": string,"state": Database["public"]['Enums']["accessibility_request_state"]
+            }[]
                            },
 "acknowledge_report":
 { Args: { "_file": string,"_read": boolean }; Returns: undefined
@@ -1461,6 +1498,9 @@ isOneToOne: false
 { Args: { "_file": string }; Returns: {
               "format": Database["public"]['Enums']["file_format"],"size": number
             }[]
+                           },
+"close_accessibility_request":
+{ Args: { "_submission": string }; Returns: undefined
                            },
 "close_submission":
 { Args: { "_mint_purpose_template": string,"_pay": (string)[],"_payment_purpose_template": string,"_remove": (string)[],"_submission_id": string }; Returns: Json
@@ -1573,7 +1613,7 @@ isOneToOne: false
                            },
 "draft_files":
 { Args: { "_draft": string }; Returns: {
-              "acknowledged": boolean,"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"original_name": string,"ready_at": string,"size": number
+              "acknowledged": boolean,"alternative": boolean,"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"original_name": string,"ready_at": string,"size": number
             }[]
                            },
 "end_exchange":
@@ -1712,7 +1752,7 @@ isOneToOne: false
                            },
 "paper_files":
 { Args: { "_submission": string }; Returns: {
-              "audience": Database["public"]['Enums']["submission_question_audience"],"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"kind_name": string,"name": string,"original_name": string,"ready_at": string,"since_assigned": boolean,"size": number,"version": number
+              "alternative": boolean,"audience": Database["public"]['Enums']["submission_question_audience"],"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"kind_name": string,"name": string,"original_name": string,"ready_at": string,"since_assigned": boolean,"size": number,"version": number
             }[]
                            },
 "pay_missed_work":
@@ -1790,6 +1830,9 @@ isOneToOne: false
 "report_volunteer_digest_backlog":
 { Args: { "_min_interval"?: string }; Returns: number
                            },
+"request_accessible_version":
+{ Args: { "_kind": string,"_submission": string }; Returns: undefined
+                           },
 "request_compensation":
 { Args: { "_externalid": string,"_role": string,"_venue": string }; Returns: Json
                            },
@@ -1849,10 +1892,10 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "start_file_upload":
-{ Args: { "_draft": string,"_kind": string,"_name": string,"_size": number }; Returns: string
+{ Args: { "_alternative"?: boolean,"_draft": string,"_kind": string,"_name": string,"_size": number }; Returns: string
                            },
 "start_version_upload":
-{ Args: { "_kind": string,"_name": string,"_size": number,"_submission": string }; Returns: string
+{ Args: { "_alternative"?: boolean,"_kind": string,"_name": string,"_size": number,"_submission": string }; Returns: string
                            },
 "steward_inbox":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1934,7 +1977,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "author_change_status": "proposed"|"approved"|"declined"|"cancelled","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
+            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2054,7 +2097,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "author_change_status": ["proposed", "approved", "declined", "cancelled"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
+            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
           }
         }
 } as const

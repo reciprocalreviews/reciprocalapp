@@ -80,7 +80,8 @@ import type {
 	ThanksID,
 	VisibleThanks,
 	NotificationSettingRow,
-	ThanksStatus
+	ThanksStatus,
+	AccessibilityRequest
 } from '../../data/types';
 import {
 	renderEmail,
@@ -313,6 +314,8 @@ const FILE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR062: 'FileGone',
 	RR063: 'FilesLocked',
 	RR064: 'TooManyVersions',
+	RR068: 'PaperNotUnderReview',
+	RR069: 'AlreadyRequested',
 	mismatch: 'FileMismatch'
 };
 
@@ -1941,6 +1944,15 @@ export default class SupabaseCRUD extends CRUD {
 		submission: SubmissionID
 	): Promise<ReadResult<PaperFilesStatus | null>> {
 		return this.row('LoadPaperFiles', this.client.rpc('files_status', { _submission: submission }));
+	}
+
+	async getAccessibilityRequest(
+		submission: SubmissionID
+	): Promise<ReadResult<AccessibilityRequest | null>> {
+		return this.row(
+			'LoadPaperFiles',
+			this.client.rpc('accessibility_request', { _submission: submission }).maybeSingle()
+		);
 	}
 
 	async getVenueSubmissionQuestions(
@@ -4344,23 +4356,27 @@ export default class SupabaseCRUD extends CRUD {
 	uploadDraftFile(
 		draft: SubmissionDraftID,
 		kind: FileKindID,
+		alternative: boolean,
 		file: File,
 		onProgress: (sent: number) => void
 	): Promise<Result> {
-		return this.uploadFile({ draft, kind }, file, onProgress);
+		return this.uploadFile({ draft, kind, alternative }, file, onProgress);
 	}
 
 	uploadPaperFile(
 		submission: SubmissionID,
 		kind: FileKindID,
+		alternative: boolean,
 		file: File,
 		onProgress: (sent: number) => void
 	): Promise<Result> {
-		return this.uploadFile({ submission, kind }, file, onProgress);
+		return this.uploadFile({ submission, kind, alternative }, file, onProgress);
 	}
 
 	private async uploadFile(
-		place: { kind: FileKindID } & ({ draft: SubmissionDraftID } | { submission: SubmissionID }),
+		place: { kind: FileKindID; alternative: boolean } & (
+			{ draft: SubmissionDraftID } | { submission: SubmissionID }
+		),
 		file: File,
 		onProgress: (sent: number) => void
 	): Promise<Result> {
@@ -4396,6 +4412,22 @@ export default class SupabaseCRUD extends CRUD {
 			_allow: allow
 		});
 		return this.errorOrEmpty('AllowNewFiles', error);
+	}
+
+	async requestAccessibleVersion(submission: SubmissionID, kind: FileKindID): Promise<Result> {
+		const { error } = await this.client.rpc('request_accessible_version', {
+			_submission: submission,
+			_kind: kind
+		});
+		if (error) return rpcError(this, error, 'RequestAccessibleVersion', FILE_ERRORS);
+		return {};
+	}
+
+	async closeAccessibilityRequest(submission: SubmissionID): Promise<Result> {
+		const { error } = await this.client.rpc('close_accessibility_request', {
+			_submission: submission
+		});
+		return this.errorOrEmpty('CloseAccessibilityRequest', error);
 	}
 
 	async getFileDownloads(venue: VenueID, manuscript: string): Promise<Result<FileDownload[]>> {
