@@ -1,0 +1,19 @@
+-- Production noise for the pgTAP suite: one committed file, one download of it, and one record
+-- of a deleted file. For the reason ambient_emails.psql gives: the backup drill runs the suite
+-- against real data, so an assertion that counts every row passes on an empty database and fails
+-- there (2026-12-27, on staging's first real files). Scope every read of these tables to the
+-- test's own fixtures (file, draft, submission, or at = now()).
+--
+-- Not *.sql, so pg_prove does not run it as a test. Dated a day back, and belonging to nobody:
+-- replica mode skips the foreign keys.
+begin;
+set local session_replication_role = replica;
+insert into public.submission_files (id, draft, kind, original_name, size, format, state, sha256, created_at, ready_at)
+values (
+	'a3b1e000-0000-4000-8000-000000000001', gen_random_uuid(), gen_random_uuid(), 'ambient.pdf', 1, 'pdf', 'ready',
+	repeat('0', 64), now() - interval '1 day', now() - interval '1 day'
+);
+insert into public.file_downloads (file, at) values ('a3b1e000-0000-4000-8000-000000000001', now() - interval '1 day');
+insert into public.deleted_files (id, deleted_at, removable_at, removed_at)
+values ('a3b1e000-0000-4000-8000-000000000002', now() - interval '1 day', now() - interval '1 day', now() - interval '1 day');
+commit;

@@ -85,7 +85,7 @@ $$;
 create function pg_temp.sorted (_ids uuid[]) returns uuid[] language sql as $$
 	select array_agg(i order by i) from unnest(_ids) i
 $$;
-create function pg_temp.logged () returns int language sql security definer as $$ select count(*)::int from public.file_downloads $$;
+create function pg_temp.logged () returns int language sql security definer as $$ select count(*)::int from public.file_downloads where at = now() $$;
 -- What the caller sees, as kind and version, and whether each opens. An empty list if nothing.
 create function pg_temp.sees (_paper uuid) returns text language sql as $$
 	select coalesce(string_agg(left(kind_name, 1) || version || case when since_assigned then '+' else '' end, ',' order by kind_name desc, version), '')

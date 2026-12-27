@@ -217,6 +217,7 @@ The file backup needs four more, a storage access key for each project:
 `PRODUCTION_STORAGE_ACCESS_KEY_ID`, `PRODUCTION_STORAGE_SECRET_ACCESS_KEY`,
 `STAGING_STORAGE_ACCESS_KEY_ID` and `STAGING_STORAGE_SECRET_ACCESS_KEY`. Until a
 project has files, a missing key is only a warning; after that, the nightly job fails.
+A key that is set but does not work fails it either way.
 
 ---
 
@@ -634,6 +635,11 @@ wrong: the suite is written against fixtures, but the drill runs it against real
 data. Tests now scope each read to their own fixtures, and `rls.yml` loads
 `supabase/tests/_helpers/ambient_emails.psql` (one old row per email event) first,
 so the next unscoped read fails on its pull request instead of in a drill.
+
+It happened again with files on 2026-12-27, in the first drill to restore any (on
+staging: two files came back intact, one of 50 MB, and one deleted after the dump
+stayed deleted). Three assertions counted every download instead of their own.
+`rls.yml` now loads `ambient_files.psql` as well.
 
 ### The drill needs a private key — use a second recipient
 

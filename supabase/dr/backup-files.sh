@@ -40,6 +40,18 @@ failed=0
 pull_image "$PG_IMAGE"
 echo "==> Backing up $TARGET's files into $MONTH"
 
+# Try the key every night, files or not, so that a bad one is found before any file
+# depends on it. Listing buckets needs only a working key, not the bucket itself.
+buckets=""
+if [ -n "${STORAGE_ACCESS_KEY_ID:-}" ] && [ -n "${STORAGE_SECRET_ACCESS_KEY:-}" ]; then
+	resolve_storage
+	if ! buckets="$(storage s3api list-buckets --query 'Buckets[].[Name]' --output text)"; then
+		bad "$TARGET's storage key does not work. See supabase/dr/PROVISIONING.md, part 6."
+		exit 1
+	fi
+	echo "  the storage key works"
+fi
+
 # This runs from `dev`, so it can be ahead of the project it backs up.
 if [ "$(sql "select to_regclass('public.submission_files') is not null")" != "t" ]; then
 	warn "$TARGET has no submission_files table yet, so there are no files to back up."
@@ -58,6 +70,10 @@ if [ -z "${STORAGE_ACCESS_KEY_ID:-}" ] || [ -z "${STORAGE_SECRET_ACCESS_KEY:-}" 
 	bad "$TARGET has $total files and no storage key, so NONE of them are backed up. See supabase/dr/PROVISIONING.md, part 6."
 	exit 1
 fi
+if ! printf '%s\n' "$buckets" | grep -qx "$FILES_BUCKET"; then
+	bad "$TARGET has no $FILES_BUCKET bucket, or its storage key cannot see it"
+	exit 1
+fi
 if [ "$total" = 0 ]; then
 	echo "  no files yet"
 	exit 0
@@ -70,7 +86,6 @@ for _r in $(printf '%s' "$AGE_RECIPIENT" | tr ',' ' '); do
 done
 [ -n "$AGE_ARGS" ] || { echo "AGE_RECIPIENT is required: a manuscript is never uploaded unencrypted" >&2; exit 1; }
 
-resolve_storage
 age_start
 list_backups "$TARGET" >"$WORK/held"
 
