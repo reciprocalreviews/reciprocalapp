@@ -1,19 +1,39 @@
 import { Fragment, Mark, Schema, type Node } from 'prosemirror-model';
 import type { Token } from 'markdown-it';
-import { normalizeLinkText, tokenize } from './format';
+import { isSafeLink, normalizeLink, normalizeLinkText, tokenize } from './format';
 
-/** The documents the rich text editor can hold: exactly what format.ts reads as formatting. */
+/** Text is bold or italic when pasted if its style says so, whatever its tag: Google Docs wraps
+ * everything it copies in a `<b>` that isn't bold. */
+const styled = (dom: HTMLElement, property: 'font-weight' | 'font-style') =>
+	dom.style.getPropertyValue(property);
+
+/** The documents the rich text editor can hold: exactly what format.ts reads as formatting.
+ *
+ * `toDOM` is how the editor draws each, and `parseDOM` what it accepts from a paste. */
 export const schema = new Schema({
 	nodes: {
 		doc: { content: 'block+' },
-		paragraph: { content: 'inline*', group: 'block' },
-		blockquote: { content: 'block+', group: 'block', defining: true },
-		horizontal_rule: { group: 'block' },
+		paragraph: {
+			content: 'inline*',
+			group: 'block',
+			parseDOM: [{ tag: 'p' }],
+			toDOM: () => ['p', 0]
+		},
+		blockquote: {
+			content: 'block+',
+			group: 'block',
+			defining: true,
+			parseDOM: [{ tag: 'blockquote' }],
+			toDOM: () => ['blockquote', 0]
+		},
+		horizontal_rule: { group: 'block', parseDOM: [{ tag: 'hr' }], toDOM: () => ['hr'] },
 		heading: {
 			content: 'text*',
 			group: 'block',
 			defining: true,
-			attrs: { level: { default: 1, validate: 'number' } }
+			attrs: { level: { default: 1, validate: 'number' } },
+			parseDOM: [1, 2, 3, 4, 5, 6].map((level) => ({ tag: `h${level}`, attrs: { level } })),
+			toDOM: (node) => [`h${node.attrs.level}`, 0]
 		},
 		code_block: {
 			content: 'text*',
@@ -21,17 +41,46 @@ export const schema = new Schema({
 			group: 'block',
 			code: true,
 			defining: true,
-			attrs: { language: { default: '', validate: 'string' } }
+			attrs: { language: { default: '', validate: 'string' } },
+			parseDOM: [{ tag: 'pre', preserveWhitespace: 'full' }],
+			toDOM: () => ['pre', ['code', 0]]
 		},
 		ordered_list: {
 			content: 'list_item+',
 			group: 'block',
-			attrs: { start: { default: 1, validate: 'number' } }
+			attrs: { start: { default: 1, validate: 'number' } },
+			parseDOM: [
+				{
+					tag: 'ol',
+					getAttrs: (dom) => ({
+						start: Math.max(0, parseInt(dom.getAttribute('start') ?? '') || 1)
+					})
+				}
+			],
+			toDOM: (node) =>
+				node.attrs.start === 1 ? ['ol', 0] : ['ol', { start: String(node.attrs.start) }, 0]
 		},
-		bullet_list: { content: 'list_item+', group: 'block' },
-		list_item: { content: 'block+', defining: true },
+		bullet_list: {
+			content: 'list_item+',
+			group: 'block',
+			parseDOM: [{ tag: 'ul' }],
+			toDOM: () => ['ul', 0]
+		},
+		list_item: {
+			content: 'block+',
+			defining: true,
+			parseDOM: [{ tag: 'li' }],
+			toDOM: () => ['li', 0]
+		},
 		text: { group: 'inline' },
-		hard_break: { inline: true, group: 'inline', selectable: false }
+		hard_break: {
+			inline: true,
+			group: 'inline',
+			selectable: false,
+			linebreakReplacement: true,
+			parseDOM: [{ tag: 'br' }],
+			toDOM: () => ['br']
+		}
 	},
 	// The order is the nesting order: a link goes around bold, and code is always innermost.
 	marks: {
@@ -40,11 +89,39 @@ export const schema = new Schema({
 				href: { validate: 'string' },
 				title: { default: null, validate: 'string|null' }
 			},
-			inclusive: false
+			inclusive: false,
+			parseDOM: [
+				{
+					tag: 'a[href]',
+					getAttrs: (dom) => {
+						const href = dom.getAttribute('href') ?? '';
+						return isSafeLink(href) ? { href: normalizeLink(href.trim()), title: null } : false;
+					}
+				}
+			],
+			toDOM: (mark) => ['a', { href: mark.attrs.href, rel: 'noreferrer nofollow' }, 0]
 		},
-		strong: {},
-		em: {},
-		code: { code: true }
+		strong: {
+			parseDOM: [
+				{
+					tag: 'b, strong',
+					getAttrs: (dom) => !/^(normal|400)$/.test(styled(dom, 'font-weight')) && null
+				},
+				{
+					style: 'font-weight',
+					getAttrs: (value) => /^(bold(er)?|[6-9]\d{2})$/.test(value) && null
+				}
+			],
+			toDOM: () => ['strong', 0]
+		},
+		em: {
+			parseDOM: [
+				{ tag: 'i, em', getAttrs: (dom) => styled(dom, 'font-style') !== 'normal' && null },
+				{ style: 'font-style=italic' }
+			],
+			toDOM: () => ['em', 0]
+		},
+		code: { code: true, parseDOM: [{ tag: 'code' }], toDOM: () => ['code', 0] }
 	}
 });
 
@@ -148,8 +225,7 @@ function escapeText(text: string, startsLine: boolean, beforeLink: boolean): str
 		.replace(/[\\`*[\]]/g, '\\$&')
 		.replace(/(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])/g, '\\_')
 		.replace(/<(?=[A-Za-z]|$)/g, '\\<')
-		.replace(/&(?=#?[A-Za-z0-9]+;)/g, '\\&')
-		.replace(/(https?|mailto):/gi, '$1\\:');
+		.replace(/&(?=#?[A-Za-z0-9]+;)/g, '\\&');
 	if (beforeLink) escaped = escaped.replace(/!$/, '\\!');
 	if (startsLine)
 		escaped = escaped

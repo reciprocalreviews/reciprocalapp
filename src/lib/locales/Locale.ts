@@ -1,3 +1,4 @@
+import type { ToolName } from '#lib/markdown/tools.js';
 export type ButtonText = {
 	/** The tooltip and ARIA label for a button */
 	tip: string;
@@ -3476,6 +3477,29 @@ export type LocaleText = {
 		};
 	};
 	component: {
+		/** The rich text editor, which can switch to Markdown. */
+		richText: {
+			/** The choice between the two ways to write */
+			mode: { legend: string; rich: string; markdown: string };
+			/** What the row of formatting buttons is called */
+			toolbar: string;
+			tools: Record<ToolName, ButtonText>;
+			link: {
+				address: TextFieldText;
+				/** Shown when a link can't go to what was typed */
+				invalid: string;
+				apply: ButtonText;
+				remove: ButtonText;
+				cancel: ButtonText;
+			};
+			/** Shown when only Markdown is available */
+			failed: string;
+			/** How to format text in each way. Markdown. `{mod}` is Ctrl or ⌘, and `keys` is also
+			 * read out whenever a screen reader reaches the text, so it stays short. */
+			help: { summary: string; keys: string; rich: string; markdown: string };
+		};
+		/** Formatted text that can be edited in place */
+		prose: { edit: ButtonText; save: ButtonText; cancel: ButtonText; discard: ConfirmButtonText };
 		dialog: {
 			close: ButtonText;
 		};

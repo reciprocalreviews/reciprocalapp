@@ -1,0 +1,39 @@
+/* How text people write looks, on the page and in the editor, which must match. */
+.prose {
+	overflow-wrap: anywhere;
+}
+.prose :is(p, ul, ol, pre, blockquote, h2, h3, h4, h5, h6, hr) {
+	margin: 0 0 0.75em;
+}
+.prose li p {
+	margin-bottom: 0.25em;
+}
+/* A list inside an item sits close to the item's words. */
+.prose li > p:has(+ :is(ul, ol)) {
+	margin-bottom: 0;
+}
+.prose > :last-child,
+.prose :is(li, blockquote) > :last-child {
+	margin-bottom: 0;
+}
+.prose :is(ul, ol) {
+	padding-left: 1.5em;
+}
+/* Quieter than the page's own headings, which separate its sections. */
+.prose :is(h2, h3, h4, h5, h6) {
+	border-bottom: none;
+	font-size: 1em;
+	font-style: normal;
+	font-weight: 700;
+}
+.prose h2 {
+	font-size: var(--subsubheader-font-size);
+}
+.prose blockquote {
+	padding-left: 1em;
+	border-left: 3px solid var(--border-color);
+}
+/* Wrapped rather than scrolled, since a scrolling box can't be read by keyboard alone. */
+.prose pre {
+	white-space: pre-wrap;
+}

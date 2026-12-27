@@ -195,6 +195,193 @@
               ],
               "type": "object"
             },
+            "prose": {
+              "additionalProperties": false,
+              "description": "Formatted text that can be edited in place",
+              "properties": {
+                "cancel": {
+                  "$ref": "#/definitions/ButtonText"
+                },
+                "discard": {
+                  "$ref": "#/definitions/ConfirmButtonText"
+                },
+                "edit": {
+                  "$ref": "#/definitions/ButtonText"
+                },
+                "save": {
+                  "$ref": "#/definitions/ButtonText"
+                }
+              },
+              "required": [
+                "edit",
+                "save",
+                "cancel",
+                "discard"
+              ],
+              "type": "object"
+            },
+            "richText": {
+              "additionalProperties": false,
+              "description": "The rich text editor, which can switch to Markdown.",
+              "properties": {
+                "failed": {
+                  "description": "Shown when only Markdown is available",
+                  "type": "string"
+                },
+                "help": {
+                  "additionalProperties": false,
+                  "description": "How to format text in each way. Markdown. `{mod}` is Ctrl or ⌘, and `keys` is also read out whenever a screen reader reaches the text, so it stays short.",
+                  "properties": {
+                    "keys": {
+                      "type": "string"
+                    },
+                    "markdown": {
+                      "type": "string"
+                    },
+                    "rich": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "keys",
+                    "rich",
+                    "markdown"
+                  ],
+                  "type": "object"
+                },
+                "link": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "address": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "apply": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "cancel": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "invalid": {
+                      "description": "Shown when a link can't go to what was typed",
+                      "type": "string"
+                    },
+                    "remove": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "invalid",
+                    "apply",
+                    "remove",
+                    "cancel"
+                  ],
+                  "type": "object"
+                },
+                "mode": {
+                  "additionalProperties": false,
+                  "description": "The choice between the two ways to write",
+                  "properties": {
+                    "legend": {
+                      "type": "string"
+                    },
+                    "markdown": {
+                      "type": "string"
+                    },
+                    "rich": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "legend",
+                    "rich",
+                    "markdown"
+                  ],
+                  "type": "object"
+                },
+                "toolbar": {
+                  "description": "What the row of formatting buttons is called",
+                  "type": "string"
+                },
+                "tools": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bold": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "bullets": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "code": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "codeBlock": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "heading": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "indent": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "italic": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "link": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "numbers": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "outdent": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "quote": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "redo": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "subheading": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "undo": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "bold",
+                    "italic",
+                    "code",
+                    "link",
+                    "heading",
+                    "subheading",
+                    "quote",
+                    "codeBlock",
+                    "bullets",
+                    "numbers",
+                    "indent",
+                    "outdent",
+                    "undo",
+                    "redo"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "mode",
+                "toolbar",
+                "tools",
+                "link",
+                "failed",
+                "help"
+              ],
+              "type": "object"
+            },
             "text": {
               "additionalProperties": false,
               "properties": {
@@ -338,6 +525,8 @@
             }
           },
           "required": [
+            "richText",
+            "prose",
             "dialog",
             "text",
             "header",

@@ -8,6 +8,7 @@
 	import Checkbox from '#lib/components/Checkbox.svelte';
 	import CurrencyLink from '#lib/components/CurrencyLink.svelte';
 	import Dashboard, { type Stat } from '#lib/components/Dashboard.svelte';
+	import EditableProse from '#lib/components/EditableProse.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
@@ -85,13 +86,8 @@
 	let compensationNote = $state('');
 </script>
 
-<!-- The venue's description, as visitors and admins both see it -->
-{#snippet description(text: string)}
-	{#if text.trim() === ''}
-		<Paragraph text={(l) => l.page.venue.paragraph.noDescription} />
-	{:else}
-		<Prose {text} under={1} />
-	{/if}
+{#snippet noDescription()}
+	<Paragraph text={(l) => l.page.venue.paragraph.noDescription} />
 {/snippet}
 
 {#if venue === null}
@@ -185,17 +181,18 @@
 		{/snippet}
 
 		{#if isAdmin}
-			<EditableText
+			<EditableProse
 				text={venue.description}
 				strings={(l) => l.page.venue.field.description}
-				inline={false}
+				under={1}
 				edit={(text) => db().editVenueDescription(venue.id, text)}
+				empty={noDescription}
 				testid="venue-description"
-			>
-				{#snippet display()}{@render description(venue.description)}{/snippet}
-			</EditableText>
+			/>
+		{:else if venue.description.trim() === ''}
+			{@render noDescription()}
 		{:else}
-			{@render description(venue.description)}
+			<Prose text={venue.description} under={1} />
 		{/if}
 
 		<Dashboard

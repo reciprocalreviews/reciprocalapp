@@ -11,7 +11,8 @@ Production runtime dependencies are deliberately small. Only these libraries shi
 - `@supabase/ssr` and `@supabase/supabase-js` — Supabase client (auth, Postgres, Realtime)
 - `marked` — Markdown in the site's own wording (`Text.svelte`)
 - `markdown-it` — Markdown that people write (`Prose.svelte`; see [Text people write](#text-people-write))
-- `prosemirror-model` — the document a rich text editor holds, and what it converts to and from Markdown. Only [document.ts](src/lib/markdown/document.ts) uses it, and no page loads that yet
+- `prosemirror-model` — the document a rich text editor holds, and what it converts to and from Markdown ([document.ts](src/lib/markdown/document.ts))
+- `prosemirror-state`, `-view`, `-transform`, `-commands`, `-keymap`, `-history`, `-inputrules` and `-schema-list` — the rich text editor itself ([editor.ts](src/lib/markdown/editor.ts)). All of ProseMirror downloads only when someone starts editing
 - `pdfjs-dist` — reads authors' PDFs to report on them, and is large, so it loads only when a PDF is checked. We use its `legacy` build, because the standard one needs browser features only months old
 
 Everything else is build- or test-time tooling. The full set:
@@ -934,6 +935,13 @@ Text a person formats, such as a venue's description and later reviews, messages
 - `Prose` takes the level of the heading a text sits `under` and starts the text's own headings one below, which keeps the page's outline intact.
 
 **Converting.** [document.ts](src/lib/markdown/document.ts) turns Markdown into a ProseMirror document and back. `serialize(doc, original)` returns `original` untouched when nobody changed the document, and otherwise writes one standard style. The unit tests hold it to that with thousands of generated documents: no text, link or bold is ever lost. The one exception is italics that overlap bold inside a single word, which Markdown can't always express, so the converter gives up the italics rather than show stray asterisks. We wrote this converter because `prosemirror-markdown` merges neighboring lists and turns line breaks into spaces.
+
+**Editing.** [RichTextField.svelte](src/lib/components/RichTextField.svelte) is the field: a label, a toolbar, the text and a choice of rich text or Markdown. [EditableProse.svelte](src/lib/components/EditableProse.svelte) shows a text with an edit button and swaps in the field. It saves only when asked, because using the toolbar moves focus, and it edits its own copy, so a live update can't replace what someone is typing. Whoever saves last wins.
+
+- **Loaded on demand.** The field imports [editor.ts](src/lib/markdown/editor.ts) when it appears. Until that arrives, or if it never does, the Markdown box is there and works. Don't import `editor.ts` statically, or every venue page downloads it.
+- **Keyboard.** The toolbar is one Tab stop with arrow keys inside it. Alt+F10 moves to it and Escape returns. Tab is never bound inside the text, so nobody gets trapped; lists nest with the toolbar or a shortcut.
+- **Pasting.** [paste.ts](src/lib/markdown/paste.ts) cleans HTML before ProseMirror reads it. It rebuilds the lists Word pastes as paragraphs, removes images, comments and deleted text, and turns tables into lines of text.
+- **Looks.** [prose.css](src/lib/markdown/prose.css) styles both `Prose` and the editor, so a text looks the same while it is written.
 
 ## Global context
 
