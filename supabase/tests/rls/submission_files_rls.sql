@@ -112,7 +112,7 @@ select tests.authenticate_as_anon();
 select throws_ok(format('select * from public.open_file(%L)', :'first'), '42501', null, 'nor a visitor');
 select tests.clear_authentication();
 select results_eq(
-	'select file, scholar from public.file_downloads',
+	'select file, scholar from public.file_downloads where at = now()',
 	format('values (%L::uuid, %L::uuid)', :'first', :'author'),
 	'the one that worked is logged, and only that one'
 );

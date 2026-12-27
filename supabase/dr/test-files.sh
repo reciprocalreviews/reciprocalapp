@@ -75,6 +75,8 @@ add_file() { # add_file <id> <contents>
 
 echo "==> Backing up"
 passes "nothing to do without files" ./supabase/dr/backup-files.sh
+says "but the storage key is tried" "the storage key works"
+fails "a storage key that does not work is reported" "storage key does not work" env STORAGE_SECRET_ACCESS_KEY=wrong ./supabase/dr/backup-files.sh
 add_file $A "first file"
 add_file $B "second file"
 fails "files with no storage key are reported" "NONE of them are backed up" env STORAGE_ACCESS_KEY_ID= ./supabase/dr/backup-files.sh
