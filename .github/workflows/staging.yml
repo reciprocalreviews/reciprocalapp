@@ -60,6 +60,7 @@ jobs:
       - run: supabase functions deploy resend --yes
       - run: supabase functions deploy remind --yes
       - run: supabase functions deploy orcid --yes
+      - run: supabase functions deploy files --yes
 
   vercel:
     runs-on: ubuntu-latest

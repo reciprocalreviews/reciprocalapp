@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(24);
 
 select tests.clear_authentication();
 select tests.create_scholar('fk_steward@test.local', true) as steward \gset
@@ -105,18 +105,18 @@ select throws_ok(
 	'42501', null, 'only admins add a kind'
 );
 update public.venue_file_kinds set name = 'Changed' where venueid = :'ven';
-delete from public.venue_file_kinds where venueid = :'ven';
+select throws_ok('delete from public.venue_file_kinds', '42501', null, 'nobody deletes one directly');
 select results_eq(
 	format('select name from public.venue_file_kinds where venueid = %L order by rank', :'ven'),
 	$$ values ('Paper'), ('Supplement') $$,
-	'or change or delete one'
+	'or change one'
 );
 select tests.authenticate_as_anon();
 select throws_ok('select 1 from public.venue_file_kinds', '42501', null, 'visitors are not shown them');
 
 select tests.authenticate_as(:'admin');
 select lives_ok(
-	$$ delete from public.venue_file_kinds where name = 'Supplement' $$, 'an admin deletes one'
+	$$ select public.remove_file_kind(id) from public.venue_file_kinds where name = 'Supplement' $$, 'an admin deletes one'
 );
 select tests.clear_authentication();
 select is(

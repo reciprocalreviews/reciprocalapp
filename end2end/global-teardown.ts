@@ -21,6 +21,21 @@ import { sql } from './test-utils';
  * so psql is still reachable.
  */
 export default function globalTeardown() {
+	// Undo global-setup's swap, so that a developer's stack can send again.
+	sql(`delete from vault.secrets where name = 'secret_key'`);
+	sql(
+		`select vault.update_secret(id, null, 'secret_key') from vault.secrets where name = 'secret_key_paused'`
+	);
+	// Every call the database made should have been refused. One that wasn't may have reached
+	// Resend or ORCID.
+	const accepted = sql(
+		`select count(*) from net._http_response where status_code is not null and status_code <> 403`
+	);
+	if (accepted !== '0')
+		throw new Error(
+			`[global-teardown] Edge functions accepted ${accepted} call(s) from the database during the run, so tests may have contacted outside services. See refuseFunctionCalls in global-setup.ts.`
+		);
+
 	// One line, deliberately: sql() hands the statement to `docker exec` as a
 	// JSON-quoted argument, so a newline in the template literal arrives at psql as
 	// a literal backslash-n and it reports a syntax error.

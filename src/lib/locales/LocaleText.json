@@ -761,6 +761,18 @@
               "description": "Exporting a scholar's data failed.",
               "type": "string"
             },
+            "FileGone": {
+              "description": "RR062: it was replaced or removed, or isn't theirs.",
+              "type": "string"
+            },
+            "FileMismatch": {
+              "description": "What arrived isn't what its name says.",
+              "type": "string"
+            },
+            "FileNotTaken": {
+              "description": "RR060: the venue doesn't take a file of that kind, format or size.",
+              "type": "string"
+            },
             "GetOfferExpertise": {
               "type": "string"
             },
@@ -830,6 +842,9 @@
               "type": "string"
             },
             "LoadDeclineReason": {
+              "type": "string"
+            },
+            "LoadDraftFiles": {
               "type": "string"
             },
             "LoadExchange": {
@@ -955,6 +970,9 @@
             "OfferNotPending": {
               "type": "string"
             },
+            "OpenFile": {
+              "type": "string"
+            },
             "PayMissedWork": {
               "description": "Recording and paying for missed work on a done submission failed.",
               "type": "string"
@@ -983,6 +1001,9 @@
               "type": "string"
             },
             "RefundSubmissions": {
+              "type": "string"
+            },
+            "RemoveFile": {
               "type": "string"
             },
             "RemoveSupport": {
@@ -1054,6 +1075,10 @@
             },
             "TooManySubmissionDrafts": {
               "description": "RR048: the scholar has as many drafts at this venue as it allows.",
+              "type": "string"
+            },
+            "TooManyUploads": {
+              "description": "RR061: too many uploads were started and not finished.",
               "type": "string"
             },
             "TransactionApprovalUpdate": {
@@ -1156,6 +1181,9 @@
               "type": "string"
             },
             "UpdateVolunteerPapers": {
+              "type": "string"
+            },
+            "UploadFile": {
               "type": "string"
             },
             "VenueAddressInvalid": {
@@ -1295,6 +1323,14 @@
             "CreateFileKind",
             "EditFileKind",
             "DeleteFileKind",
+            "LoadDraftFiles",
+            "UploadFile",
+            "OpenFile",
+            "RemoveFile",
+            "FileNotTaken",
+            "TooManyUploads",
+            "FileGone",
+            "FileMismatch",
             "CreateSubmissionQuestion",
             "EditSubmissionQuestion",
             "DeleteSubmissionQuestion",
@@ -8185,11 +8221,17 @@
                     "down": {
                       "$ref": "#/definitions/ButtonText"
                     },
+                    "download": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "reload": {
                       "$ref": "#/definitions/ButtonText"
                     },
                     "remove": {
                       "$ref": "#/definitions/ButtonText"
+                    },
+                    "removeFile": {
+                      "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "retry": {
                       "$ref": "#/definitions/ButtonText"
@@ -8219,6 +8261,8 @@
                     "up",
                     "down",
                     "remove",
+                    "download",
+                    "removeFile",
                     "submit",
                     "submitFree"
                   ],
@@ -8235,10 +8279,6 @@
                 "feedback": {
                   "additionalProperties": false,
                   "properties": {
-                    "noFiles": {
-                      "description": "The paper's files can't be added yet.",
-                      "type": "string"
-                    },
                     "notFound": {
                       "description": "The draft is gone, or is somebody else's; the page can't tell which.",
                       "type": "string"
@@ -8274,7 +8314,6 @@
                     "notFound",
                     "notLoaded",
                     "notHosting",
-                    "noFiles",
                     "remaining",
                     "ready",
                     "waits",
@@ -8341,6 +8380,89 @@
                   ],
                   "type": "object"
                 },
+                "files": {
+                  "additionalProperties": false,
+                  "description": "The files the venue takes.",
+                  "properties": {
+                    "audience": {
+                      "additionalProperties": false,
+                      "description": "Who will open it.",
+                      "properties": {
+                        "assigned": {
+                          "type": "string"
+                        },
+                        "editors": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "editors",
+                        "assigned"
+                      ],
+                      "type": "object"
+                    },
+                    "checking": {
+                      "description": "Everything is sent, and the server is reading it. Takes `{name}`.",
+                      "type": "string"
+                    },
+                    "choose": {
+                      "description": "The control that chooses a file, and replaces one.",
+                      "type": "string"
+                    },
+                    "leave": {
+                      "description": "Asked when leaving during an upload.",
+                      "type": "string"
+                    },
+                    "outdated": {
+                      "description": "The venue changed what it takes since this was uploaded.",
+                      "type": "string"
+                    },
+                    "problem": {
+                      "additionalProperties": false,
+                      "description": "Why a chosen file wasn't sent. `large` takes `{size}`.",
+                      "properties": {
+                        "empty": {
+                          "type": "string"
+                        },
+                        "format": {
+                          "type": "string"
+                        },
+                        "large": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "format",
+                        "large",
+                        "empty"
+                      ],
+                      "type": "object"
+                    },
+                    "replace": {
+                      "type": "string"
+                    },
+                    "takes": {
+                      "description": "What a kind takes. Takes `{formats}` and `{size}`.",
+                      "type": "string"
+                    },
+                    "uploading": {
+                      "description": "Takes `{name}` and `{percent}`.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "takes",
+                    "audience",
+                    "choose",
+                    "replace",
+                    "uploading",
+                    "checking",
+                    "outdated",
+                    "problem",
+                    "leave"
+                  ],
+                  "type": "object"
+                },
                 "header": {
                   "additionalProperties": false,
                   "properties": {
@@ -8351,6 +8473,9 @@
                       "type": "string"
                     },
                     "drafts": {
+                      "type": "string"
+                    },
+                    "files": {
                       "type": "string"
                     },
                     "payment": {
@@ -8367,6 +8492,7 @@
                     "drafts",
                     "details",
                     "authors",
+                    "files",
                     "questions",
                     "payment",
                     "submit"
@@ -8418,6 +8544,9 @@
                     "duplicates": {
                       "type": "string"
                     },
+                    "files": {
+                      "type": "string"
+                    },
                     "length": {
                       "type": "string"
                     },
@@ -8443,6 +8572,10 @@
                     },
                     "type": {
                       "type": "string"
+                    },
+                    "uploading": {
+                      "description": "A file is still on its way.",
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -8452,6 +8585,8 @@
                     "people",
                     "duplicates",
                     "tooMany",
+                    "files",
+                    "uploading",
                     "questions",
                     "payments",
                     "tokens",
@@ -8514,6 +8649,7 @@
                 "payment",
                 "problem",
                 "field",
+                "files",
                 "audience",
                 "status",
                 "button",

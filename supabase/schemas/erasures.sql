@@ -144,6 +144,11 @@ begin
 	-- Papers they had begun and not submitted. Nobody else has ever seen them.
 	delete from public.submission_drafts where creator = _scholar;
 
+	-- Files on submitted papers stay for their other authors, but not who sent them or what they
+	-- called them, which is often their name. Nor what they opened.
+	update public.submission_files set uploader = null, original_name = '' where uploader = _scholar;
+	update public.file_downloads set scholar = null where scholar = _scholar;
+
 	-- Invitations to link this account, or sent to their address. The messages are attributed to
 	-- nobody and hold a working link, so the pass over emails below would miss them.
 	update public.emails
@@ -395,6 +400,10 @@ begin
 		-- Only their writer may read drafts, so an export a steward runs for someone gets null.
 		'submission_drafts', case when _target = _caller then
 			(select coalesce(jsonb_agg(to_jsonb(d)), '[]'::jsonb) from public.submission_drafts d where d.creator = _target) end,
+		'submission_files', (select coalesce(jsonb_agg(to_jsonb(f)), '[]'::jsonb) from public.submission_files f
+			where f.uploader = _target and (f.draft is null or _target = _caller)),
+		'file_downloads', (select coalesce(jsonb_agg(to_jsonb(l)), '[]'::jsonb) from public.file_downloads l
+			where l.scholar = _target),
 		-- Their own entry on each paper, not their co-authors' addresses.
 		'authorship', (select coalesce(jsonb_agg(to_jsonb(p)), '[]'::jsonb) from public.submission_people p
 			where p.scholar = _target or lower(p.email) = lower(_target_email)),

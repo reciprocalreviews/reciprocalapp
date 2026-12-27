@@ -22,16 +22,26 @@ export const load: PageLoad = async ({ parent, params }) => {
 			submissionTypes: [],
 			priorSubmissions: [],
 			questions: [],
+			kinds: [],
+			files: [],
 			funds: noFunds
 		};
 
-	const [{ data: submissionTypes }, { data: priorSubmissions }, { data: questions }, funds] =
-		await Promise.all([
-			db.getVenueSubmissionTypes(venueid),
-			db.getMyPriorSubmissions(venueid),
-			db.getVenueSubmissionQuestions(venueid),
-			venue.payment_free ? noFunds : submitterFunds(db, venue, scholar.id)
-		]);
+	const [
+		{ data: submissionTypes },
+		{ data: priorSubmissions },
+		{ data: questions },
+		{ data: kinds },
+		{ data: files },
+		funds
+	] = await Promise.all([
+		db.getVenueSubmissionTypes(venueid),
+		db.getMyPriorSubmissions(venueid),
+		db.getVenueSubmissionQuestions(venueid),
+		db.getVenueFileKinds(venueid),
+		db.getDraftFiles(draft.id),
+		venue.payment_free ? noFunds : submitterFunds(db, venue, scholar.id)
+	]);
 
 	return {
 		venue,
@@ -39,6 +49,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		submissionTypes: submissionTypes ?? [],
 		priorSubmissions: priorSubmissions ?? [],
 		questions: questions ?? [],
+		kinds: kinds ?? [],
+		files: files ?? [],
 		funds
 	};
 };

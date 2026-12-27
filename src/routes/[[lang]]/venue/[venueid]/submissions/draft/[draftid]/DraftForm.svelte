@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
 	import type {
+		DraftFile,
+		FileKindRow,
 		ScholarID,
 		SubmissionDraftRow,
 		SubmissionQuestionRow,
@@ -41,6 +43,7 @@
 	import { onDestroy } from 'svelte';
 	import EarnTokens from '../../EarnTokens.svelte';
 	import AuthorList from '#lib/components/AuthorList.svelte';
+	import DraftFiles from './DraftFiles.svelte';
 
 	let {
 		venue,
@@ -48,6 +51,8 @@
 		submissionTypes,
 		priorSubmissions,
 		questions,
+		kinds,
+		files,
 		submitter,
 		funds
 	}: {
@@ -56,6 +61,8 @@
 		submissionTypes: SubmissionType[];
 		priorSubmissions: Pick<SubmissionRow, 'id' | 'externalid' | 'title' | 'submission_type'>[];
 		questions: SubmissionQuestionRow[];
+		kinds: FileKindRow[];
+		files: DraftFile[];
 		submitter: ScholarID;
 		funds: SubmitterFunds;
 	} = $props();
@@ -125,9 +132,19 @@
 	const payers = $derived(people.filter((person) => person.scholar !== null));
 	const paid = $derived(people.reduce((sum, person) => sum + person.payment, 0));
 	const ownPayment = $derived(people.find((person) => person.scholar === submitter)?.payment ?? 0);
-	const problems = $derived(
-		draftProblems(fields, { questions, cost, submitter, balance: funds.balance })
-	);
+	/** How many files are on their way. */
+	let uploading = $state(0);
+	const problems = $derived([
+		...draftProblems(fields, {
+			questions,
+			kinds,
+			files,
+			cost,
+			submitter,
+			balance: funds.balance
+		}),
+		...(uploading > 0 ? (['uploading'] as const) : [])
+	]);
 
 	/** Give a sole payer's share a number of its own once there is somebody to split it with. */
 	$effect(() => {
@@ -173,7 +190,11 @@
 	const unsaved = $derived(status !== 'saved' || tooLong);
 
 	beforeNavigate(({ cancel, willUnload }) => {
-		if (leaving || !unsaved) return;
+		if (leaving) return;
+		if (uploading > 0) {
+			if (willUnload || !confirm(locale().page.submissionDraft.files.leave)) return cancel();
+		}
+		if (!unsaved) return;
 		// Closing the tab: the browser asks. Moving within the site: finish saving on the way,
 		// and ask only when that has already failed.
 		if (willUnload) cancel();
@@ -292,6 +313,11 @@
 		<Note path={(l) => l.page.submissionDraft.authors.note} />
 		<AuthorList bind:people={fields.people} viewer={submitter} fixed={[submitter]} {tooLongFor} />
 
+		{#if kinds.length > 0}
+			<h3><Text path={(l) => l.page.submissionDraft.header.files} /></h3>
+			<DraftFiles draft={draft.id} {kinds} {files} bind:uploading />
+		{/if}
+
 		{#if questions.length > 0}
 			<h3><Text path={(l) => l.page.submissionDraft.header.questions} /></h3>
 			{#each questions as question, index (question.id)}
@@ -388,7 +414,6 @@
 		{/if}
 
 		<h3><Text path={(l) => l.page.submissionDraft.header.submit} /></h3>
-		<Feedback inline={false} text={(l) => l.page.submissionDraft.feedback.noFiles} />
 		{#if problems.length > 0}
 			<div class="problems" data-testid="draft-problems">
 				<Text path={(l) => l.page.submissionDraft.feedback.remaining} />

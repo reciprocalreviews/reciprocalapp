@@ -340,6 +340,21 @@ begin
 		raise exception 'The venue''s questions need answers' using errcode = 'RR051';
 	end if;
 
+	-- An upload that has not finished is not a file yet. What the venue takes may have changed
+	-- since one was uploaded.
+	if exists (
+		select from public.venue_file_kinds k
+		where k.venueid = _v.id and k.required and not k.retired and not exists (
+			select from public.submission_files f where f.draft = _draft and f.kind = k.id and f.state = 'ready'
+		)
+	) or exists (
+		select from public.submission_files f
+		join public.venue_file_kinds k on k.id = f.kind
+		where f.draft = _draft and f.state = 'ready' and not public._takes_file(k, f.format, f.size)
+	) then
+		raise exception 'The venue needs files that it takes' using errcode = 'RR051';
+	end if;
+
 	_externalid := public._next_manuscript_id(_v.id, _d.previous);
 	_transactions := public._charge_authors(
 		_caller, _v.id, _v.currency, _authors, _payments, 'Payment for submission ' || _externalid
@@ -376,6 +391,9 @@ begin
 	from public.submission_questions q
 	where q.venueid = _v.id and public._is_answer(q, _d.answers ->> q.id::text);
 
+	update public.submission_files set submission = _submission, draft = null
+	where draft = _draft and state = 'ready';
+	-- Any upload still under way goes with the draft.
 	delete from public.submission_drafts where id = _draft;
 
 	return jsonb_build_object(

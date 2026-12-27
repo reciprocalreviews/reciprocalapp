@@ -285,3 +285,18 @@ export async function answerRole(page: Page, expertise = 'peer review', papers =
 	await page.getByTestId('role-answers-papers').fill(String(papers));
 	await page.getByTestId('role-answers-submit').click();
 }
+
+/** The smallest file the site takes for a PDF. */
+export const PDF = {
+	name: 'Ann Author.pdf',
+	mimeType: 'application/pdf',
+	buffer: Buffer.from('%PDF-1.7 test')
+};
+
+/** Give a draft the hosting venue's required manuscript, as if it had been uploaded. There is no
+ * file behind it, so it can be submitted but not opened. */
+export function addManuscript(draft: string) {
+	sql(
+		`insert into public.submission_files (draft, kind, original_name, size, format, state, sha256, ready_at, uploader) select '${draft}', k.id, 'paper.pdf', 9, 'pdf', 'ready', repeat('0', 64), now(), d.creator from public.venue_file_kinds k, public.submission_drafts d where k.venueid = '${SEED.hostingVenue.id}' and k.required and d.id = '${draft}'`
+	);
+}

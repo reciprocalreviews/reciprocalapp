@@ -392,7 +392,7 @@ begin
 		end if;
 		-- Reviewing here needs something to review, so a venue that has not said what it takes
 		-- starts with a manuscript.
-		if not exists (select from public.venue_file_kinds where venueid = _venue) then
+		if not exists (select from public.venue_file_kinds where venueid = _venue and not retired) then
 			insert into public.venue_file_kinds (venueid, name, formats, required, audience, rank)
 			values (_venue, 'Manuscript', '{pdf}', true, 'assigned', 0);
 		end if;

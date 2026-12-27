@@ -1,4 +1,4 @@
-import type { FileFormat, FileKindRow } from '#data/types.js';
+import type { DraftFile, FileFormat, FileKindRow } from '#data/types.js';
 
 /** The formats a venue can take, in the order they are offered. */
 export const FILE_FORMATS = [
@@ -39,4 +39,49 @@ export function parseMegabytes(text: string): number | undefined {
 export function toggleFormat(formats: FileFormat[], format: FileFormat, on: boolean): FileFormat[] {
 	const next = FILE_FORMATS.filter((f) => (f === format ? on : formats.includes(f)));
 	return next.length === 0 ? formats : next;
+}
+
+/** The most common endings for each format, to offer when choosing a file. */
+export const fileEndings = (formats: FileFormat[]) =>
+	formats.flatMap((format) => (format === 'jpg' ? ['.jpg', '.jpeg'] : [`.${format}`])).join(',');
+
+/** The format a file's name says it has, as `start_file_upload` reads it. */
+export function formatOf(name: string): FileFormat | undefined {
+	const ending = /\.([^.]+)$/.exec(name)?.[1].toLowerCase();
+	return FILE_FORMATS.find((format) => format === (ending === 'jpeg' ? 'jpg' : ending));
+}
+
+/** Why a kind doesn't take a file, if it doesn't. `start_file_upload` decides; this says so
+ * before anything is sent. */
+export type FileProblem = 'format' | 'large' | 'empty';
+
+export function fileProblem(
+	kind: Pick<FileKindRow, 'formats' | 'max_mb'>,
+	file: { name: string; size: number }
+): FileProblem | undefined {
+	const format = formatOf(file.name);
+	if (format === undefined || !kind.formats.includes(format)) return 'format';
+	if (file.size > kind.max_mb * 1024 * 1024) return 'large';
+	return file.size === 0 ? 'empty' : undefined;
+}
+
+/** Whether a draft has the files its venue takes: every required one, and none that the venue
+ * has stopped taking since it was uploaded. */
+export function filesComplete(
+	kinds: Pick<FileKindRow, 'id' | 'required' | 'formats' | 'max_mb'>[],
+	files: Pick<DraftFile, 'kind' | 'format' | 'size'>[]
+): boolean {
+	return kinds.every((kind) => {
+		const file = files.find((f) => f.kind === kind.id);
+		if (file === undefined) return !kind.required;
+		return fileProblem(kind, { name: `.${file.format}`, size: file.size }) === undefined;
+	});
+}
+
+/** A file's size, in the units a size limit is given in. */
+export function fileSize(bytes: number): string {
+	const kb = bytes / 1024;
+	return kb < 1000
+		? `${Math.max(1, Math.round(kb)).toLocaleString()} KB`
+		: `${(kb / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} MB`;
 }

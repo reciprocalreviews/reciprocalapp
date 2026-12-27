@@ -507,6 +507,7 @@ export type LocaleText = {
 				drafts: string;
 				details: string;
 				authors: string;
+				files: string;
 				questions: string;
 				payment: string;
 				submit: string;
@@ -536,6 +537,9 @@ export type LocaleText = {
 				duplicates: string;
 				/** Takes `{count}`. */
 				tooMany: string;
+				files: string;
+				/** A file is still on its way. */
+				uploading: string;
 				questions: string;
 				/** Takes `{sum}` and `{cost}`. */
 				payments: string;
@@ -552,6 +556,26 @@ export type LocaleText = {
 				email: TextFieldText & { invalid: string };
 				affiliation: TextFieldText;
 			};
+			/** The files the venue takes. */
+			files: {
+				/** What a kind takes. Takes `{formats}` and `{size}`. */
+				takes: string;
+				/** Who will open it. */
+				audience: { editors: string; assigned: string };
+				/** The control that chooses a file, and replaces one. */
+				choose: string;
+				replace: string;
+				/** Takes `{name}` and `{percent}`. */
+				uploading: string;
+				/** Everything is sent, and the server is reading it. Takes `{name}`. */
+				checking: string;
+				/** The venue changed what it takes since this was uploaded. */
+				outdated: string;
+				/** Why a chosen file wasn't sent. `large` takes `{size}`. */
+				problem: { format: string; large: string; empty: string };
+				/** Asked when leaving during an upload. */
+				leave: string;
+			};
 			/** Under each question: who will read the answer. */
 			audience: { editors: string; assigned: string };
 			/** The line that follows the form, saying whether it is saved. `saved` takes `{time}`. */
@@ -566,6 +590,8 @@ export type LocaleText = {
 				up: ButtonText;
 				down: ButtonText;
 				remove: ButtonText;
+				download: ButtonText;
+				removeFile: ConfirmButtonText;
 				/** The confirmation takes `{payment}`. */
 				submit: ConfirmButtonText;
 				/** When the submitter pays nothing. */
@@ -578,8 +604,6 @@ export type LocaleText = {
 				notLoaded: string;
 				/** The venue has stopped reviewing papers here since this was begun. */
 				notHosting: string;
-				/** The paper's files can't be added yet. */
-				noFiles: string;
 				/** What is left to do, before the list of `problem`s. */
 				remaining: string;
 				ready: string;
@@ -3508,6 +3532,18 @@ export type LocaleText = {
 		CreateFileKind: string;
 		EditFileKind: string;
 		DeleteFileKind: string;
+		LoadDraftFiles: string;
+		UploadFile: string;
+		OpenFile: string;
+		RemoveFile: string;
+		/** RR060: the venue doesn't take a file of that kind, format or size. */
+		FileNotTaken: string;
+		/** RR061: too many uploads were started and not finished. */
+		TooManyUploads: string;
+		/** RR062: it was replaced or removed, or isn't theirs. */
+		FileGone: string;
+		/** What arrived isn't what its name says. */
+		FileMismatch: string;
 		CreateSubmissionQuestion: string;
 		EditSubmissionQuestion: string;
 		DeleteSubmissionQuestion: string;
