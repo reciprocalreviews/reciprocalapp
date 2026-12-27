@@ -8,7 +8,7 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
-{#if data.venue === null || data.draft === null}
+{#if data.venue === null || data.draft === null || data.scholar === null}
 	<Page title={(l) => l.page.submissionDraft.title}>
 		<Feedback
 			error
@@ -29,6 +29,8 @@
 				submissionTypes={data.submissionTypes}
 				priorSubmissions={data.priorSubmissions}
 				questions={data.questions}
+				submitter={data.scholar.id}
+				funds={data.funds}
 			/>
 		{/key}
 	</Page>

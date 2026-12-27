@@ -146,6 +146,7 @@ export const ProblemVerdicts: ReadonlySet<ListAssignmentVerdict> = new Set([
 	'author',
 	'conflicted',
 	'held',
+	'unpaid',
 	'waiting'
 ]);
 
@@ -159,6 +160,7 @@ const Verdicts: ReadonlySet<string> = new Set<ListAssignmentVerdict>([
 	'conflicted',
 	'already',
 	'held',
+	'unpaid',
 	'waiting',
 	'ready',
 	'keep',

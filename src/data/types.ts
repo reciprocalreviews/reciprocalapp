@@ -66,6 +66,7 @@ export type SubmissionQuestionID = SubmissionQuestionRow['id'];
 export type SubmissionQuestionKind = Database['public']['Enums']['submission_question_kind'];
 export type SubmissionDraftRow = Tables['submission_drafts']['Row'];
 export type SubmissionDraftID = SubmissionDraftRow['id'];
+export type SubmissionAnswerRow = Tables['submission_answers']['Row'];
 export type ConflictRow = Tables['conflicts']['Row'];
 export type ThanksRow = Tables['thanks']['Row'];
 /** A thank-you note as a client reads it. Its author is withheld (#254): the author of a

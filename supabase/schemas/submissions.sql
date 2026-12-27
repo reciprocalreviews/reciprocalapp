@@ -281,6 +281,107 @@ from
 	anon,
 	authenticated;
 
+-- _charge_authors: a proposed payment from each paying author to the venue, one entry per
+-- author, with the nil uuid for someone who pays nothing. The caller's own is settled now, so
+-- a caller who can't pay aborts the whole submission; co-authors approve theirs later.
+create or replace function public._charge_authors (
+	_caller uuid,
+	_venue uuid,
+	_currency uuid,
+	_authors uuid[],
+	_payments integer[],
+	_purpose text
+) returns uuid[] language plpgsql security definer
+set
+	search_path='' as $function$
+declare
+	_transactions uuid[] := array[]::uuid[];
+	_i integer;
+	_txn_id uuid;
+	_token_ids uuid[];
+begin
+	for _i in 1 .. cardinality(_authors) loop
+		-- There is nothing to collect from someone who pays nothing.
+		if coalesce(_payments[_i], 0) = 0 then
+			_transactions := _transactions || '00000000-0000-0000-0000-000000000000'::uuid;
+			continue;
+		end if;
+
+		insert into public.transactions (
+			creator, from_scholar, from_venue, to_scholar, to_venue,
+			tokens, currency, purpose, status
+		) values (
+			_caller, _authors[_i], null, null, _venue,
+			array_fill('00000000-0000-0000-0000-000000000000'::uuid, array[_payments[_i]]),
+			_currency, _purpose, 'proposed'
+		) returning id into _txn_id;
+
+		-- Attribute this author's token movement to this author's charge. Set inside
+		-- the loop, not once for the function: each author is a separate transaction,
+		-- and one GUC for the whole call would file every movement under the last id.
+		perform set_config('app.txn', _txn_id::text, true);
+
+		if _authors[_i] = _caller then
+			-- Exactly this many of the submitter's tokens, under lock. RR003 surfaces the
+			-- specific "insufficient tokens" message.
+			_token_ids := public._move_tokens(
+				_currency, _caller, null, null, _venue,
+				_payments[_i], 'You do not have enough tokens to pay your submission charge'
+			);
+			update public.transactions set status = 'approved', tokens = _token_ids where id = _txn_id;
+		end if;
+
+		perform set_config('app.txn', '', true);
+
+		_transactions := _transactions || _txn_id;
+	end loop;
+	return _transactions;
+end;
+$function$;
+
+alter function public._charge_authors (uuid, uuid, uuid, uuid[], integer[], text) OWNER to "postgres";
+
+revoke
+execute on function public._charge_authors (uuid, uuid, uuid, uuid[], integer[], text)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- _seat_editor: assign a new submission to the editor public._choose_editor names, if any, and
+-- say who. Null is the caller's cue to tell the venue that the submission needs one.
+create or replace function public._seat_editor (_submission uuid) returns uuid language plpgsql security definer
+set
+	search_path='' as $function$
+declare
+	_venue uuid;
+	_editor uuid;
+	_role uuid;
+begin
+	select s.venue, ce.scholar, ce.role into _venue, _editor, _role
+	from public.submissions s
+	cross join lateral public._choose_editor(s.venue, s.authors, s.id) ce
+	where s.id = _submission;
+
+	if _editor is not null then
+		insert into public.assignments (venue, submission, scholar, role, offer, approved)
+		values (_venue, _submission, _editor, _role, false, true);
+	end if;
+	return _editor;
+end;
+$function$;
+
+alter function public._seat_editor (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._seat_editor (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- create_submission: create the proposed payment transactions for each paying
 -- author, immediately approve the submitter's own charge (moving their tokens to
 -- the venue), and insert the submission with aligned authors/payments/
@@ -308,14 +409,8 @@ declare
 	_caller uuid;
 	_currency uuid;
 	_cost integer;
-	_transactions uuid[] := array[]::uuid[];
-	_i integer;
-	_author uuid;
-	_payment integer;
-	_txn_id uuid;
-	_token_ids uuid[];
+	_transactions uuid[];
 	_submission_id uuid;
-	_editor_role uuid;
 	_editor uuid;
 begin
 	-- Identify and require an authenticated caller (the submitter).
@@ -372,50 +467,7 @@ begin
 		raise exception 'This venue reviews papers here' using errcode = 'RR046';
 	end if;
 
-	-- Build the parallel transactions[] array, one entry per author.
-	for _i in 1 .. cardinality(_authors) loop
-		_author := _authors[_i];
-		_payment := _payments[_i];
-
-		-- A non-paying co-author (zero charge) gets a placeholder, not a
-		-- transaction — there is nothing to collect from them.
-		if coalesce(_payment, 0) = 0 then
-			_transactions := _transactions || '00000000-0000-0000-0000-000000000000'::uuid;
-			continue;
-		end if;
-
-		-- Record this author's charge as a proposed scholar->venue payment.
-		insert into public.transactions (
-			creator, from_scholar, from_venue, to_scholar, to_venue,
-			tokens, currency, purpose, status
-		) values (
-			_caller, _author, null, null, _venue,
-			array_fill('00000000-0000-0000-0000-000000000000'::uuid, array[_payment]),
-			_currency, _purpose, 'proposed'
-		) returning id into _txn_id;
-
-		-- Attribute this author's token movement to this author's charge. Set inside
-		-- the loop, not once for the function: each author is a separate transaction,
-		-- and one GUC for the whole call would file every movement under the last id.
-		perform set_config('app.txn', _txn_id::text, true);
-
-		-- The submitter's own charge is settled now: move their tokens to the
-		-- venue and approve the transaction. Co-authors approve theirs later.
-		if _author = _caller then
-			-- Take exactly _payment of the submitter's tokens under lock and move
-			-- them to the venue. Can't pay? Abort the whole submission (everything
-			-- rolls back); RR003 surfaces the specific "insufficient tokens" message.
-			_token_ids := public._move_tokens(
-				_currency, _caller, null, null, _venue,
-				_payment, 'You do not have enough tokens to pay your submission charge'
-			);
-			update public.transactions set status = 'approved', tokens = _token_ids where id = _txn_id;
-		end if;
-
-		perform set_config('app.txn', '', true);
-
-		_transactions := _transactions || _txn_id;
-	end loop;
+	_transactions := public._charge_authors(_caller, _venue, _currency, _authors, _payments, _purpose);
 
 	-- Insert the submission with the three aligned arrays. The equal-cardinality
 	-- CHECK constraints hold because we appended exactly one entry per author.
@@ -430,16 +482,7 @@ begin
 	-- The charges were made before the submission existed, so they are linked to it now.
 	update public.transactions set submission = _submission_id where id = any (_transactions);
 
-	-- Seat the venue's editor, when public._choose_editor names one: its default editor, or
-	-- the only editor who could take this submission. Otherwise nobody is seated, and the
-	-- caller notifies the candidates instead.
-	select ce.scholar, ce.role into _editor, _editor_role
-	from public._choose_editor(_venue, _authors, _submission_id) ce;
-
-	if _editor is not null then
-		insert into public.assignments (venue, submission, scholar, role, offer, approved)
-		values (_venue, _submission_id, _editor, _editor_role, false, true);
-	end if;
+	_editor := public._seat_editor(_submission_id);
 
 	-- Return the new submission id, and who is editing it. A null editor is the
 	-- caller's cue to send the "this submission needs an editor" notice instead of
@@ -1619,6 +1662,8 @@ begin
 			_verdict := 'done';
 		elsif _caller = any(_s.authors) or public.isConflicted(_s.id) then
 			_verdict := 'recused';
+		elsif _open and _s.offers_closed and public._awaiting_payment(_id) then
+			_verdict := 'unpaid';
 		else
 			update public.submissions set offers_closed = not _open where id = _id;
 			_verdict := 'updated';

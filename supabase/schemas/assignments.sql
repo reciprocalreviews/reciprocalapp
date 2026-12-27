@@ -468,6 +468,99 @@ from
 grant
 execute on function public.can_see_submission_authors (uuid) to authenticated;
 
+-- Whether a paper reviewed here is waiting for its authors to pay: any author's charge is not
+-- approved, and the venue has review wait for that. Never true of a paper reviewed elsewhere.
+create or replace function public._awaiting_payment (_submission uuid) returns boolean language sql security definer stable
+set
+	"search_path" to '' as $$
+	select exists (
+		select 1
+		from public.submissions s
+		join public.venues v on v.id = s.venue
+		join public.transactions t on t.id = any (s.transactions)
+		where s.id = _submission
+			and s.hosted
+			and s.status = 'reviewing'
+			and v.review_waits_for_payment
+			and t.status <> 'approved'
+	);
+$$;
+
+alter function public._awaiting_payment (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._awaiting_payment (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- The same, for whoever may know what the authors were charged. Anyone else is told false.
+create or replace function public.awaits_payment (_submission uuid) returns boolean language sql security definer stable
+set
+	"search_path" to '' as $$
+	select public.can_see_submission_authors(_submission) and public._awaiting_payment(_submission);
+$$;
+
+alter function public.awaits_payment (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.awaits_payment (uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.awaits_payment (uuid) to authenticated;
+
+-- While a paper waits, nobody but its editor is assigned and it is not opened to volunteers.
+-- Triggers rather than a check in each function, because a dozen of them seat people.
+create or replace function public.review_waits_for_payment () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+set
+	"search_path" to '' as $$
+begin
+	if tg_table_name = 'submissions' then
+		if public._awaiting_payment(new.id) then
+			raise exception 'This submission is waiting for its authors to pay' using errcode = 'RR052';
+		end if;
+	elsif public._awaiting_payment(new.submission)
+		and (select r.priority from public.roles r where r.id = new.role) <> 0 then
+		raise exception 'This submission is waiting for its authors to pay' using errcode = 'RR052';
+	end if;
+	return new;
+end;
+$$;
+
+alter function public.review_waits_for_payment () OWNER to "postgres";
+
+revoke
+execute on function public.review_waits_for_payment ()
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+create or replace trigger submissions_wait_for_payment
+before update of offers_closed on public.submissions for each row when (
+	old.offers_closed
+	and not new.offers_closed
+)
+execute function public.review_waits_for_payment ();
+
+create or replace trigger assignments_wait_for_payment_on_insert
+before insert on public.assignments for each row when (new.approved)
+execute function public.review_waits_for_payment ();
+
+create or replace trigger assignments_wait_for_payment_on_approval
+before update of approved on public.assignments for each row when (
+	new.approved
+	and not old.approved
+)
+execute function public.review_waits_for_payment ();
+
 -- The private columns of these submissions, for whoever can_see_submission_authors admits.
 -- Anyone else gets no row for that submission, and the client reads its absence as "hidden".
 create or replace function public.submission_authors (_submissions uuid[]) returns table (
@@ -1183,6 +1276,13 @@ declare
 			and r.priority = 0
 	);
 begin
+	-- Papers reviewed here are numbered by their venue, and submission_people lists their authors.
+	if old.hosted and (
+		new.externalid is distinct from old.externalid or new.authors is distinct from old.authors
+	) then
+		raise exception 'The manuscript ID and authors of a paper reviewed here cannot be edited'
+			using errcode = 'RR053';
+	end if;
 	if (
 		new.authors is distinct from old.authors
 		or new.payments is distinct from old.payments

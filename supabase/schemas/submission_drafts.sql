@@ -28,6 +28,12 @@ create table if not exists public.submission_drafts (
 		jsonb_typeof(answers)='object'
 		and octet_length(answers::text)<=200000
 	),
+	-- The authors so far, in order: [{scholar, name, email, affiliation, payment}], where someone
+	-- without an account has no scholar. Unchecked like the answers, until submitting.
+	people jsonb not null default '[]'::jsonb constraint submission_drafts_people_check check (
+		jsonb_typeof(people)='array'
+		and octet_length(people::text)<=200000
+	),
 	-- Counts saves, so that one made from a stale copy is refused rather than overwriting.
 	revision integer not null default 1,
 	created_at timestamp with time zone not null default now(),
@@ -125,7 +131,9 @@ create or replace function public.save_submission_draft (
 	_note text,
 	_answers jsonb,
 	_submission_type uuid default null,
-	_previous uuid default null
+	_previous uuid default null,
+	-- Null leaves the authors as they were
+	_people jsonb default null
 ) returns table (
 	revision integer,
 	updated_at timestamp with time zone
@@ -165,6 +173,7 @@ begin
 		expertise = _expertise,
 		note = _note,
 		answers = _answers,
+		people = coalesce(_people, d.people),
 		submission_type = _submission_type,
 		previous = _previous,
 		revision = d.revision + 1,
@@ -183,7 +192,8 @@ alter function public.save_submission_draft (
 	text,
 	jsonb,
 	uuid,
-	uuid
+	uuid,
+	jsonb
 ) OWNER to "postgres";
 
 revoke
@@ -196,7 +206,8 @@ execute on function public.save_submission_draft (
 	text,
 	jsonb,
 	uuid,
-	uuid
+	uuid,
+	jsonb
 )
 from
 	public,
@@ -213,5 +224,6 @@ execute on function public.save_submission_draft (
 	text,
 	jsonb,
 	uuid,
-	uuid
+	uuid,
+	jsonb
 ) to authenticated;

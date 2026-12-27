@@ -2,12 +2,16 @@ import { describe, expect, test } from 'vitest';
 import {
 	AGREED,
 	answered,
+	draftProblems,
 	parseAnswers,
 	parseChoices,
+	parsePeople,
 	sameDraft,
+	settledPeople,
 	validChoices,
 	withinLimits,
-	type DraftFields
+	type DraftFields,
+	type DraftPerson
 } from './submissionDraft';
 
 const fields: DraftFields = {
@@ -17,8 +21,17 @@ const fields: DraftFields = {
 	note: '',
 	submissionType: null,
 	previous: null,
-	answers: { a: '1', b: '2' }
+	answers: { a: '1', b: '2' },
+	people: []
 };
+
+const person = (scholar: string | null, payment = 0, email = ''): DraftPerson => ({
+	scholar,
+	name: scholar === null ? 'Someone' : '',
+	email,
+	affiliation: '',
+	payment
+});
 
 test('answers are read from JSON, dropping anything that is not text', () => {
 	expect(parseAnswers({ a: 'x', b: 3, c: null })).toEqual({ a: 'x' });
@@ -57,5 +70,86 @@ describe('answered', () => {
 	test('a statement must be agreed to', () => {
 		expect(answered({ kind: 'statement', options: [] }, AGREED)).toBe(true);
 		expect(answered({ kind: 'statement', options: [] }, undefined)).toBe(false);
+	});
+});
+
+test('authors are read from JSON, whatever is missing', () => {
+	expect(parsePeople(null)).toEqual([]);
+	expect(parsePeople([{ scholar: 'a', payment: 2 }, 'x', { name: 'B', email: 'b@c.de' }])).toEqual([
+		{ scholar: 'a', name: '', email: '', affiliation: '', payment: 2 },
+		{ scholar: null, name: 'B', email: 'b@c.de', affiliation: '', payment: 0 }
+	]);
+});
+
+test('the order and shares of authors are part of a draft', () => {
+	const a = person('a', 1);
+	const b = person('b', 2);
+	expect(sameDraft({ ...fields, people: [a, b] }, { ...fields, people: [a, b] })).toBe(true);
+	expect(sameDraft({ ...fields, people: [a, b] }, { ...fields, people: [b, a] })).toBe(false);
+	expect(sameDraft({ ...fields, people: [a] }, { ...fields, people: [person('a', 3)] })).toBe(
+		false
+	);
+});
+
+describe('settledPeople', () => {
+	const shares = (people: DraftPerson[], cost: number) =>
+		settledPeople(people, cost).map((p) => p.payment);
+	test('the only author with an account pays it all', () => {
+		expect(shares([person('a'), person(null)], 5)).toEqual([5, 0]);
+	});
+	test('authors with accounts pay what they were given', () => {
+		expect(shares([person('a', 3), person('b', 2)], 5)).toEqual([3, 2]);
+	});
+	test('nobody pays for a free paper, or without an account', () => {
+		expect(shares([person('a', 3), person('b', 2)], 0)).toEqual([0, 0]);
+		expect(shares([person('a', 3), person('b', 2), person(null, 4)], 5)).toEqual([3, 2, 0]);
+	});
+});
+
+describe('draftProblems', () => {
+	const complete: DraftFields = {
+		...fields,
+		submissionType: 't',
+		people: [person('me', 3), person('you', 2), person(null, 0, 'x@y.zz')]
+	};
+	const context = { questions: [], cost: 5, submitter: 'me', balance: 3 };
+	test('a complete draft has none', () => {
+		expect(draftProblems(complete, context)).toEqual([]);
+	});
+	test('it names each thing that is missing', () => {
+		expect(
+			draftProblems(
+				{
+					...complete,
+					title: ' ',
+					abstract: '',
+					submissionType: null,
+					people: [person('me', 4), person(null, 0, 'nobody')]
+				},
+				{
+					...context,
+					balance: 4,
+					questions: [{ id: 'q', kind: 'text', options: [], required: true }]
+				}
+			)
+		).toEqual(['type', 'title', 'abstract', 'people', 'questions', 'tokens']);
+	});
+	test('the same person twice, by account or by address', () => {
+		const twice = [person('me', 5), person('me')];
+		expect(draftProblems({ ...complete, people: twice }, { ...context, balance: 9 })).toEqual([
+			'duplicates'
+		]);
+		const addresses = [person('me'), person(null, 0, 'x@y.zz'), person(null, 0, 'X@y.zz ')];
+		expect(draftProblems({ ...complete, people: addresses }, { ...context, balance: 9 })).toEqual([
+			'duplicates'
+		]);
+	});
+	test('shares must add up, and the submitter must have theirs', () => {
+		const people = [person('me', 4), person('you', 2)];
+		expect(draftProblems({ ...complete, people }, context)).toEqual(['payments', 'tokens']);
+	});
+	test('an optional question may be left', () => {
+		const questions = [{ id: 'q', kind: 'text' as const, options: [], required: false }];
+		expect(draftProblems(complete, { ...context, questions })).toEqual([]);
 	});
 });

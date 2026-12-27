@@ -2,6 +2,20 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.7 - 2026-12-26
+
+### Added
+
+- **Submit a paper for review here.** At a venue that reviews papers on Reciprocal Reviews, authors can now finish a draft: list everyone who wrote it, split the cost and submit ([#291](https://github.com/reciprocalreviews/reciprocalapp/issues/291)).
+- **List co-authors without an account** by name and email address. Only the paper's authors, editors and admins can see the address.
+- **Papers submitted here get a manuscript ID** from the venue's pattern, and a revision adds .R1, .R2 and so on to the original's.
+- **Answers from the authors** now appear on the submission's page. Each shows only to the readers the venue chose for that question.
+
+### Changed
+
+- **Papers submitted here wait for payment.** Until every author has paid, a paper can't be opened to volunteers and only its editor can be assigned, unless the venue's settings say otherwise.
+- Questions for authors now warn that answers everyone assigned can see may reveal who the authors are.
+
 ## 0.7.6 - 2026-12-26
 
 ### Added

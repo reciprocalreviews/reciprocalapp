@@ -44,6 +44,7 @@ import {
 	type PreferenceLevelID,
 	type PreferenceLevelRow,
 	type DeclineReasonID,
+	type SubmissionAnswerRow,
 	type SubmissionDraftID,
 	type SubmissionDraftRow,
 	type SubmissionQuestionID,
@@ -320,6 +321,7 @@ export type ListAssignmentVerdict =
 	| 'conflicted'
 	| 'already'
 	| 'held'
+	| 'unpaid'
 	| 'waiting'
 	| 'ready'
 	| 'keep'
@@ -371,8 +373,18 @@ export type MarkSubmissionDoneOutcome =
 
 /** What a bulk action said about one submission. See public.close_submissions,
  * public.set_submissions_open_to_volunteers and public.delete_submissions for each. */
+/** One of the authors of a paper reviewed here. Someone without an account has no `scholar`. */
+export type SubmissionPerson = {
+	position: number;
+	scholar: ScholarID | null;
+	name: string;
+	email: string | null;
+	affiliation: string;
+};
+
 export type BulkSubmissionVerdict =
 	| 'missing'
+	| 'unpaid'
 	| 'recused'
 	| 'done'
 	| 'unpriced'
@@ -868,6 +880,15 @@ export default abstract class CRUD {
 		fields: DraftFields
 	): Promise<Result<Pick<SubmissionDraftRow, 'revision' | 'updated_at'> | 'stale'>>;
 	abstract deleteSubmissionDraft(id: SubmissionDraftID): Promise<Result>;
+	/** Submit a draft as it was last saved, which `revision` and `fields` describe: charge its
+	 * authors, number it and assign its editor. Deletes the draft and returns the submission. */
+	abstract submitDraft(
+		id: SubmissionDraftID,
+		revision: number,
+		fields: DraftFields,
+		venue: VenueID,
+		submitter: ScholarID
+	): Promise<Result<SubmissionID>>;
 
 	abstract createDeclineReason(venue: VenueID, text: string): Promise<Result<DeclineReasonRow>>;
 	abstract editDeclineReasonText(id: DeclineReasonID, text: string): Promise<Result>;
@@ -1304,6 +1325,19 @@ export default abstract class CRUD {
 	abstract getSubmissionCharges(
 		submissions: SubmissionID[]
 	): Promise<ReadResult<Pick<TransactionRow, 'id' | 'status'>[] | null>>;
+	/** Whether a paper reviewed here is waiting for its authors to pay before review starts.
+	 * False for anyone who may not know what they were charged. */
+	abstract getAwaitingPayment(submission: SubmissionID): Promise<ReadResult<boolean>>;
+	/** Everyone who wrote a paper reviewed here, in order, including those without accounts.
+	 * Empty unless the viewer may see its authors. Addresses are only for its authors and
+	 * editors. */
+	abstract getSubmissionPeople(
+		submission: SubmissionID
+	): Promise<ReadResult<SubmissionPerson[] | null>>;
+	/** The authors' answers to the venue's questions, those the viewer may read. */
+	abstract getSubmissionAnswers(
+		submission: SubmissionID
+	): Promise<ReadResult<SubmissionAnswerRow[] | null>>;
 	abstract getPendingTransactionsByCurrencies(
 		currencyIDs: CurrencyID[]
 	): Promise<ReadResult<TransactionRow[] | null>>;
