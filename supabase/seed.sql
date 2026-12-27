@@ -768,6 +768,39 @@ values
 	);
 
 insert into
+	public.venue_file_kinds (
+		id,
+		venueid,
+		name,
+		guidance,
+		formats,
+		required,
+		audience,
+		rank
+	)
+values
+	(
+		'5e8a0c46-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'Manuscript',
+		'Leave out your names and affiliations.',
+		'{pdf}',
+		true,
+		'assigned',
+		0
+	),
+	(
+		'5e8a0c47-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51',
+		'Title page',
+		'List every author, with affiliations and any funding.',
+		'{pdf,docx}',
+		false,
+		'editors',
+		1
+	);
+
+insert into
 	public.submission_questions (
 		id,
 		venueid,

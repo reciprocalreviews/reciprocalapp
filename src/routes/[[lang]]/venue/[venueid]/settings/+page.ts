@@ -36,6 +36,11 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// Who could handle papers if the venue reviews them here, asked once a steward has let it.
 	const { data: cover } = venue?.hosting_enabled ? await db.getVenueCover(venueid) : { data: null };
 
+	// The files it takes from authors who submit here.
+	const { data: fileKinds } = venue?.hosting_enabled
+		? await db.getVenueFileKinds(venueid)
+		: { data: null };
+
 	// What it asks authors who submit here.
 	const { data: questions } = venue?.hosting_enabled
 		? await db.getVenueSubmissionQuestions(venueid)
@@ -60,6 +65,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		editors: editors ?? [],
 		cover: cover ?? [],
 		questions: questions ?? [],
+		fileKinds: fileKinds ?? [],
 		formerDefaultEditor: defaultEditorNames?.[0] ?? null,
 		journals: journals ?? [],
 		currency,

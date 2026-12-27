@@ -507,6 +507,9 @@
             "CreateDeclineReason": {
               "type": "string"
             },
+            "CreateFileKind": {
+              "type": "string"
+            },
             "CreatePreferenceLevel": {
               "type": "string"
             },
@@ -566,6 +569,9 @@
             "DeleteDeclineReason": {
               "type": "string"
             },
+            "DeleteFileKind": {
+              "type": "string"
+            },
             "DeletePreferenceLevel": {
               "type": "string"
             },
@@ -604,6 +610,9 @@
               "type": "string"
             },
             "EditDeclineReason": {
+              "type": "string"
+            },
+            "EditFileKind": {
               "type": "string"
             },
             "EditPreferenceLevel": {
@@ -824,6 +833,9 @@
               "type": "string"
             },
             "LoadExchange": {
+              "type": "string"
+            },
+            "LoadFileKind": {
               "type": "string"
             },
             "LoadLargestHolders": {
@@ -1280,6 +1292,9 @@
             "EditPreferenceLevel",
             "ReorderPreferenceLevel",
             "DeletePreferenceLevel",
+            "CreateFileKind",
+            "EditFileKind",
+            "DeleteFileKind",
             "CreateSubmissionQuestion",
             "EditSubmissionQuestion",
             "DeleteSubmissionQuestion",
@@ -1440,6 +1455,7 @@
             "LoadCompensation",
             "LoadPreferenceLevel",
             "LoadDeclineReason",
+            "LoadFileKind",
             "LoadSubmissionQuestion",
             "LoadSubmissionDraft",
             "LoadSubmissionType",
@@ -11263,6 +11279,211 @@
               ],
               "type": "object"
             },
+            "fileKinds": {
+              "additionalProperties": false,
+              "description": "The files a venue that reviews papers here takes from its authors.",
+              "properties": {
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "delete": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "down": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "up": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "add",
+                    "up",
+                    "down",
+                    "delete"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "guidance": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "name": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "newName": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "size": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "newName",
+                    "guidance",
+                    "size"
+                  ],
+                  "type": "object"
+                },
+                "format": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "csv": {
+                      "type": "string"
+                    },
+                    "docx": {
+                      "type": "string"
+                    },
+                    "jpg": {
+                      "type": "string"
+                    },
+                    "odt": {
+                      "type": "string"
+                    },
+                    "pdf": {
+                      "type": "string"
+                    },
+                    "png": {
+                      "type": "string"
+                    },
+                    "txt": {
+                      "type": "string"
+                    },
+                    "xlsx": {
+                      "type": "string"
+                    },
+                    "zip": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pdf",
+                    "docx",
+                    "odt",
+                    "xlsx",
+                    "csv",
+                    "txt",
+                    "png",
+                    "jpg",
+                    "zip"
+                  ],
+                  "type": "object"
+                },
+                "formats": {
+                  "description": "Names the group of format checkboxes.",
+                  "type": "string"
+                },
+                "header": {
+                  "type": "string"
+                },
+                "none": {
+                  "type": "string"
+                },
+                "options": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "audience": {
+                      "$ref": "#/definitions/OptionsText"
+                    }
+                  },
+                  "required": [
+                    "audience"
+                  ],
+                  "type": "object"
+                },
+                "required": {
+                  "type": "string"
+                },
+                "reveals": {
+                  "description": "Under a kind everyone assigned can open.",
+                  "type": "string"
+                },
+                "tip": {
+                  "type": "string"
+                },
+                "zip": {
+                  "description": "Under a kind that takes ZIP files.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "tip",
+                "none",
+                "required",
+                "formats",
+                "zip",
+                "reveals",
+                "format",
+                "options",
+                "field",
+                "button"
+              ],
+              "type": "object"
+            },
             "gift": {
               "additionalProperties": false,
               "properties": {
@@ -12045,7 +12266,6 @@
             },
             "submissionQuestions": {
               "additionalProperties": false,
-              "description": "The questions a venue asks authors who submit here, in its settings (#59).",
               "properties": {
                 "alwaysRequired": {
                   "description": "In place of that checkbox for a statement.",
@@ -12603,6 +12823,7 @@
             }
           },
           "required": [
+            "fileKinds",
             "submissionQuestions",
             "expertisePrompts",
             "load",

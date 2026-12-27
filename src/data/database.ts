@@ -1021,6 +1021,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"venue_file_kinds": {
+                  Row: {
+                    "audience": Database["public"]['Enums']["submission_question_audience"],"created_at": string,"formats": (Database["public"]['Enums']["file_format"])[],"guidance": string,"id": string,"max_mb": number,"name": string,"rank": number,"required": boolean,"venueid": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audience"?: Database["public"]['Enums']["submission_question_audience"],"created_at"?: string,"formats": (Database["public"]['Enums']["file_format"])[],"guidance"?: string,"id"?: string,"max_mb"?: number,"name": string,"rank": number,"required"?: boolean,"venueid": string
+                  }
+                  Update: {
+                    "audience"?: Database["public"]['Enums']["submission_question_audience"],"created_at"?: string,"formats"?: (Database["public"]['Enums']["file_format"])[],"guidance"?: string,"id"?: string,"max_mb"?: number,"name"?: string,"rank"?: number,"required"?: boolean,"venueid"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venue_file_kinds_venueid_fkey"
+      columns: ["venueid"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"venue_manuscript_numbers": {
                   Row: {
                     "next": number,"venue": string
@@ -1762,7 +1782,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "author_change_status": "proposed"|"approved"|"declined"|"cancelled","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","invited": "invited"|"accepted"|"declined","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
+            "author_change_status": "proposed"|"approved"|"declined"|"cancelled","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","invited": "invited"|"accepted"|"declined","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1882,7 +1902,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "author_change_status": ["proposed", "approved", "declined", "cancelled"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"invited": ["invited", "accepted", "declined"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
+            "author_change_status": ["proposed", "approved", "declined", "cancelled"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"invited": ["invited", "accepted", "declined"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
           }
         }
 } as const
