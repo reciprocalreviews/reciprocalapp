@@ -2053,7 +2053,6 @@
 				"submissionTypes": "These are the submission types for this venue. Each role can have a different amount of compensation for each type (e.g., reviews of new submissions may be compensated more than re-reviews).",
 				"missingCompensation": "Are you **missing compensation** for a role you accepted? It's possible it hasn't been entered by the scholar responsible. You can request compensation for it here, and the scholar responsible will be notified.",
 				"noDescription": "*No description.*",
-				"description": "{description}",
 				"allVolunteers": "See [all volunteers]({volunteersLink}) for this venue.",
 				"questions": "Send questions about {title} to its administrators, not the Reciprocal Reviews stewards:"
 			},

@@ -10692,9 +10692,6 @@
                     "allVolunteers": {
                       "type": "string"
                     },
-                    "description": {
-                      "type": "string"
-                    },
                     "missingCompensation": {
                       "type": "string"
                     },
@@ -10717,7 +10714,6 @@
                     "submissionTypes",
                     "missingCompensation",
                     "noDescription",
-                    "description",
                     "allVolunteers",
                     "questions"
                   ],

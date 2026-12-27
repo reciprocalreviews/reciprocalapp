@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.13 - 2026-12-27
+
+### Changed
+
+- **Venue descriptions keep the line breaks their admins type,** and admins see the description formatted, as visitors do. Images, tables and raw HTML in a description show as the characters typed.
+
 ## 0.7.12 - 2026-12-27
 
 ### Added

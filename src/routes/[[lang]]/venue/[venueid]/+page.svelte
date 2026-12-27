@@ -21,6 +21,7 @@
 	import Options from '#lib/components/Options.svelte';
 	import Page from '#lib/components/Page.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
+	import Prose from '#lib/components/Prose.svelte';
 	import Subheader from '#lib/components/Subheader.svelte';
 	import Table from '#lib/components/Table.svelte';
 	import TextField from '#lib/components/TextField.svelte';
@@ -83,6 +84,15 @@
 	let compensationRole = $state('');
 	let compensationNote = $state('');
 </script>
+
+<!-- The venue's description, as visitors and admins both see it -->
+{#snippet description(text: string)}
+	{#if text.trim() === ''}
+		<Paragraph text={(l) => l.page.venue.paragraph.noDescription} />
+	{:else}
+		<Prose {text} under={1} />
+	{/if}
+{/snippet}
 
 {#if venue === null}
 	<Page title={(l) => l.page.venue.unknownTitle}>
@@ -174,7 +184,6 @@
 			{/if}
 		{/snippet}
 
-		<!-- Show the description -->
 		{#if isAdmin}
 			<EditableText
 				text={venue.description}
@@ -182,15 +191,11 @@
 				inline={false}
 				edit={(text) => db().editVenueDescription(venue.id, text)}
 				testid="venue-description"
-			/>
+			>
+				{#snippet display()}{@render description(venue.description)}{/snippet}
+			</EditableText>
 		{:else}
-			<Paragraph
-				text={(l) =>
-					venue.description.length === 0
-						? l.page.venue.paragraph.noDescription
-						: l.page.venue.paragraph.description}
-				inputs={venue.description.length === 0 ? {} : { description: venue.description }}
-			/>
+			{@render description(venue.description)}
 		{/if}
 
 		<Dashboard
