@@ -68,22 +68,28 @@ export function mentions(text: string, name: string): boolean {
 }
 
 /** What is wrong with a PDF by these authors, or null when only people who may know them can open
- * it, as with a title page. Nothing found doesn't make it accessible, or
+ * it, as with a title page. A venue can leave out all but the names. Nothing found doesn't make it accessible, or
  * anonymous: only a person can judge that. */
-export function pdfReport(facts: PDFFacts, authors: string[] | null): PDFReport {
+export function pdfReport(
+	facts: PDFFacts,
+	authors: string[] | null,
+	about: 'all' | 'names' = 'all'
+): PDFReport {
 	const reading: Found<ReadingProblem>[] = [];
 	const onPages = (problem: ReadingProblem, pages: number[]) => {
 		if (pages.length > 0) reading.push({ problem, pages });
 	};
-	onPages('scanned', facts.scanned);
-	if (!facts.tagged) reading.push({ problem: 'untagged' });
-	if (facts.title.trim() === '') reading.push({ problem: 'title' });
-	if (facts.language.trim() === '') reading.push({ problem: 'language' });
-	// These are only known from the tags.
-	if (facts.tagged) {
-		onPages('figures', facts.undescribed);
-		onPages('headings', facts.skipped);
-		onPages('tables', facts.headless);
+	if (about === 'all') {
+		onPages('scanned', facts.scanned);
+		if (!facts.tagged) reading.push({ problem: 'untagged' });
+		if (facts.title.trim() === '') reading.push({ problem: 'title' });
+		if (facts.language.trim() === '') reading.push({ problem: 'language' });
+		// These are only known from the tags.
+		if (facts.tagged) {
+			onPages('figures', facts.undescribed);
+			onPages('headings', facts.skipped);
+			onPages('tables', facts.headless);
+		}
 	}
 
 	const names: Found<NameProblem>[] = [];

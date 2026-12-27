@@ -11,12 +11,15 @@
 	let {
 		check,
 		authors,
+		about = 'all',
 		testid
 	}: {
 		check: PDFCheck;
 		/** The names of everyone who wrote the paper, or null if only people who may know them can
 		 * open this file */
 		authors: string[] | null;
+		/** Whether to report on everything, or only on names reviewers could see */
+		about?: 'all' | 'names';
 		testid: string;
 	} = $props();
 
@@ -24,7 +27,7 @@
 	const text = $derived(locale().view.pdfReport);
 
 	const facts = $derived(typeof check.result === 'object' ? check.result : undefined);
-	const report = $derived(facts && pdfReport(facts, authors));
+	const report = $derived(facts && pdfReport(facts, authors, about));
 	const count = $derived(report ? report.reading.length + report.names.length : 0);
 	const summary = $derived(
 		check.result === undefined
@@ -32,7 +35,9 @@
 			: typeof check.result === 'string'
 				? text.failed[check.result]
 				: count === 0
-					? text.none
+					? about === 'all'
+						? text.none
+						: text.noNames
 					: count === 1
 						? text.one
 						: text.some.replace('{count}', count.toString())
@@ -94,7 +99,9 @@
 		<details data-testid="{testid}-manual">
 			<summary>{text.header.manual}</summary>
 			<ul>
-				{#each text.manual as item (item)}<li>{item}</li>{/each}
+				{#each about === 'all' ? [...text.manual.reading, ...text.manual.names] : text.manual.names as item (item)}<li>
+						{item}
+					</li>{/each}
 			</ul>
 		</details>
 	{/if}

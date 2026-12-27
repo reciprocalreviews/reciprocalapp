@@ -542,6 +542,7 @@ export type LocaleText = {
 				/** Takes `{count}`. */
 				tooMany: string;
 				files: string;
+				reports: string;
 				/** A file is still on its way. */
 				uploading: string;
 				questions: string;
@@ -581,6 +582,8 @@ export type LocaleText = {
 				leave: string;
 				/** That files aren't given to anyone else. */
 				kept: string;
+				/** The box saying a PDF's report was read, at a venue that asks. */
+				read: string;
 			};
 			/** Under each question: who will read the answer. */
 			audience: { editors: string; assigned: string };
@@ -2925,6 +2928,8 @@ export type LocaleText = {
 			checking: string;
 			/** Nothing was found. */
 			none: string;
+			/** Nothing was found, where a venue only asks about names. */
+			noNames: string;
 			one: string;
 			/** `{count}` problems were found. */
 			some: string;
@@ -2933,8 +2938,8 @@ export type LocaleText = {
 			/** Why it couldn't be checked. */
 			failed: { locked: string; unreadable: string };
 			header: { reading: string; names: string; manual: string };
-			/** What a person has to check. */
-			manual: string[];
+			/** What a person has to check, to read it and to keep its authors' names from reviewers. */
+			manual: { reading: string[]; names: string[] };
 			/** Opens how to fix a problem. */
 			fix: string;
 			word: string;
@@ -2964,6 +2969,8 @@ export type LocaleText = {
 			tip: string;
 			none: string;
 			required: string;
+			/** What the venue makes of the reports on authors' PDFs. */
+			reports: OptionsText & { option: Record<'off' | 'advice' | 'acknowledge', string> };
 			/** Names the group of format checkboxes. */
 			formats: string;
 			/** Under a kind that takes ZIP files. */
@@ -3658,6 +3665,9 @@ export type LocaleText = {
 		SubmissionDraftGone: string;
 		/** RR050: the draft was saved in another tab since this one read it. */
 		SubmissionDraftChanged: string;
+		/** RR067: the venue needs the reports on its PDFs to be read first. */
+		ReportsNotRead: string;
+		AcknowledgeReport: string;
 		/** RR051: something the form requires is missing. */
 		SubmissionIncomplete: string;
 		/** RR007: the payments don't add up to the cost. */

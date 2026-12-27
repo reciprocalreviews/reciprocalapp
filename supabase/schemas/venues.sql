@@ -1,5 +1,12 @@
 --------------------------------------
 -- Schema
+-- What a venue makes of the reports authors get on their PDFs (#293): whether they are told what
+-- makes one hard to read, and whether they have to say they read it before submitting. Names
+-- reviewers could see are always reported.
+create type public.pdf_report_setting as enum('off', 'advice', 'acknowledge');
+
+alter type public.pdf_report_setting OWNER to "postgres";
+
 create table if not exists public.venues (
 	-- The unique ID of the venue
 	id uuid default gen_random_uuid() not null,
@@ -135,6 +142,7 @@ create table if not exists public.venues (
 	hosts_reviews boolean default false not null,
 	-- For hosted papers: whether review waits until every author has paid their share.
 	review_waits_for_payment boolean default true not null,
+	pdf_reports public.pdf_report_setting default 'advice' not null,
 	-- How hosted papers are numbered, such as `ToK-{year}-{number}`. `{number}` appears once,
 	-- so that no two papers share an ID; `{year}` is optional. Mirrored by
 	-- validManuscriptIDPattern in src/lib/validation.ts.
@@ -491,6 +499,7 @@ update (
 	role_expertise_prompt,
 	offer_expertise_prompt,
 	review_waits_for_payment,
+	pdf_reports,
 	manuscript_id_pattern
 ) on public.venues to authenticated;
 

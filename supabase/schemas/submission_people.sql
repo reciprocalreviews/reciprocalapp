@@ -354,6 +354,12 @@ begin
 	) then
 		raise exception 'The venue needs files that it takes' using errcode = 'RR051';
 	end if;
+	if _v.pdf_reports = 'acknowledge' and exists (
+		select from public.submission_files f
+		where f.draft = _draft and f.state = 'ready' and f.format = 'pdf' and f.acknowledged_at is null
+	) then
+		raise exception 'The reports on the PDFs have not been read' using errcode = 'RR067';
+	end if;
 
 	_externalid := public._next_manuscript_id(_v.id, _d.previous);
 	_transactions := public._charge_authors(

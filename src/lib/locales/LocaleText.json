@@ -353,6 +353,9 @@
             "AcceptRoleInvite": {
               "type": "string"
             },
+            "AcknowledgeReport": {
+              "type": "string"
+            },
             "AddCurrencyMinter": {
               "type": "string"
             },
@@ -1041,6 +1044,10 @@
             "ReorderRole": {
               "type": "string"
             },
+            "ReportsNotRead": {
+              "description": "RR067: the venue needs the reports on its PDFs to be read first.",
+              "type": "string"
+            },
             "RequestTokenReturn": {
               "type": "string"
             },
@@ -1378,6 +1385,8 @@
             "InviteAuthorNobody",
             "SubmissionDraftGone",
             "SubmissionDraftChanged",
+            "ReportsNotRead",
+            "AcknowledgeReport",
             "SubmissionIncomplete",
             "SubmissionPaymentsWrong",
             "SubmissionDuplicateAuthor",
@@ -8583,6 +8592,10 @@
                       ],
                       "type": "object"
                     },
+                    "read": {
+                      "description": "The box saying a PDF's report was read, at a venue that asks.",
+                      "type": "string"
+                    },
                     "replace": {
                       "type": "string"
                     },
@@ -8605,7 +8618,8 @@
                     "outdated",
                     "problem",
                     "leave",
-                    "kept"
+                    "kept",
+                    "read"
                   ],
                   "type": "object"
                 },
@@ -8706,6 +8720,9 @@
                     "questions": {
                       "type": "string"
                     },
+                    "reports": {
+                      "type": "string"
+                    },
                     "title": {
                       "type": "string"
                     },
@@ -8732,6 +8749,7 @@
                     "duplicates",
                     "tooMany",
                     "files",
+                    "reports",
                     "uploading",
                     "questions",
                     "payments",
@@ -11789,6 +11807,44 @@
                   ],
                   "type": "object"
                 },
+                "reports": {
+                  "additionalProperties": false,
+                  "description": "What the venue makes of the reports on authors' PDFs.",
+                  "properties": {
+                    "label": {
+                      "description": "The optional label to show above the select",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "An optional note to show below the select",
+                      "type": "string"
+                    },
+                    "option": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "acknowledge": {
+                          "type": "string"
+                        },
+                        "advice": {
+                          "type": "string"
+                        },
+                        "off": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "off",
+                        "advice",
+                        "acknowledge"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "option"
+                  ],
+                  "type": "object"
+                },
                 "required": {
                   "type": "string"
                 },
@@ -11809,6 +11865,7 @@
                 "tip",
                 "none",
                 "required",
+                "reports",
                 "formats",
                 "zip",
                 "reveals",
@@ -12092,11 +12149,27 @@
                   "type": "string"
                 },
                 "manual": {
-                  "description": "What a person has to check.",
-                  "items": {
-                    "type": "string"
+                  "additionalProperties": false,
+                  "description": "What a person has to check, to read it and to keep its authors' names from reviewers.",
+                  "properties": {
+                    "names": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "reading": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
                   },
-                  "type": "array"
+                  "required": [
+                    "reading",
+                    "names"
+                  ],
+                  "type": "object"
                 },
                 "names": {
                   "additionalProperties": false,
@@ -12122,6 +12195,10 @@
                     "firstPage"
                   ],
                   "type": "object"
+                },
+                "noNames": {
+                  "description": "Nothing was found, where a venue only asks about names.",
+                  "type": "string"
                 },
                 "none": {
                   "description": "Nothing was found.",
@@ -12185,6 +12262,7 @@
               "required": [
                 "checking",
                 "none",
+                "noNames",
                 "one",
                 "some",
                 "partial",

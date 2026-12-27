@@ -45,6 +45,7 @@ import type {
 	FileDownload,
 	PaperFile,
 	PaperFilesStatus,
+	PDFReportSetting,
 	FileKindID,
 	FileKindRow,
 	SubmissionQuestionID,
@@ -1530,6 +1531,10 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenueManuscriptIDPattern(id: VenueID, pattern: string | null) {
 		return this.updateVenue(id, { manuscript_id_pattern: pattern }, 'EditVenueManuscriptIDPattern');
+	}
+
+	async editVenuePDFReports(id: VenueID, reports: PDFReportSetting) {
+		return this.updateVenue(id, { pdf_reports: reports }, 'EditVenueHosting');
 	}
 
 	async editVenueReviewWaitsForPayment(id: VenueID, waits: boolean) {
@@ -4379,6 +4384,12 @@ export default class SupabaseCRUD extends CRUD {
 		return {};
 	}
 
+	async acknowledgeReport(id: SubmissionFileID, read: boolean): Promise<Result> {
+		const { error } = await this.client.rpc('acknowledge_report', { _file: id, _read: read });
+		if (error) return rpcError(this, error, 'AcknowledgeReport', FILE_ERRORS);
+		return {};
+	}
+
 	async allowNewFiles(submission: SubmissionID, allow: boolean): Promise<Result> {
 		const { error } = await this.client.rpc('allow_new_files', {
 			_submission: submission,
@@ -4477,7 +4488,8 @@ export default class SupabaseCRUD extends CRUD {
 				RR047: 'VenueReviewsElsewhere',
 				RR049: 'SubmissionDraftGone',
 				RR050: 'SubmissionDraftChanged',
-				RR051: 'SubmissionIncomplete'
+				RR051: 'SubmissionIncomplete',
+				RR067: 'ReportsNotRead'
 			});
 		const submission = stringField(data, 'submission_id');
 		if (submission === null) return { error: { message: this.locale.error.SubmitDraft } };

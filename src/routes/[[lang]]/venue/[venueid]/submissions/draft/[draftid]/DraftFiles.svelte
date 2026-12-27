@@ -3,10 +3,12 @@
 		DraftFile,
 		FileKindID,
 		FileKindRow,
+		PDFReportSetting,
 		ScholarID,
 		SubmissionDraftID
 	} from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
+	import Checkbox from '#lib/components/Checkbox.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import FileUpload from '#lib/components/FileUpload.svelte';
 	import PDFReport from '#lib/components/PDFReport.svelte';
@@ -25,6 +27,7 @@
 		kinds,
 		files,
 		people,
+		reports,
 		uploading = $bindable(0)
 	}: {
 		draft: SubmissionDraftID;
@@ -32,6 +35,8 @@
 		files: DraftFile[];
 		/** Who the draft says wrote the paper. */
 		people: DraftPerson[];
+		/** What the venue makes of the reports on PDFs */
+		reports: PDFReportSetting;
 		/** How many files are on their way. */
 		uploading?: number;
 	} = $props();
@@ -165,7 +170,19 @@
 					{check}
 					authors={kind.audience === 'assigned' ? authors : null}
 					testid="draft-file-report-{index}"
+					about={reports === 'off' ? 'names' : 'all'}
 				/>{/if}
+		{/if}
+		{#if reports === 'acknowledge' && file?.format === 'pdf'}
+			<!-- The report has to be there to have been read, but not to have found nothing, or even
+			     to have worked. -->
+			<Checkbox
+				on={file.acknowledged}
+				active={!busy[kind.id] && (file.acknowledged || checks[kind.id]?.result !== undefined)}
+				change={(on) => db().acknowledgeReport(file.id, on)}
+				label={(l) => l.page.submissionDraft.files.read}
+				testid="draft-file-read-{index}"
+			/>
 		{/if}
 		<Tip border={false}>
 			{takes(kind)}
