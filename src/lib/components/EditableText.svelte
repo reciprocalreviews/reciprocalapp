@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import TextField from './TextField.svelte';
 	import { handle } from '../../routes/feedback.svelte';
@@ -14,6 +14,8 @@
 		valid?: undefined | ((text: string) => undefined | ((l: LocaleText) => string));
 		edit: (text: string) => Promise<Result>;
 		testid?: string;
+		/** How to show the text while it isn't being edited, instead of in the field itself. */
+		display?: Snippet;
 	};
 
 	let {
@@ -22,7 +24,8 @@
 		edit,
 		valid = undefined,
 		inline = true,
-		testid = undefined
+		testid = undefined,
+		display = undefined
 	}: Props = $props();
 
 	/** Reading the text, editing it, or waiting on the write that saves it. `saving` is a
@@ -134,16 +137,20 @@
 		testid={testid ? `${testid}-toggle` : undefined}
 		action={toggle}
 	></Button>
-	<TextField
-		{strings}
-		{inline}
-		{valid}
-		bind:text
-		active={mode === 'editing'}
-		bind:view={field}
-		done={blurred}
-		{testid}
-	/>
+	{#if display && mode === 'view'}
+		<div class="display">{@render display()}</div>
+	{:else}
+		<TextField
+			{strings}
+			{inline}
+			{valid}
+			bind:text
+			active={mode === 'editing'}
+			bind:view={field}
+			done={blurred}
+			{testid}
+		/>
+	{/if}
 </div>
 
 <style>
@@ -152,6 +159,11 @@
 		flex-direction: row;
 		gap: var(--spacing);
 		align-items: baseline;
+	}
+
+	.display {
+		flex: 1;
+		min-width: 0;
 	}
 
 	.editable.inline {

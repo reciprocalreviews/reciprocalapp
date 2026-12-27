@@ -1782,7 +1782,6 @@ export type LocaleText = {
 				submissionTypes: string;
 				missingCompensation: string;
 				noDescription: string;
-				description: string;
 				allVolunteers: string;
 				/** Precedes the venue's admins, with mailto links: questions about the venue go
 				 * to them, not the platform's stewards. Takes {title}, the venue's short name. */

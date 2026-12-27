@@ -6,10 +6,12 @@ This document describes the implementation of the Reciprocal Reviews platform �
 
 ## Stack
 
-Production runtime dependencies are deliberately small. Only four libraries ship to the browser:
+Production runtime dependencies are deliberately small. Only these libraries ship to the browser:
 
 - `@supabase/ssr` and `@supabase/supabase-js` — Supabase client (auth, Postgres, Realtime)
-- `marked` — Markdown rendering for rich text fields
+- `marked` — Markdown in the site's own wording (`Text.svelte`)
+- `markdown-it` — Markdown that people write (`Prose.svelte`; see [Text people write](#text-people-write))
+- `prosemirror-model` — the document a rich text editor holds, and what it converts to and from Markdown. Only [document.ts](src/lib/markdown/document.ts) uses it, and no page loads that yet
 - `pdfjs-dist` — reads authors' PDFs to report on them, and is large, so it loads only when a PDF is checked. We use its `legacy` build, because the standard one needs browser features only months old
 
 Everything else is build- or test-time tooling. The full set:
@@ -898,7 +900,7 @@ Keep it a **static** import. A dynamic `import()` is not in the root layout's st
 
 Every string passes through [interpolate.ts](src/lib/locales/interpolate.ts) — the one choke point — which makes two replacements in order: `$name` from the locale's own `shorthand` table, then `{name}` from the caller's `inputs`. An unrecognized key is left literally as `$name` or `{name}`, so a missing string shows up as a visible placeholder rather than a hole in a sentence.
 
-`<Text markdown>` renders its result through `marked` and `{@html}`, and `marked` passes raw HTML through untouched. That makes an input _markup_, not text — and several inputs are authored by users: `venue.description`, `proposal.title`, `proposal.url`, `venue.review_system_url`. The last is also constrained in the database (`venues_review_system_url_check`: http(s) only, with no whitespace, parentheses, angle brackets, quotes or backslashes), because it is substituted into a markdown link destination, where escaping alone can't stop a `)` from ending the link early. Before this was addressed, a venue description of `<img src=x onerror=…>` executed for every visitor to that venue.
+`<Text markdown>` renders its result through `marked` and `{@html}`, and `marked` passes raw HTML through untouched. That makes an input _markup_, not text — and several inputs are authored by users: `proposal.title`, `proposal.url`, `venue.review_system_url`. The last is also constrained in the database (`venues_review_system_url_check`: http(s) only, with no whitespace, parentheses, angle brackets, quotes or backslashes), because it is substituted into a markdown link destination, where escaping alone can't stop a `)` from ending the link early. Venue descriptions used to be an input too, and are now shown by `Prose` instead. Before this was addressed, a venue description of `<img src=x onerror=…>` executed for every visitor to that venue.
 
 So **inputs are escaped by default in the markdown path**. A value that genuinely is markup the platform generated must say so by arriving as `Html` from [html.ts](src/lib/locales/html.ts):
 
@@ -915,9 +917,23 @@ So **inputs are escaped by default in the markdown path**. A value that genuinel
 - **Shorthand is not escaped.** It is authored in the locale file beside the strings that use it, and `$delete` is `✖`.
 - **Escaping is skipped in the plain-text path**, where Svelte escapes the interpolated result itself. Doing both would double-encode and show the reader a literal `&lt;`.
 - **Both passes use function replacers**, so a `$1` or `$&` in a substituted value is inserted literally, and a `{name}` inside one is never re-scanned.
-- **Markdown in an input survives, so links are checked after rendering.** Escaping neutralizes HTML but deliberately keeps an input's markdown (a venue's description has links), so `[A-12](javascript:…)` in a manuscript ID still rendered as a live link. `Text` passes `marked`'s output through `safeLinks` ([html.ts](src/lib/locales/html.ts)), which drops any `href` or `src` that is not `http(s):`, `mailto:` or on-site (`/`, `#`, `?`), reading the scheme as a browser does, ignoring control characters.
+- **Markdown in an input survives, so links are checked after rendering.** Escaping neutralizes HTML but deliberately keeps an input's markdown, so `[A-12](javascript:…)` in a manuscript ID still rendered as a live link. `Text` passes `marked`'s output through `safeLinks` ([html.ts](src/lib/locales/html.ts)), which drops any `href` or `src` that is not `http(s):`, `mailto:` or on-site (`/`, `#`, `?`), reading the scheme as a browser does, ignoring control characters.
 
 The current holder of an `html()` exemption is [tokenChip.ts](src/lib/components/tokenChip.ts), which renders the review-token chip as a string so it can sit inside a localized sentence — something `<Text>` cannot do with a component. It duplicates `Tokens.svelte`'s markup deliberately; the two share class names defined once in the global block in `app.html`, because Svelte's scoped styles never reach `{@html}` content. **Change one and change the other.**
+
+## Text people write
+
+Text a person formats, such as a venue's description and later reviews, messages and letters ([#59](https://github.com/reciprocalreviews/reciprocalapp/issues/59)), is stored as Markdown and shown with [Prose.svelte](src/lib/components/Prose.svelte). Use `Text` or `Paragraph` for the site's own wording, which may contain markup we wrote, and `Prose` for anything someone typed.
+
+**One format.** [format.ts](src/lib/markdown/format.ts) is the only definition of what that Markdown means. The page that shows a text and the converter an editor uses both read it there, so they can't disagree. It is CommonMark, with these differences:
+
+- Raw HTML, images, tables, strikethrough, footnotes and reference links stay as the characters typed. Nothing a person writes can add markup or make a reader's browser contact another site.
+- A line break is a line break.
+- Links must be `http(s):` or `mailto:`, checked by `isSafeLink`, and carry `rel="noreferrer nofollow"`, because the address of the page a link was followed from could say what someone was reading. On-site paths like `/venue/x` aren't links.
+- Emphasis looks only at the spaces around it, not punctuation, so `**“so”**he` is bold. CommonMark's rule also breaks emphasis in languages written without spaces.
+- `Prose` takes the level of the heading a text sits `under` and starts the text's own headings one below, which keeps the page's outline intact.
+
+**Converting.** [document.ts](src/lib/markdown/document.ts) turns Markdown into a ProseMirror document and back. `serialize(doc, original)` returns `original` untouched when nobody changed the document, and otherwise writes one standard style. The unit tests hold it to that with thousands of generated documents: no text, link or bold is ever lost. The one exception is italics that overlap bold inside a single word, which Markdown can't always express, so the converter gives up the italics rather than show stray asterisks. We wrote this converter because `prosemirror-markdown` merges neighboring lists and turns line breaks into spaces.
 
 ## Global context
 

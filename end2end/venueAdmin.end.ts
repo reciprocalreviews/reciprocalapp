@@ -15,6 +15,64 @@ const SECOND_MINTER_EMAIL = SEED.scholars.r2.email;
 const NON_EDITOR_EMAIL = SEED.scholars.outsider.email;
 const EDITOR_ID = SEED.scholars.editor.id;
 
+test('a venue description shows its formatting, and no more than that', async ({
+	page,
+	context
+}) => {
+	const original = sql(`select description from public.venues where id = '${VENUE_ID}';`);
+	const lines = [
+		'# Scope',
+		'',
+		'We publish **“careful”**work.',
+		'See [our policy](https://example.org/policy) or [this](javascript:alert).',
+		'',
+		'- one',
+		'- two',
+		'',
+		'![logo](https://images.example/logo.png) <b>x</b>'
+	];
+	sql(
+		`update public.venues set description = array_to_string(array[${lines.map((line) => `'${line}'`).join(',')}], chr(10)) where id = '${VENUE_ID}';`
+	);
+	const elsewhere: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('images.example')) elsewhere.push(request.url());
+	});
+
+	/** What visitors and admins both see. */
+	async function check() {
+		const main = page.getByRole('main');
+		await expect(main.getByRole('heading', { level: 2, name: 'Scope' })).toBeVisible();
+		await expect(main.locator('strong', { hasText: '“careful”' })).toBeVisible();
+		await expect(main.locator('li', { hasText: /^one$/ })).toBeVisible();
+		await expect(main.getByRole('link', { name: 'our policy' })).toHaveAttribute(
+			'rel',
+			/noreferrer/
+		);
+		await expect(main.getByText('[this](javascript:alert)')).toBeVisible();
+		await expect(main.getByText('<b>x</b>')).toBeVisible();
+		await expect(main.getByRole('img', { name: 'logo' })).toHaveCount(0);
+	}
+
+	try {
+		await page.goto(`/venue/${VENUE_PATH}`);
+		await check();
+
+		await login(EDITOR_EMAIL, page, context);
+		await page.goto(`/venue/${VENUE_PATH}`);
+		await page.waitForLoadState('networkidle');
+		await check();
+		// Editing starts from the Markdown itself.
+		await page.getByTestId('venue-description-toggle').click();
+		await expect(page.getByTestId('venue-description')).toHaveValue(lines.join('\n'));
+		expect(elsewhere).toEqual([]);
+	} finally {
+		sql(
+			`update public.venues set description = '${original.replace(/'/g, "''")}' where id = '${VENUE_ID}';`
+		);
+	}
+});
+
 test('editor edits venue title, description, and URL', async ({ page, context }) => {
 	// Snapshot the original values so we can restore them at the end — keeps
 	// manual exploration after an e2e run from finding a venue with the
