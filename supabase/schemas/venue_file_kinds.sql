@@ -40,11 +40,18 @@ create table if not exists public.venue_file_kinds (
 	-- The presentation order; lower rank is shown first
 	rank integer not null constraint venue_file_kinds_rank_check check (rank>=0),
 	created_at timestamp with time zone default now() not null,
-	constraint venue_file_kinds_venue_rank_unique unique (venueid, rank)
+	-- No longer asked for, but kept because papers have files of this kind
+	retired boolean not null default false
 );
 
+create unique index venue_file_kinds_venue_rank_index on public.venue_file_kinds using btree (venueid, rank)
+where
+	not retired;
+
 -- Two kinds of the same name would download under the same name.
-create unique index venue_file_kinds_name_index on public.venue_file_kinds using btree (venueid, lower(btrim(name)));
+create unique index venue_file_kinds_name_index on public.venue_file_kinds using btree (venueid, lower(btrim(name)))
+where
+	not retired;
 
 --------------------------------------
 -- Security
@@ -61,8 +68,7 @@ from
 grant
 select
 ,
-	insert,
-	delete on table public.venue_file_kinds to authenticated;
+	insert on table public.venue_file_kinds to authenticated;
 
 -- Not venueid, which would move a kind to another venue.
 grant
@@ -88,7 +94,38 @@ create policy "only admins can update file kinds" on public.venue_file_kinds
 for update
 	to authenticated using (public.isAdmin (venueid));
 
-create policy "only admins can delete file kinds" on public.venue_file_kinds for DELETE to authenticated using (public.isAdmin (venueid));
-
 alter publication supabase_realtime
 add table venue_file_kinds;
+
+-- Stop asking for a kind. Drafts lose their file of it. One that papers have is retired, so that
+-- their files keep a name and an audience.
+create or replace function public.remove_file_kind (_kind uuid) returns void language plpgsql security definer
+set
+	search_path='' as $function$
+declare
+	_venue uuid;
+begin
+	select venueid into _venue from public.venue_file_kinds where id = _kind for update;
+	if not found or not public.isAdmin(_venue) then
+		raise exception 'Only this venue''s admins can change the files it takes' using errcode = 'RR006';
+	end if;
+	delete from public.submission_files where kind = _kind and draft is not null;
+	if exists (select from public.submission_files where kind = _kind) then
+		update public.venue_file_kinds set retired = true where id = _kind;
+	else
+		delete from public.venue_file_kinds where id = _kind;
+	end if;
+end;
+$function$;
+
+alter function public.remove_file_kind (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.remove_file_kind (uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.remove_file_kind (uuid) to authenticated;

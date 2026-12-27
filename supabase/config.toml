@@ -300,6 +300,14 @@ verify_jwt = false
 import_map = "./functions/orcid/deno.json"
 entrypoint = "./functions/orcid/index.ts"
 
+[functions.files]
+enabled = true
+# Off so that browsers with either format of public key get through. The function asks the
+# database, as its caller, before it signs anything.
+verify_jwt = false
+import_map = "./functions/files/deno.json"
+entrypoint = "./functions/files/index.ts"
+
 [functions.remind]
 enabled = true
 verify_jwt = false
@@ -361,6 +369,8 @@ schema_paths = [
     # After emails.sql, which declares private.get_secret, and after scholars.sql,
     # which it has a foreign key to.
     "./schemas/orcid_profiles.sql",
+    # After emails.sql, for the same reason, and after submission_drafts.sql.
+    "./schemas/submission_files.sql",
     "./schemas/audit_log.sql",
     "./schemas/reconciliations.sql",
     "./schemas/erasures.sql",

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { login } from '../src/routes/login';
-import { SEED, settingsPath, sql } from './test-utils';
+import { PDF, SEED, settingsPath, sql } from './test-utils';
 
 // Writing up a paper for a venue that reviews papers here (#291). Who may read a draft is the
 // database's rule (supabase/tests/rls/submission_drafts_rls.sql); this checks that the form
@@ -104,6 +105,52 @@ test.describe('submission drafts', () => {
 		await page.getByTestId('draft-retry').click();
 		await saved(page);
 		expect(stored('title')).toBe('Written on a train');
+	});
+
+	test('an author uploads, opens, replaces and removes a file', async ({ page, context }) => {
+		await login(AUTHOR.email, page, context);
+		await startDraft(page);
+		const input = page.getByTestId('draft-file-input-0');
+		const name = page.getByTestId('draft-file-name-0');
+
+		// Refused here, before anything is sent, and by the server, which reads what arrives.
+		await input.setInputFiles({ ...PDF, name: 'paper.html' });
+		await expect(page.getByTestId('draft-file-problem-0')).toBeVisible();
+		await input.setInputFiles({ ...PDF, name: 'page.pdf', buffer: Buffer.from('<script>') });
+		await expect(page.getByText("contents don't match its name")).toBeVisible();
+		await expect(name).toHaveCount(0);
+
+		await input.setInputFiles(PDF);
+		await expect(name).toHaveText(PDF.name);
+		await expect(page.getByTestId('draft-file-problem-0')).toHaveCount(0);
+		await expect(page.getByTestId('draft-problem-files')).toHaveCount(0);
+
+		const waiting = page.waitForEvent('download');
+		await page.getByTestId('draft-file-download-0').click();
+		const download = await waiting;
+		expect(download.suggestedFilename()).toBe(PDF.name);
+		expect(readFileSync(await download.path())).toEqual(PDF.buffer);
+		expect(sql(`select count(*) from public.file_downloads where scholar = '${AUTHOR.id}'`)).toBe(
+			'1'
+		);
+
+		await input.setInputFiles({ ...PDF, name: 'Second.pdf' });
+		await expect(name).toHaveText('Second.pdf');
+		await page.getByTestId('draft-file-remove-0').click();
+		await page.getByRole('button', { name: 'Remove this file?' }).click();
+		await expect(name).toHaveCount(0);
+		await expect(page.getByTestId('draft-problem-files')).toBeVisible();
+	});
+
+	test('losing the connection during an upload says so', async ({ page, context }) => {
+		await login(AUTHOR.email, page, context);
+		await startDraft(page);
+		await page.route('**/object/upload/sign/**', (route) => route.abort());
+		await page.getByTestId('draft-file-input-0').setInputFiles(PDF);
+		await expect(page.getByText('Unable to upload the file')).toBeVisible();
+		await page.unroute('**/object/upload/sign/**');
+		await page.getByTestId('draft-file-input-0').setInputFiles(PDF);
+		await expect(page.getByTestId('draft-file-name-0')).toHaveText(PDF.name);
 	});
 
 	test('an admin adds, orders and removes a question', async ({ page, context }) => {

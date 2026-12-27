@@ -115,7 +115,7 @@ describe('draftProblems', () => {
 		submissionType: 't',
 		people: [person('me', 3), person('you', 2), person(null, 0, 'x@y.zz')]
 	};
-	const context = { questions: [], cost: 5, submitter: 'me', balance: 3 };
+	const context = { questions: [], kinds: [], files: [], cost: 5, submitter: 'me', balance: 3 };
 	test('a complete draft has none', () => {
 		expect(draftProblems(complete, context)).toEqual([]);
 	});
@@ -132,10 +132,11 @@ describe('draftProblems', () => {
 				{
 					...context,
 					balance: 4,
+					kinds: [{ id: 'k', required: true, formats: ['pdf'], max_mb: 1 }],
 					questions: [{ id: 'q', kind: 'text', options: [], required: true }]
 				}
 			)
-		).toEqual(['type', 'title', 'abstract', 'people', 'questions', 'tokens']);
+		).toEqual(['type', 'title', 'abstract', 'people', 'files', 'questions', 'tokens']);
 	});
 	test('the same person twice, by account or by address', () => {
 		const twice = [person('me', 5), person('me')];

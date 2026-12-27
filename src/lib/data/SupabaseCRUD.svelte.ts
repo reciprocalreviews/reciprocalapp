@@ -16,7 +16,14 @@ import type { Database } from '#data/database.js';
 import { dedupeAddresses } from './addresses';
 import { allRows } from './allRows';
 import { eqFilter, inFilter } from './postgrestFilter';
-import type { AuthError, PostgrestError, QueryData, SupabaseClient } from '@supabase/supabase-js';
+import {
+	FunctionsHttpError,
+	type AuthError,
+	type PostgrestError,
+	type QueryData,
+	type SupabaseClient
+} from '@supabase/supabase-js';
+import { fileAddress, sendFile } from './fileTransfer';
 import type {
 	AssignmentID,
 	AssignmentRow,
@@ -30,9 +37,11 @@ import type {
 	PreferenceLevelRow,
 	DeclineReasonID,
 	SubmissionDraftID,
+	SubmissionFileID,
 	SubmissionAnswerRow,
 	SubmissionDraftRow,
 	FileFormat,
+	DraftFile,
 	FileKindID,
 	FileKindRow,
 	SubmissionQuestionID,
@@ -291,6 +300,15 @@ export function rpcErrorKey(
 	const code = error?.code;
 	return (code !== undefined && map[code]) || fallback;
 }
+
+/** Why the `files` edge function, or the database function it asked, refused. */
+const FILE_ERRORS: Record<string, keyof Locale['error']> = {
+	RR049: 'SubmissionDraftGone',
+	RR060: 'FileNotTaken',
+	RR061: 'TooManyUploads',
+	RR062: 'FileGone',
+	mismatch: 'FileMismatch'
+};
 
 /** Why a change to a paper's authors was refused. */
 const AUTHOR_CHANGE_ERRORS: Record<string, keyof Locale['error']> = {
@@ -1892,8 +1910,17 @@ export default class SupabaseCRUD extends CRUD {
 	async getVenueFileKinds(venue: VenueID): Promise<ReadResult<FileKindRow[] | null>> {
 		return this.rows(
 			'LoadFileKind',
-			this.client.from('venue_file_kinds').select('*').eq('venueid', venue).order('rank')
+			this.client
+				.from('venue_file_kinds')
+				.select('*')
+				.eq('venueid', venue)
+				.eq('retired', false)
+				.order('rank')
 		);
+	}
+
+	async getDraftFiles(draft: SubmissionDraftID): Promise<ReadResult<DraftFile[] | null>> {
+		return this.rows('LoadDraftFiles', this.client.rpc('draft_files', { _draft: draft }));
 	}
 
 	async getVenueSubmissionQuestions(
@@ -4276,8 +4303,55 @@ export default class SupabaseCRUD extends CRUD {
 	}
 
 	async deleteFileKind(id: FileKindID): Promise<Result> {
-		const { error } = await this.client.from('venue_file_kinds').delete().eq('id', id);
+		const { error } = await this.client.rpc('remove_file_kind', { _kind: id });
 		return this.errorOrEmpty('DeleteFileKind', error);
+	}
+
+	/** Ask the `files` edge function for something, returning its answer as JSON. */
+	private async askFiles(
+		body: Record<string, unknown>,
+		fallback: keyof Locale['error']
+	): Promise<Result<unknown>> {
+		const { data, error } = await this.client.functions.invoke('files', { body });
+		if (!error) return { data };
+		const refusal: unknown =
+			error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+		console.error(error, refusal);
+		const code = stringField(refusal, 'code');
+		return this.error((code !== null && FILE_ERRORS[code]) || fallback);
+	}
+
+	async uploadDraftFile(
+		draft: SubmissionDraftID,
+		kind: FileKindID,
+		file: File,
+		onProgress: (sent: number) => void
+	): Promise<Result> {
+		const { data, error } = await this.askFiles(
+			{ action: 'start', draft, kind, name: file.name, size: file.size },
+			'UploadFile'
+		);
+		if (error) return { error };
+		const id = stringField(data, 'file');
+		const link = stringField(data, 'link');
+		const type = stringField(data, 'type');
+		if (id === null || link === null || type === null) return this.error('UploadFile');
+		if (!(await sendFile(link, type, file, onProgress))) return this.error('UploadFile');
+		const { error: refused } = await this.askFiles({ action: 'finish', file: id }, 'UploadFile');
+		return refused ? { error: refused } : {};
+	}
+
+	async removeDraftFile(id: SubmissionFileID): Promise<Result> {
+		const { error } = await this.client.rpc('remove_draft_file', { _file: id });
+		if (error) return rpcError(this, error, 'RemoveFile', FILE_ERRORS);
+		return {};
+	}
+
+	async getFileAddress(id: SubmissionFileID): Promise<Result<string>> {
+		const { data, error } = await this.askFiles({ action: 'download', file: id }, 'OpenFile');
+		if (error) return { error };
+		const link = stringField(data, 'link');
+		return link === null ? this.error('OpenFile') : { data: fileAddress(link) };
 	}
 
 	async createSubmissionDraft(venue: VenueID): Promise<Result<SubmissionDraftID>> {

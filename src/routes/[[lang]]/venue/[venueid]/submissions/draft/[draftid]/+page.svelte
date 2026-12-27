@@ -29,6 +29,8 @@
 				submissionTypes={data.submissionTypes}
 				priorSubmissions={data.priorSubmissions}
 				questions={data.questions}
+				kinds={data.kinds}
+				files={data.files}
 				submitter={data.scholar.id}
 				funds={data.funds}
 			/>

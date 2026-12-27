@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { asScholar, SEED, sql } from './test-utils';
+import { PDF, asScholar, SEED, sql } from './test-utils';
 
 // Submitting a draft to a venue that reviews papers here (#291), and what each person then sees
 // of it. Who may do and read what is the database's rule (supabase/tests/rls/submit_draft_rls.sql);
@@ -80,6 +80,8 @@ test.describe('submitting a paper reviewed here', () => {
 		await page.getByTestId('draft-answer-0').selectOption({ index: 1 });
 		await page.getByTestId('draft-answer-1').fill('In our archive');
 		await page.getByTestId('draft-answer-2').check();
+		await expect(page.getByTestId('draft-problem-files')).toBeVisible();
+		await page.getByTestId('draft-file-input-0').setInputFiles(PDF);
 		await expect(page.getByTestId('draft-problems')).toHaveCount(0);
 
 		// Someone without an account, then someone with one, moved ahead of them.
@@ -110,6 +112,11 @@ test.describe('submitting a paper reviewed here', () => {
 		await expect(page.getByTestId('submission-answers')).toContainText('Agreed');
 		await expect(page.getByTestId('submission-externalid')).toHaveCount(0);
 		expect(held()).toBe(2);
+		expect(
+			sql(
+				`select f.original_name || f.version from public.submission_files f join public.submissions s on s.id = f.submission where s.venue = '${VENUE.id}'`
+			)
+		).toBe(`${PDF.name}1`);
 		expect(sql(`select count(*) from public.submission_drafts where venue = '${VENUE.id}'`)).toBe(
 			'0'
 		);

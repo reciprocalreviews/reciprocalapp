@@ -599,6 +599,7 @@
 				"drafts": "Drafts",
 				"details": "Details",
 				"authors": "Authors",
+				"files": "Files",
 				"questions": "Questions from this venue",
 				"payment": "Payment",
 				"submit": "Submit"
@@ -620,6 +621,8 @@
 				"people": "Give a name and email address for each author without an account.",
 				"duplicates": "List each author only once.",
 				"tooMany": "List {count} authors or fewer.",
+				"files": "Add this venue's required files, in a format and size it takes.",
+				"uploading": "Wait for your files to finish uploading.",
 				"questions": "Answer this venue's required questions.",
 				"payments": "Make the payments add up to the cost. They add up to {sum} of {cost} tokens.",
 				"tokens": "Get enough tokens for your share.",
@@ -660,6 +663,24 @@
 					"label": "affiliation (optional)",
 					"placeholder": "affiliation"
 				}
+			},
+			"files": {
+				"takes": "{formats}, up to {size} MB.",
+				"audience": {
+					"editors": "Only editors and admins can open it.",
+					"assigned": "Everyone assigned to your paper can open it, including reviewers."
+				},
+				"choose": "Choose file",
+				"replace": "Replace",
+				"uploading": "Uploading {name}, {percent}%",
+				"checking": "Checking {name}…",
+				"outdated": "This venue no longer takes files like this one. Replace or remove it.",
+				"problem": {
+					"format": "This venue doesn't take that format here.",
+					"large": "That file is over {size} MB.",
+					"empty": "That file is empty."
+				},
+				"leave": "A file is still uploading and won't be added. Leave anyway?"
 			},
 			"audience": {
 				"editors": "Only editors and admins will see your answer.",
@@ -710,6 +731,15 @@
 					"label": "✕",
 					"tip": "Remove this author"
 				},
+				"download": {
+					"label": "Download",
+					"tip": "Download this file"
+				},
+				"removeFile": {
+					"label": "Remove",
+					"tip": "Remove this file from your draft",
+					"warn": "Remove this file?"
+				},
 				"submit": {
 					"label": "Submit",
 					"tip": "Submit this paper for review",
@@ -726,9 +756,8 @@
 				"notFound": "This draft doesn't exist, or isn't yours.",
 				"notLoaded": "Unable to load your drafts.",
 				"notHosting": "This venue has stopped reviewing papers here, so this draft can't be submitted. You can still read, change or delete it.",
-				"noFiles": "Uploading the paper itself isn't ready yet. Submitting sends only what's on this page.",
 				"remaining": "Before you can submit:",
-				"ready": "Ready to submit. You can't change the authors, abstract or answers afterwards.",
+				"ready": "Ready to submit. You can't change the authors, files, abstract or answers afterwards.",
 				"waits": "Your co-authors will be emailed to approve their payments. Review starts once everyone has paid.",
 				"questionsChanged": "This venue just changed its questions. Check your answers, then submit again."
 			}
@@ -3535,7 +3564,7 @@
 				"delete": {
 					"label": "Delete",
 					"tip": "Stop asking for this file",
-					"warn": "Delete this file?"
+					"warn": "Delete this file? Drafts lose theirs, but submitted papers keep it."
 				}
 			}
 		},
@@ -3856,6 +3885,14 @@
 		"CreateFileKind": "Unable to add the file",
 		"EditFileKind": "Unable to change the file",
 		"DeleteFileKind": "Unable to delete the file",
+		"LoadDraftFiles": "Unable to load this draft's files.",
+		"UploadFile": "Unable to upload the file. Check your connection, then try again.",
+		"OpenFile": "Unable to open the file",
+		"RemoveFile": "Unable to remove the file",
+		"FileNotTaken": "This venue doesn't take that file. Check its format and size.",
+		"TooManyUploads": "Too many of your uploads are unfinished. Try again tomorrow.",
+		"FileGone": "This file was replaced or removed. Reload to see the latest.",
+		"FileMismatch": "That file's contents don't match its name, so it wasn't added. Export it again, then upload the new copy.",
 		"CreateSubmissionQuestion": "Unable to add the question",
 		"EditSubmissionQuestion": "Unable to change the question",
 		"DeleteSubmissionQuestion": "Unable to delete the question",

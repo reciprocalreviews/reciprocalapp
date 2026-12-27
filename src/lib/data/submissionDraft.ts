@@ -1,5 +1,7 @@
 import type { Database } from '#data/database.js';
 import type {
+	DraftFile,
+	FileKindRow,
 	ScholarID,
 	SubmissionID,
 	SubmissionQuestionRow,
@@ -7,6 +9,7 @@ import type {
 } from '#data/types.js';
 import { validEmail } from '../validation';
 import type { ListedAuthor } from './CRUD';
+import { filesComplete } from './fileKinds';
 
 type DraftRow = Database['public']['Tables']['submission_drafts']['Row'];
 
@@ -177,6 +180,7 @@ export type DraftProblem =
 	| 'people'
 	| 'duplicates'
 	| 'tooMany'
+	| 'files'
 	| 'questions'
 	| 'payments'
 	| 'tokens'
@@ -186,6 +190,8 @@ export function draftProblems(
 	fields: DraftFields,
 	context: {
 		questions: Pick<SubmissionQuestionRow, 'id' | 'kind' | 'options' | 'required'>[];
+		kinds: Pick<FileKindRow, 'id' | 'required' | 'formats' | 'max_mb'>[];
+		files: Pick<DraftFile, 'kind' | 'format' | 'size'>[];
 		cost: number;
 		submitter: ScholarID;
 		/** How many of the venue's tokens the submitter has. */
@@ -209,6 +215,7 @@ export function draftProblems(
 		],
 		['duplicates', new Set(named).size !== named.length],
 		['tooMany', people.length > MOST_AUTHORS],
+		['files', !filesComplete(context.kinds, context.files)],
 		[
 			'questions',
 			context.questions.some(

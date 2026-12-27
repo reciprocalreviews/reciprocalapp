@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { asScholar, SEED, sql } from './test-utils';
+import { asScholar, SEED, sql, addManuscript } from './test-utils';
 
 // An author changing who wrote a submitted paper, and withdrawing one (#291). The rules are the
 // database's (supabase/tests/rls/author_changes_rls.sql and withdraw_submission_rls.sql).
@@ -30,6 +30,7 @@ function submit(title: string): string {
 	const draft = sql(
 		`with d as (insert into public.submission_drafts (venue, creator, submission_type, title, abstract, people, answers) values ('${VENUE.id}', '${AUTHOR.id}', '${TYPE}', '${title}', 'Abstract.', '${people}', ${answers}) returning id) select id from d`
 	);
+	addManuscript(draft);
 	asScholar(AUTHOR.id, `select public.submit_draft('${draft}', 1)`);
 	return sql(
 		`select id from public.submissions where venue = '${VENUE.id}' and title = '${title}'`

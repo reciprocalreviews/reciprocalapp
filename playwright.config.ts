@@ -20,8 +20,9 @@ const config: PlaywrightTestConfig = {
 		// `npm run preview` never ran and Playwright sat here until the timeout
 		// below expired. CI was unaffected because its variant excluded the edge
 		// runtime, which meant the local suite was broken for ten minutes at a time
-		// while CI stayed green. `start:test` therefore excludes edge-runtime
-		// everywhere, and nothing in end2end/ needs it: every email assertion reads
+		// while CI stayed green. `start:test` therefore serves functions itself, in the
+		// background, which uploading files needs (#292). global-setup.ts has them refuse
+		// the database, so no test sends mail or reads ORCID: every email assertion reads
 		// the `emails` table directly with the `sql()` helper (the verification
 		// token is pulled out of `emails.args`), never a delivered message, and
 		// `send_email()`'s pg_net POST is best effort and never rolls back its caller.

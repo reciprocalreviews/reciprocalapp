@@ -65,6 +65,9 @@ export type SubmissionQuestionRow = Tables['submission_questions']['Row'];
 export type SubmissionQuestionID = SubmissionQuestionRow['id'];
 export type FileKindRow = Tables['venue_file_kinds']['Row'];
 export type FileKindID = FileKindRow['id'];
+/** A file in one of the caller's drafts. */
+export type DraftFile = Database['public']['Functions']['draft_files']['Returns'][number];
+export type SubmissionFileID = DraftFile['id'];
 export type FileFormat = Database['public']['Enums']['file_format'];
 export type SubmissionQuestionKind = Database['public']['Enums']['submission_question_kind'];
 export type SubmissionDraftRow = Tables['submission_drafts']['Row'];

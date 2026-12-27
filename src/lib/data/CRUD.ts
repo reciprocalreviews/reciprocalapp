@@ -47,8 +47,10 @@ import {
 	type DeclineReasonID,
 	type SubmissionAnswerRow,
 	type SubmissionDraftID,
+	type SubmissionFileID,
 	type SubmissionDraftRow,
 	type FileFormat,
+	type DraftFile,
 	type FileKindID,
 	type FileKindRow,
 	type SubmissionQuestionID,
@@ -940,6 +942,7 @@ export default abstract class CRUD {
 		kinds: FileKindRow[],
 		direction: -1 | 1
 	): Promise<Result>;
+	/** Stop asking for a kind. Drafts lose their file of it; submitted papers keep theirs. */
 	abstract deleteFileKind(id: FileKindID): Promise<Result>;
 
 	// Papers being written up for a venue that reviews here. Only ever the caller's own.
@@ -953,6 +956,17 @@ export default abstract class CRUD {
 		fields: DraftFields
 	): Promise<Result<Pick<SubmissionDraftRow, 'revision' | 'updated_at'> | 'stale'>>;
 	abstract deleteSubmissionDraft(id: SubmissionDraftID): Promise<Result>;
+	/** Put a file in a draft, in place of any it has of that kind. `onProgress` hears how much has
+	 * been sent, from 0 to 1. */
+	abstract uploadDraftFile(
+		draft: SubmissionDraftID,
+		kind: FileKindID,
+		file: File,
+		onProgress: (sent: number) => void
+	): Promise<Result>;
+	abstract removeDraftFile(id: SubmissionFileID): Promise<Result>;
+	/** An address that downloads a file, for a minute. Asking for one is logged as a download. */
+	abstract getFileAddress(id: SubmissionFileID): Promise<Result<string>>;
 	/** Submit a draft as it was last saved, which `revision` and `fields` describe: charge its
 	 * authors, number it and assign its editor. Deletes the draft and returns the submission. */
 	abstract submitDraft(
@@ -1536,6 +1550,8 @@ export default abstract class CRUD {
 	abstract getSubmissionDraft(
 		id: SubmissionDraftID
 	): Promise<ReadResult<SubmissionDraftRow | null>>;
+	/** The files in one of the caller's drafts. */
+	abstract getDraftFiles(draft: SubmissionDraftID): Promise<ReadResult<DraftFile[] | null>>;
 	abstract getVenueDeclineReasons(venue: VenueID): Promise<ReadResult<DeclineReasonRow[] | null>>;
 
 	abstract getVenueVolunteers(venue: VenueID): Promise<ReadResult<VenueVolunteer[] | null>>;
