@@ -346,6 +346,9 @@ schema_paths = [
     "./schemas/emails.sql",
     "./schemas/email_verifications.sql",
     "./schemas/author_invitations.sql",
+    "./schemas/author_changes.sql",
+    # After author_changes.sql, whose open requests a withdrawal cancels.
+    "./schemas/withdrawals.sql",
     # After emails.sql and notification_settings.sql, whose tables and predicate its
     # functions use.
     "./schemas/volunteer_digests.sql",

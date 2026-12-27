@@ -2,7 +2,6 @@
 	import type { ScholarID } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
-	import Note from '#lib/components/Note.svelte';
 	import ScholarField from '#lib/components/ScholarField.svelte';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import { ScholarSearch } from '#lib/components/ScholarSearch.svelte.js';
@@ -12,15 +11,18 @@
 	import Text from '#lib/locales/Text.svelte';
 	import { validEmail } from '#lib/validation.js';
 
-	/** Who wrote a paper, in order. Only the submitter can't be removed, since only an author
-	 * can submit it. */
+	/** Who wrote a paper, in order, in a draft or in a request to change a submitted one. */
 	let {
 		people = $bindable(),
-		submitter,
+		viewer,
+		fixed,
 		tooLongFor
 	}: {
 		people: DraftPerson[];
-		submitter: ScholarID;
+		viewer: ScholarID;
+		/** Whoever can't be removed: in a draft its writer, since only an author can submit it, and
+		 * later anyone who was charged. */
+		fixed: ScholarID[];
 		tooLongFor: (limit: number) => (text: string) => (() => string) | undefined;
 	} = $props();
 
@@ -54,14 +56,13 @@
 	}
 </script>
 
-<Note path={(l) => l.page.submissionDraft.authors.note} />
 <ol>
 	{#each people as person, index (person)}
 		<li data-testid="draft-person-{index}">
 			<div class="who">
 				{#if person.scholar !== null}
 					<ScholarLink id={person.scholar} />
-					{#if person.scholar === submitter}
+					{#if person.scholar === viewer}
 						<Text path={(l) => l.page.submissionDraft.authors.you} />
 					{/if}
 				{:else}
@@ -108,7 +109,7 @@
 				<Button
 					small
 					strings={(l) => l.page.submissionDraft.button.remove}
-					active={person.scholar !== submitter}
+					active={person.scholar === null || !fixed.includes(person.scholar)}
 					testid="draft-person-remove-{index}"
 					action={() => {
 						people.splice(index, 1);

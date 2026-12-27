@@ -9,6 +9,7 @@ const VERDICTS: readonly BulkSubmissionVerdict[] = [
 	'missing',
 	'recused',
 	'unpaid',
+	'withdrawn',
 	'done',
 	'unpriced',
 	'closed',

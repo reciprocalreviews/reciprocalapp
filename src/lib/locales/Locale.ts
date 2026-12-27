@@ -954,6 +954,8 @@ export type LocaleText = {
 				reviewing: string;
 				/** Submission has been marked done. */
 				done: string;
+				/** Its authors took it out of review. */
+				withdrawn: string;
 				/** Nobody holds the venue's editor role on this submission, so no assignment
 				 * on it can be approved and it cannot be marked done. */
 				needsEditor: string;
@@ -1081,6 +1083,8 @@ export type LocaleText = {
 					recused: string;
 					/** Its authors haven't all paid, so it can't be opened. */
 					unpaid: string;
+					/** Its authors withdrew it, which settled its payments. */
+					withdrawn: string;
 					done: string;
 					unpriced: string;
 					closed: string;
@@ -1270,6 +1274,44 @@ export type LocaleText = {
 				 * reviewing system first, and only once the scholar has agreed. */
 				compensationOnly: string;
 			};
+			/** Changes to who wrote a paper after it was submitted. */
+			authorChanges: {
+				/** Opens the form, and what the form is for. */
+				open: ButtonText;
+				note: string;
+				reason: TextFieldText;
+				propose: ButtonText;
+				close: ButtonText;
+				sent: string;
+				/** Why the request can't be sent yet. */
+				problem: {
+					people: string;
+					duplicates: string;
+					tooMany: string;
+					unchanged: string;
+					reason: string;
+				};
+				/** Introduces a request: `{name}` proposed it on `{date}`. */
+				proposed: string;
+				/** The same for a change an editor made to answer someone who disowned the paper. */
+				settled: string;
+				/** Beside someone the request adds, and before those it removes. */
+				added: string;
+				removed: string;
+				why: string;
+				answer: string;
+				/** To authors, on an open request. */
+				waiting: string;
+				/** To an editor the request would make an author. */
+				ownAuthorship: string;
+				response: TextFieldText;
+				approve: ConfirmButtonText;
+				decline: ConfirmButtonText;
+				cancel: ConfirmButtonText;
+				status: { proposed: string; approved: string; declined: string; cancelled: string };
+				/** Heads the settled requests. Takes `{count}`. */
+				past: string;
+			};
 			/** Above the reason field when declining an offer. Declining is optional, so this says
 			 * so, and that the reason goes to the volunteer. */
 			declineOfferPrompt: string;
@@ -1339,12 +1381,21 @@ export type LocaleText = {
 				/** A paper reviewed here waits for its authors to pay. For its editors, then its authors. */
 				awaitingPayment: string;
 				awaitingPaymentAuthor: string;
-				/** To its editors: people listed as authors, `{names}`, say they aren't. */
+				/** To its editors, above each person listed as an author who says they aren't, and
+				 * beside one who can't be removed. */
 				disowned: string;
+				disownedCharged: string;
 				/** To its editors: `{names}` wrote it and are assigned to it. */
 				authorsAssigned: string;
 				/** To the author who said so. */
 				youDisowned: string;
+				/** On a withdrawn paper: to anyone, then to its editor while it needs closing out. */
+				withdrawn: string;
+				withdrawnToClose: string;
+				/** To an author who has just withdrawn it: what happens to the tokens. */
+				withdrew: { returned: string; waiting: string; kept: string; none: string };
+				/** To its editors: an author asked to change who wrote it. */
+				authorChange: string;
 				invitedAuthor: string;
 				manuscriptElsewhere: string;
 				/** The same, when the venue has given its reviewing system's address, `{system}`. */
@@ -1404,6 +1455,11 @@ export type LocaleText = {
 				inviteAuthor: ButtonText;
 				/** A listed co-author says they didn't write the paper. */
 				disclaim: ConfirmButtonText;
+				/** An editor's answers to someone who says so. */
+				removeDisowned: ConfirmButtonText;
+				keepDisowned: ConfirmButtonText;
+				/** An author takes the paper out of review. */
+				withdraw: ConfirmButtonText;
 				/** The seated editor declares a conflict with the submission, which steps them
 				 * down and hands it on. Takes `{role}`. Confirmed, because it cannot be undone
 				 * from here. */
@@ -1451,6 +1507,8 @@ export type LocaleText = {
 				declined: string;
 				/** Beside the submission's status when its editor has closed volunteering for it. */
 				offersClosed: string;
+				/** Its authors took it out of review. */
+				withdrawn: string;
 			};
 			/** The editor's choice, per uncompensated assignment, when closing a submission. */
 			closeOut: {
@@ -3454,6 +3512,21 @@ export type LocaleText = {
 		AwaitingPayment: string;
 		/** RR053: an ID or author list was edited on a paper reviewed here. */
 		HostedSubmissionFixed: string;
+		/** RR056: its authors withdrew it. */
+		SubmissionWithdrawn: string;
+		WithdrawSubmission: string;
+		/** RR058: it was already withdrawn or done. */
+		WithdrawSubmissionLate: string;
+		LoadAuthorChanges: string;
+		ProposeAuthorChange: string;
+		CancelAuthorChange: string;
+		DecideAuthorChange: string;
+		/** RR057: the change would remove someone who was charged for the paper. */
+		AuthorCharged: string;
+		/** RR058: the request was settled already, or the paper is no longer under review. */
+		AuthorChangeSettled: string;
+		/** RR059: another request is open. */
+		AuthorChangeOpen: string;
 		CreateDeclineReason: string;
 		EditDeclineReason: string;
 		ReorderDeclineReason: string;

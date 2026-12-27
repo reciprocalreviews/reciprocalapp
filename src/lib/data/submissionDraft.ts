@@ -6,6 +6,7 @@ import type {
 	SubmissionTypeID
 } from '#data/types.js';
 import { validEmail } from '../validation';
+import type { ListedAuthor } from './CRUD';
 
 type DraftRow = Database['public']['Tables']['submission_drafts']['Row'];
 
@@ -78,6 +79,78 @@ export function parsePeople(people: unknown): DraftPerson[] {
 			}
 		];
 	});
+}
+
+/** Read an author list a change to a paper's authors recorded, typed only as JSON. */
+export function parseListed(people: unknown): ListedAuthor[] {
+	if (!Array.isArray(people)) return [];
+	return people.flatMap((person: unknown) => {
+		const id =
+			typeof person === 'object' &&
+			person !== null &&
+			'id' in person &&
+			typeof person.id === 'string'
+				? person.id
+				: null;
+		return parsePeople([person]).map(({ payment: _, ...rest }) => ({ ...rest, id }));
+	});
+}
+
+/** Who a change adds and removes, by their entries on the paper. */
+export function listChanges(previous: ListedAuthor[], people: ListedAuthor[]) {
+	const has = (list: ListedAuthor[], person: ListedAuthor) =>
+		list.some(
+			(other) =>
+				(person.id !== null && other.id === person.id) ||
+				(person.scholar !== null && other.scholar === person.scholar)
+		);
+	return {
+		added: people.filter((person) => !has(previous, person)),
+		removed: previous.filter((person) => !has(people, person))
+	};
+}
+
+/** What stops a new author list being proposed. `propose_author_change` decides; this says so
+ * first. */
+export type ListProblem = 'people' | 'duplicates' | 'tooMany' | 'unchanged' | 'reason';
+
+export function listProblems(
+	previous: ListedAuthor[],
+	people: ListedAuthor[],
+	reason: string
+): ListProblem[] {
+	const keys = people
+		.map((person) => person.scholar ?? person.email.trim().toLowerCase())
+		.filter((key) => key !== '');
+	const as = (list: ListedAuthor[]) =>
+		JSON.stringify(
+			list.map((p) => [
+				p.id,
+				p.scholar,
+				p.name.trim(),
+				p.email.trim().toLowerCase(),
+				p.affiliation.trim()
+			])
+		);
+	const problems: [ListProblem, boolean][] = [
+		[
+			'people',
+			people.some(
+				(person) =>
+					person.scholar === null &&
+					// Someone whose details were erased stays as they are.
+					!previous.some(
+						(p) => p.id !== null && p.id === person.id && p.name === '' && person.name === ''
+					) &&
+					(person.name.trim() === '' || !validEmail(person.email))
+			)
+		],
+		['duplicates', new Set(keys).size !== keys.length],
+		['tooMany', people.length > MOST_AUTHORS],
+		['unchanged', as(previous) === as(people)],
+		['reason', reason.trim() === '' || reason.trim().length > 2000]
+	];
+	return problems.filter(([, is]) => is).map(([problem]) => problem);
 }
 
 /** Someone listed by their account. */

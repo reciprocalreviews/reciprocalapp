@@ -1377,6 +1377,9 @@
 								<!-- A column, not inline tags: in this narrow cell the tags wrap, and
 								     wrapped inline tags touch with no space between them. -->
 								<Column>
+									{#if submission.stage === 'withdrawn'}
+										<Status neutral label={(l) => l.page.submissions.status.withdrawn} />
+									{/if}
 									{#if submission.status === 'done'}
 										<Status label={(l) => l.page.submissions.status.done} />
 									{:else}

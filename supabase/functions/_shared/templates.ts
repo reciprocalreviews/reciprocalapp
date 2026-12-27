@@ -470,6 +470,98 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
 		]
 	},
+	// Changes to a paper's authors after it was submitted. $1 title, $2 venue title, $3 venue path,
+	// $4 submission id, and in AuthorChangeProposed $5 who proposed it. None carries the reason or
+	// the editor's answer: an email can be forwarded, so it says that there is one and links to it.
+	AuthorChangeRequested: {
+		subject: 'A request to change the authors of "$1"',
+		paragraphs: [
+			'An author of "$1" at $2 asked to change who is listed as having written it.',
+			"The submission's page shows the change and the reason they gave. Nothing changes unless you approve it.",
+			'<rr-button href="{origin}/venue/$3/submission/$4">Review the request</rr-button>'
+		]
+	},
+	AuthorChangeProposed: {
+		subject: '$5 asked to change the authors of "$1"',
+		paragraphs: [
+			'$5 asked the editors of $2 to change who is listed as having written "$1".',
+			"If you disagree, you can cancel the request on the submission's page before an editor decides.",
+			'<rr-button href="{origin}/venue/$3/submission/$4">See the change</rr-button>'
+		]
+	},
+	AuthorChangeApproved: {
+		subject: 'The authors of "$1" changed',
+		paragraphs: [
+			'An editor of $2 changed who is listed as having written "$1". What anyone paid for it stays as it was.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">See its authors</rr-button>'
+		]
+	},
+	AuthorChangeDeclined: {
+		subject: 'The authors of "$1" stay as they are',
+		paragraphs: [
+			'An editor of $2 declined the request to change who is listed as having written "$1".',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
+	// $1 title, $2 venue title. No link: they can no longer see the paper.
+	AuthorRemoved: {
+		subject: 'You are no longer listed as an author of "$1"',
+		paragraphs: [
+			'One of the authors of "$1" asked $2 to take you off its list of authors, and an editor agreed.',
+			"If you think that is a mistake, contact the paper's authors or the venue's editors."
+		]
+	},
+	// To a withdrawn paper's other authors. $1 title, $2 venue title, $3 who withdrew it, $4 venue
+	// path, $5 submission id, blank for someone without an account, and what they paid, in whichever
+	// of $6 (returned), $7 (to be returned) and $8 (kept) it is.
+	SubmissionWithdrawn: {
+		subject: '"$1" was withdrawn',
+		paragraphs: [
+			'$3 withdrew "$1" from $2. It will not be reviewed further.',
+			'The $6 tokens you paid for it have been returned to you.',
+			'The $7 tokens you paid for it will be returned once an admin of the venue approves the refund.',
+			'The venue keeps the $8 tokens you paid for it, because someone had already been assigned to review it.',
+			'<rr-button href="{origin}/venue/$4/submission/$5">Open the submission</rr-button>'
+		],
+		omitWhenBlank: [5, 6, 7, 8]
+	},
+	// To whoever was handling a withdrawn paper, then whoever was reviewing it. None says who
+	// withdrew it, since its authors may be hidden from them. $1 title, $2 venue title, $3 venue
+	// path, $4 submission id.
+	WithdrawalClosed: {
+		subject: '"$1" was withdrawn',
+		paragraphs: [
+			'The authors of "$1" withdrew it from $2 before anyone was assigned to review it.',
+			'It is marked done, and there is nothing left for you to do.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
+	WithdrawalToClose: {
+		subject: '"$1" was withdrawn and needs closing out',
+		paragraphs: [
+			'The authors of "$1" withdrew it from $2. Everyone assigned has been told to stop.',
+			'The venue keeps what the authors paid. Say whose work was done, so that they are paid, and mark the submission done.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Close it out</rr-button>'
+		]
+	},
+	WithdrawnAssignment: {
+		subject: '"$1" was withdrawn',
+		paragraphs: [
+			'The authors of "$1" withdrew it from $2, so you can stop work on it.',
+			'If you had already done some, tell its editor. They decide who is paid when they close it out.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
+	// To a venue's admins. $1 manuscript ID, $2 venue title, $3 venue path. No title: an admin may
+	// have declared a conflict with the paper.
+	RefundNeedsApproval: {
+		subject: 'Refunds for $1 need your approval',
+		paragraphs: [
+			'The authors of $1 withdrew it from $2 before anyone reviewed it, so what they paid goes back to them. The venue does not have enough tokens for that now.',
+			'Approve each refund once it does.',
+			'<rr-button href="{origin}/venue/$3/transactions">Open the transactions</rr-button>'
+		]
+	},
 	SubmissionAssignedEditor: {
 		subject: 'You are editing a new submission',
 		...assignmentParagraphs({

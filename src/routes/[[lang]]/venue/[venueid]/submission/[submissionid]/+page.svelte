@@ -8,7 +8,7 @@
 		ScholarID
 	} from '#data/types.js';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { venuePath as toVenuePath } from '#lib/data/venuePath.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import Action from '#lib/components/Action.svelte';
@@ -18,6 +18,7 @@
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
+	import AuthorChanges from './AuthorChanges.svelte';
 	import Thanks from './Thanks.svelte';
 	import {
 		EditLabel,
@@ -77,6 +78,8 @@
 		people,
 		/** Its authors' answers to the venue's questions, those the viewer may read */
 		answers,
+		/** Changes proposed to who wrote it, latest first */
+		authorChanges,
 		/** Whether its review is waiting for its authors to pay */
 		awaitingPayment,
 		/** The previous submission, if there is one */
@@ -295,6 +298,16 @@
 			)
 	);
 
+	/** Whether this submission is no longer in review */
+	const done = $derived(submission?.status === 'done');
+
+	/** Whether its authors took it out of review, which nothing undoes */
+	const withdrawn = $derived(submission?.stage === 'withdrawn');
+
+	/** Whether a paper reviewed here is still under review, so that it can be withdrawn and its
+	 * authors can change */
+	const underReview = $derived(submission?.hosted === true && !withdrawn && !done);
+
 	/** Whether the viewer may refund and remove this submission: a venue admin or a holder of
 	 * its top role, not an author, while nobody has been paid for work on it and an author
 	 * was charged. public.refund_submissions decides. */
@@ -302,6 +315,7 @@
 		submission !== null &&
 			scholar !== null &&
 			!submission.authors.includes(scholar.id) &&
+			!withdrawn &&
 			(isAdmin ||
 				(viewerVolunteering ?? []).some(
 					(v) =>
@@ -318,9 +332,6 @@
 			? null
 			: submission.transactions.map((id) => transactions.find((t) => t.id === id))
 	);
-
-	/** Whether this submission is no longer in review */
-	const done = $derived(submission?.status === 'done');
 
 	/** Non-editor assignments that are approved but not yet compensated.
 	 * These block marking the submission done, since every level of review
@@ -445,11 +456,10 @@
 	/** What its editors have to settle about its authors: people who say they aren't, and
 	 * authors who are assigned to it. */
 	let handlesAuthors = $derived(isEditor === true || (isAdmin && !isRecused));
-	let disownedNames = $derived(
-		people
-			.filter((person) => person.disowned)
-			.map((person) => person.name || authorName(person.scholar))
-			.join(', ')
+	let disowned = $derived(people.filter((person) => person.disowned));
+	/** The authors who were charged, whom no change can remove. */
+	let charged = $derived(
+		submission === null ? [] : submission.authors.filter((_, i) => submission.payments[i] > 0)
 	);
 	let assignedAuthorNames = $derived(
 		submission === null
@@ -834,12 +844,19 @@
 				<Link to="/venue/{venuePath}/submission/{previous.id}">{previous.externalid}</Link>→
 			{/if}
 			{submission.externalid}
+			{#if withdrawn}
+				<Status
+					neutral
+					label={(l) => l.page.submission.status.withdrawn}
+					testid="submission-withdrawn-status"
+				/>
+			{/if}
 			{#if done}
 				<!-- Neutral: done is where a submission is meant to end up, not a problem. -->
 				<Status neutral label={(l) => l.page.submission.status.done} />
 			{:else}
 				<Status label={(l) => l.page.submission.status.reviewing} />
-				{#if submission.offers_closed}
+				{#if submission.offers_closed && !withdrawn}
 					<Status
 						neutral
 						label={(l) => l.page.submission.status.offersClosed}
@@ -858,7 +875,7 @@
 		     seat has a reviewer but some haven't registered yet. Volunteers then no longer see
 		     the submission at all. -->
 		{#snippet actions()}
-			{#if canAnswerOffers && !done}
+			{#if canAnswerOffers && !done && !withdrawn}
 				<!-- An inactive venue may close it to volunteers but not reopen it (#42). -->
 				<Checkbox
 					on={!submission.offers_closed}
@@ -894,6 +911,20 @@
 							await goto(`/venue/${venuePath}/submissions`);
 						} else if (row !== undefined)
 							addFeedback(locale().page.submissions.bulk.verdict[row.verdict], 'error');
+					}}
+				/>
+			{/if}
+			<!-- An author's way out. What happens to the tokens depends on whether anyone had been
+			     assigned, which an author may not know, so the warning gives both cases. -->
+			{#if isAuthor && underReview}
+				<Button
+					testid="withdraw-submission"
+					strings={(l) => l.page.submission.button.withdraw}
+					action={async () => {
+						const { data: tokens, error } = await db().withdrawSubmission(submission.id);
+						if (error) return addError(error);
+						if (tokens) addFeedback(locale().page.submission.feedback.withdrew[tokens], 'success');
+						await invalidateAll();
 					}}
 				/>
 			{/if}
@@ -955,12 +986,58 @@
 					testid="you-disowned"
 				/>
 			{/if}
-			{#if handlesAuthors && disownedNames !== ''}
+			{#if handlesAuthors && underReview && disowned.length > 0}
 				<Alert
 					tone="attention"
 					text={(l) => l.page.submission.feedback.disowned}
-					inputs={{ names: disownedNames }}
 					testid="author-disowned"
+				>
+					<ul class="blockers">
+						{#each disowned as person (person.id)}
+							<li>
+								<span>{person.name || authorName(person.scholar)}</span>
+								<span class="choices">
+									{#if person.scholar !== null && charged.includes(person.scholar)}
+										<em>{locale().page.submission.feedback.disownedCharged}</em>
+									{:else}
+										<Button
+											small
+											strings={(l) => l.page.submission.button.removeDisowned}
+											testid="remove-disowned"
+											action={async () => {
+												await handle(db().settleDisowned(person.id, true));
+											}}
+										/>
+									{/if}
+									<Button
+										small
+										strings={(l) => l.page.submission.button.keepDisowned}
+										testid="keep-disowned"
+										action={async () => {
+											await handle(db().settleDisowned(person.id, false));
+										}}
+									/>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</Alert>
+			{/if}
+			{#if handlesAuthors && underReview && authorChanges.some((c) => c.status === 'proposed')}
+				<Alert
+					tone="attention"
+					text={(l) => l.page.submission.feedback.authorChange}
+					testid="author-change-alert"
+				/>
+			{/if}
+			{#if withdrawn}
+				<Alert
+					tone={isEditor && !done ? 'attention' : 'info'}
+					text={(l) =>
+						isEditor && !done
+							? l.page.submission.feedback.withdrawnToClose
+							: l.page.submission.feedback.withdrawn}
+					testid="withdrawn"
 				/>
 			{/if}
 			{#if handlesAuthors && !done && assignedAuthorNames !== ''}
@@ -1160,7 +1237,7 @@
 					{/if}
 					{#if entry?.disowned}
 						<em data-testid="author-says-not">{locale().page.submission.cell.disowned}</em>
-					{:else if entry && entry === ownEntry && !entry.submitted}
+					{:else if entry && entry === ownEntry && !entry.submitted && underReview}
 						<Button
 							small
 							testid="disclaim-authorship"
@@ -1189,7 +1266,7 @@
 									)}{/if}
 							</em>
 						</span>
-						{#if isAuthor && !person.disowned && person.email}
+						{#if isAuthor && underReview && !person.disowned && person.email}
 							<Button
 								small
 								testid="invite-author"
@@ -1217,6 +1294,19 @@
 					<Row><em>{UnknownLabel} {locale().page.submission.cell.anonymized}</em></Row>
 				{/if}
 			{/each}
+			{#if submission.hosted && (isAuthor || handlesAuthors)}
+				<AuthorChanges
+					submission={submission.id}
+					{people}
+					changes={authorChanges}
+					{charged}
+					viewer={scholar.id}
+					{isAuthor}
+					decides={handlesAuthors}
+					open={underReview}
+					nameOf={authorName}
+				/>
+			{/if}
 		</div>
 
 		{#if submission.hosted}
@@ -1846,14 +1936,16 @@
 		<!-- Author thanks to reviewers (#22). Encapsulated in its own component so
 		     the page stays lean; it renders the author / vetter / recipient views
 		     off the RLS-filtered thanks list. -->
-		<Thanks
-			{submission}
-			{thanks}
-			{isAuthor}
-			{isAssigned}
-			isVetter={isAdmin || (isEditor ?? false)}
-			{done}
-		/>
+		{#if !withdrawn}
+			<Thanks
+				{submission}
+				{thanks}
+				{isAuthor}
+				{isAssigned}
+				isVetter={isAdmin || (isEditor ?? false)}
+				{done}
+			/>
+		{/if}
 	</Page>
 {/if}
 

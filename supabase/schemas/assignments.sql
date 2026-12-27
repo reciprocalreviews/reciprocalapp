@@ -515,18 +515,28 @@ from
 grant
 execute on function public.awaits_payment (uuid) to authenticated;
 
--- While a paper waits, nobody but its editor is assigned and it is not opened to volunteers.
+-- While a paper waits, nobody but its editor is assigned and it is not opened to volunteers. The
+-- same goes for one its authors withdrew, until its editor closes it out.
 -- Triggers rather than a check in each function, because a dozen of them seat people.
 create or replace function public.review_waits_for_payment () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 set
 	"search_path" to '' as $$
 begin
 	if tg_table_name = 'submissions' then
+		if new.stage = 'withdrawn' then
+			raise exception 'The authors withdrew this submission' using errcode = 'RR056';
+		end if;
 		if public._awaiting_payment(new.id) then
 			raise exception 'This submission is waiting for its authors to pay' using errcode = 'RR052';
 		end if;
-	elsif public._awaiting_payment(new.submission)
-		and (select r.priority from public.roles r where r.id = new.role) <> 0 then
+	elsif (select r.priority from public.roles r where r.id = new.role) = 0 then
+		return new;
+	elsif exists (
+		select from public.submissions s
+		where s.id = new.submission and s.stage = 'withdrawn' and s.status = 'reviewing'
+	) then
+		raise exception 'The authors withdrew this submission' using errcode = 'RR056';
+	elsif public._awaiting_payment(new.submission) then
 		raise exception 'This submission is waiting for its authors to pay' using errcode = 'RR052';
 	end if;
 	return new;
@@ -1276,8 +1286,8 @@ declare
 			and r.priority = 0
 	);
 begin
-	-- A co-author linking their account (accept_authorship), which changes nothing else. No client
-	-- can set this.
+	-- A co-author linking their account (accept_authorship) or an editor approving a new author
+	-- list (_apply_authors), which change nothing else. No client can set this.
 	if current_setting('app.linking_author', true) = 'on' then
 		return new;
 	end if;
