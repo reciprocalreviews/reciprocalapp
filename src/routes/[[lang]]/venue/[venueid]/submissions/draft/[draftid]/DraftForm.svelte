@@ -26,6 +26,7 @@
 		AGREED,
 		DRAFT_LIMITS,
 		draftFields,
+		MOST_AUTHORS,
 		draftProblems,
 		linkedPerson,
 		sameDraft,
@@ -395,7 +396,11 @@
 						<li data-testid="draft-problem-{problem}">
 							<Text
 								path={(l) => l.page.submissionDraft.problem[problem]}
-								inputs={{ sum: paid.toString(), cost: cost.toString() }}
+								inputs={{
+									sum: paid.toString(),
+									cost: cost.toString(),
+									count: MOST_AUTHORS.toString()
+								}}
 							/>
 						</li>
 					{/each}

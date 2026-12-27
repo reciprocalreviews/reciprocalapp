@@ -377,6 +377,9 @@
             "AlreadyVolunteered": {
               "type": "string"
             },
+            "AnswerAuthorship": {
+              "type": "string"
+            },
             "ApproveAssignment": {
               "type": "string"
             },
@@ -760,6 +763,17 @@
             "InvalidCharges": {
               "type": "string"
             },
+            "InviteAuthor": {
+              "type": "string"
+            },
+            "InviteAuthorNobody": {
+              "description": "RR055: they have an account, or said they didn't write the paper.",
+              "type": "string"
+            },
+            "InviteAuthorTooSoon": {
+              "description": "RR054: they were emailed less than a minute ago.",
+              "type": "string"
+            },
             "InviteToRole": {
               "type": "string"
             },
@@ -768,6 +782,9 @@
               "type": "string"
             },
             "LoadAssignment": {
+              "type": "string"
+            },
+            "LoadAuthorship": {
               "type": "string"
             },
             "LoadCompensation": {
@@ -1237,6 +1254,11 @@
             "VenueReviewsElsewhere",
             "TooManySubmissionDrafts",
             "SubmitDraft",
+            "LoadAuthorship",
+            "AnswerAuthorship",
+            "InviteAuthor",
+            "InviteAuthorTooSoon",
+            "InviteAuthorNobody",
             "SubmissionDraftGone",
             "SubmissionDraftChanged",
             "SubmissionIncomplete",
@@ -1986,6 +2008,102 @@
                 "heldBy",
                 "local",
                 "verdict"
+              ],
+              "type": "object"
+            },
+            "authorship": {
+              "additionalProperties": false,
+              "description": "What someone listed on a paper by name and address sees from the link they were emailed.",
+              "properties": {
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accept": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "decline": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "signIn": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "signIn",
+                    "accept",
+                    "decline"
+                  ],
+                  "type": "object"
+                },
+                "explanation": {
+                  "description": "What linking does.",
+                  "type": "string"
+                },
+                "feedback": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accepted": {
+                      "type": "string"
+                    },
+                    "already": {
+                      "type": "string"
+                    },
+                    "declined": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "expired": {
+                      "type": "string"
+                    },
+                    "invalid": {
+                      "type": "string"
+                    },
+                    "used": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accepted",
+                    "declined",
+                    "already",
+                    "used",
+                    "expired",
+                    "invalid",
+                    "error"
+                  ],
+                  "type": "object"
+                },
+                "listed": {
+                  "description": "Takes `{submitter}`, `{title}`, `{venue}` and `{name}`.",
+                  "type": "string"
+                },
+                "open": {
+                  "description": "To the paper, once linked.",
+                  "type": "string"
+                },
+                "signedInAs": {
+                  "description": "Takes `{name}`, the account signed in.",
+                  "type": "string"
+                },
+                "someone": {
+                  "description": "In place of a submitter with no name.",
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "someone",
+                "listed",
+                "explanation",
+                "signedInAs",
+                "feedback",
+                "button",
+                "open"
               ],
               "type": "object"
             },
@@ -6998,6 +7116,14 @@
                       "$ref": "#/definitions/ButtonText",
                       "description": "Opens the reason form for declining a pending offer."
                     },
+                    "disclaim": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "A listed co-author says they didn't write the paper."
+                    },
+                    "inviteAuthor": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "Email a co-author without an account another link."
+                    },
                     "markDone": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "Editor button that compensates the editor(s) and marks the submission done in one atomic action."
@@ -7040,6 +7166,8 @@
                     "approveAnyway",
                     "approveAnywayAgreed",
                     "markDone",
+                    "inviteAuthor",
+                    "disclaim",
                     "stepDown",
                     "closeOut",
                     "claimEditor",
@@ -7070,11 +7198,28 @@
                     "declinedToPay": {
                       "type": "string"
                     },
+                    "disowned": {
+                      "description": "Beside an author who said they aren't one.",
+                      "type": "string"
+                    },
+                    "inviteExpired": {
+                      "type": "string"
+                    },
+                    "inviteFailed": {
+                      "type": "string"
+                    },
+                    "invited": {
+                      "description": "What became of their invitation. `{date}` is when it was sent.",
+                      "type": "string"
+                    },
                     "noAccount": {
                       "description": "Beside an author without an account.",
                       "type": "string"
                     },
                     "nonPaying": {
+                      "type": "string"
+                    },
+                    "notInvited": {
                       "type": "string"
                     },
                     "paid": {
@@ -7093,6 +7238,11 @@
                     "declinedToPay",
                     "nonPaying",
                     "noAccount",
+                    "invited",
+                    "inviteExpired",
+                    "inviteFailed",
+                    "notInvited",
+                    "disowned",
                     "anonymized",
                     "you",
                     "declinedBy",
@@ -7170,6 +7320,10 @@
                     "alreadyAssigned": {
                       "type": "string"
                     },
+                    "authorsAssigned": {
+                      "description": "To its editors: `{names}` wrote it and are assigned to it.",
+                      "type": "string"
+                    },
                     "awaitingPayment": {
                       "description": "A paper reviewed here waits for its authors to pay. For its editors, then its authors.",
                       "type": "string"
@@ -7205,7 +7359,14 @@
                       "description": "The viewer may not see this submission.",
                       "type": "string"
                     },
+                    "disowned": {
+                      "description": "To its editors: people listed as authors, `{names}`, say they aren't.",
+                      "type": "string"
+                    },
                     "invalidRole": {
+                      "type": "string"
+                    },
+                    "invitedAuthor": {
                       "type": "string"
                     },
                     "logIn": {
@@ -7280,6 +7441,10 @@
                     "unmatched": {
                       "description": "The import's names for this submission that match no scholar yet: `{list}` of \"name (role)\", and `{venue}` the venue's path for the link.",
                       "type": "string"
+                    },
+                    "youDisowned": {
+                      "description": "To the author who said so.",
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -7305,6 +7470,10 @@
                     "compensationOnlyLinked",
                     "awaitingPayment",
                     "awaitingPaymentAuthor",
+                    "disowned",
+                    "authorsAssigned",
+                    "youDisowned",
+                    "invitedAuthor",
                     "manuscriptElsewhere",
                     "manuscriptElsewhereLinked",
                     "manuscriptElsewhereUnpaid",
@@ -7996,6 +8165,10 @@
                     "tokens": {
                       "type": "string"
                     },
+                    "tooMany": {
+                      "description": "Takes `{count}`.",
+                      "type": "string"
+                    },
                     "type": {
                       "type": "string"
                     }
@@ -8006,6 +8179,7 @@
                     "abstract",
                     "people",
                     "duplicates",
+                    "tooMany",
                     "questions",
                     "payments",
                     "tokens",
@@ -10489,6 +10663,7 @@
             "scholarTransactions",
             "login",
             "verify",
+            "authorship",
             "proposeVenue",
             "about",
             "contact",

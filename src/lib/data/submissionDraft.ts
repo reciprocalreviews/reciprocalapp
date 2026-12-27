@@ -48,6 +48,9 @@ export const DRAFT_LIMITS = {
 	affiliation: 300
 };
 
+/** The most authors a paper lists, as submit_draft checks. */
+export const MOST_AUTHORS = 100;
+
 /** Read a draft's answers, which the database types only as JSON. */
 export function parseAnswers(answers: unknown): Record<string, string> {
 	if (typeof answers !== 'object' || answers === null || Array.isArray(answers)) return {};
@@ -100,6 +103,7 @@ export type DraftProblem =
 	| 'abstract'
 	| 'people'
 	| 'duplicates'
+	| 'tooMany'
 	| 'questions'
 	| 'payments'
 	| 'tokens'
@@ -131,6 +135,7 @@ export function draftProblems(
 			)
 		],
 		['duplicates', new Set(named).size !== named.length],
+		['tooMany', people.length > MOST_AUTHORS],
 		[
 			'questions',
 			context.questions.some(

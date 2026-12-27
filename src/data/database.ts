@@ -93,6 +93,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"author_invitations": {
+                  Row: {
+                    "created_at": string,"email_id": string | null,"expires_at": string,"id": string,"person": string,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email_id"?: string | null,"expires_at"?: string,"id"?: string,"person": string,"token_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email_id"?: string | null,"expires_at"?: string,"id"?: string,"person"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "author_invitations_email_id_fkey"
+      columns: ["email_id"]
+isOneToOne: false
+      referencedRelation: "emails"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "author_invitations_person_fkey"
+      columns: ["person"]
+isOneToOne: false
+      referencedRelation: "submission_people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"balance_snapshots": {
                   Row: {
                     "count": number,"currency": string,"scholar": string,"taken_at": string
@@ -613,14 +639,14 @@ isOneToOne: false
                   ]
                 },"submission_people": {
                   Row: {
-                    "affiliation": string,"email": string | null,"name": string,"position": number,"scholar": string | null,"submission": string
+                    "affiliation": string,"disowned_at": string | null,"email": string | null,"id": string,"name": string,"position": number,"scholar": string | null,"submission": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "affiliation"?: string,"email"?: string | null,"name"?: string,"position": number,"scholar"?: string | null,"submission": string
+                    "affiliation"?: string,"disowned_at"?: string | null,"email"?: string | null,"id"?: string,"name"?: string,"position": number,"scholar"?: string | null,"submission": string
                   }
                   Update: {
-                    "affiliation"?: string,"email"?: string | null,"name"?: string,"position"?: number,"scholar"?: string | null,"submission"?: string
+                    "affiliation"?: string,"disowned_at"?: string | null,"email"?: string | null,"id"?: string,"name"?: string,"position"?: number,"scholar"?: string | null,"submission"?: string
                   }
                   Relationships: [
                     {
@@ -1099,6 +1125,17 @@ isOneToOne: false
 "_finish_submission":
 { Args: { "_closer": string,"_mint_purpose_template": string,"_payment_purpose_template": string,"_submission_id": string }; Returns: Json
                            },
+"_hand_off_editor":
+{ Args: { "_scholar": string,"_submission_id": string }; Returns: string
+                           },
+"_invite_author":
+{ Args: { "_person": string }; Returns: undefined
+                           },
+"_invited_person":
+{ Args: { "_token": string }; Returns: {
+              "person": string,"state": string
+            }[]
+                           },
 "_is_answer":
 { Args: { "_answer": string,"_question": Omit<Database["public"]['Tables']["submission_questions"]['Row'], Database["public"]['Tables']["submission_questions"]['ComputedFields']> }; Returns: boolean
                            },
@@ -1149,6 +1186,9 @@ isOneToOne: false
 "_settle_exchange":
 { Args: { "_actor": string,"_exchange": string }; Returns: boolean
                            },
+"_tell_handlers":
+{ Args: { "_event": string,"_submission": string }; Returns: undefined
+                           },
 "_venue_cover":
 { Args: { "_venue": string }; Returns: {
               "scholar": string
@@ -1156,6 +1196,9 @@ isOneToOne: false
                            },
 "_welcome_volunteer":
 { Args: { "_reason": string,"_roleid": string,"_scholar": string,"_welcomer": string }; Returns: number
+                           },
+"accept_authorship":
+{ Args: { "_token": string }; Returns: Json
                            },
 "accept_role_invite":
 { Args: { "_expertise"?: string,"_papers"?: number,"_response": Database["public"]['Enums']["invited"],"_volunteer_id": string }; Returns: Json
@@ -1185,6 +1228,9 @@ isOneToOne: false
 { Args: { "_scholars": (string)[],"_venue": string }; Returns: {
               "count": number,"role": string,"scholar": string
             }[]
+                           },
+"authorship_invitation":
+{ Args: { "_token": string }; Returns: Json
                            },
 "awaits_payment":
 { Args: { "_submission": string }; Returns: boolean
@@ -1310,6 +1356,9 @@ isOneToOne: false
               "charged_90d": number,"owed": number,"paid_out_90d": number,"path": string,"pending_mint_tokens": number,"pending_mints": number,"reserve": number,"title": string,"venue": string
             }[]
                            },
+"decline_authorship":
+{ Args: { "_token": string }; Returns: Json
+                           },
 "decline_exchange":
 { Args: { "_exchange": string,"_reason": string }; Returns: undefined
                            },
@@ -1324,6 +1373,9 @@ isOneToOne: false
                            },
 "delete_submissions":
 { Args: { "_submissions": (string)[],"_venue": string }; Returns: Json
+                           },
+"disclaim_authorship":
+{ Args: { "_submission": string }; Returns: undefined
                            },
 "end_exchange":
 { Args: { "_exchange": string,"_reason": string }; Returns: undefined
@@ -1344,6 +1396,9 @@ isOneToOne: false
                            },
 "forget_scholar":
 { Args: { "_scholar": string }; Returns: Json
+                           },
+"invite_author":
+{ Args: { "_person": string }; Returns: undefined
                            },
 "is_recused":
 { Args: { "_submission": string }; Returns: boolean
@@ -1575,7 +1630,7 @@ isOneToOne: false
                            },
 "submission_people_for":
 { Args: { "_submission": string }; Returns: {
-              "affiliation": string,"email": string,"name": string,"position": number,"scholar": string
+              "affiliation": string,"delivery": string,"disowned": boolean,"email": string,"id": string,"invitation_expired": boolean,"invited_at": string,"name": string,"position": number,"scholar": string,"submitted": boolean
             }[]
                            },
 "submit_draft":

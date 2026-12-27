@@ -179,17 +179,20 @@ create policy "admins can delete conflicts" on public.conflicts for DELETE to au
 
 --------------------------------------
 -- Triggers
--- A conflict declared by a submission's seated editor steps them down from it, and hands the
--- submission to whoever public._choose_editor names in their place: the default editor, or the
--- only other editor who could take it. When nobody can, the venue's editors are told it needs
--- one. Done here rather than in the client so it holds however a conflict is recorded, and
--- because the editor who declared it can no longer read the submission's assignments to learn
--- who replaced them; that is also why the emails below are unattributed (sender null).
+-- _hand_off_editor: step a submission's seated editor down because they are now recused from it,
+-- having declared a conflict or turned out to be one of its authors, and hand the submission to
+-- whoever public._choose_editor names in their place: the default editor, or the only other
+-- editor who could take it. When nobody can, the venue's editors are told it needs one. Returns
+-- the role they held, or null when they were not its editor.
+--
+-- In the database rather than the client so it holds however someone comes to be recused, and
+-- because they can no longer read the submission's assignments to learn who replaced them; that
+-- is also why the emails below are unattributed (sender null).
 --
 -- A done submission is left alone: its editor has been paid, and the seat is part of that
 -- record. Before done no priority-0 seat has been paid (mark_submission_done pays and closes in
 -- one step), so removing one forfeits nothing.
-create or replace function public._hand_off_editor_on_conflict () returns trigger language plpgsql security definer
+create or replace function public._hand_off_editor (_submission_id uuid, _scholar uuid) returns text language plpgsql security definer
 set
 	search_path='' as $$
 declare
@@ -198,23 +201,22 @@ declare
 	_role_name text;
 	_editor uuid;
 	_editor_role uuid;
-	_caller uuid := (select auth.uid());
 begin
 	select s.id, s.venue, s.title, s.authors, s.status, v.title as venue_title, coalesce(v.slug, v.id::text) as venue_path, v.admins
 	into _submission
 	from public.submissions s
 	join public.venues v on v.id = s.venue
-	where s.id = new.submissionid;
+	where s.id = _submission_id;
 
 	if _submission.id is null or _submission.status = 'done' then
-		return new;
+		return null;
 	end if;
 
 	with gone as (
 		delete from public.assignments a
 		using public.roles r
-		where a.submission = new.submissionid
-			and a.scholar = new.scholarid
+		where a.submission = _submission_id
+			and a.scholar = _scholar
 			and r.id = a.role
 			and r.priority = 0
 			and a.approved
@@ -224,10 +226,10 @@ begin
 	select count(*), max(gone.name) into _removed, _role_name from gone;
 
 	if _removed = 0 then
-		return new;
+		return null;
 	end if;
 
-	-- The new conflict row is already visible here, so the departing editor is not eligible.
+	-- What recuses them is already recorded, so the departing editor is not eligible.
 	select ce.scholar, ce.role into _editor, _editor_role
 	from public._choose_editor(_submission.venue, _submission.authors, _submission.id) ce;
 
@@ -282,7 +284,7 @@ begin
 				union
 				select unnest(_submission.admins)
 			)
-			and sc.id <> new.scholarid
+			and sc.id <> _scholar
 			and not (sc.id = any(_submission.authors))
 			and not exists (
 				select 1 from public.conflicts c
@@ -291,26 +293,50 @@ begin
 			and public.notification_allowed(sc.id, 'SubmissionEditorConflicted');
 	end if;
 
+	return coalesce(nullif(btrim(_role_name), ''), 'editor');
+end;
+$$;
+
+alter function public._hand_off_editor (uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public._hand_off_editor (uuid, uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- A conflict declared by a submission's seated editor steps them down from it.
+create or replace function public._hand_off_editor_on_conflict () returns trigger language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_role_name text := public._hand_off_editor(new.submissionid, new.scholarid);
+	_caller uuid := (select auth.uid());
+begin
 	-- An admin who records an editor's conflict for them removed them from the submission, and
 	-- the editor is told so, as when an admin removes anyone.
-	if _caller is not null and _caller <> new.scholarid then
+	if _role_name is not null and _caller is not null and _caller <> new.scholarid then
 		insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
 		select
 			'AssignmentRemoved',
 			sc.id,
 			null,
-			_submission.venue,
+			s.venue,
 			sc.email,
 			null,
 			null,
 			jsonb_build_array(
 				coalesce(nullif(btrim(caller.name), ''), 'A venue admin'),
 				coalesce(caller.email, ''),
-				coalesce(nullif(btrim(_role_name), ''), 'editor'),
-				_submission.venue_path,
-				_submission.id::text
+				_role_name,
+				coalesce(v.slug, v.id::text),
+				s.id::text
 			)
 		from public.scholars sc
+		join public.submissions s on s.id = new.submissionid
+		join public.venues v on v.id = s.venue
 		left join public.scholars caller on caller.id = _caller
 		where sc.id = new.scholarid and sc.email is not null;
 	end if;

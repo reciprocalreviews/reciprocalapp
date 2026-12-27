@@ -380,6 +380,31 @@ export type SubmissionPerson = {
 	name: string;
 	email: string | null;
 	affiliation: string;
+	id: SubmissionPersonID;
+	/** They said they didn't write it. This and the rest are null for a viewer who is neither an
+	 * author nor an editor. */
+	disowned: boolean | null;
+	/** Whether they are who submitted the paper. */
+	submitted: boolean | null;
+	/** When someone without an account was last emailed a link to join, whether it has expired, and
+	 * what became of that email. */
+	invited_at: string | null;
+	invitation_expired: boolean | null;
+	delivery: string | null;
+};
+export type SubmissionPersonID = string;
+
+/** What a link inviting a co-author can still do. */
+export type AuthorshipState = 'open' | 'linked' | 'declined' | 'expired' | 'invalid' | 'already';
+
+/** What the page such a link opens says. The paper is named only while the link is open. */
+export type AuthorshipInvitation = {
+	state: AuthorshipState;
+	title: string | null;
+	venue: string | null;
+	/** The name they were listed under */
+	name: string | null;
+	submitter: string | null;
 };
 
 export type BulkSubmissionVerdict =
@@ -1334,6 +1359,18 @@ export default abstract class CRUD {
 	abstract getSubmissionPeople(
 		submission: SubmissionID
 	): Promise<ReadResult<SubmissionPerson[] | null>>;
+	/** Email someone without an account another link to join a paper. For its authors. */
+	abstract inviteAuthor(person: SubmissionPersonID): Promise<Result>;
+	/** What an invitation's link says. Changes nothing, and needs no account. */
+	abstract getAuthorshipInvitation(token: string): Promise<ReadResult<AuthorshipInvitation | null>>;
+	/** Link the viewer's account to the author a link was sent to. Returns the paper's path. */
+	abstract acceptAuthorship(
+		token: string
+	): Promise<Result<{ state: AuthorshipState; path: string | null }>>;
+	/** Say, without an account, that whoever a link was sent to didn't write the paper. */
+	abstract declineAuthorship(token: string): Promise<Result<AuthorshipState>>;
+	/** The same, for a viewer listed by their account. */
+	abstract disclaimAuthorship(submission: SubmissionID): Promise<Result>;
 	/** The authors' answers to the venue's questions, those the viewer may read. */
 	abstract getSubmissionAnswers(
 		submission: SubmissionID

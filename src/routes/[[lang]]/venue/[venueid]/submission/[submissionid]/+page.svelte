@@ -50,7 +50,7 @@
 	import canApproveAssignment from '#lib/data/canApproveAssignment.js';
 	import canClaimEditor from '#lib/data/canClaimEditor.js';
 	import canViewSubmission from '#lib/data/canViewSubmission.js';
-	import { getDB, NullUUID } from '#lib/data/CRUD.js';
+	import { getDB, NullUUID, type SubmissionPerson } from '#lib/data/CRUD.js';
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
 	import { newShare, shareOf, sharers } from '#lib/data/compensationShare.js';
 	import {
@@ -436,6 +436,45 @@
 	let isAuthor = $derived(
 		submission !== null && scholar !== null && submission.authors.includes(scholar.id)
 	);
+
+	/** The viewer's own place in the authors of a paper reviewed here. */
+	let ownEntry = $derived(
+		scholar === null ? undefined : people.find((person) => person.scholar === scholar.id)
+	);
+
+	/** What its editors have to settle about its authors: people who say they aren't, and
+	 * authors who are assigned to it. */
+	let handlesAuthors = $derived(isEditor === true || (isAdmin && !isRecused));
+	let disownedNames = $derived(
+		people
+			.filter((person) => person.disowned)
+			.map((person) => person.name || authorName(person.scholar))
+			.join(', ')
+	);
+	let assignedAuthorNames = $derived(
+		submission === null
+			? ''
+			: submission.authors
+					.filter((author) => (assignments ?? []).some((a) => a.approved && a.scholar === author))
+					.map(authorName)
+					.join(', ')
+	);
+
+	/** What became of the link emailed to someone without an account. */
+	function invitation(person: SubmissionPerson): string {
+		const cell = locale().page.submission.cell;
+		if (person.disowned) return cell.disowned;
+		if (person.invited_at === null) return cell.notInvited;
+		if (person.delivery === 'failed') return cell.inviteFailed;
+		return (person.invitation_expired ? cell.inviteExpired : cell.invited).replace(
+			'{date}',
+			new Date(person.invited_at).toLocaleDateString()
+		);
+	}
+
+	function authorName(id: ScholarID | null): string {
+		return authors?.find((a) => a.id === id)?.name ?? locale().page.authorship.someone;
+	}
 
 	/** Who may correct the submission's details -- its manuscript IDs, title, expertise and
 	 * note: its authors while it is under review, and its seated editor always. The same line
@@ -909,6 +948,30 @@
 				/>
 			{/if}
 
+			{#if ownEntry?.disowned}
+				<Alert
+					tone="info"
+					text={(l) => l.page.submission.feedback.youDisowned}
+					testid="you-disowned"
+				/>
+			{/if}
+			{#if handlesAuthors && disownedNames !== ''}
+				<Alert
+					tone="attention"
+					text={(l) => l.page.submission.feedback.disowned}
+					inputs={{ names: disownedNames }}
+					testid="author-disowned"
+				/>
+			{/if}
+			{#if handlesAuthors && !done && assignedAuthorNames !== ''}
+				<Alert
+					tone="attention"
+					text={(l) => l.page.submission.feedback.authorsAssigned}
+					inputs={{ names: assignedAuthorNames }}
+					testid="author-assigned"
+				/>
+			{/if}
+
 			{#if completionFeedback}
 				<Alert tone="problem" text={completionFeedback} testid="completion-insufficient" />
 			{/if}
@@ -1060,7 +1123,7 @@
 
 		<!-- An element of its own because a snippet directly inside a component is passed to it. -->
 		<div class="people">
-			{#snippet authorRow(author: ScholarID, idx: number)}
+			{#snippet authorRow(author: ScholarID, idx: number, entry?: SubmissionPerson)}
 				{@const authorIndex = authors.findIndex((a) => a.id === author)}
 				<!-- Payments and charges line up with submission.authors, so index them by idx.
 			     authorIndex is a position in the loaded scholar rows, whose order is not. -->
@@ -1095,6 +1158,18 @@
 					     bare glyph would otherwise be the only signal. -->
 						<em>{UnknownLabel} {locale().page.submission.cell.anonymized}</em>
 					{/if}
+					{#if entry?.disowned}
+						<em data-testid="author-says-not">{locale().page.submission.cell.disowned}</em>
+					{:else if entry && entry === ownEntry && !entry.submitted}
+						<Button
+							small
+							testid="disclaim-authorship"
+							strings={(l) => l.page.submission.button.disclaim}
+							action={async () => {
+								await handle(db().disclaimAuthorship(submission.id));
+							}}
+						/>
+					{/if}
 				</Row>
 			{/snippet}
 
@@ -1102,14 +1177,31 @@
 		     those with accounts, who are the ones with a charge to show. -->
 			{#each people as person (person.position)}
 				{#if person.scholar !== null}
-					{@render authorRow(person.scholar, submission.authors.indexOf(person.scholar))}
+					{@render authorRow(person.scholar, submission.authors.indexOf(person.scholar), person)}
 				{:else}
 					<Row>
 						<span data-testid="author-without-account">
 							{person.name}{#if person.affiliation}, {person.affiliation}{/if}
 							{#if person.email}(<a href="mailto:{person.email}">{person.email}</a>){/if}
-							<em>{locale().page.submission.cell.noAccount}</em>
+							<em>
+								{locale().page.submission.cell.noAccount}{#if person.disowned !== null}, {invitation(
+										person
+									)}{/if}
+							</em>
 						</span>
+						{#if isAuthor && !person.disowned && person.email}
+							<Button
+								small
+								testid="invite-author"
+								strings={(l) => l.page.submission.button.inviteAuthor}
+								action={async () => {
+									await handle(
+										db().inviteAuthor(person.id),
+										locale().page.submission.feedback.invitedAuthor
+									);
+								}}
+							/>
+						{/if}
 					</Row>
 				{/if}
 			{/each}

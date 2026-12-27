@@ -52,8 +52,9 @@ select
 -- concerns a row whose id the caller already holds, and holding it they could have
 -- selected the row instead.
 --
--- The other three are deliberate product decisions: verify_email is followed from a
--- link in an email before the recipient has signed in, and currency_holder_counts
+-- The rest are deliberate product decisions: verify_email, authorship_invitation and
+-- decline_authorship are followed from a link in an email by someone who has not signed
+-- in, and may never have an account; each takes that link's secret. currency_holder_counts
 -- and venue_volunteer_counts return only aggregates -- total supply and holder
 -- COUNTS, a role's volunteer COUNT, never a balance and never a name -- which
 -- DESIGN.md holds should be public ("the oversight on supply is the public
@@ -76,6 +77,8 @@ values
 	('submission_has_editor'),
 	('can_see_volunteer'),
 	('verify_email'),
+	('authorship_invitation'),
+	('decline_authorship'),
 	('currency_holder_counts'),
 	('venue_volunteer_counts');
 

@@ -534,6 +534,8 @@ export type LocaleText = {
 				abstract: string;
 				people: string;
 				duplicates: string;
+				/** Takes `{count}`. */
+				tooMany: string;
 				questions: string;
 				/** Takes `{sum}` and `{cost}`. */
 				payments: string;
@@ -1253,6 +1255,13 @@ export type LocaleText = {
 				nonPaying: string;
 				/** Beside an author without an account. */
 				noAccount: string;
+				/** What became of their invitation. `{date}` is when it was sent. */
+				invited: string;
+				inviteExpired: string;
+				inviteFailed: string;
+				notInvited: string;
+				/** Beside an author who said they aren't one. */
+				disowned: string;
 				anonymized: string;
 				you: string;
 				/** Precedes the approver who declined an offer, in the declined offer's row. */
@@ -1330,6 +1339,13 @@ export type LocaleText = {
 				/** A paper reviewed here waits for its authors to pay. For its editors, then its authors. */
 				awaitingPayment: string;
 				awaitingPaymentAuthor: string;
+				/** To its editors: people listed as authors, `{names}`, say they aren't. */
+				disowned: string;
+				/** To its editors: `{names}` wrote it and are assigned to it. */
+				authorsAssigned: string;
+				/** To the author who said so. */
+				youDisowned: string;
+				invitedAuthor: string;
 				manuscriptElsewhere: string;
 				/** The same, when the venue has given its reviewing system's address, `{system}`. */
 				manuscriptElsewhereLinked: string;
@@ -1384,6 +1400,10 @@ export type LocaleText = {
 				/** Editor button that compensates the editor(s) and marks the
 				 * submission done in one atomic action. */
 				markDone: ConfirmButtonText;
+				/** Email a co-author without an account another link. */
+				inviteAuthor: ButtonText;
+				/** A listed co-author says they didn't write the paper. */
+				disclaim: ConfirmButtonText;
 				/** The seated editor declares a conflict with the submission, which steps them
 				 * down and hands it on. Takes `{role}`. Confirmed, because it cannot be undone
 				 * from here. */
@@ -2557,6 +2577,30 @@ export type LocaleText = {
 			/** Link label prompting sign-in (unauthenticated). */
 			login: string;
 		};
+		/** What someone listed on a paper by name and address sees from the link they were emailed. */
+		authorship: {
+			title: string;
+			/** In place of a submitter with no name. */
+			someone: string;
+			/** Takes `{submitter}`, `{title}`, `{venue}` and `{name}`. */
+			listed: string;
+			/** What linking does. */
+			explanation: string;
+			/** Takes `{name}`, the account signed in. */
+			signedInAs: string;
+			feedback: {
+				accepted: string;
+				declined: string;
+				already: string;
+				used: string;
+				expired: string;
+				invalid: string;
+				error: string;
+			};
+			button: { signIn: ButtonText; accept: ButtonText; decline: ConfirmButtonText };
+			/** To the paper, once linked. */
+			open: string;
+		};
 		proposeVenue: {
 			title: string;
 			status: {
@@ -3389,6 +3433,13 @@ export type LocaleText = {
 		/** RR048: the scholar has as many drafts at this venue as it allows. */
 		TooManySubmissionDrafts: string;
 		SubmitDraft: string;
+		LoadAuthorship: string;
+		AnswerAuthorship: string;
+		InviteAuthor: string;
+		/** RR054: they were emailed less than a minute ago. */
+		InviteAuthorTooSoon: string;
+		/** RR055: they have an account, or said they didn't write the paper. */
+		InviteAuthorNobody: string;
 		/** RR049: the draft was deleted or already submitted. */
 		SubmissionDraftGone: string;
 		/** RR050: the draft was saved in another tab since this one read it. */

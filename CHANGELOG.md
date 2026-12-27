@@ -2,6 +2,18 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.8 - 2026-12-26
+
+### Added
+
+- **Co-authors can join a paper submitted here.** Anyone listed without an account is emailed a link to confirm they wrote it with their ORCID iD, or to say they didn't, which needs no account ([#291](https://github.com/reciprocalreviews/reciprocalapp/issues/291)).
+- **Co-authors with an account are told when they're listed**, even if they pay nothing. They can tell the editor from the paper's page that they didn't write it.
+- A paper's authors can see whether each co-author without an account has been invited, and email them again.
+
+### Changed
+
+- **Editors are told when an author is also assigned to the paper.** If its editor turns out to be an author, the paper goes to another editor, as it does when an editor declares a conflict.
+
 ## 0.7.7 - 2026-12-26
 
 ### Added
