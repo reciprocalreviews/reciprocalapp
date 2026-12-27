@@ -78,6 +78,14 @@ describe('names in a PDF', () => {
 		expect(pdfReport(titlePage, null).names).toEqual([]);
 	});
 
+	it('can report on names alone', async () => {
+		const read = await facts({ author: 'Bo Ray' });
+		expect(pdfReport(read, AUTHORS, 'names')).toEqual({
+			reading: [],
+			names: [{ problem: 'author', names: ['Bo Ray'] }]
+		});
+	});
+
 	it('finds who a comment is by', async () => {
 		expect(await names({ comment: 'Bo Ray' })).toEqual([
 			{ problem: 'comments', names: ['Bo Ray'] }

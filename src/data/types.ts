@@ -74,6 +74,8 @@ export type PaperFile = Database['public']['Functions']['paper_files']['Returns'
 export type PaperFilesStatus = Database['public']['Enums']['paper_files_status'];
 /** One time somebody opened a file. */
 export type FileDownload = Database['public']['Functions']['file_download_log']['Returns'][number];
+/** What a venue makes of the reports on authors' PDFs. */
+export type PDFReportSetting = Database['public']['Enums']['pdf_report_setting'];
 export type FileFormat = Database['public']['Enums']['file_format'];
 export type SubmissionQuestionKind = Database['public']['Enums']['submission_question_kind'];
 export type SubmissionDraftRow = Tables['submission_drafts']['Row'];

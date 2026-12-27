@@ -1329,6 +1329,7 @@
 					kinds={fileKinds}
 					{isAuthor}
 					decides={handlesAuthors}
+					reports={venue.pdf_reports}
 					authors={[...(authors ?? []), ...people].map(({ name }) => name ?? '')}
 				/>
 			{/if}

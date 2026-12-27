@@ -1,4 +1,4 @@
-import type { DraftFile, FileFormat, FileKindRow } from '#data/types.js';
+import type { DraftFile, FileFormat, FileKindRow, PDFReportSetting } from '#data/types.js';
 
 /** The formats a venue can take, in the order they are offered. */
 export const FILE_FORMATS = [
@@ -12,6 +12,13 @@ export const FILE_FORMATS = [
 	'jpg',
 	'zip'
 ] as const satisfies FileFormat[];
+
+/** What a venue can make of the reports on authors' PDFs, in the order they are offered. */
+export const PDF_REPORT_SETTINGS = [
+	'off',
+	'advice',
+	'acknowledge'
+] as const satisfies PDFReportSetting[];
 
 /** The largest file any venue can take, in megabytes: venue_file_kinds_max_mb_check. */
 export const MOST_MB = 50;

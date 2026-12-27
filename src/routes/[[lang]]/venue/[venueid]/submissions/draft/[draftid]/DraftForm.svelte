@@ -139,6 +139,7 @@
 			questions,
 			kinds,
 			files,
+			reportsRead: venue.pdf_reports === 'acknowledge',
 			cost,
 			submitter,
 			balance: funds.balance
@@ -316,7 +317,14 @@
 		{#if kinds.length > 0}
 			<h3><Text path={(l) => l.page.submissionDraft.header.files} /></h3>
 			<Note path={(l) => l.page.submissionDraft.files.kept} />
-			<DraftFiles draft={draft.id} {kinds} {files} people={fields.people} bind:uploading />
+			<DraftFiles
+				draft={draft.id}
+				{kinds}
+				{files}
+				people={fields.people}
+				reports={venue.pdf_reports}
+				bind:uploading
+			/>
 		{/if}
 
 		{#if questions.length > 0}

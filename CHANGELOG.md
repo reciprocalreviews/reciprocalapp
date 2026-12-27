@@ -7,6 +7,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 ### Added
 
 - **A report on each PDF an author uploads.** It lists what could stop someone reading it with a screen reader and where it names its authors, with how to fix each in Word, LaTeX or another tool (#293).
+- **Venues can choose what PDF reports ask of authors:** only names, also what makes a PDF hard to read, or both with a box authors must tick before submitting. Editors can now run the same check on a submitted paper's PDFs (#293).
 
 ## 0.7.11 - 2026-12-27
 

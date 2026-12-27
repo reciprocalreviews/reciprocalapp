@@ -1,5 +1,11 @@
 <script lang="ts">
-	import type { FileKindRow, PaperFile, PaperFilesStatus, SubmissionID } from '#data/types.js';
+	import type {
+		FileKindRow,
+		PaperFile,
+		PaperFilesStatus,
+		PDFReportSetting,
+		SubmissionID
+	} from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import FileUpload from '#lib/components/FileUpload.svelte';
 	import Note from '#lib/components/Note.svelte';
@@ -23,7 +29,8 @@
 		kinds,
 		isAuthor,
 		decides,
-		authors
+		authors,
+		reports
 	}: {
 		submission: SubmissionID;
 		/** Latest first within each kind */
@@ -35,14 +42,18 @@
 		isAuthor: boolean;
 		/** Whether the viewer edits this paper */
 		decides: boolean;
-		/** The names of who wrote the paper, for an author's check of a PDF */
+		/** The names of who wrote the paper, for a check of a PDF */
 		authors: string[];
+		/** What the venue makes of the reports on authors' PDFs */
+		reports: PDFReportSetting;
 	} = $props();
 
 	const db = getDB();
 	const locale = getLocaleContext();
 	const text = $derived(locale().page.submission.files);
 
+	/** Its reports can name the authors, so they are only for people who may know them. */
+	const checking = $derived(isAuthor || decides);
 	const adding = $derived(isAuthor && (status === 'open' || status === 'allowed'));
 
 	/** Each kind there is a file of, then those an author could still add. */
@@ -66,7 +77,7 @@
 		return groups;
 	});
 
-	/** What was found in the latest PDF of each kind, since this page was opened. For authors. */
+	/** What was found in the latest PDF of each kind, since this page was opened. */
 	let checks = $state<Record<string, PDFCheck | undefined>>({});
 
 	async function send(kind: FileKindRow, file: File, onProgress: (sent: number) => void) {
@@ -123,7 +134,7 @@
 			action={() => download(file)}
 			testid="paper-file-download"
 		/>
-		{#if latest && isAuthor && file.format === 'pdf' && !checks[file.kind]}
+		{#if latest && checking && file.format === 'pdf' && !checks[file.kind]}
 			<Button
 				small
 				strings={(l) => l.page.submission.files.check}
@@ -157,12 +168,13 @@
 			{@render version(latest, true, group.kind, index)}
 			{#if latest.format === 'zip'}<Note path={(l) => l.page.submission.files.zip} />{/if}
 		{/if}
-		{#if isAuthor && checks[group.id]}
+		{#if checking && checks[group.id]}
 			{@const check = checks[group.id]}
 			{#if check}<PDFReport
 					{check}
 					authors={(latest?.audience ?? group.kind?.audience) === 'assigned' ? authors : null}
 					testid="paper-file-report-{index}"
+					about={isAuthor && reports === 'off' ? 'names' : 'all'}
 				/>{/if}
 		{/if}
 		{#if earlier.length > 0}

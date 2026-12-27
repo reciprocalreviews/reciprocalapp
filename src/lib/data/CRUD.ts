@@ -56,6 +56,7 @@ import {
 	type FileDownload,
 	type PaperFile,
 	type PaperFilesStatus,
+	type PDFReportSetting,
 	type SubmissionQuestionID,
 	type SubmissionQuestionKind,
 	type SubmissionQuestionRow,
@@ -818,6 +819,7 @@ export default abstract class CRUD {
 	/** Set or clear (null) how hosted papers are numbered; see validManuscriptIDPattern. */
 	abstract editVenueManuscriptIDPattern(id: VenueID, pattern: string | null): Promise<Result>;
 	/** Whether review of a hosted paper waits until every author has paid. */
+	abstract editVenuePDFReports(id: VenueID, reports: PDFReportSetting): Promise<Result>;
 	abstract editVenueReviewWaitsForPayment(id: VenueID, waits: boolean): Promise<Result>;
 	abstract editVenueTransactionReminderFrequency(id: VenueID, days: number): Promise<Result>;
 
@@ -967,6 +969,7 @@ export default abstract class CRUD {
 		file: File,
 		onProgress: (sent: number) => void
 	): Promise<Result>;
+	abstract acknowledgeReport(id: SubmissionFileID, read: boolean): Promise<Result>;
 	abstract removeDraftFile(id: SubmissionFileID): Promise<Result>;
 	/** Add a version of one of a submitted paper's files, as one of its authors. */
 	abstract uploadPaperFile(

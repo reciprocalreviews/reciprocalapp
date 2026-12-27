@@ -43,6 +43,7 @@
 	} from '#lib/validation.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
+	import { PDF_REPORT_SETTINGS } from '#lib/data/fileKinds.js';
 	import { handle } from '#routes/feedback.svelte.js';
 	import PreferenceLevels from '../PreferenceLevels.svelte';
 	import WebAddress from './WebAddress.svelte';
@@ -437,6 +438,19 @@
 				<Subheader sub id="file-kinds" icon={SettingsLabel} text={(l) => l.view.fileKinds.header} />
 				<Tip><Text path={(l) => l.view.fileKinds.tip} /></Tip>
 				<FileKinds {venue} kinds={fileKinds} />
+				<Options
+					strings={(l) => l.view.fileKinds.reports}
+					options={PDF_REPORT_SETTINGS.map((value) => ({
+						value,
+						label: locale().view.fileKinds.reports.option[value]
+					}))}
+					value={venue.pdf_reports}
+					onChange={(value) => {
+						const reports = PDF_REPORT_SETTINGS.find((setting) => setting === value);
+						if (reports) handle(db().editVenuePDFReports(venue.id, reports));
+					}}
+					testid="venue-pdf-reports"
+				/>
 
 				<Subheader
 					sub

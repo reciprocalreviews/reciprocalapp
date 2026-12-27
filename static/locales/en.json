@@ -622,6 +622,7 @@
 				"duplicates": "List each author only once.",
 				"tooMany": "List {count} authors or fewer.",
 				"files": "Add this venue's required files, in a format and size it takes.",
+				"reports": "Read the report on each PDF, and tick the box under it.",
 				"uploading": "Wait for your files to finish uploading.",
 				"questions": "Answer this venue's required questions.",
 				"payments": "Make the payments add up to the cost. They add up to {sum} of {cost} tokens.",
@@ -681,7 +682,8 @@
 					"empty": "That file is empty."
 				},
 				"leave": "A file is still uploading and won't be added. Leave anyway?",
-				"kept": "We don't send your files to outside services, such as plagiarism or AI checkers."
+				"kept": "We don't send your files to outside services, such as plagiarism or AI checkers.",
+				"read": "I've read the report on this PDF"
 			},
 			"audience": {
 				"editors": "Only editors and admins will see your answer.",
@@ -3569,6 +3571,7 @@
 		"pdfReport": {
 			"checking": "Checking this PDF…",
 			"none": "No problems detected. That doesn't mean everyone can read it, so please check the list below too.",
+			"noNames": "No names detected that reviewers could see. Please check the list below too.",
 			"one": "1 problem found in this PDF.",
 			"some": "{count} problems found in this PDF.",
 			"partial": "This is a long PDF, so we only checked the first {read} of its {pages} pages.",
@@ -3581,13 +3584,17 @@
 				"names": "Names reviewers could see",
 				"manual": "What we can't check"
 			},
-			"manual": [
-				"Whether it reads in the right order with a screen reader.",
-				"Whether descriptions of figures say what matters.",
-				"Whether text that came from a scan is correct.",
-				"Whether colors have enough contrast, and nothing depends on color alone.",
-				"Whether you can be recognized from the writing, links, figures or acknowledgements."
-			],
+			"manual": {
+				"reading": [
+					"Whether it reads in the right order with a screen reader.",
+					"Whether descriptions of figures say what matters.",
+					"Whether text that came from a scan is correct.",
+					"Whether colors have enough contrast, and nothing depends on color alone."
+				],
+				"names": [
+					"Whether you can be recognized from the writing, links, figures or acknowledgements."
+				]
+			},
 			"fix": "How to fix it",
 			"word": "Word",
 			"latex": "LaTeX",
@@ -3664,6 +3671,15 @@
 			"tip": "Say which files authors upload when they submit, such as a manuscript, a supplement or a title page. Each kind is one file.",
 			"none": "No files. Authors submit only a title, an abstract and answers to your questions.",
 			"required": "required",
+			"reports": {
+				"label": "reports on PDFs",
+				"note": "Authors get a report on each PDF they add, before they submit. It always warns about names reviewers could see. A report never stops a paper by itself.",
+				"option": {
+					"off": "Names only",
+					"advice": "Names, and what makes it hard to read",
+					"acknowledge": "Both, and authors must say they read it"
+				}
+			},
 			"formats": "formats",
 			"zip": "What's inside a ZIP isn't checked, so take care when opening one.",
 			"reveals": "Reviewers can open this file. If reviewing is anonymous, ask authors to leave their names out of it.",
@@ -4072,6 +4088,8 @@
 		"InviteAuthorNobody": "This person has already joined the paper or said they didn't write it.",
 		"SubmissionDraftGone": "This draft was already submitted or deleted.",
 		"SubmissionDraftChanged": "This draft was changed in another tab or device. Reload, check it, then submit again.",
+		"ReportsNotRead": "This venue asks you to read the report on each PDF. Tick the box under each one, then submit again.",
+		"AcknowledgeReport": "Unable to save that you read the report.",
 		"SubmissionIncomplete": "Something required is missing. Check the form, then submit again.",
 		"SubmissionPaymentsWrong": "The payments don't add up to the submission's cost.",
 		"SubmissionDuplicateAuthor": "An author is listed more than once.",

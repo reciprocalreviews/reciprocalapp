@@ -181,6 +181,7 @@ export type DraftProblem =
 	| 'duplicates'
 	| 'tooMany'
 	| 'files'
+	| 'reports'
 	| 'questions'
 	| 'payments'
 	| 'tokens'
@@ -191,7 +192,9 @@ export function draftProblems(
 	context: {
 		questions: Pick<SubmissionQuestionRow, 'id' | 'kind' | 'options' | 'required'>[];
 		kinds: Pick<FileKindRow, 'id' | 'required' | 'formats' | 'max_mb'>[];
-		files: Pick<DraftFile, 'kind' | 'format' | 'size'>[];
+		files: Pick<DraftFile, 'kind' | 'format' | 'size' | 'acknowledged'>[];
+		/** Whether the venue needs the reports on its PDFs to have been read. */
+		reportsRead: boolean;
 		cost: number;
 		submitter: ScholarID;
 		/** How many of the venue's tokens the submitter has. */
@@ -216,6 +219,11 @@ export function draftProblems(
 		['duplicates', new Set(named).size !== named.length],
 		['tooMany', people.length > MOST_AUTHORS],
 		['files', !filesComplete(context.kinds, context.files)],
+		[
+			'reports',
+			context.reportsRead &&
+				context.files.some((file) => file.format === 'pdf' && !file.acknowledged)
+		],
 		[
 			'questions',
 			context.questions.some(

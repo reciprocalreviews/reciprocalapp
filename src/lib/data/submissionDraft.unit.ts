@@ -1,3 +1,4 @@
+import type { DraftFile } from '#data/types.js';
 import { describe, expect, test } from 'vitest';
 import {
 	AGREED,
@@ -115,7 +116,15 @@ describe('draftProblems', () => {
 		submissionType: 't',
 		people: [person('me', 3), person('you', 2), person(null, 0, 'x@y.zz')]
 	};
-	const context = { questions: [], kinds: [], files: [], cost: 5, submitter: 'me', balance: 3 };
+	const context = {
+		questions: [],
+		kinds: [],
+		files: [],
+		reportsRead: false,
+		cost: 5,
+		submitter: 'me',
+		balance: 3
+	};
 	test('a complete draft has none', () => {
 		expect(draftProblems(complete, context)).toEqual([]);
 	});
@@ -137,6 +146,20 @@ describe('draftProblems', () => {
 				}
 			)
 		).toEqual(['type', 'title', 'abstract', 'people', 'files', 'questions', 'tokens']);
+	});
+	test('reports on PDFs have to be read only where a venue asks', () => {
+		const file: Pick<DraftFile, 'kind' | 'format' | 'size' | 'acknowledged'> = {
+			kind: 'k',
+			format: 'pdf',
+			size: 9,
+			acknowledged: false
+		};
+		const data = { ...file, kind: 'z', format: 'zip' as const };
+		const asks = { ...context, reportsRead: true };
+		expect(draftProblems(complete, { ...context, files: [file, data] })).toEqual([]);
+		expect(draftProblems(complete, { ...asks, files: [file, data] })).toEqual(['reports']);
+		const read = { ...file, acknowledged: true };
+		expect(draftProblems(complete, { ...asks, files: [read, data] })).toEqual([]);
 	});
 	test('the same person twice, by account or by address', () => {
 		const twice = [person('me', 5), person('me')];

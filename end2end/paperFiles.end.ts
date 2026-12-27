@@ -107,6 +107,9 @@ test.describe('files of a submitted paper', () => {
 		await expect(page.getByTestId('paper-file-input-0')).toHaveCount(0);
 		const editor = await (await browser.newContext()).newPage();
 		await open(editor, EDITOR.email, path);
+		// They make their own check of it, which is logged as opening it.
+		await editor.getByTestId('paper-file-check').click();
+		await expect(editor.getByTestId('paper-file-report-0-summary')).toContainText('check this PDF');
 		await editor.getByTestId('allow-new-files').click();
 		await editor.getByRole('button', { name: 'Let the authors change a file' }).click();
 		await expect(editor.getByTestId('files-status')).toContainText('can upload one new file');
@@ -133,7 +136,8 @@ test.describe('files of a submitted paper', () => {
 		await steward.getByTestId('venue-downloads-card').getByRole('button').first().click();
 		await steward.getByTestId('downloads-manuscript').fill(paper.manuscript);
 		await steward.getByTestId('downloads-find').click();
-		await expect(steward.getByTestId('downloads').locator('tbody tr')).toHaveCount(1);
+		await expect(steward.getByTestId('downloads').locator('tbody tr')).toHaveCount(2);
+		await expect(steward.getByTestId('downloads')).toContainText(EDITOR.name);
 		await expect(steward.getByTestId('downloads')).toContainText(REVIEWER.name);
 		await expect(steward.getByTestId('downloads')).toContainText(name);
 	});

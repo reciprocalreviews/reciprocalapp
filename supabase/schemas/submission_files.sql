@@ -38,6 +38,8 @@ create table if not exists public.submission_files (
 	uploader uuid default null references public.scholars (id) on delete set null,
 	created_at timestamp with time zone not null default now(),
 	ready_at timestamp with time zone default null,
+	-- When its author said they had read the report on it. A new file is a new row, so it starts again.
+	acknowledged_at timestamp with time zone default null,
 	constraint submission_files_owner_check check (num_nonnulls (draft, submission)=1),
 	constraint submission_files_ready_check check (
 		state='pending'
@@ -557,11 +559,12 @@ create or replace function public.draft_files (_draft uuid) returns table (
 	original_name text,
 	size bigint,
 	format public.file_format,
-	ready_at timestamp with time zone
+	ready_at timestamp with time zone,
+	acknowledged boolean
 ) language sql security definer stable
 set
 	search_path='' as $$
-	select f.id, f.kind, f.original_name, f.size, f.format, f.ready_at
+	select f.id, f.kind, f.original_name, f.size, f.format, f.ready_at, f.acknowledged_at is not null
 	from public.submission_files f
 	join public.submission_drafts d on d.id = f.draft
 	where d.id = _draft and d.creator = (select auth.uid()) and f.state = 'ready';
@@ -602,6 +605,35 @@ from
 
 grant
 execute on function public.remove_draft_file (uuid) to authenticated;
+
+-- Say whether the caller has read the report on a PDF in their draft. The report is made in their
+-- browser and can't be checked here, so this asks nothing about what it found.
+create or replace function public.acknowledge_report (_file uuid, _read boolean) returns void language plpgsql security definer
+set
+	search_path='' as $function$
+begin
+	update public.submission_files f
+	set acknowledged_at = case when _read then coalesce(f.acknowledged_at, now()) end
+	from public.submission_drafts d
+	where f.id = _file and f.state = 'ready' and f.format = 'pdf'
+		and d.id = f.draft and d.creator = (select auth.uid());
+	if not found then
+		raise exception 'File not found' using errcode = 'RR062';
+	end if;
+end;
+$function$;
+
+alter function public.acknowledge_report (uuid, boolean) OWNER to "postgres";
+
+revoke
+execute on function public.acknowledge_report (uuid, boolean)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.acknowledge_report (uuid, boolean) to authenticated;
 
 --------------------------------------
 -- Opening
