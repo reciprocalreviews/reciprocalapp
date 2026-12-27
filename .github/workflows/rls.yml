@@ -16,6 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Reserve Supabase's ports
+        uses: ./.github/actions/reserve-ports
+
       # Pinned rather than `latest`. With `latest`, setup-cli resolves the release
       # through the GitHub API on every job; a dev push and a main merge fire ~10
       # of those within seconds, exhausting the shared rate limit and failing a job

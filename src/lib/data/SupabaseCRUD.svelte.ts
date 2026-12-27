@@ -699,8 +699,12 @@ export default class SupabaseCRUD extends CRUD {
 		return { data: data ?? null, ...(error ? this.error(id, error) : {}) };
 	}
 
-	/** Run a count query (`{ count: 'exact', head: true }`), log on failure, and
-	 * resolve with the count or null. */
+	/** Run a count query (`{ count: 'exact' }` with `.limit(0)`), log on failure, and
+	 * resolve with the count or null.
+	 *
+	 * Never `head: true`. PostgREST can drop a kept-alive connection after answering a
+	 * HEAD, so the gateway's next request on it fails. The gateway repeats a GET but not
+	 * a POST, so an unrelated `rpc` read came back 502 and its page said it could not load. */
 	private async count(
 		id: keyof Locale['error'],
 		query: PromiseLike<{ count: number | null; error: PostgrestError | null }>
@@ -1574,19 +1578,21 @@ export default class SupabaseCRUD extends CRUD {
 				'LoadAssignment',
 				this.client
 					.from('assignments')
-					.select('id, submissions!inner(status)', { count: 'exact', head: true })
+					.select('id, submissions!inner(status)', { count: 'exact' })
 					.eq('venue', venue)
 					.eq('scholar', scholar)
 					.eq('approved', true)
 					.eq('completed', false)
 					.eq('submissions.status', 'reviewing')
+					.limit(0)
 			),
 			this.count(
 				'LoadSubmission',
 				this.client
-					.rpc('my_submissions', {}, { count: 'exact', head: true })
+					.rpc('my_submissions', {}, { count: 'exact', get: true })
 					.eq('venue', venue)
 					.eq('status', 'reviewing')
+					.limit(0)
 			)
 		]);
 		if (assigned.error) return { data: null, error: assigned.error };
@@ -1602,9 +1608,10 @@ export default class SupabaseCRUD extends CRUD {
 			'LoadToken',
 			this.client
 				.from('tokens')
-				.select('id', { count: 'exact', head: true })
+				.select('id', { count: 'exact' })
 				.eq('venue', venue)
 				.eq('currency', currency)
+				.limit(0)
 		);
 	}
 
@@ -1730,14 +1737,14 @@ export default class SupabaseCRUD extends CRUD {
 		// Only active submissions: the tile links to the list's default mode.
 		let query = this.client
 			.from('submissions')
-			.select('id', { count: 'exact', head: true })
+			.select('id', { count: 'exact' })
 			.eq('venue', venue)
 			.eq('status', 'reviewing');
 
 		// Submissions this scholar has declared a conflict on are hidden from the list.
 		if (conflicted.length > 0) query = query.not('id', 'in', `(${conflicted.join(',')})`);
 
-		return this.count('LoadSubmission', query);
+		return this.count('LoadSubmission', query.limit(0));
 	}
 
 	async getVenueSubmissionTypes(venue: VenueID): Promise<ReadResult<SubmissionType[] | null>> {
@@ -4737,8 +4744,9 @@ export default class SupabaseCRUD extends CRUD {
 	async countUnmatchedAssignments(venue: VenueID): Promise<ReadResult<number>> {
 		const { count, error } = await this.client
 			.from('unmatched_assignments')
-			.select('id', { count: 'exact', head: true })
-			.eq('venue', venue);
+			.select('id', { count: 'exact' })
+			.eq('venue', venue)
+			.limit(0);
 		if (error) return { data: 0, error: this.error('LoadUnmatchedAssignments', error).error };
 		return { data: count ?? 0 };
 	}
@@ -5254,8 +5262,9 @@ export default class SupabaseCRUD extends CRUD {
 			'LoadTransaction',
 			this.client
 				.from('transactions')
-				.select('*', { count: 'exact', head: true })
+				.select('id', { count: 'exact' })
 				.or(`from_venue.eq.${venue},to_venue.eq.${venue}`)
+				.limit(0)
 		);
 	}
 

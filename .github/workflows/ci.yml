@@ -17,6 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Reserve Supabase's ports
+        uses: ./.github/actions/reserve-ports
+
       # Formatting is checked before anything expensive starts. It needs no
       # database and fails in seconds, so a PR that is merely unformatted does
       # not occupy a Supabase container for the length of a full run.

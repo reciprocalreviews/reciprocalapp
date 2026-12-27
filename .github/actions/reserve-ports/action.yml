@@ -1,0 +1,17 @@
+name: Reserve Supabase's ports
+description: >-
+  Keep the runner from using the local Supabase ports for its own outgoing
+  connections, so that starting Supabase can always bind them.
+
+# Linux picks the local port of an outgoing connection from 32768-60999, which
+# includes every port in supabase/config.toml. When a download happened to be
+# holding one, `supabase start` failed with "address already in use", and a
+# release stopped before any test ran. Run this right after checkout, before the
+# steps that download anything.
+
+runs:
+  using: composite
+  steps:
+    - name: Reserve ports 54320-54329
+      shell: bash
+      run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
