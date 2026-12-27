@@ -7,7 +7,7 @@ design, naming whichever secret is missing.
 Keep this document even after setup: if the Cloudflare account is ever lost or
 has to be moved, this is the procedure for rebuilding it.
 
-Five parts, in order. **Part 1 first** — it is the only step that cannot be redone
+Six parts, in order. **Part 1 first** — it is the only step that cannot be redone
 later.
 
 ---
@@ -21,7 +21,7 @@ backups cannot read them.
 ```sh
 brew install age
 cd ~/Desktop            # somewhere temporary
-age-keygen -o backup-identity.txt
+age-keygen -pq=false -o backup-identity.txt   # the backup scripts refuse the newer, longer kind
 ```
 
 Output looks like:
@@ -352,6 +352,52 @@ looks exactly like one that is working.
 
 ---
 
+## Part 6 — Files
+
+The nightly backup also copies the files authors upload. It needs a key to each
+project's storage, and rules for a new prefix in the bucket.
+
+### 6a. Storage access keys
+
+Do this for **production**, then **staging**:
+
+1. Open `https://supabase.com/dashboard/project/<project-ref>/storage/s3`.
+2. Create a new access key named `nightly-backup`.
+3. Add both halves as GitHub secrets, as in Part 4:
+
+| Project    | Access key ID                      | Secret access key                      |
+| ---------- | ---------------------------------- | -------------------------------------- |
+| Production | `PRODUCTION_STORAGE_ACCESS_KEY_ID` | `PRODUCTION_STORAGE_SECRET_ACCESS_KEY` |
+| Staging    | `STAGING_STORAGE_ACCESS_KEY_ID`    | `STAGING_STORAGE_SECRET_ACCESS_KEY`    |
+
+> **Each key can read and change every stored file in its project**, past every
+> access rule, and Supabase documents no read-only kind. Revoke it on the same page
+> if GitHub's secrets are ever exposed.
+
+The storage address and region need no secrets: the job reads both from the pooler
+URL.
+
+### 6b. Bucket rules
+
+Bucket → **Settings**, as in 2c and 2d:
+
+| Card                   | Rule                   | Prefix              | Value                    |
+| ---------------------- | ---------------------- | ------------------- | ------------------------ |
+| Object lifecycle rules | `expire-files`         | `production/files/` | Delete after **90** days |
+| Object lifecycle rules | `expire-staging-files` | `staging/files/`    | Delete after **7** days  |
+| Bucket lock rules      | `lock-files`           | `production/files/` | **90 days**              |
+
+Set both production rules. The lock alone would keep deleted manuscripts forever, and
+the expiry alone would let a stolen credential delete every copy.
+
+### 6c. Prove it
+
+Upload a file to a draft on staging, then run **Backup** and **Backup drill** with
+target `staging`. The drill's summary should say the file was restored and matches its
+fingerprint.
+
+---
+
 ## Checklist
 
 - [ ] age keypair generated; public key committed; private key in password manager **and** offline; working copy shredded
@@ -366,6 +412,9 @@ looks exactly like one that is working.
 - [ ] **Decrypted a real backup and verified checksums**
 - [ ] Production run green
 - [ ] Failure notifications confirmed
+- [ ] Storage access keys for production and staging, as four GitHub secrets
+- [ ] `files/` rules: 90-day expiry **and** lock on `production/files/`, 7-day expiry on `staging/files/`
+- [ ] Staging drill restored a real file
 
 ---
 

@@ -43,3 +43,28 @@ jobs:
 
       - name: Run pgTAP RLS tests
         run: supabase test db
+
+  # The nightly file backup and its restore, end to end against local storage. Here so
+  # that both deploy workflows wait for it.
+  file-backups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Reserve Supabase's ports
+        uses: ./.github/actions/reserve-ports
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+
+      - name: Start Supabase (Postgres, auth and storage)
+        run: supabase start --exclude imgproxy,logflare,supavisor,vector,edge-runtime,realtime,studio,postgres-meta,mailpit
+
+      - name: Load the DR images
+        uses: ./.github/actions/dr-images
+
+      - name: Back up, lose and restore files
+        run: ./supabase/dr/test-files.sh

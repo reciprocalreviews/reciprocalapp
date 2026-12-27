@@ -26,6 +26,7 @@ that outcome.
 | -------------------------------------- | --------------------------------------------------------------------------------- | ------------------------- |
 | **Nightly encrypted dump** (this repo) | Project loss, account loss, bad migration, logical corruption, malicious deletion | up to **24h** on its own  |
 | **Hourly tail + replay**               | Everything above, with far less loss                                              | **~1h**                   |
+| **Nightly file backup**                | Losing the files authors upload, or the project that stores them                  | up to **24h**             |
 | **Supabase's own backups**             | Infrastructure failure                                                            | plan-dependent; see below |
 
 **Point-in-time recovery is not enabled.** Supabase offers PITR as a paid add-on
@@ -95,6 +96,30 @@ Three of these exist because of things that are easy to get wrong:
   hosted projects and belong in a password manager, not in an artifact CI can
   write. The manifest records the _names_ so a restore knows what is missing.
 
+### The files authors upload
+
+The dump holds a row for each file, not the file, and Supabase's own database
+backups don't hold the files either. [backup-files.sh](supabase/dr/backup-files.sh)
+copies them at the end of the nightly backup.
+
+- **What it does.** It downloads each file it doesn't already hold, checks it
+  against the SHA-256 taken when it was uploaded, encrypts it, and stores it at
+  `<target>/files/<YYYY-MM>/<id>.age`. It then lists the bucket again and fails if
+  any file has no copy.
+- **Monthly sets.** Bucket rules lock each copy for 90 days and then delete it. Each
+  new month begins by copying every file that still exists into its own set, inside
+  the bucket. A file deleted from the site is no longer carried forward, so its last
+  copy is gone within 90 days.
+- **Why 90.** The oldest weekly dump is 56 days old, and a file's last copy can be a
+  month older than its deletion. A `monthly/` dump older than that can still be
+  restored, but only files that still exist come back with it.
+- **What is lost.** Files uploaded since the last nightly run. The hourly tail does
+  not cover them, because file names can identify authors and so stay out of the
+  change log.
+
+The hourly tail carries `deleted_files.csv`, the whole record of deleted files. It is
+what stops a restore from bringing them back; see step 10.
+
 ### The manifest is what makes a drill an assertion
 
 Without it, "the restore finished" is a feeling. With it, you can check exact row
@@ -126,7 +151,7 @@ On a trusted machine — **never in CI**, since the private half existing there
 would defeat the entire arrangement:
 
 ```sh
-age-keygen -o backup-identity.txt
+age-keygen -pq=false -o backup-identity.txt   # the backup scripts refuse the newer, longer kind
 grep 'public key' backup-identity.txt
 ```
 
@@ -152,7 +177,8 @@ because drills pull whole dumps.
    single point of failure _for the backups themselves_. R2's feature is _bucket
    locks_, not S3 Object Lock: prefix-scoped, added after bucket creation, and
    they **override lifecycle rules**, so each lock is set equal to its tier's
-   lifecycle rather than longer. Never use the indefinite option — it cannot be
+   lifecycle rather than longer. `files/` has a lock and a lifecycle rule of 90 days
+   each. Never use the indefinite option — it cannot be
    undone.
 4. Create an API token scoped to **this bucket only**, with the narrowest
    permission R2 offers that can upload: _Object Read & Write_. R2 has no
@@ -186,6 +212,11 @@ Port **5432**, not 6543 — the transaction-mode pooler does not support `pg_dum
 | `BACKUP_S3_BUCKET`            | Bucket name                                              |
 | `BACKUP_S3_ACCESS_KEY_ID`     | Write-only token                                         |
 | `BACKUP_S3_SECRET_ACCESS_KEY` | Write-only token                                         |
+
+The file backup needs four more, a storage access key for each project:
+`PRODUCTION_STORAGE_ACCESS_KEY_ID`, `PRODUCTION_STORAGE_SECRET_ACCESS_KEY`,
+`STAGING_STORAGE_ACCESS_KEY_ID` and `STAGING_STORAGE_SECRET_ACCESS_KEY`. Until a
+project has files, a missing key is only a warning; after that, the nightly job fails.
 
 ---
 
@@ -397,6 +428,26 @@ was nothing to repair, and the second returns no rows when the restored economy
 adds up. The manifest already checks that the row counts came back; this checks
 that they still _mean_ something.
 
+**10. Restore the files.** Last, so that files belonging to erased accounts are
+already gone from the list. Decrypt `deleted_files.csv.age` from the **newest** tail
+first. The dump still lists every file deleted after it was taken, so without that
+record this step would bring them back.
+
+```sh
+DB_URL=<the restored project> TARGET=production \
+DELETED_FILES=/tmp/tail/deleted_files.csv \
+AGE_IDENTITY=/tmp/backup-identity.txt \
+STORAGE_ACCESS_KEY_ID=... STORAGE_SECRET_ACCESS_KEY=... \
+BACKUP_S3_ENDPOINT=... BACKUP_S3_BUCKET=... \
+BACKUP_S3_ACCESS_KEY_ID=... BACKUP_S3_SECRET_ACCESS_KEY=... \
+./supabase/dr/restore-files.sh
+```
+
+The storage key is one made on the **restored** project
+([PROVISIONING.md § 6a](supabase/dr/PROVISIONING.md#6a-storage-access-keys)). The
+script reads each file back out of storage and compares it with its fingerprint, and
+names any file that has no backup. It is safe to run again.
+
 ### Why reminders get suppressed
 
 Reminder de-duplication is stamped in the data — `scholars.status_reminder_time`
@@ -416,7 +467,7 @@ duplicate mail to every scholar is not.
 | 4   | One venue, one submission, one row      | `pg_restore --data-only -t <table>` into a `restore` schema, then `insert … select` the specific rows. Never restore over a live table.                                                 |
 | 5   | Accidental cascade delete of a scholar  | Re-create the `auth.users` row with the same uuid; the FKs and `on_auth_user_created` re-link. `token_events` is FK-free by design, so the token history was never lost.                |
 | 6   | Balances look wrong after a deploy      | **No restore.** Diff `tokens` against `tokens_as_of('<before the deploy>')` and repair only the difference. This keeps every legitimate transaction that happened since.                |
-| 7   | A scholar's data must stay deleted      | `public.erasures`, re-applied at step 8 of every restore.                                                                                                                               |
+| 7   | A scholar's data must stay deleted      | `public.erasures`, re-applied at step 9 of every restore.                                                                                                                               |
 | 8   | A `ReconciliationFailed` email arrives  | **No restore.** Read the newest `public.reconciliations` row, which names which checks failed and for whom, then follow the runbook below.                                              |
 
 Scenario 6 is the common one in practice, and the only one that costs nothing:
@@ -483,6 +534,11 @@ monthly at 09:00 UTC on the 1st against the newest real backup in object storage
 into a fresh Supabase stack on the runner, and finishes with `npm run test:rls` —
 because row counts prove the data came back, and only the policy tests prove the
 _security_ came back.
+
+It also restores up to 20 files, chosen at random, into the runner's own storage with
+[restore-files.sh](supabase/dr/restore-files.sh), and fails if any file has no backup.
+[test-files.sh](supabase/dr/test-files.sh) runs the whole cycle against a local stack,
+and CI runs it on every pull request.
 
 ### Measured restore time
 
