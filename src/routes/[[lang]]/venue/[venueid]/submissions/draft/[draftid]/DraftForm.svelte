@@ -40,7 +40,7 @@
 	import { addError, handle } from '#routes/feedback.svelte.js';
 	import { onDestroy } from 'svelte';
 	import EarnTokens from '../../EarnTokens.svelte';
-	import AuthorList from './AuthorList.svelte';
+	import AuthorList from '#lib/components/AuthorList.svelte';
 
 	let {
 		venue,
@@ -289,7 +289,8 @@
 		</div>
 
 		<h3><Text path={(l) => l.page.submissionDraft.header.authors} /></h3>
-		<AuthorList bind:people={fields.people} {submitter} {tooLongFor} />
+		<Note path={(l) => l.page.submissionDraft.authors.note} />
+		<AuthorList bind:people={fields.people} viewer={submitter} fixed={[submitter]} {tooLongFor} />
 
 		{#if questions.length > 0}
 			<h3><Text path={(l) => l.page.submissionDraft.header.questions} /></h3>

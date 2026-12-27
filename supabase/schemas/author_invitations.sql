@@ -287,6 +287,32 @@ from
 	authenticated,
 	service_role;
 
+-- _stop_handling: settle what a new author was doing on their own paper. Its editor is replaced;
+-- anyone else assigned is for the editor to settle.
+create or replace function public._stop_handling (_submission uuid, _scholar uuid) returns void language plpgsql security definer
+set
+	search_path='' as $$
+begin
+	perform public._hand_off_editor(_submission, _scholar);
+	if exists (
+		select from public.assignments a
+		where a.submission = _submission and a.scholar = _scholar and a.approved
+	) then
+		perform public._tell_handlers(_submission, 'AuthorIsAssigned');
+	end if;
+end;
+$$;
+
+alter function public._stop_handling (uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public._stop_handling (uuid, uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- accept_authorship: link the caller's account to the entry a link was sent for. They become an
 -- author with nothing to pay, which recuses them at once from handling the paper. Returns the
 -- state the link is now in, or 'already' when they are listed under this account already.
@@ -344,17 +370,9 @@ begin
 			coalesce((select c.orcid from public.scholars c where c.id = _caller), '')
 		)
 	from public.scholars sc
-	where sc.id = _s.submitter and sc.email is not null;
+	where sc.id = _s.submitter and sc.id = any (_s.authors) and sc.email is not null;
 
-	-- Someone who was handling their own paper. Its editor is replaced; anyone else assigned is
-	-- for the editor to settle.
-	perform public._hand_off_editor(_s.id, _caller);
-	if exists (
-		select from public.assignments a
-		where a.submission = _s.id and a.scholar = _caller and a.approved
-	) then
-		perform public._tell_handlers(_s.id, 'AuthorIsAssigned');
-	end if;
+	perform public._stop_handling(_s.id, _caller);
 	return _result;
 end;
 $$;

@@ -150,7 +150,7 @@ begin
 	set
 		email = _placeholder,
 		args = '[]'::jsonb
-	where event = 'AuthorInvited' and (
+	where event in ('AuthorInvited', 'SubmissionWithdrawn', 'AuthorRemoved') and scholar is null and (
 		lower(email) = lower(_old_email)
 		or id in (
 			select i.email_id from public.author_invitations i
@@ -160,6 +160,17 @@ begin
 	);
 	delete from public.author_invitations i using public.submission_people p
 	where p.id = i.person and (p.scholar = _scholar or lower(p.email) = lower(_old_email));
+
+	-- Requests to change a paper's authors keep the list before and after: their entry in each goes,
+	-- and so does the reason they wrote for any of their own.
+	update public.author_change_requests r
+	set
+		previous = public._without_contact(r.previous, _scholar, _old_email),
+		people = public._without_contact(r.people, _scholar, _old_email),
+		reason = case when r.proposer = _scholar then '' else r.reason end
+	where r.proposer = _scholar
+		or r.previous <> public._without_contact(r.previous, _scholar, _old_email)
+		or r.people <> public._without_contact(r.people, _scholar, _old_email);
 
 	-- Where someone listed them as an author by address, before or without an account. The entry
 	-- stays, blank, so that the other authors keep their order.
@@ -389,6 +400,9 @@ begin
 			where p.scholar = _target or lower(p.email) = lower(_target_email)),
 		'submission_answers', (select coalesce(jsonb_agg(to_jsonb(w)), '[]'::jsonb)
 			from public.submission_answers w join public.submissions x on x.id = w.submission where _target = any (x.authors)),
+		-- Not the author lists, which hold their co-authors' addresses.
+		'author_change_requests', (select coalesce(jsonb_agg(to_jsonb(q) - 'people' - 'previous' - 'decider'), '[]'::jsonb)
+			from public.author_change_requests q where q.proposer = _target),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.
 		'offer_expertise', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)

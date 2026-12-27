@@ -1662,6 +1662,8 @@ begin
 			_verdict := 'done';
 		elsif _caller = any(_s.authors) or public.isConflicted(_s.id) then
 			_verdict := 'recused';
+		elsif _open and _s.stage = 'withdrawn' then
+			_verdict := 'withdrawn';
 		elsif _open and _s.offers_closed and public._awaiting_payment(_id) then
 			_verdict := 'unpaid';
 		else
@@ -1763,6 +1765,91 @@ from
 grant
 execute on function public.delete_submissions (uuid, uuid[]) to authenticated;
 
+-- _refund_authors: give a submission's authors back what they paid for it, each approved charge as
+-- a transaction of its own, and decline each charge still awaiting approval. Returns what each
+-- author charged gets back, by scholar. Raises RR003 when the reserve cannot cover it.
+--
+-- Without _pay the refunds are only proposed, for an admin of the venue to approve once its
+-- reserve can cover them. They list the tokens that were paid, though approving one moves
+-- whichever tokens the reserve has: placeholders would ask for new ones to be minted.
+--
+-- The caller has authorized this and holds the submission's lock.
+create or replace function public._refund_authors (
+	_submission uuid,
+	_by uuid,
+	_purpose text,
+	_reason text,
+	_pay boolean
+) returns jsonb language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_s public.submissions;
+	_t public.transactions;
+	_txn_id uuid;
+	_token_ids uuid[];
+	_currency uuid;
+	_amount integer;
+	_refunded jsonb := '{}'::jsonb;
+begin
+	select * into _s from public.submissions where id = _submission;
+	for _t in
+		select * from public.transactions t
+		-- Only an author's own payment to this venue is returned.
+		where t.id = any(_s.transactions) and t.status <> 'declined' and t.from_scholar = any(_s.authors)
+		order by t.created_at
+		for update
+	loop
+		_amount := 0;
+		if _t.status = 'approved' and _t.to_venue = _s.venue and _t.amount > 0 then
+			-- In the charge's currency, or in the one that replaced it if that was merged since
+			-- (#35), at the merger's ratio.
+			_currency := public._live_currency(_t.currency);
+			_amount := public._live_amount(_t.currency, _t.amount);
+			_txn_id := gen_random_uuid();
+			if _pay then
+				perform set_config('app.txn', _txn_id::text, true);
+				_token_ids := public._move_tokens(
+					_currency, null, _s.venue, _t.from_scholar, null,
+					_amount, 'The venue''s reserve cannot cover this refund'
+				);
+			else
+				_token_ids := array_fill(_t.tokens[1], array[_amount]);
+			end if;
+			insert into public.transactions (
+				id, creator, from_scholar, from_venue, to_scholar, to_venue,
+				tokens, currency, purpose, status, submission
+			) values (
+				_txn_id, _by, null, _s.venue, _t.from_scholar, null, _token_ids, _currency, _purpose,
+				case when _pay then 'approved'::public.transaction_status else 'proposed' end, _submission
+			);
+			perform set_config('app.txn', '', true);
+		elsif _t.status = 'proposed' then
+			update public.transactions
+			set status = 'declined', decliner = _by, decline_reason = _reason
+			where id = _t.id;
+		else
+			continue;
+		end if;
+		_refunded := jsonb_set(
+			_refunded, array[_t.from_scholar::text],
+			to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0) + _amount)
+		);
+	end loop;
+	return _refunded;
+end;
+$$;
+
+alter function public._refund_authors (uuid, uuid, text, text, boolean) OWNER to "postgres";
+
+revoke
+execute on function public._refund_authors (uuid, uuid, text, text, boolean)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- refund_submissions: take submissions out of RR and give their authors back what they paid.
 --
 -- For submissions that should never have been here -- a special issue that settled on not
@@ -1775,6 +1862,7 @@ execute on function public.delete_submissions (uuid, uuid[]) to authenticated;
 --
 -- Own verdicts:
 --   paid      someone has been paid for work on it; those tokens have left the reserve
+--   withdrawn its authors withdrew it, which settled its payments
 --   short     the reserve cannot cover its refunds, so nothing about it changed
 --   refunded  returned and gone
 create or replace function public.refund_submissions (
@@ -1788,17 +1876,11 @@ declare
 	_caller uuid := public._authorize_bulk_submissions(_venue);
 	_id uuid;
 	_s public.submissions;
-	_t public.transactions;
 	_verdict text;
 	_rows jsonb := '[]'::jsonb;
-	_short boolean;
 	_path text;
 	_purpose text;
-	_txn_id uuid;
-	_token_ids uuid[];
 	_refunded jsonb;
-	_currency uuid;
-	_amount integer;
 begin
 	if _submissions is null or cardinality(_submissions) = 0 then
 		raise exception 'No submissions provided';
@@ -1817,104 +1899,47 @@ begin
 			select 1 from public.assignments a where a.submission = _id and a.completed
 		) then
 			_verdict := 'paid';
+		elsif _s.stage = 'withdrawn' then
+			-- withdraw_submission has already returned its payments, or settled that they stay.
+			_verdict := 'withdrawn';
 		else
-			-- Can the reserve return every approved charge? Each in its charge's currency, or
-			-- in the one that replaced it if that was merged since (#35), at the merger's ratio.
-			select exists (
-				select 1
-				from (
-					select public._live_currency(t.currency) as currency,
-						sum(public._live_amount(t.currency, t.amount)) as owed
-					from public.transactions t
-					where t.id = any(_s.transactions) and t.status = 'approved' and t.to_venue = _venue
-						and t.from_scholar = any(_s.authors)
-					group by 1
-				) o
-				where o.owed > (
-					select count(*) from public.tokens k where k.venue = _venue and k.currency = o.currency
-				)
-			) into _short;
-
-			if _short then
-				_verdict := 'short';
-			else
-				_purpose := replace(
-					replace(_purpose_template, '{title}', coalesce(nullif(btrim(_s.title), ''), _s.externalid)),
-					'{id}', _s.externalid
+			_purpose := replace(
+				replace(_purpose_template, '{title}', coalesce(nullif(btrim(_s.title), ''), _s.externalid)),
+				'{id}', _s.externalid
+			);
+			-- Each submission settles in a subtransaction of its own, so that one the reserve
+			-- cannot cover (RR003) is undone alone and marked short, and the rest carry on.
+			begin
+				-- Who to tell, and how much each got back.
+				_refunded := public._refund_authors(
+					_id, _caller, _purpose, 'The submission was withdrawn and its payments returned.', true
 				);
-				-- Each submission settles in a subtransaction of its own. The check above counts
-				-- the reserve's tokens, but _move_tokens skips tokens another payment has locked,
-				-- so it can still come up short (RR003); then only this submission is undone and
-				-- marked short, and the rest of the batch carries on.
-				begin
-					-- Who to tell, and how much each got back.
-					_refunded := '{}'::jsonb;
 
-					for _t in
-						select * from public.transactions t
-						-- Only an author's own payment to this venue is returned.
-						where t.id = any(_s.transactions) and t.status <> 'declined' and t.from_scholar = any(_s.authors)
-						order by t.created_at
-					loop
-						if _t.status = 'approved' and _t.to_venue = _venue and _t.amount > 0 then
-							_txn_id := gen_random_uuid();
-							perform set_config('app.txn', _txn_id::text, true);
-							_currency := public._live_currency(_t.currency);
-							_amount := public._live_amount(_t.currency, _t.amount);
-							_token_ids := public._move_tokens(
-								_currency, null, _venue, _t.from_scholar, null,
-								_amount, 'The venue''s reserve cannot cover this refund'
-							);
-							insert into public.transactions (
-								id, creator, from_scholar, from_venue, to_scholar, to_venue,
-								tokens, currency, purpose, status
-							) values (
-								_txn_id, _caller, null, _venue, _t.from_scholar, null,
-								_token_ids, _currency, _purpose, 'approved'
-							);
-							perform set_config('app.txn', '', true);
-							_refunded := jsonb_set(
-								_refunded, array[_t.from_scholar::text],
-								to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0) + _amount)
-							);
-						elsif _t.status = 'proposed' then
-							update public.transactions
-							set status = 'declined', decliner = _caller,
-								decline_reason = 'The submission was withdrawn and its payments returned.'
-							where id = _t.id;
-							_refunded := jsonb_set(
-								_refunded, array[_t.from_scholar::text],
-								to_jsonb(coalesce((_refunded ->> _t.from_scholar::text)::integer, 0))
-							);
-						end if;
-					end loop;
+				-- Money moved, or a charge they were asked to approve vanished: always told.
+				insert into public.emails (event, scholar, sender, venue, email, args)
+				select
+					'SubmissionRefunded',
+					sc.id,
+					null,
+					_venue,
+					sc.email,
+					jsonb_build_array(
+						coalesce(nullif(btrim(_s.title), ''), 'a submission'),
+						_s.externalid,
+						r.value,
+						_path
+					)
+				from jsonb_each_text(_refunded) r
+				join public.scholars sc on sc.id = r.key::uuid
+				where sc.email is not null;
 
-					-- Money moved, or a charge they were asked to approve vanished: always told.
-					insert into public.emails (event, scholar, sender, venue, email, args)
-					select
-						'SubmissionRefunded',
-						sc.id,
-						null,
-						_venue,
-						sc.email,
-						jsonb_build_array(
-							coalesce(nullif(btrim(_s.title), ''), 'a submission'),
-							_s.externalid,
-							r.value,
-							_path
-						)
-					from jsonb_each_text(_refunded) r
-					join public.scholars sc on sc.id = r.key::uuid
-					where sc.email is not null;
-
-					delete from public.conflicts where submissionid = _id;
-					delete from public.submissions where id = _id;
-					_verdict := 'refunded';
-				exception when sqlstate 'RR003' then
-					perform set_config('app.txn', '', true);
-					_verdict := 'short';
-				end;
-			end if;
+				delete from public.conflicts where submissionid = _id;
+				delete from public.submissions where id = _id;
+				_verdict := 'refunded';
+			exception when sqlstate 'RR003' then
+				perform set_config('app.txn', '', true);
+				_verdict := 'short';
+			end;
 		end if;
 
 		_rows := _rows || jsonb_build_object(

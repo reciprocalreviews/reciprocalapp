@@ -153,6 +153,7 @@ with
 				where
 					s.id=submission
 					and s.status='done'::public.submission_status
+					and s.stage is distinct from 'withdrawn'::public.submission_stage
 			)
 		)
 	);
@@ -355,6 +356,9 @@ begin
 	end if;
 	if _status <> 'done' then
 		raise exception 'You can only thank reviewers after the submission is done';
+	end if;
+	if exists (select from public.submissions where id = _submission and stage = 'withdrawn') then
+		raise exception 'A withdrawn submission has no review to give thanks for' using errcode = 'RR056';
 	end if;
 	if not public.isAuthor(_submission) then
 		raise exception 'Only an author of the submission can thank its reviewers';

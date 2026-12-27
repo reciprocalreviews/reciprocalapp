@@ -3,6 +3,9 @@ import {
 	AGREED,
 	answered,
 	draftProblems,
+	listChanges,
+	listProblems,
+	parseListed,
 	parseAnswers,
 	parseChoices,
 	parsePeople,
@@ -158,5 +161,45 @@ describe('draftProblems', () => {
 	test('an optional question may be left', () => {
 		const questions = [{ id: 'q', kind: 'text' as const, options: [], required: false }];
 		expect(draftProblems(complete, { ...context, questions })).toEqual([]);
+	});
+});
+
+describe('changing the authors of a submitted paper', () => {
+	const listed = parseListed([
+		{ id: 'p1', scholar: 'ana', name: '', email: null, affiliation: '' },
+		{ id: 'p2', scholar: null, name: 'Ben', email: 'ben@else.example', affiliation: 'Lab' },
+		{ id: 'p3', scholar: null, name: '', email: null, affiliation: '' }
+	]);
+	const [ana, ben, erased] = listed;
+	const added = { id: null, scholar: null, name: 'Cy', email: 'cy@else.example', affiliation: '' };
+
+	test('reads a recorded list', () => {
+		expect(ben).toEqual({
+			id: 'p2',
+			scholar: null,
+			name: 'Ben',
+			email: 'ben@else.example',
+			affiliation: 'Lab'
+		});
+		expect(parseListed('nonsense')).toEqual([]);
+	});
+	test('needs a change and a reason', () => {
+		expect(listProblems(listed, listed, '')).toEqual(['unchanged', 'reason']);
+		expect(listProblems(listed, [ben, ana, erased], 'Order of work')).toEqual([]);
+	});
+	test('lets an erased author stay, but not a new one without details', () => {
+		expect(listProblems(listed, [ana, erased], 'x')).toEqual([]);
+		expect(listProblems(listed, [...listed, { ...added, name: '' }], 'x')).toEqual(['people']);
+	});
+	test('finds the same address twice', () => {
+		expect(listProblems(listed, [...listed, { ...added, email: 'BEN@else.example' }], 'x')).toEqual(
+			['duplicates']
+		);
+	});
+	test('says who is added and removed, however they are known', () => {
+		expect(listChanges(listed, [added, ana])).toEqual({ added: [added], removed: [ben, erased] });
+		// Ben joined with an account while the request waited.
+		const joined = { ...ben, scholar: 'ben', name: '', email: '' };
+		expect(listChanges(listed, [ana, joined, erased])).toEqual({ added: [], removed: [] });
 	});
 });

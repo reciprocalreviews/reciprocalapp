@@ -93,6 +93,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"author_change_requests": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decider": string | null,"id": string,"people": NonNullable<Json>,"previous": NonNullable<Json>,"proposer": string | null,"reason": string,"response": string,"status": Database["public"]['Enums']["author_change_status"],"submission": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decider"?: string | null,"id"?: string,"people": NonNullable<Json>,"previous": NonNullable<Json>,"proposer"?: string | null,"reason"?: string,"response"?: string,"status"?: Database["public"]['Enums']["author_change_status"],"submission": string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decider"?: string | null,"id"?: string,"people"?: NonNullable<Json>,"previous"?: NonNullable<Json>,"proposer"?: string | null,"reason"?: string,"response"?: string,"status"?: Database["public"]['Enums']["author_change_status"],"submission"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "author_change_requests_decider_fkey"
+      columns: ["decider"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "author_change_requests_proposer_fkey"
+      columns: ["proposer"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "author_change_requests_submission_fkey"
+      columns: ["submission"]
+isOneToOne: false
+      referencedRelation: "submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"author_invitations": {
                   Row: {
                     "created_at": string,"email_id": string | null,"expires_at": string,"id": string,"person": string,"token_hash": string
@@ -1087,11 +1119,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "_assignment_pay":
+            "_apply_authors":
+{ Args: { "_people": Json,"_proposer": string,"_submission": string }; Returns: undefined
+                           },
+"_assignment_pay":
 { Args: { "_assignment": string }; Returns: number
                            },
 "_assignment_pay_excluding":
 { Args: { "_assignment": string,"_excluded": (string)[] }; Returns: number
+                           },
+"_author_list":
+{ Args: { "_submission": string }; Returns: Json
                            },
 "_authorize_bulk_submissions":
 { Args: { "_venue": string }; Returns: string
@@ -1104,6 +1142,9 @@ isOneToOne: false
                            },
 "_charge_authors":
 { Args: { "_authors": (string)[],"_caller": string,"_currency": string,"_payments": (number)[],"_purpose": string,"_venue": string }; Returns: (string)[]
+                           },
+"_checked_authors":
+{ Args: { "_people": Json,"_submission": string }; Returns: Json
                            },
 "_choose_editor":
 { Args: { "_authors": (string)[],"_submission": string,"_venue": string }; Returns: {
@@ -1171,8 +1212,14 @@ isOneToOne: false
               "offer_limit": number,"used": number
             }[]
                            },
+"_open_paper":
+{ Args: { "_submission": string }; Returns: undefined
+                           },
 "_propose_exchange":
 { Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_kind": Database["public"]['Enums']["exchange_kind"],"_note": string,"_to": string }; Returns: Json
+                           },
+"_refund_authors":
+{ Args: { "_by": string,"_pay": boolean,"_purpose": string,"_reason": string,"_submission": string }; Returns: Json
                            },
 "_require_live_currency":
 { Args: { "_currency": string }; Returns: undefined
@@ -1186,6 +1233,12 @@ isOneToOne: false
 "_settle_exchange":
 { Args: { "_actor": string,"_exchange": string }; Returns: boolean
                            },
+"_stop_handling":
+{ Args: { "_scholar": string,"_submission": string }; Returns: undefined
+                           },
+"_tell_authors":
+{ Args: { "_event": string,"_except": string,"_name": string,"_submission": string }; Returns: undefined
+                           },
 "_tell_handlers":
 { Args: { "_event": string,"_submission": string }; Returns: undefined
                            },
@@ -1196,6 +1249,9 @@ isOneToOne: false
                            },
 "_welcome_volunteer":
 { Args: { "_reason": string,"_roleid": string,"_scholar": string,"_welcomer": string }; Returns: number
+                           },
+"_without_contact":
+{ Args: { "_email": string,"_people": Json,"_scholar": string }; Returns: Json
                            },
 "accept_authorship":
 { Args: { "_token": string }; Returns: Json
@@ -1227,6 +1283,11 @@ isOneToOne: false
 "assignment_loads":
 { Args: { "_scholars": (string)[],"_venue": string }; Returns: {
               "count": number,"role": string,"scholar": string
+            }[]
+                           },
+"author_changes_for":
+{ Args: { "_submission": string }; Returns: {
+              "created_at": string,"decided_at": string,"id": string,"people": Json,"previous": Json,"proposer": string,"reason": string,"response": string,"status": Database["public"]['Enums']["author_change_status"]
             }[]
                            },
 "authorship_invitation":
@@ -1270,6 +1331,9 @@ isOneToOne: false
                            },
 "can_staff_role":
 { Args: { "_role": string }; Returns: boolean
+                           },
+"cancel_author_change":
+{ Args: { "_request": string }; Returns: undefined
                            },
 "close_submission":
 { Args: { "_mint_purpose_template": string,"_pay": (string)[],"_payment_purpose_template": string,"_remove": (string)[],"_submission_id": string }; Returns: Json
@@ -1355,6 +1419,9 @@ isOneToOne: false
 { Args: { "_currency": string }; Returns: {
               "charged_90d": number,"owed": number,"paid_out_90d": number,"path": string,"pending_mint_tokens": number,"pending_mints": number,"reserve": number,"title": string,"venue": string
             }[]
+                           },
+"decide_author_change":
+{ Args: { "_approve": boolean,"_request": string,"_response": string }; Returns: undefined
                            },
 "decline_authorship":
 { Args: { "_token": string }; Returns: Json
@@ -1503,6 +1570,9 @@ isOneToOne: false
 "place_offer":
 { Args: { "_expertise": string,"_preference"?: string,"_role": string,"_submission": string }; Returns: string
                            },
+"propose_author_change":
+{ Args: { "_people": Json,"_reason": string,"_submission": string }; Returns: string
+                           },
 "propose_exchange":
 { Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_note": string,"_to": string }; Returns: Json
                            },
@@ -1606,6 +1676,9 @@ isOneToOne: false
 "set_venue_hosts_reviews":
 { Args: { "_hosts": boolean,"_venue": string }; Returns: undefined
                            },
+"settle_disowned":
+{ Args: { "_person": string,"_remove": boolean }; Returns: undefined
+                           },
 "site_origin":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1683,10 +1756,13 @@ isOneToOne: false
                            },
 "withdraw_exchange":
 { Args: { "_exchange": string }; Returns: undefined
+                           },
+"withdraw_submission":
+{ Args: { "_submission": string }; Returns: string
                            }
           }
           Enums: {
-            "exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","invited": "invited"|"accepted"|"declined","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
+            "author_change_status": "proposed"|"approved"|"declined"|"cancelled","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","invited": "invited"|"accepted"|"declined","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1806,7 +1882,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"invited": ["invited", "accepted", "declined"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
+            "author_change_status": ["proposed", "approved", "declined", "cancelled"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"invited": ["invited", "accepted", "declined"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
           }
         }
 } as const

@@ -1,3 +1,4 @@
+import type { Database } from '#data/database.js';
 import type {
 	CurrencyFlow,
 	CurrencyHealth,
@@ -66,7 +67,7 @@ import type {
 } from '@supabase/supabase-js';
 import type { EmailType, OptionalEmailType } from '../../email/templates';
 import type { ORCIDWorkJournal } from './orcidProfile';
-import type { DraftFields } from './submissionDraft';
+import type { DraftFields, DraftPerson } from './submissionDraft.js';
 import type SupabaseCRUD from './SupabaseCRUD.svelte';
 import type {
 	AssignmentAwaitingCompensation,
@@ -394,6 +395,28 @@ export type SubmissionPerson = {
 };
 export type SubmissionPersonID = string;
 
+/** What became of the tokens paid for a withdrawn paper: returned, waiting for an admin to approve
+ * the refund, kept by the venue because someone had been assigned, or none were paid. */
+export type WithdrawnTokens = 'returned' | 'waiting' | 'kept' | 'none';
+
+/** A change to a paper's authors, proposed after it was submitted. */
+export type AuthorChange = {
+	id: AuthorChangeID;
+	/** Null for an author when an editor made the change, since that names the editor. */
+	proposer: ScholarID | null;
+	reason: string;
+	previous: ListedAuthor[];
+	people: ListedAuthor[];
+	status: Database['public']['Enums']['author_change_status'];
+	response: string;
+	created_at: string;
+	decided_at: string | null;
+};
+export type AuthorChangeID = string;
+
+/** An author on a proposed list. `id` is their entry on the paper now, if they have one. */
+export type ListedAuthor = Omit<DraftPerson, 'payment'> & { id: SubmissionPersonID | null };
+
 /** What a link inviting a co-author can still do. */
 export type AuthorshipState = 'open' | 'linked' | 'declined' | 'expired' | 'invalid' | 'already';
 
@@ -419,6 +442,7 @@ export type BulkSubmissionVerdict =
 	| 'paid'
 	| 'deleted'
 	| 'short'
+	| 'withdrawn'
 	| 'refunded';
 
 export type BulkSubmissionRow = {
@@ -1371,6 +1395,27 @@ export default abstract class CRUD {
 	abstract declineAuthorship(token: string): Promise<Result<AuthorshipState>>;
 	/** The same, for a viewer listed by their account. */
 	abstract disclaimAuthorship(submission: SubmissionID): Promise<Result>;
+	/** The changes proposed to a paper's authors, latest first. Empty for anyone but its authors
+	 * and the people editing it. */
+	abstract getAuthorChanges(submission: SubmissionID): Promise<ReadResult<AuthorChange[] | null>>;
+	/** Ask a paper's editor to change who wrote it. For its authors, one request at a time. */
+	abstract proposeAuthorChange(
+		submission: SubmissionID,
+		people: ListedAuthor[],
+		reason: string
+	): Promise<Result>;
+	/** Take back an open request. For any of the paper's authors. */
+	abstract cancelAuthorChange(change: AuthorChangeID): Promise<Result>;
+	/** Approve or decline a request. For the paper's editors. */
+	abstract decideAuthorChange(
+		change: AuthorChangeID,
+		approve: boolean,
+		response: string
+	): Promise<Result>;
+	/** Remove someone who says they didn't write a paper, or keep them listed. For its editors. */
+	abstract settleDisowned(person: SubmissionPersonID, remove: boolean): Promise<Result>;
+	/** Take a paper out of review. For any of its authors, and it can't be undone. */
+	abstract withdrawSubmission(submission: SubmissionID): Promise<Result<WithdrawnTokens>>;
 	/** The authors' answers to the venue's questions, those the viewer may read. */
 	abstract getSubmissionAnswers(
 		submission: SubmissionID

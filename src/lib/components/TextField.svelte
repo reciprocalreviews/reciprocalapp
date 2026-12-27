@@ -389,6 +389,11 @@
 		word-break: break-word;
 	}
 
+	/* Only a single-line field is sized by it. Unwrapped, a long answer would widen the page. */
+	.ruler:not(.inline, .active) {
+		display: none;
+	}
+
 	.ruler.placeholder {
 		font-style: italic;
 	}

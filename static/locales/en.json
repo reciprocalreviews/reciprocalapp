@@ -1136,7 +1136,8 @@
 				"free": "free",
 				"reviewing": "in review",
 				"done": "done",
-				"needsEditor": "no {role} yet"
+				"needsEditor": "no {role} yet",
+				"withdrawn": "withdrawn"
 			},
 			"cell": {
 				"you": "you",
@@ -1270,7 +1271,8 @@
 					"deleted": "deleted",
 					"short": "the venue's reserve can't cover its refunds",
 					"refunded": "refunded and removed",
-					"unpaid": "its authors haven't all paid"
+					"unpaid": "its authors haven't all paid",
+					"withdrawn": "its authors withdrew it, so its payments are settled"
 				}
 			}
 		},
@@ -1481,10 +1483,20 @@
 				"payRange": "{min} or {max} tokens, by coin toss",
 				"awaitingPayment": "**This submission is unpaid.** Until every author pays, it can't be opened to volunteers and only its editor can be assigned. An admin can change this in the venue's settings.",
 				"awaitingPaymentAuthor": "**This submission is unpaid.** Review starts once every author has paid.",
-				"disowned": "**Listed as an author, but says they didn't write this paper: {names}.** Everyone stays on the author list for now. Ask the paper's other authors what happened before review goes further.",
+				"disowned": "**Listed as an author, but says they didn't write this paper:** Ask the paper's other authors what happened, then remove each person or keep them listed.",
 				"authorsAssigned": "**Both an author of this paper and assigned to it: {names}.** Remove the assignment below, and find someone else.",
 				"youDisowned": "**You said you didn't write this paper.** Its editor has been told. You stay on the author list until they settle it with the other authors.",
-				"invitedAuthor": "Emailed them a new link."
+				"invitedAuthor": "Emailed them a new link.",
+				"disownedCharged": "They were charged for this paper, so they can't be removed.",
+				"withdrawn": "**The authors withdrew this paper.** It won't be reviewed further.",
+				"withdrawnToClose": "**The authors withdrew this paper.** Nobody new can be assigned. Decide who is paid for work they'd already done, then close it out.",
+				"withdrew": {
+					"returned": "You withdrew this paper. What was paid for it has been returned.",
+					"waiting": "You withdrew this paper. What was paid for it will be returned once a venue admin approves the refunds.",
+					"kept": "You withdrew this paper. The venue keeps what was paid for it, because someone had already been assigned to review it.",
+					"none": "You withdrew this paper."
+				},
+				"authorChange": "**An author asked to change who wrote this paper.** The request is under the list of authors."
 			},
 			"button": {
 				"payMissedWork": {
@@ -1602,6 +1614,21 @@
 					"tip": "Tell this paper's editor that you were listed as an author by mistake.",
 					"label": "I didn't write this",
 					"warn": "Tell the editor you didn't write this?"
+				},
+				"removeDisowned": {
+					"tip": "Take this person off the paper's list of authors.",
+					"label": "Remove",
+					"warn": "Remove them as an author?"
+				},
+				"keepDisowned": {
+					"tip": "Keep this person on the list, if they said so by mistake.",
+					"label": "Keep",
+					"warn": "Keep them as an author?"
+				},
+				"withdraw": {
+					"tip": "Take this paper out of review. If nobody has been assigned to review it, what was paid is returned. Otherwise the venue keeps it.",
+					"label": "Withdraw",
+					"warn": "Withdraw this paper? This can't be undone. Payments come back only if nobody has been assigned to review it."
 				}
 			},
 			"field": {
@@ -1642,7 +1669,8 @@
 				"volunteer": "Volunteer",
 				"claim": "Requests compensation",
 				"declined": "Declined",
-				"offersClosed": "not open to volunteers"
+				"offersClosed": "not open to volunteers",
+				"withdrawn": "withdrawn"
 			},
 			"closeOut": {
 				"pay": "Work done, pay",
@@ -1739,6 +1767,69 @@
 			"declineOwnReason": "Write my own",
 			"tip": {
 				"newAssignment": "Add a new assignment to this submission. These are restricted to the roles for which you have assignment privileges."
+			},
+			"authorChanges": {
+				"open": {
+					"tip": "Ask this paper's editor to add, remove or reorder its authors.",
+					"label": "Change authors"
+				},
+				"note": "Change the list, and say why. Nothing changes until an editor approves it, and we'll tell the other authors. Payments don't move, so anyone who was charged stays on the list.",
+				"reason": {
+					"label": "reason",
+					"placeholder": "why the authors should change",
+					"invalid": "Give a reason of at most 2,000 characters"
+				},
+				"propose": {
+					"tip": "Send this request to the editor",
+					"label": "Send to the editor"
+				},
+				"close": {
+					"tip": "Close this form without sending it",
+					"label": "Never mind"
+				},
+				"sent": "Sent to the editor.",
+				"problem": {
+					"people": "Each author without an account needs a name and an email address.",
+					"duplicates": "Someone is listed more than once.",
+					"tooMany": "A paper lists at most 100 authors.",
+					"unchanged": "Change the list above first.",
+					"reason": "Say why the authors should change."
+				},
+				"proposed": "{name} asked to change the authors on {date}",
+				"settled": "An editor removed someone who said they didn't write this, on {date}",
+				"added": "new",
+				"removed": "No longer listed:",
+				"why": "Reason:",
+				"answer": "The editor's reply:",
+				"waiting": "Waiting for an editor to decide.",
+				"ownAuthorship": "This would make you an author, so another editor has to decide.",
+				"response": {
+					"label": "reply (optional)",
+					"placeholder": "anything the authors should know",
+					"invalid": "At most 2,000 characters"
+				},
+				"approve": {
+					"tip": "Make this the list of authors",
+					"label": "Approve",
+					"warn": "Change this paper's authors?"
+				},
+				"decline": {
+					"tip": "Leave the authors as they are",
+					"label": "Decline",
+					"warn": "Decline this request?"
+				},
+				"cancel": {
+					"tip": "Take this request back before an editor decides. Any author can.",
+					"label": "Cancel the request",
+					"warn": "Cancel this request?"
+				},
+				"status": {
+					"proposed": "waiting",
+					"approved": "approved",
+					"declined": "declined",
+					"cancelled": "cancelled"
+				},
+				"past": "Earlier changes to the authors ({count})"
 			}
 		},
 		"venue": {
@@ -3857,6 +3948,16 @@
 		"CurrencyMerging": "This currency is being merged into another, so its tokens can't move right now. Try again in a few minutes.",
 		"MintVenueOtherCurrency": "That venue doesn't use this currency, so its tokens can't be minted there.",
 		"VenueCurrencyFixed": "A venue's currency changes only when its currency is merged into another.",
-		"DefaultEditorNotEditor": "The default editor must be one of the venue's editors: an accepted, active volunteer in its top-priority role."
+		"DefaultEditorNotEditor": "The default editor must be one of the venue's editors: an accepted, active volunteer in its top-priority role.",
+		"SubmissionWithdrawn": "This paper's authors withdrew it, so nobody new can be assigned.",
+		"WithdrawSubmission": "Unable to withdraw this paper.",
+		"WithdrawSubmissionLate": "This paper was already withdrawn or finished.",
+		"LoadAuthorChanges": "Unable to load changes to this paper's authors.",
+		"ProposeAuthorChange": "Unable to send this request.",
+		"CancelAuthorChange": "Unable to cancel this request.",
+		"DecideAuthorChange": "Unable to change this paper's authors.",
+		"AuthorCharged": "Someone who was charged for a paper stays on its list of authors.",
+		"AuthorChangeSettled": "This was already settled, or the paper is no longer under review. Reload to see what happened.",
+		"AuthorChangeOpen": "Another request is waiting for the editor. Cancel it first to send a different one."
 	}
 }

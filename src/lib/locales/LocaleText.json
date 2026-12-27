@@ -416,6 +416,18 @@
             "AssignFromList": {
               "type": "string"
             },
+            "AuthorChangeOpen": {
+              "description": "RR059: another request is open.",
+              "type": "string"
+            },
+            "AuthorChangeSettled": {
+              "description": "RR058: the request was settled already, or the paper is no longer under review.",
+              "type": "string"
+            },
+            "AuthorCharged": {
+              "description": "RR057: the change would remove someone who was charged for the paper.",
+              "type": "string"
+            },
             "AwaitingPayment": {
               "description": "RR052: a paper reviewed here is unpaid, so nobody but its editor can be assigned.",
               "type": "string"
@@ -434,6 +446,9 @@
             },
             "CallForVolunteersUnverified": {
               "description": "The one call-for-volunteers failure a person can fix themselves, so it says what to do rather than that something went wrong.",
+              "type": "string"
+            },
+            "CancelAuthorChange": {
               "type": "string"
             },
             "CannotDemoteSelf": {
@@ -525,6 +540,9 @@
             },
             "CurrencyMerging": {
               "description": "RR035: the currency is being merged into another; payments resume in minutes.",
+              "type": "string"
+            },
+            "DecideAuthorChange": {
               "type": "string"
             },
             "DeclareConflict": {
@@ -784,6 +802,9 @@
             "LoadAssignment": {
               "type": "string"
             },
+            "LoadAuthorChanges": {
+              "type": "string"
+            },
             "LoadAuthorship": {
               "type": "string"
             },
@@ -937,6 +958,9 @@
               "description": "Promoting a scholar to steward failed.",
               "type": "string"
             },
+            "ProposeAuthorChange": {
+              "type": "string"
+            },
             "ProposeExchange": {
               "type": "string"
             },
@@ -1007,6 +1031,10 @@
             },
             "SubmissionPaymentsWrong": {
               "description": "RR007: the payments don't add up to the cost.",
+              "type": "string"
+            },
+            "SubmissionWithdrawn": {
+              "description": "RR056: its authors withdrew it.",
               "type": "string"
             },
             "SubmitDraft": {
@@ -1151,6 +1179,13 @@
             },
             "WithdrawExchange": {
               "type": "string"
+            },
+            "WithdrawSubmission": {
+              "type": "string"
+            },
+            "WithdrawSubmissionLate": {
+              "description": "RR058: it was already withdrawn or done.",
+              "type": "string"
             }
           },
           "required": [
@@ -1266,6 +1301,16 @@
             "SubmissionDuplicateAuthor",
             "AwaitingPayment",
             "HostedSubmissionFixed",
+            "SubmissionWithdrawn",
+            "WithdrawSubmission",
+            "WithdrawSubmissionLate",
+            "LoadAuthorChanges",
+            "ProposeAuthorChange",
+            "CancelAuthorChange",
+            "DecideAuthorChange",
+            "AuthorCharged",
+            "AuthorChangeSettled",
+            "AuthorChangeOpen",
             "CreateDeclineReason",
             "EditDeclineReason",
             "ReorderDeclineReason",
@@ -7051,6 +7096,153 @@
                   ],
                   "type": "object"
                 },
+                "authorChanges": {
+                  "additionalProperties": false,
+                  "description": "Changes to who wrote a paper after it was submitted.",
+                  "properties": {
+                    "added": {
+                      "description": "Beside someone the request adds, and before those it removes.",
+                      "type": "string"
+                    },
+                    "answer": {
+                      "type": "string"
+                    },
+                    "approve": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "cancel": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "close": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "decline": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "open": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "Opens the form, and what the form is for."
+                    },
+                    "ownAuthorship": {
+                      "description": "To an editor the request would make an author.",
+                      "type": "string"
+                    },
+                    "past": {
+                      "description": "Heads the settled requests. Takes `{count}`.",
+                      "type": "string"
+                    },
+                    "problem": {
+                      "additionalProperties": false,
+                      "description": "Why the request can't be sent yet.",
+                      "properties": {
+                        "duplicates": {
+                          "type": "string"
+                        },
+                        "people": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "tooMany": {
+                          "type": "string"
+                        },
+                        "unchanged": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "people",
+                        "duplicates",
+                        "tooMany",
+                        "unchanged",
+                        "reason"
+                      ],
+                      "type": "object"
+                    },
+                    "propose": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "proposed": {
+                      "description": "Introduces a request: `{name}` proposed it on `{date}`.",
+                      "type": "string"
+                    },
+                    "reason": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "removed": {
+                      "type": "string"
+                    },
+                    "response": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "sent": {
+                      "type": "string"
+                    },
+                    "settled": {
+                      "description": "The same for a change an editor made to answer someone who disowned the paper.",
+                      "type": "string"
+                    },
+                    "status": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "approved": {
+                          "type": "string"
+                        },
+                        "cancelled": {
+                          "type": "string"
+                        },
+                        "declined": {
+                          "type": "string"
+                        },
+                        "proposed": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "proposed",
+                        "approved",
+                        "declined",
+                        "cancelled"
+                      ],
+                      "type": "object"
+                    },
+                    "waiting": {
+                      "description": "To authors, on an open request.",
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "open",
+                    "note",
+                    "reason",
+                    "propose",
+                    "close",
+                    "sent",
+                    "problem",
+                    "proposed",
+                    "settled",
+                    "added",
+                    "removed",
+                    "why",
+                    "answer",
+                    "waiting",
+                    "ownAuthorship",
+                    "response",
+                    "approve",
+                    "decline",
+                    "cancel",
+                    "status",
+                    "past"
+                  ],
+                  "type": "object"
+                },
                 "button": {
                   "additionalProperties": false,
                   "properties": {
@@ -7124,6 +7316,9 @@
                       "$ref": "#/definitions/ButtonText",
                       "description": "Email a co-author without an account another link."
                     },
+                    "keepDisowned": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
                     "markDone": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "Editor button that compensates the editor(s) and marks the submission done in one atomic action."
@@ -7144,12 +7339,20 @@
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "Return what the authors paid and delete the submission."
                     },
+                    "removeDisowned": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "An editor's answers to someone who says so."
+                    },
                     "stepDown": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "The seated editor declares a conflict with the submission, which steps them down and hands it on. Takes `{role}`. Confirmed, because it cannot be undone from here."
                     },
                     "unassign": {
                       "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "withdraw": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "An author takes the paper out of review."
                     }
                   },
                   "required": [
@@ -7168,6 +7371,9 @@
                     "markDone",
                     "inviteAuthor",
                     "disclaim",
+                    "removeDisowned",
+                    "keepDisowned",
+                    "withdraw",
                     "stepDown",
                     "closeOut",
                     "claimEditor",
@@ -7320,6 +7526,10 @@
                     "alreadyAssigned": {
                       "type": "string"
                     },
+                    "authorChange": {
+                      "description": "To its editors: an author asked to change who wrote it.",
+                      "type": "string"
+                    },
                     "authorsAssigned": {
                       "description": "To its editors: `{names}` wrote it and are assigned to it.",
                       "type": "string"
@@ -7360,7 +7570,10 @@
                       "type": "string"
                     },
                     "disowned": {
-                      "description": "To its editors: people listed as authors, `{names}`, say they aren't.",
+                      "description": "To its editors, above each person listed as an author who says they aren't, and beside one who can't be removed.",
+                      "type": "string"
+                    },
+                    "disownedCharged": {
                       "type": "string"
                     },
                     "invalidRole": {
@@ -7442,6 +7655,38 @@
                       "description": "The import's names for this submission that match no scholar yet: `{list}` of \"name (role)\", and `{venue}` the venue's path for the link.",
                       "type": "string"
                     },
+                    "withdrawn": {
+                      "description": "On a withdrawn paper: to anyone, then to its editor while it needs closing out.",
+                      "type": "string"
+                    },
+                    "withdrawnToClose": {
+                      "type": "string"
+                    },
+                    "withdrew": {
+                      "additionalProperties": false,
+                      "description": "To an author who has just withdrawn it: what happens to the tokens.",
+                      "properties": {
+                        "kept": {
+                          "type": "string"
+                        },
+                        "none": {
+                          "type": "string"
+                        },
+                        "returned": {
+                          "type": "string"
+                        },
+                        "waiting": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "returned",
+                        "waiting",
+                        "kept",
+                        "none"
+                      ],
+                      "type": "object"
+                    },
                     "youDisowned": {
                       "description": "To the author who said so.",
                       "type": "string"
@@ -7471,8 +7716,13 @@
                     "awaitingPayment",
                     "awaitingPaymentAuthor",
                     "disowned",
+                    "disownedCharged",
                     "authorsAssigned",
                     "youDisowned",
+                    "withdrawn",
+                    "withdrawnToClose",
+                    "withdrew",
+                    "authorChange",
                     "invitedAuthor",
                     "manuscriptElsewhere",
                     "manuscriptElsewhereLinked",
@@ -7681,6 +7931,10 @@
                     },
                     "volunteer": {
                       "type": "string"
+                    },
+                    "withdrawn": {
+                      "description": "Its authors took it out of review.",
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -7694,7 +7948,8 @@
                     "volunteer",
                     "claim",
                     "declined",
-                    "offersClosed"
+                    "offersClosed",
+                    "withdrawn"
                   ],
                   "type": "object"
                 },
@@ -7837,6 +8092,7 @@
                 "subtitle",
                 "tip",
                 "cell",
+                "authorChanges",
                 "declineOfferPrompt",
                 "declineClaimPrompt",
                 "declineOwnReason",
@@ -8740,12 +8996,17 @@
                         },
                         "updated": {
                           "type": "string"
+                        },
+                        "withdrawn": {
+                          "description": "Its authors withdrew it, which settled its payments.",
+                          "type": "string"
                         }
                       },
                       "required": [
                         "missing",
                         "recused",
                         "unpaid",
+                        "withdrawn",
                         "done",
                         "unpriced",
                         "closed",
@@ -9209,6 +9470,10 @@
                     "reviewing": {
                       "description": "Submission is still in review.",
                       "type": "string"
+                    },
+                    "withdrawn": {
+                      "description": "Its authors took it out of review.",
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -9217,6 +9482,7 @@
                     "free",
                     "reviewing",
                     "done",
+                    "withdrawn",
                     "needsEditor"
                   ],
                   "type": "object"

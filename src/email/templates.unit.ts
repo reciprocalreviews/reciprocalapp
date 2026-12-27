@@ -335,6 +335,24 @@ describe('co-author notices', () => {
 		expect(free).not.toContain('Review the charge');
 		expect(free).toContain('Open the submission');
 	});
+	it('tells each author of a withdrawn paper only what happened to their own tokens', () => {
+		const notice = (...rest: string[]) =>
+			renderEmail(
+				'SubmissionWithdrawn',
+				['A paper', 'JoM', 'Ana', 'jom', ...rest],
+				'https://rr.test'
+			).message;
+		const returned = notice('s1', '3', '', '');
+		expect(returned).toContain('3 tokens');
+		expect(returned).toContain('returned to you');
+		expect(returned).not.toContain('keeps');
+		const kept = notice('s1', '', '', '3');
+		expect(kept).toContain('keeps the 3 tokens');
+		expect(kept).not.toContain('returned');
+		const outsider = notice('', '', '', '');
+		expect(outsider).not.toContain('tokens');
+		expect(outsider).not.toContain('Open the submission');
+	});
 	// The recipient has no account, so a trip through sign-in would strand them.
 	it('links an invitation straight to its page', () => {
 		const url = 'https://rr.test/authorship/abc';

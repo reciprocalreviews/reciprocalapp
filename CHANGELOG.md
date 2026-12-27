@@ -2,6 +2,14 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.9 - 2026-12-26
+
+### Added
+
+- **Authors can withdraw a paper submitted here.** If nobody had been assigned to review it, what the authors paid is returned; otherwise the venue keeps it to pay the people who did the work.
+- **Authors can ask to change who is listed on a submitted paper.** They give a reason, the other authors are told, and nothing changes until an editor approves it.
+- Editors can remove someone who says they didn't write a paper, or keep them listed. Nobody who was charged for a paper can be removed from it.
+
 ## 0.7.8 - 2026-12-26
 
 ### Added

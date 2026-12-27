@@ -1,4 +1,4 @@
-import type { DraftFields } from './submissionDraft.js';
+import { parseListed, type DraftFields } from './submissionDraft.js';
 import {
 	isCurrencyHealth,
 	isLargestHolder,
@@ -89,6 +89,10 @@ import CRUD, {
 	type AssignFromListResult,
 	type BulkSubmissionRow,
 	type SubmissionPersonID,
+	type AuthorChange,
+	type AuthorChangeID,
+	type ListedAuthor,
+	type WithdrawnTokens,
 	type AuthorshipInvitation,
 	type AuthorshipState,
 	type SubmissionPerson,
@@ -284,6 +288,15 @@ export function rpcErrorKey(
 	return (code !== undefined && map[code]) || fallback;
 }
 
+/** Why a change to a paper's authors was refused. */
+const AUTHOR_CHANGE_ERRORS: Record<string, keyof Locale['error']> = {
+	RR008: 'SubmissionDuplicateAuthor',
+	RR051: 'SubmissionIncomplete',
+	RR057: 'AuthorCharged',
+	RR058: 'AuthorChangeSettled',
+	RR059: 'AuthorChangeOpen'
+};
+
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
  * venue's state enforced by a trigger rather than by any one RPC. Mapped once, in
  * `SupabaseCRUD.error`, so every write that can hit the rule reports it, including writes
@@ -297,6 +310,8 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR052: 'AwaitingPayment',
 	/** Its manuscript ID and authors are fixed when it is submitted. */
 	RR053: 'HostedSubmissionFixed',
+	/** Its authors withdrew it, so nobody new is assigned and it isn't opened to volunteers. */
+	RR056: 'SubmissionWithdrawn',
 	/** A venue needs a web address before it can be activated. */
 	RR016: 'VenueNeedsWebAddress',
 	/** A single mint is at most 20 tokens (MintMaximum). */
@@ -5321,6 +5336,70 @@ export default class SupabaseCRUD extends CRUD {
 	async disclaimAuthorship(submission: SubmissionID): Promise<Result> {
 		const { error } = await this.client.rpc('disclaim_authorship', { _submission: submission });
 		return this.errorOrEmpty('AnswerAuthorship', error);
+	}
+
+	async getAuthorChanges(submission: SubmissionID): Promise<ReadResult<AuthorChange[] | null>> {
+		const { data, error } = await this.client.rpc('author_changes_for', {
+			_submission: submission
+		});
+		if (error) return { data: null, ...this.error('LoadAuthorChanges', error) };
+		return {
+			data: data.map((row) => ({
+				...row,
+				previous: parseListed(row.previous),
+				people: parseListed(row.people)
+			}))
+		};
+	}
+
+	async proposeAuthorChange(
+		submission: SubmissionID,
+		people: ListedAuthor[],
+		reason: string
+	): Promise<Result> {
+		const { error } = await this.client.rpc('propose_author_change', {
+			_submission: submission,
+			_people: people.map((person) => ({ ...person })),
+			_reason: reason
+		});
+		return error ? rpcError(this, error, 'ProposeAuthorChange', AUTHOR_CHANGE_ERRORS) : {};
+	}
+
+	async cancelAuthorChange(change: AuthorChangeID): Promise<Result> {
+		const { error } = await this.client.rpc('cancel_author_change', { _request: change });
+		return error ? rpcError(this, error, 'CancelAuthorChange', AUTHOR_CHANGE_ERRORS) : {};
+	}
+
+	async decideAuthorChange(
+		change: AuthorChangeID,
+		approve: boolean,
+		response: string
+	): Promise<Result> {
+		const { error } = await this.client.rpc('decide_author_change', {
+			_request: change,
+			_approve: approve,
+			_response: response
+		});
+		return error ? rpcError(this, error, 'DecideAuthorChange', AUTHOR_CHANGE_ERRORS) : {};
+	}
+
+	async settleDisowned(person: SubmissionPersonID, remove: boolean): Promise<Result> {
+		const { error } = await this.client.rpc('settle_disowned', {
+			_person: person,
+			_remove: remove
+		});
+		return error ? rpcError(this, error, 'DecideAuthorChange', AUTHOR_CHANGE_ERRORS) : {};
+	}
+
+	async withdrawSubmission(submission: SubmissionID): Promise<Result<WithdrawnTokens>> {
+		const { data, error } = await this.client.rpc('withdraw_submission', {
+			_submission: submission
+		});
+		if (error)
+			return rpcError(this, error, 'WithdrawSubmission', { RR058: 'WithdrawSubmissionLate' });
+		return {
+			data: data === 'returned' || data === 'waiting' || data === 'kept' ? data : 'none'
+		};
 	}
 
 	async getSubmissionAnswers(
