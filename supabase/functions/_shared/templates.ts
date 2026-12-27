@@ -413,6 +413,63 @@ export const Emails = {
 			'<rr-button href="{origin}/scholar/$4">Review the charge</rr-button>'
 		]
 	},
+	// $1 title, $2 venue title, $3 venue path, $4 submission id, $5 who submitted it, $6 their share
+	// in tokens and $7 their own id, both blank when they pay nothing. For a paper reviewed here:
+	// the one notice a co-author with an account gets, whether or not they pay.
+	AuthorListed: {
+		subject: 'You were listed as an author of "$1"',
+		paragraphs: [
+			'$5 submitted "$1" to $2 and listed you as one of its authors.',
+			'Your share of the cost is $6 tokens. Nothing moves until you approve it, and review may wait until every author has paid.',
+			'<rr-button href="{origin}/scholar/$7">Review the charge</rr-button>',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
+			"If you didn't write this paper, you can say so on that page."
+		],
+		omitWhenBlank: [6, 7]
+	},
+	// $1 the whole link, $2 title, $3 venue title, $4 who submitted it.
+	//
+	// Goes to an address an author typed, so it names the paper and never its abstract. The 30
+	// days are public.author_invitations.expires_at.
+	AuthorInvited: {
+		subject: 'You were listed as an author of "$2"',
+		paragraphs: [
+			'$4 submitted "$2" to $3 on Reciprocal Reviews, where scholars review for each other, and listed you as one of its authors.',
+			"Confirm it with your ORCID iD to follow the paper's progress. If you didn't write it, the same page lets you say so without an account.",
+			'<rr-button href="$1">Respond</rr-button>',
+			"This link lasts 30 days. It is for you, so please don't forward it."
+		],
+		// Trusted because public._invite_author builds it, like VerifyEmail's; public.queue_email
+		// refuses both.
+		urlArgs: [1]
+	},
+	// $1 title, $2 venue path, $3 submission id, $4 the name on the account, $5 its ORCID iD.
+	AuthorLinked: {
+		subject: '$4 joined "$1"',
+		paragraphs: [
+			'A co-author you listed on "$1" linked their account: $4 (ORCID $5). They can now see the paper.',
+			"If that isn't who you listed, tell the venue's editor.",
+			'<rr-button href="{origin}/venue/$2/submission/$3">Open the submission</rr-button>'
+		]
+	},
+	// To whoever handles the paper. $1 title, $2 venue title, $3 venue path, $4 submission id.
+	// Consequential, like the next: each questions whether the paper can be reviewed as it is.
+	AuthorDisowned: {
+		subject: 'Someone listed on "$1" says they didn\'t write it',
+		paragraphs: [
+			'One of the people listed as an author of "$1" at $2 says they did not write it. The submission\'s page shows who.',
+			"They stay on the author list for now. Ask the paper's other authors what happened before it goes further.",
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
+	AuthorIsAssigned: {
+		subject: 'An author of "$1" is assigned to it',
+		paragraphs: [
+			'A co-author of "$1" at $2 has just linked their account, and that account is already assigned to the submission.',
+			"They can no longer manage its reviewing, but their assignment is still there. The submission's page shows who it is, so you can remove them and find someone else.",
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
 	SubmissionAssignedEditor: {
 		subject: 'You are editing a new submission',
 		...assignmentParagraphs({
@@ -490,7 +547,7 @@ export const Emails = {
 		subject: 'You are now editing "$1"',
 		...assignmentParagraphs({
 			intro: () => [
-				'The editor of "$1" at $2 declared a conflict with it, so it was handed to you.'
+				'The editor of "$1" at $2 has a conflict of interest with it, so it was handed to you.'
 			],
 			link: '/venue/$3/submission/$4',
 			editor: true,
@@ -504,7 +561,7 @@ export const Emails = {
 	SubmissionEditorConflicted: {
 		subject: '"$1" needs a new editor',
 		paragraphs: [
-			'The editor of "$1" at $2 declared a conflict with it, so it has no editor now. Nobody was assigned automatically, because the venue has no default editor who could take it, and more than one editor — or none.',
+			'The editor of "$1" at $2 has a conflict of interest with it, so it has no editor now. Nobody was assigned automatically, because the venue has no default editor who could take it, and more than one editor — or none.',
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
 			"Whoever takes it on can claim it from that page, or from the venue's submissions list."
 		],
@@ -1682,7 +1739,8 @@ export const PUBLIC_PATHS = [
 	'/brand',
 	'/terms',
 	'/updates',
-	'/verify'
+	'/verify',
+	'/authorship'
 ];
 
 /**

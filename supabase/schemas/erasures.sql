@@ -144,6 +144,23 @@ begin
 	-- Papers they had begun and not submitted. Nobody else has ever seen them.
 	delete from public.submission_drafts where creator = _scholar;
 
+	-- Invitations to link this account, or sent to their address. The messages are attributed to
+	-- nobody and hold a working link, so the pass over emails below would miss them.
+	update public.emails
+	set
+		email = _placeholder,
+		args = '[]'::jsonb
+	where event = 'AuthorInvited' and (
+		lower(email) = lower(_old_email)
+		or id in (
+			select i.email_id from public.author_invitations i
+			join public.submission_people p on p.id = i.person
+			where p.scholar = _scholar
+		)
+	);
+	delete from public.author_invitations i using public.submission_people p
+	where p.id = i.person and (p.scholar = _scholar or lower(p.email) = lower(_old_email));
+
 	-- Where someone listed them as an author by address, before or without an account. The entry
 	-- stays, blank, so that the other authors keep their order.
 	if _old_email is not null then

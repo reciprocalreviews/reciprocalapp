@@ -148,6 +148,13 @@ describe('draftProblems', () => {
 		const people = [person('me', 4), person('you', 2)];
 		expect(draftProblems({ ...complete, people }, context)).toEqual(['payments', 'tokens']);
 	});
+	test('there is a most it can list', () => {
+		const crowd = Array.from({ length: 98 }, (_, i) => person(null, 0, `${i}@y.zz`));
+		const people = [person('me', 3), person('you', 2), ...crowd];
+		expect(draftProblems({ ...complete, people }, context)).toEqual([]);
+		const more = [...people, person(null, 0, 'x@y.zz')];
+		expect(draftProblems({ ...complete, people: more }, context)).toEqual(['tooMany']);
+	});
 	test('an optional question may be left', () => {
 		const questions = [{ id: 'q', kind: 'text' as const, options: [], required: false }];
 		expect(draftProblems(complete, { ...context, questions })).toEqual([]);

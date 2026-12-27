@@ -1276,6 +1276,11 @@ declare
 			and r.priority = 0
 	);
 begin
+	-- A co-author linking their account (accept_authorship), which changes nothing else. No client
+	-- can set this.
+	if current_setting('app.linking_author', true) = 'on' then
+		return new;
+	end if;
 	-- Papers reviewed here are numbered by their venue, and submission_people lists their authors.
 	if old.hosted and (
 		new.externalid is distinct from old.externalid or new.authors is distinct from old.authors

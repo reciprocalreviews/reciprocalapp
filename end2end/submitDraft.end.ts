@@ -120,7 +120,7 @@ test.describe('submitting a paper reviewed here', () => {
 					`select string_agg(event || scholar::text, ',' order by event) from public.emails where venue = '${VENUE.id}' and args::text like '%${TITLE}%'`
 				)
 			)
-			.toBe(`SubmissionAssignedEditor${EDITOR.id},SubmissionCharged${COAUTHOR.id}`);
+			.toBe(`AuthorListed${COAUTHOR.id},SubmissionAssignedEditor${EDITOR.id}`);
 
 		// Its editor reads everything, and can't start review yet.
 		const editor = await (await browser.newContext()).newPage();

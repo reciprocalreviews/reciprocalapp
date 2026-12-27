@@ -334,6 +334,38 @@
 			"profile": "Go to your profile",
 			"login": "Sign in to add your email"
 		},
+		"authorship": {
+			"title": "Confirm authorship",
+			"someone": "One of its authors",
+			"listed": "{submitter} submitted **{title}** to **{venue}** on Reciprocal Reviews, and listed you as an author under the name **{name}**.",
+			"explanation": "If you wrote it, confirm with your ORCID iD. You'll be able to follow the paper's progress, and you won't be asked to review it. You won't be charged anything. If you didn't write it, tell us, and we'll let the venue's editor know. That doesn't need an account.",
+			"signedInAs": "You're signed in as **{name}**. Confirming links that account to this paper, and tells {submitter}.",
+			"feedback": {
+				"accepted": "**You're now listed as an author** with your account.",
+				"declined": "**Thanks for telling us.** We've let the venue's editor know that you didn't write this paper. You don't need to do anything else.",
+				"already": "Your account is already listed as an author of this paper, so this link may be meant for someone else.",
+				"used": "This link has already been used.",
+				"expired": "This link has expired. Ask one of the paper's authors to send you a new one.",
+				"invalid": "This link isn't valid. Check that you copied all of it from the email.",
+				"error": "We couldn't check this link. Please try again."
+			},
+			"button": {
+				"signIn": {
+					"tip": "Sign in with ORCID, then come back here to confirm.",
+					"label": "I'm an author: sign in"
+				},
+				"accept": {
+					"tip": "Link your account to this paper.",
+					"label": "I'm an author"
+				},
+				"decline": {
+					"tip": "Tell the venue's editor that you didn't write this paper.",
+					"label": "I'm not an author",
+					"warn": "Tell the editor you didn't write this?"
+				}
+			},
+			"open": "Open the paper"
+		},
 		"proposeVenue": {
 			"title": "Propose a venue",
 			"button": {
@@ -572,7 +604,7 @@
 				"submit": "Submit"
 			},
 			"authors": {
-				"note": "List everyone who wrote this paper, in order. Editors use this list to avoid reviewers with conflicts of interest. Only authors with a Reciprocal Reviews account can see the paper here or help pay.",
+				"note": "List everyone who wrote this paper, in order. Editors use this list to avoid reviewers with conflicts of interest. Only authors with a Reciprocal Reviews account can see the paper here or help pay. When you submit, we'll email everyone you list, so that they can join or tell the editor they didn't write it.",
 				"you": "(you)",
 				"noAccount": "no account"
 			},
@@ -587,6 +619,7 @@
 				"abstract": "Add an abstract.",
 				"people": "Give a name and email address for each author without an account.",
 				"duplicates": "List each author only once.",
+				"tooMany": "List {count} authors or fewer.",
 				"questions": "Answer this venue's required questions.",
 				"payments": "Make the payments add up to the cost. They add up to {sum} of {cost} tokens.",
 				"tokens": "Get enough tokens for your share.",
@@ -1447,7 +1480,11 @@
 				"sharedBy": "shared by {count}",
 				"payRange": "{min} or {max} tokens, by coin toss",
 				"awaitingPayment": "**This submission is unpaid.** Until every author pays, it can't be opened to volunteers and only its editor can be assigned. An admin can change this in the venue's settings.",
-				"awaitingPaymentAuthor": "**This submission is unpaid.** Review starts once every author has paid."
+				"awaitingPaymentAuthor": "**This submission is unpaid.** Review starts once every author has paid.",
+				"disowned": "**Listed as an author, but says they didn't write this paper: {names}.** Everyone stays on the author list for now. Ask the paper's other authors what happened before review goes further.",
+				"authorsAssigned": "**Both an author of this paper and assigned to it: {names}.** Remove the assignment below, and find someone else.",
+				"youDisowned": "**You said you didn't write this paper.** Its editor has been told. You stay on the author list until they settle it with the other authors.",
+				"invitedAuthor": "Emailed them a new link."
 			},
 			"button": {
 				"payMissedWork": {
@@ -1556,6 +1593,15 @@
 				"declineClaim": {
 					"tip": "Decline this request for compensation and explain why",
 					"label": "Decline"
+				},
+				"inviteAuthor": {
+					"tip": "Email this person a new link to join the paper. Links last 30 days.",
+					"label": "Email again"
+				},
+				"disclaim": {
+					"tip": "Tell this paper's editor that you were listed as an author by mistake.",
+					"label": "I didn't write this",
+					"warn": "Tell the editor you didn't write this?"
 				}
 			},
 			"field": {
@@ -1674,7 +1720,12 @@
 				"you": "you",
 				"declinedBy": "declined by",
 				"compensationOnly": "Assign in the reviewing system first, and only after the scholar has agreed.",
-				"noAccount": "no account"
+				"noAccount": "no account",
+				"invited": "invited {date}",
+				"inviteExpired": "invitation from {date} expired",
+				"inviteFailed": "our email to them wasn't delivered",
+				"notInvited": "not invited yet",
+				"disowned": "says they didn't write this"
 			},
 			"answers": {
 				"agreed": "Agreed",
@@ -3655,6 +3706,11 @@
 		"VenueReviewsElsewhere": "This venue doesn't review papers here.",
 		"TooManySubmissionDrafts": "You have 20 drafts for this venue, the most allowed. Delete one to start another.",
 		"SubmitDraft": "Unable to submit this paper",
+		"LoadAuthorship": "Unable to check this link",
+		"AnswerAuthorship": "Unable to record your answer",
+		"InviteAuthor": "Unable to email this person",
+		"InviteAuthorTooSoon": "They were emailed less than a minute ago. Wait a moment, then try again.",
+		"InviteAuthorNobody": "This person has already joined the paper or said they didn't write it.",
 		"SubmissionDraftGone": "This draft was already submitted or deleted.",
 		"SubmissionDraftChanged": "This draft was changed in another tab or device. Reload, check it, then submit again.",
 		"SubmissionIncomplete": "Something required is missing. Check the form, then submit again.",

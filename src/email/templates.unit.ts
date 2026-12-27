@@ -324,6 +324,30 @@ describe('CompensationRequested tiers', () => {
 	});
 });
 
+describe('co-author notices', () => {
+	const listed = ['A paper', 'JoM', 'jom', 's1', 'Ana'];
+	it('asks for a share only from someone who has one', () => {
+		const paying = renderEmail('AuthorListed', [...listed, '4', 'me'], 'https://rr.test').message;
+		expect(paying).toContain('4 tokens');
+		expect(paying).toContain('Review the charge');
+		const free = renderEmail('AuthorListed', [...listed, '', ''], 'https://rr.test').message;
+		expect(free).not.toContain('tokens');
+		expect(free).not.toContain('Review the charge');
+		expect(free).toContain('Open the submission');
+	});
+	// The recipient has no account, so a trip through sign-in would strand them.
+	it('links an invitation straight to its page', () => {
+		const url = 'https://rr.test/authorship/abc';
+		const { message } = renderEmail(
+			'AuthorInvited',
+			[url, 'See https://evil.example', 'JoM', 'Ana'],
+			'https://rr.test'
+		);
+		expect(message).toContain(`<rr-button href="${url}">`);
+		expect(message).not.toContain('https://evil.example');
+	});
+});
+
 describe('CompensationPending', () => {
 	const args = (approver: string, editors: string, admins: string) => [
 		approver,

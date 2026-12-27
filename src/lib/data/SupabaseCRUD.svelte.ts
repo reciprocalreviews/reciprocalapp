@@ -88,6 +88,9 @@ import CRUD, {
 	type MatchAssignmentsResult,
 	type AssignFromListResult,
 	type BulkSubmissionRow,
+	type SubmissionPersonID,
+	type AuthorshipInvitation,
+	type AuthorshipState,
 	type SubmissionPerson,
 	type CloseSubmissionsOutcome,
 	type ListAssignment,
@@ -224,6 +227,21 @@ export function stringField(value: unknown, key: string): string | null {
 	if (typeof value !== 'object' || value === null || !(key in value)) return null;
 	const field = (value as Record<string, unknown>)[key];
 	return typeof field === 'string' ? field : null;
+}
+
+/** What an answer about an invitation says of its link. One we don't know is one we can't use. */
+function authorshipState(value: unknown): AuthorshipState {
+	const state = stringField(value, 'state');
+	switch (state) {
+		case 'open':
+		case 'linked':
+		case 'declined':
+		case 'expired':
+		case 'already':
+			return state;
+		default:
+			return 'invalid';
+	}
 }
 
 /** Read a number field from a jsonb object returned by an RPC, or null if
@@ -2852,14 +2870,16 @@ export default class SupabaseCRUD extends CRUD {
 	}
 
 	/** Tell the people a new submission waits on: each co-author with a charge to approve, and its
-	 * editor, or everyone who could be. */
+	 * editor, or everyone who could be. `listedBy` names whoever submitted a paper reviewed here,
+	 * whose co-authors are told they were listed even when they pay nothing. */
 	private async notifyOfSubmission(
 		creator: ScholarID,
 		submissionID: SubmissionID,
 		submissionTitle: string,
 		venue: Pick<VenueRow, 'id' | 'title' | 'admins' | 'slug'>,
 		authors: { scholar: ScholarID; payment: number }[],
-		editor: ScholarID | null
+		editor: ScholarID | null,
+		listedBy: string | null = null
 	): Promise<Notification[]> {
 		// Tell each charged co-author that a proposed charge awaits their
 		// approval — the submitter's own charge already settled in the RPC, and
@@ -2867,13 +2887,29 @@ export default class SupabaseCRUD extends CRUD {
 		// visiting their dashboard. Per-recipient, since each charge differs.
 		const notifications: Notification[] = [];
 		for (const { scholar: author, payment } of authors) {
-			if (author === creator || payment === 0) continue;
-			const emailResult = await this.emailScholars(
-				[author],
-				'SubmissionCharged',
-				[submissionTitle, venue.title, payment.toString(), author],
-				venue.id
-			);
+			if (author === creator || (payment === 0 && listedBy === null)) continue;
+			const emailResult =
+				listedBy === null
+					? await this.emailScholars(
+							[author],
+							'SubmissionCharged',
+							[submissionTitle, venue.title, payment.toString(), author],
+							venue.id
+						)
+					: await this.emailScholars(
+							[author],
+							'AuthorListed',
+							[
+								submissionTitle,
+								venue.title,
+								venuePath(venue),
+								submissionID,
+								listedBy,
+								payment === 0 ? '' : payment.toString(),
+								payment === 0 ? '' : author
+							],
+							venue.id
+						);
 			if (emailResult.notified) notifications.push(...emailResult.notified);
 		}
 
@@ -4230,6 +4266,12 @@ export default class SupabaseCRUD extends CRUD {
 		const submission = stringField(data, 'submission_id');
 		if (submission === null) return { error: { message: this.locale.error.SubmitDraft } };
 
+		const { data: submitterRow } = await this.client
+			.from('scholars')
+			.select('name')
+			.eq('id', submitter)
+			.maybeSingle();
+
 		// It is submitted whatever becomes of these.
 		const notified = await this.notifyOfSubmission(
 			submitter,
@@ -4239,7 +4281,8 @@ export default class SupabaseCRUD extends CRUD {
 			fields.people.flatMap(({ scholar, payment }) =>
 				scholar === null ? [] : [{ scholar, payment }]
 			),
-			stringField(data, 'editor')
+			stringField(data, 'editor'),
+			submitterRow?.name?.trim() || this.locale.page.authorship.someone
 		);
 		return { data: submission, notified };
 	}
@@ -5228,6 +5271,56 @@ export default class SupabaseCRUD extends CRUD {
 			'LoadScholar',
 			this.client.rpc('submission_people_for', { _submission: submission })
 		);
+	}
+
+	async inviteAuthor(person: SubmissionPersonID): Promise<Result> {
+		const { error } = await this.client.rpc('invite_author', { _person: person });
+		return error
+			? rpcError(this, error, 'InviteAuthor', {
+					RR054: 'InviteAuthorTooSoon',
+					RR055: 'InviteAuthorNobody'
+				})
+			: {};
+	}
+
+	async getAuthorshipInvitation(token: string): Promise<ReadResult<AuthorshipInvitation | null>> {
+		const { data, error } = await this.client.rpc('authorship_invitation', { _token: token });
+		if (error) return { data: null, ...this.error('LoadAuthorship', error) };
+		return {
+			data: {
+				state: authorshipState(data),
+				title: stringField(data, 'title'),
+				venue: stringField(data, 'venue'),
+				name: stringField(data, 'name'),
+				submitter: stringField(data, 'submitter')
+			}
+		};
+	}
+
+	async acceptAuthorship(
+		token: string
+	): Promise<Result<{ state: AuthorshipState; path: string | null }>> {
+		const { data, error } = await this.client.rpc('accept_authorship', { _token: token });
+		if (error) return this.error('AnswerAuthorship', error);
+		const venue = stringField(data, 'venue');
+		const submission = stringField(data, 'submission');
+		return {
+			data: {
+				state: authorshipState(data),
+				path: venue && submission ? `/venue/${venue}/submission/${submission}` : null
+			}
+		};
+	}
+
+	async declineAuthorship(token: string): Promise<Result<AuthorshipState>> {
+		const { data, error } = await this.client.rpc('decline_authorship', { _token: token });
+		if (error) return this.error('AnswerAuthorship', error);
+		return { data: authorshipState(data) };
+	}
+
+	async disclaimAuthorship(submission: SubmissionID): Promise<Result> {
+		const { error } = await this.client.rpc('disclaim_authorship', { _submission: submission });
+		return this.errorOrEmpty('AnswerAuthorship', error);
 	}
 
 	async getSubmissionAnswers(

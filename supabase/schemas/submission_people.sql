@@ -12,6 +12,7 @@
 -- submissions.authors holds only the authors with accounts, because recusal, visibility and
 -- charges all work on accounts. This is the full list, in the order it is published.
 create table if not exists public.submission_people (
+	id uuid default gen_random_uuid() not null constraint submission_people_id_key unique,
 	submission uuid not null references public.submissions (id) on delete cascade,
 	position integer not null constraint submission_people_position_check check (position>0),
 	-- Null for someone without an account
@@ -20,6 +21,8 @@ create table if not exists public.submission_people (
 	name text not null default '' constraint submission_people_name_check check (char_length(name)<=200),
 	email text default null constraint submission_people_email_check check (char_length(email)<=320),
 	affiliation text not null default '' constraint submission_people_affiliation_check check (char_length(affiliation)<=300),
+	-- When they said they did not write it. They stay listed until an editor settles it.
+	disowned_at timestamptz default null,
 	primary key (submission, position),
 	constraint submission_people_scholar_unique unique (submission, scholar)
 );
@@ -32,7 +35,8 @@ alter table public.submission_people OWNER to postgres;
 
 alter table public.submission_people ENABLE row LEVEL SECURITY;
 
--- Read through submission_people_for and written by submit_draft.
+-- Read through submission_people_for, and written by submit_draft and the functions in
+-- author_invitations.sql.
 revoke all on table public.submission_people
 from
 	anon,
@@ -156,38 +160,6 @@ execute on function public.can_read_answer (uuid, public.submission_question_aud
 create policy "authors, editors and those assigned can view answers" on public.submission_answers for
 select
 	to authenticated using (public.can_read_answer (submission, audience));
-
--- Everyone who wrote a paper, for whoever may know who its authors are. Addresses only for the
--- authors themselves and the people editing it.
-create or replace function public.submission_people_for (_submission uuid) returns table (
-	"position" integer,
-	scholar uuid,
-	name text,
-	email text,
-	affiliation text
-) language sql security definer stable
-set
-	search_path='' as $$
-	select p.position, p.scholar, p.name,
-		case when public.isAuthor(_submission) or public._edits_submission(_submission) then p.email end,
-		p.affiliation
-	from public.submission_people p
-	where p.submission = _submission
-		and public.can_see_submission_authors(_submission)
-	order by p.position;
-$$;
-
-alter function public.submission_people_for (uuid) OWNER to "postgres";
-
-revoke
-execute on function public.submission_people_for (uuid)
-from
-	public,
-	anon,
-	service_role;
-
-grant
-execute on function public.submission_people_for (uuid) to authenticated;
 
 --------------------------------------
 -- Submitting
@@ -317,6 +289,12 @@ begin
 		raise exception 'That is not an earlier submission of yours here' using errcode = 'RR051';
 	end if;
 
+	-- Everyone without an account is emailed, at an address the submitter typed, so the list is
+	-- bounded.
+	if jsonb_array_length(_d.people) > 100 then
+		raise exception 'A paper lists at most 100 authors' using errcode = 'RR051';
+	end if;
+
 	-- Who wrote it, and who pays. Only someone with an account can be charged.
 	if exists (
 		select from jsonb_to_recordset(_d.people) as p (scholar uuid, name text, email text, affiliation text, payment integer)
@@ -388,6 +366,10 @@ begin
 	from rows from (
 		jsonb_to_recordset(_d.people) as (scholar uuid, name text, email text, affiliation text)
 	) with ordinality as p;
+
+	perform public._invite_author(p.id)
+	from public.submission_people p
+	where p.submission = _submission and p.scholar is null;
 
 	insert into public.submission_answers (submission, question, kind, prompt, answer, audience, rank)
 	select _submission, q.id, q.kind, q.prompt, _d.answers ->> q.id::text, q.audience, q.rank
