@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.12 - 2026-12-27
+
+### Added
+
+- **A report on each PDF an author uploads.** It lists what could stop someone reading it with a screen reader and where it names its authors, with how to fix each in Word, LaTeX or another tool (#293).
+
 ## 0.7.11 - 2026-12-27
 
 ### Added

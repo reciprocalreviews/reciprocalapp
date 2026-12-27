@@ -86,6 +86,10 @@ test.describe('files of a submitted paper', () => {
 		await expect(reviewer.getByTestId('paper-file-0')).toContainText(name);
 		await expect(reviewer.getByText('Ann Author')).toHaveCount(0);
 		await expect(reviewer.getByTestId('paper-file-input-0')).toHaveCount(0);
+		// A report could name its authors, so only they are offered one.
+		await expect(page.getByTestId('paper-file-report-0')).toBeVisible();
+		await expect(reviewer.getByTestId('paper-file-check')).toHaveCount(0);
+		await expect(reviewer.getByTestId('paper-file-report-0')).toHaveCount(0);
 		const waiting = reviewer.waitForEvent('download');
 		await reviewer.getByTestId('paper-file-download').click();
 		const download = await waiting;

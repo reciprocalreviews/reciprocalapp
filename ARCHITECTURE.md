@@ -6,10 +6,11 @@ This document describes the implementation of the Reciprocal Reviews platform �
 
 ## Stack
 
-Production runtime dependencies are deliberately small. Only three libraries ship to the browser:
+Production runtime dependencies are deliberately small. Only four libraries ship to the browser:
 
 - `@supabase/ssr` and `@supabase/supabase-js` — Supabase client (auth, Postgres, Realtime)
 - `marked` — Markdown rendering for rich text fields
+- `pdfjs-dist` — reads authors' PDFs to report on them, and is large, so it loads only when a PDF is checked. We use its `legacy` build, because the standard one needs browser features only months old
 
 Everything else is build- or test-time tooling. The full set:
 
@@ -796,6 +797,7 @@ A venue can have its papers reviewed here rather than in another system ([#59](h
 - **New versions.** `start_version_upload` and `finish_file_upload` both ask `_files_status` whether the paper takes files (`RR063`), since someone may be assigned while a file is on its way; the second holds a lock on the paper, so two uploads can't share a version. A version number is given on finishing, and there are at most twenty (`RR064`). `allow_new_files` sets `submissions.new_files_allowed`, which the next version clears. Clients can't read that column, because it says that someone is reviewing the paper; `files_status` answers only authors and editors.
 - **Download log.** `file_download_log` is for stewards who are neither recused from the paper nor reviewing it (`RR066`), and raises `RR065` for an unknown manuscript ID.
 - **No outside services.** Nothing sends a file anywhere but storage. Adding a service that receives files, such as a plagiarism checker, needs a venue setting that is off by default and a notice to authors before they upload, and the line on the draft page has to change.
+- **PDF reports.** [readPDF.ts](src/lib/data/readPDF.ts) reads facts from a PDF with pdf.js, without drawing it or running anything in it, and [pdfReport.ts](src/lib/data/pdfReport.ts) judges them against the paper's authors. [PDFCheck](src/lib/data/PDFCheck.svelte.ts) does this in the author's browser, loading pdf.js when first used and leaving it out of the server's bundle. It stops after 30 seconds and reports on the pages it read; a PDF it can't read never stops an upload. The result isn't stored, because the browser could forge it and it can hold names. Names are skipped for files only editors can open, such as a title page. Tests build their PDFs with [testPDF.ts](src/lib/data/testPDF.ts).
 - **Deleting files.** Deleting a row doesn't delete the file, so a trigger adds it to `deleted_files`, and `private.sweep_files` asks the function to remove whatever is due. It waits three hours from the upload's start, because an upload link lasts two and could put the file back. The row then stays, naming nobody, as the record of what a restored backup must not bring back. The sweep also gives up on uploads unfinished after a day, and one person can have thirty of those.
 - **Submitting.** `submit_draft` ([20261230000000](supabase/migrations/20261230000000_submit_and_pay.sql)) checks everything a draft leaves unchecked (`RR051`), numbers the paper, charges its authors, seats its editor and deletes the draft, in one transaction. It takes the revision the author was looking at, so what they submit is what they saw. Finished files move to the paper; an upload still under way is dropped with the draft. `_charge_authors` and `_seat_editor` are shared with `create_submission`. `draftProblems` in [submissionDraft.ts](src/lib/data/submissionDraft.ts) says the same things first; the function decides.
 - **Two author lists.** `submissions.authors` still holds only accounts, because recusal, visibility and charges work on accounts. `submission_people` is the full ordered list. Clients have no grant on it and read it through `submission_people_for`, which follows `can_see_submission_authors` and returns addresses only to authors and to editors who aren't recused.
