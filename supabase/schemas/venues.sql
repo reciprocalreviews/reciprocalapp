@@ -390,6 +390,12 @@ begin
 		if (select count(*) from public._venue_cover(_venue)) < 2 then
 			raise exception 'Hosting needs two people who could each handle a paper the other cannot' using errcode = 'RR045';
 		end if;
+		-- Reviewing here needs something to review, so a venue that has not said what it takes
+		-- starts with a manuscript.
+		if not exists (select from public.venue_file_kinds where venueid = _venue) then
+			insert into public.venue_file_kinds (venueid, name, formats, required, audience, rank)
+			values (_venue, 'Manuscript', '{pdf}', true, 'assigned', 0);
+		end if;
 	end if;
 	update public.venues set hosts_reviews = _hosts where id = _venue;
 end;

@@ -32,6 +32,9 @@ import type {
 	SubmissionDraftID,
 	SubmissionAnswerRow,
 	SubmissionDraftRow,
+	FileFormat,
+	FileKindID,
+	FileKindRow,
 	SubmissionQuestionID,
 	SubmissionQuestionKind,
 	SubmissionQuestionRow,
@@ -75,6 +78,7 @@ import {
 import type Locale from '../locales/Locale';
 import CRUD, {
 	type BulkImportResult,
+	type FileKindChange,
 	type AssignmentLoad,
 	type CompletedCount,
 	type VolunteerJournals,
@@ -1883,6 +1887,13 @@ export default class SupabaseCRUD extends CRUD {
 					journals: workJournals(row.scholars?.orcid_profiles?.work_journals)
 				});
 		return { data: [...byScholar.values()] };
+	}
+
+	async getVenueFileKinds(venue: VenueID): Promise<ReadResult<FileKindRow[] | null>> {
+		return this.rows(
+			'LoadFileKind',
+			this.client.from('venue_file_kinds').select('*').eq('venueid', venue).order('rank')
+		);
 	}
 
 	async getVenueSubmissionQuestions(
@@ -4212,6 +4223,61 @@ export default class SupabaseCRUD extends CRUD {
 	async deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result> {
 		const { error } = await this.client.from('submission_questions').delete().eq('id', id);
 		return this.errorOrEmpty('DeleteSubmissionQuestion', error);
+	}
+
+	async createFileKind(
+		venue: VenueID,
+		name: string,
+		formats: FileFormat[]
+	): Promise<Result<FileKindRow>> {
+		const { data: existing, error: existingError } = await this.client
+			.from('venue_file_kinds')
+			.select('rank')
+			.eq('venueid', venue)
+			.order('rank', { ascending: false })
+			.limit(1);
+		if (existingError) return this.error('CreateFileKind', existingError);
+		const rank = existing.length === 0 ? 0 : existing[0].rank + 1;
+
+		const { data, error } = await this.client
+			.from('venue_file_kinds')
+			.insert({ venueid: venue, name, formats, rank })
+			.select()
+			.single();
+		if (error) return this.error('CreateFileKind', error);
+		return { data };
+	}
+
+	async editFileKind(id: FileKindID, change: FileKindChange): Promise<Result> {
+		const { error } = await this.client.from('venue_file_kinds').update(change).eq('id', id);
+		return this.errorOrEmpty('EditFileKind', error);
+	}
+
+	async reorderFileKind(
+		kind: FileKindRow,
+		kinds: FileKindRow[],
+		direction: -1 | 1
+	): Promise<Result> {
+		const sorted = [...kinds].sort((a, b) => a.rank - b.rank);
+		const neighbor = sorted[sorted.findIndex((k) => k.id === kind.id) + direction];
+		if (neighbor === undefined) return {};
+
+		// The same sentinel swap as reorderPreferenceLevel, for the same unique constraint.
+		const sentinel = Math.max(...sorted.map((k) => k.rank)) + 1;
+		for (const [id, rank] of [
+			[kind.id, sentinel],
+			[neighbor.id, kind.rank],
+			[kind.id, neighbor.rank]
+		] satisfies [string, number][]) {
+			const { error } = await this.client.from('venue_file_kinds').update({ rank }).eq('id', id);
+			if (error) return this.error('EditFileKind', error);
+		}
+		return {};
+	}
+
+	async deleteFileKind(id: FileKindID): Promise<Result> {
+		const { error } = await this.client.from('venue_file_kinds').delete().eq('id', id);
+		return this.errorOrEmpty('DeleteFileKind', error);
 	}
 
 	async createSubmissionDraft(venue: VenueID): Promise<Result<SubmissionDraftID>> {

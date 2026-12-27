@@ -2853,6 +2853,31 @@ export type LocaleText = {
 		/** Asking scholars what they can evaluate: on joining a role, on offering to review a
 		 * submission, in a venue's settings (where it rewords the questions), and on the profile. */
 		/** The questions a venue asks authors who submit here, in its settings (#59). */
+		/** The files a venue that reviews papers here takes from its authors. */
+		fileKinds: {
+			header: string;
+			tip: string;
+			none: string;
+			required: string;
+			/** Names the group of format checkboxes. */
+			formats: string;
+			/** Under a kind that takes ZIP files. */
+			zip: string;
+			/** Under a kind everyone assigned can open. */
+			reveals: string;
+			format: Record<
+				'pdf' | 'docx' | 'odt' | 'xlsx' | 'csv' | 'txt' | 'png' | 'jpg' | 'zip',
+				string
+			>;
+			options: { audience: OptionsText };
+			field: {
+				name: TextFieldText & { invalid: string };
+				newName: TextFieldText;
+				guidance: TextFieldText & { invalid: string };
+				size: TextFieldText & { invalid: string };
+			};
+			button: { add: ButtonText; up: ButtonText; down: ButtonText; delete: ConfirmButtonText };
+		};
 		submissionQuestions: {
 			header: string;
 			/** What they are for, and what changing one does to drafts. */
@@ -3480,6 +3505,9 @@ export type LocaleText = {
 		EditPreferenceLevel: string;
 		ReorderPreferenceLevel: string;
 		DeletePreferenceLevel: string;
+		CreateFileKind: string;
+		EditFileKind: string;
+		DeleteFileKind: string;
 		CreateSubmissionQuestion: string;
 		EditSubmissionQuestion: string;
 		DeleteSubmissionQuestion: string;
@@ -3681,6 +3709,7 @@ export type LocaleText = {
 		LoadCompensation: string;
 		LoadPreferenceLevel: string;
 		LoadDeclineReason: string;
+		LoadFileKind: string;
 		LoadSubmissionQuestion: string;
 		LoadSubmissionDraft: string;
 		LoadSubmissionType: string;

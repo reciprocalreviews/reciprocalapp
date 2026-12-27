@@ -3474,6 +3474,71 @@
 			"venue": "Told to this venue",
 			"orcid": "From ORCID"
 		},
+		"fileKinds": {
+			"header": "Files from authors",
+			"tip": "Say which files authors upload when they submit, such as a manuscript, a supplement or a title page. Each kind is one file.",
+			"none": "No files. Authors submit only a title, an abstract and answers to your questions.",
+			"required": "required",
+			"formats": "formats",
+			"zip": "What's inside a ZIP isn't checked, so take care when opening one.",
+			"reveals": "Reviewers can open this file. If reviewing is anonymous, ask authors to leave their names out of it.",
+			"format": {
+				"pdf": "PDF",
+				"docx": "Word (.docx)",
+				"odt": "OpenDocument (.odt)",
+				"xlsx": "Excel (.xlsx)",
+				"csv": "CSV",
+				"txt": "Plain text",
+				"png": "PNG",
+				"jpg": "JPEG",
+				"zip": "ZIP"
+			},
+			"options": {
+				"audience": {
+					"label": "who can open it"
+				}
+			},
+			"field": {
+				"name": {
+					"label": "file",
+					"placeholder": "file",
+					"invalid": "Use 1 to 100 characters, and a name no other file has."
+				},
+				"newName": {
+					"label": "new file",
+					"placeholder": "e.g., Supplement"
+				},
+				"guidance": {
+					"label": "guidance for authors",
+					"placeholder": "no guidance",
+					"invalid": "Use at most 1,000 characters."
+				},
+				"size": {
+					"label": "largest size, in MB",
+					"placeholder": "50",
+					"invalid": "Use a whole number from 1 to 50."
+				}
+			},
+			"button": {
+				"add": {
+					"label": "Add file",
+					"tip": "Ask authors for this file after the others"
+				},
+				"up": {
+					"label": "Up",
+					"tip": "Ask for this earlier"
+				},
+				"down": {
+					"label": "Down",
+					"tip": "Ask for this later"
+				},
+				"delete": {
+					"label": "Delete",
+					"tip": "Stop asking for this file",
+					"warn": "Delete this file?"
+				}
+			}
+		},
 		"submissionQuestions": {
 			"header": "Questions for authors",
 			"tip": "Ask authors for anything else you need when they submit, such as whether a study had ethics approval. Changing a question also changes it in drafts under way.",
@@ -3788,6 +3853,9 @@
 		"EditPreferenceLevel": "Unable to update preference level",
 		"ReorderPreferenceLevel": "Unable to reorder preference levels",
 		"DeletePreferenceLevel": "Unable to delete preference level",
+		"CreateFileKind": "Unable to add the file",
+		"EditFileKind": "Unable to change the file",
+		"DeleteFileKind": "Unable to delete the file",
 		"CreateSubmissionQuestion": "Unable to add the question",
 		"EditSubmissionQuestion": "Unable to change the question",
 		"DeleteSubmissionQuestion": "Unable to delete the question",
@@ -3914,6 +3982,7 @@
 		"LoadProposal": "Unable to load proposal data.",
 		"LoadCompensation": "Unable to load compensation data.",
 		"LoadPreferenceLevel": "Unable to load preference level data.",
+		"LoadFileKind": "Unable to load the files the venue asks for.",
 		"LoadSubmissionQuestion": "Unable to load the venue's questions.",
 		"LoadSubmissionDraft": "Unable to load drafts.",
 		"LoadDeclineReason": "Unable to load decline reasons.",

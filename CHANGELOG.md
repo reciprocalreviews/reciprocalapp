@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.11 - 2026-12-27
+
+### Added
+
+- **Files from authors.** Admins of a venue that reviews papers here can now say which files authors should send, in which formats, how large, and who can open them. Uploading them comes in a later release (#292).
+
 ## 0.7.10 - 2026-12-26
 
 ### Fixed

@@ -48,6 +48,9 @@ import {
 	type SubmissionAnswerRow,
 	type SubmissionDraftID,
 	type SubmissionDraftRow,
+	type FileFormat,
+	type FileKindID,
+	type FileKindRow,
 	type SubmissionQuestionID,
 	type SubmissionQuestionKind,
 	type SubmissionQuestionRow,
@@ -464,6 +467,11 @@ export type CloseSubmissionsOutcome =
 			removed: number;
 	  }
 	| { status: 'insufficient'; shortfall: number; total_amount: number; rows: BulkSubmissionRow[] };
+
+/** What an admin can change about a kind of file. */
+export type FileKindChange = Partial<
+	Pick<FileKindRow, 'name' | 'guidance' | 'formats' | 'max_mb' | 'required' | 'audience'>
+>;
 
 /** This abstract class defines an interface for database access. It's useful for defining mocks as well as enables us to change databases if necessary. */
 export default abstract class CRUD {
@@ -917,6 +925,22 @@ export default abstract class CRUD {
 		direction: -1 | 1
 	): Promise<Result>;
 	abstract deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result>;
+
+	// The files a venue that reviews papers here takes from its authors (#59).
+	/** Add a kind of file, after the venue's others. Optional and for editors until changed. */
+	abstract createFileKind(
+		venue: VenueID,
+		name: string,
+		formats: FileFormat[]
+	): Promise<Result<FileKindRow>>;
+	abstract editFileKind(id: FileKindID, change: FileKindChange): Promise<Result>;
+	/** Move a kind one place earlier (-1) or later (1) among its venue's. */
+	abstract reorderFileKind(
+		kind: FileKindRow,
+		kinds: FileKindRow[],
+		direction: -1 | 1
+	): Promise<Result>;
+	abstract deleteFileKind(id: FileKindID): Promise<Result>;
 
 	// Papers being written up for a venue that reviews here. Only ever the caller's own.
 	/** Start a draft, returning its id. */
@@ -1502,6 +1526,7 @@ export default abstract class CRUD {
 	abstract getVenuePreferenceLevels(
 		venue: VenueID
 	): Promise<ReadResult<PreferenceLevelRow[] | null>>;
+	abstract getVenueFileKinds(venue: VenueID): Promise<ReadResult<FileKindRow[] | null>>;
 	abstract getVenueSubmissionQuestions(
 		venue: VenueID
 	): Promise<ReadResult<SubmissionQuestionRow[] | null>>;

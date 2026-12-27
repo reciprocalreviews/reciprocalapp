@@ -48,6 +48,7 @@
 	import WebAddress from './WebAddress.svelte';
 	import TokenPlanner from './TokenPlanner.svelte';
 	import DeclineReasons from './DeclineReasons.svelte';
+	import FileKinds from './FileKinds.svelte';
 	import SubmissionQuestions from './SubmissionQuestions.svelte';
 	import Roles from '../Roles.svelte';
 
@@ -60,6 +61,7 @@
 		editors,
 		cover,
 		questions,
+		fileKinds,
 		formerDefaultEditor,
 		currency,
 		types,
@@ -431,6 +433,10 @@
 						label={(l) => l.page.settings.checkbox.reviewWaitsForPayment}
 					/>
 				{/if}
+
+				<Subheader sub id="file-kinds" icon={SettingsLabel} text={(l) => l.view.fileKinds.header} />
+				<Tip><Text path={(l) => l.view.fileKinds.tip} /></Tip>
+				<FileKinds {venue} kinds={fileKinds} />
 
 				<Subheader
 					sub
