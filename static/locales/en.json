@@ -680,7 +680,8 @@
 					"large": "That file is over {size} MB.",
 					"empty": "That file is empty."
 				},
-				"leave": "A file is still uploading and won't be added. Leave anyway?"
+				"leave": "A file is still uploading and won't be added. Leave anyway?",
+				"kept": "We don't send your files to outside services, such as plagiarism or AI checkers."
 			},
 			"audience": {
 				"editors": "Only editors and admins will see your answer.",
@@ -757,7 +758,7 @@
 				"notLoaded": "Unable to load your drafts.",
 				"notHosting": "This venue has stopped reviewing papers here, so this draft can't be submitted. You can still read, change or delete it.",
 				"remaining": "Before you can submit:",
-				"ready": "Ready to submit. You can't change the authors, files, abstract or answers afterwards.",
+				"ready": "Ready to submit. Afterwards you can't change the abstract or answers, and an editor has to approve any change to the authors. You can replace files until someone is assigned to review.",
 				"waits": "Your co-authors will be emailed to approve their payments. Review starts once everyone has paid.",
 				"questionsChanged": "This venue just changed its questions. Check your answers, then submit again."
 			}
@@ -1472,6 +1473,7 @@
 			"title": "Submission",
 			"header": {
 				"abstract": "Abstract",
+				"files": "Files",
 				"answers": "Answers from the authors",
 				"authors": "Authors",
 				"venue": "Venue",
@@ -1859,6 +1861,38 @@
 					"cancelled": "cancelled"
 				},
 				"past": "Earlier changes to the authors ({count})"
+			},
+			"files": {
+				"recorded": "Each download is recorded with your name and the time.",
+				"version": "Version {version}, {date}",
+				"isNew": "new since you were assigned",
+				"earlier": "Earlier versions ({count})",
+				"zip": "We don't check what's inside a ZIP. Open it with care.",
+				"replace": "Upload new version",
+				"choose": "Choose file",
+				"uploaded": "Uploaded.",
+				"author": {
+					"open": "You can upload new versions until someone is assigned to review this paper.",
+					"locked": "Someone has been assigned to review this paper, so its files are locked. If one needs replacing, ask the editor to allow it.",
+					"allowed": "An editor has allowed one new file. The files lock again once it arrives."
+				},
+				"editor": {
+					"locked": "The files are locked, because someone has been assigned to review this paper.",
+					"allowed": "The authors can upload one new file. The files lock again once it arrives."
+				},
+				"download": {
+					"label": "Download",
+					"tip": "Download this file"
+				},
+				"allow": {
+					"label": "Allow a new file",
+					"tip": "Let the authors upload one new file",
+					"warn": "Let the authors change a file during review?"
+				},
+				"stop": {
+					"label": "Stop allowing it",
+					"tip": "Lock the files again"
+				}
 			}
 		},
 		"venue": {
@@ -1936,6 +1970,10 @@
 					"header": "Host reviewing",
 					"note": "let this venue review papers here"
 				},
+				"downloads": {
+					"header": "File downloads",
+					"note": "see who opened a paper's files"
+				},
 				"setup": {
 					"header": "Setup",
 					"note": "Steps to get your venue ready for volunteers and submissions"
@@ -1996,6 +2034,23 @@
 				"volunteers": "volunteers",
 				"submissions": "active submissions visible to you",
 				"tokens": "tokens in the venue's reserve"
+			},
+			"downloads": {
+				"manuscript": {
+					"label": "manuscript ID",
+					"placeholder": "such as JOM-2027-0053"
+				},
+				"find": {
+					"label": "Look up",
+					"tip": "List every download of this paper's files"
+				},
+				"none": "Nobody has opened this paper's files.",
+				"erased": "Deleted account",
+				"headers": {
+					"file": "File",
+					"scholar": "Opened by",
+					"at": "When"
+				}
 			}
 		},
 		"settings": {
@@ -3889,6 +3944,13 @@
 		"UploadFile": "Unable to upload the file. Check your connection, then try again.",
 		"OpenFile": "Unable to open the file",
 		"RemoveFile": "Unable to remove the file",
+		"LoadPaperFiles": "Unable to load this paper's files.",
+		"AllowNewFiles": "Unable to change whether files are locked",
+		"LoadFileDownloads": "Unable to load the downloads",
+		"FilesLocked": "This paper's files are locked, so the file wasn't added.",
+		"TooManyVersions": "This file already has 20 versions, the most it can.",
+		"PaperNotFound": "No paper reviewed here has that ID.",
+		"FileDownloadsRefused": "You wrote, review or have a conflict with this paper, so another steward has to look this up.",
 		"FileNotTaken": "This venue doesn't take that file. Check its format and size.",
 		"TooManyUploads": "Too many of your uploads are unfinished. Try again tomorrow.",
 		"FileGone": "This file was replaced or removed. Reload to see the latest.",

@@ -575,6 +575,8 @@ export type LocaleText = {
 				problem: { format: string; large: string; empty: string };
 				/** Asked when leaving during an upload. */
 				leave: string;
+				/** That files aren't given to anyone else. */
+				kept: string;
 			};
 			/** Under each question: who will read the answer. */
 			audience: { editors: string; assigned: string };
@@ -1350,8 +1352,31 @@ export type LocaleText = {
 				/** Who can read an answer, shown to those who read them all. */
 				audience: { editors: string; assigned: string };
 			};
+			files: {
+				/** Under the section's heading. */
+				recorded: string;
+				/** Beside each version. Takes `{version}` and `{date}`. */
+				version: string;
+				/** Marks one that arrived after the viewer was assigned. */
+				isNew: string;
+				/** Opens the versions before the latest. Takes `{count}`. */
+				earlier: string;
+				/** Beside a ZIP. */
+				zip: string;
+				/** The authors' controls to add a version, and a file they didn't send at first. */
+				replace: string;
+				choose: string;
+				uploaded: string;
+				/** What each group is told about whether files can change. */
+				author: { open: string; locked: string; allowed: string };
+				editor: { locked: string; allowed: string };
+				download: ButtonText;
+				allow: ConfirmButtonText;
+				stop: ButtonText;
+			};
 			header: {
 				abstract: string;
+				files: string;
 				answers: string;
 				authors: string;
 				venue: string;
@@ -1686,6 +1711,15 @@ export type LocaleText = {
 				compensationManuscript: TextFieldText;
 				compensationNote: TextFieldText;
 			};
+			downloads: {
+				manuscript: TextFieldText;
+				find: ButtonText;
+				/** The paper's files haven't been opened. */
+				none: string;
+				/** An account since erased. */
+				erased: string;
+				headers: { file: string; scholar: string; at: string };
+			};
 			checkbox: {
 				/** On the steward's card: whether this venue may review papers here. */
 				hostingEnabled: string;
@@ -1693,6 +1727,8 @@ export type LocaleText = {
 			card: {
 				/** Shown only to stewards: whether this venue may host reviewing. */
 				hosting: CardText;
+				/** Shown only to stewards: who opened a paper's files. */
+				downloads: CardText;
 				setup: CardText;
 				gift: CardText & { purpose: string; success: string };
 			};
@@ -3536,6 +3572,17 @@ export type LocaleText = {
 		UploadFile: string;
 		OpenFile: string;
 		RemoveFile: string;
+		LoadPaperFiles: string;
+		AllowNewFiles: string;
+		LoadFileDownloads: string;
+		/** RR063: someone is assigned to review the paper, or it is out of review. */
+		FilesLocked: string;
+		/** RR064: a file has 20 versions. */
+		TooManyVersions: string;
+		/** RR065: no paper reviewed at this venue has that ID. */
+		PaperNotFound: string;
+		/** RR066: the steward wrote, reviews or has a conflict with the paper. */
+		FileDownloadsRefused: string;
 		/** RR060: the venue doesn't take a file of that kind, format or size. */
 		FileNotTaken: string;
 		/** RR061: too many uploads were started and not finished. */

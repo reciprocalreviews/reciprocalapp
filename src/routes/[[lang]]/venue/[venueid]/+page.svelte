@@ -11,7 +11,12 @@
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
-	import { ScholarLabel, SettingsLabel, TokenLabel } from '#lib/components/Labels.js';
+	import {
+		ScholarLabel,
+		SettingsLabel,
+		SubmissionLabel,
+		TokenLabel
+	} from '#lib/components/Labels.js';
 	import Link from '#lib/components/Link.svelte';
 	import Options from '#lib/components/Options.svelte';
 	import Page from '#lib/components/Page.svelte';
@@ -25,6 +30,7 @@
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
 	import type { PageData } from './$types';
+	import FileDownloads from './FileDownloads.svelte';
 	import Roles from './Roles.svelte';
 	import VenueContact from './VenueContact.svelte';
 
@@ -424,6 +430,16 @@
 					label={(l) => l.page.venue.checkbox.hostingEnabled}
 				/>
 			</Card>
+			{#if venue.hosting_enabled}
+				<Card
+					icon={SubmissionLabel}
+					group="steward"
+					strings={(l) => l.page.venue.card.downloads}
+					testid="venue-downloads-card"
+				>
+					<FileDownloads venue={venue.id} />
+				</Card>
+			{/if}
 		{/if}
 
 		<!-- Last, as a page's own reference section. Its purpose is that the admins can be

@@ -2,10 +2,10 @@
 	import type { DraftFile, FileKindID, FileKindRow, SubmissionDraftID } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
-	import FileInput from '#lib/components/FileInput.svelte';
+	import FileUpload from '#lib/components/FileUpload.svelte';
 	import Tip from '#lib/components/Tip.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
-	import { fileEndings, fileProblem, fileSize, type FileProblem } from '#lib/data/fileKinds.js';
+	import { fileProblem, fileSize } from '#lib/data/fileKinds.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { addError, handle } from '#routes/feedback.svelte.js';
@@ -26,10 +26,11 @@
 	const db = getDB();
 	const locale = getLocaleContext();
 
-	/** Files on their way, by kind: what each is called and how much has been sent, from 0 to 1. */
-	let sending = $state<Record<FileKindID, { name: string; sent: number }>>({});
-	/** Why the last file chosen for a kind wasn't sent. */
-	let refused = $state<Record<FileKindID, FileProblem | undefined>>({});
+	/** Which kinds have a file on its way. */
+	let busy = $state<Record<FileKindID, boolean>>({});
+	$effect(() => {
+		uploading = Object.values(busy).filter(Boolean).length;
+	});
 
 	const takes = (kind: FileKindRow) =>
 		locale()
@@ -38,27 +39,6 @@
 				kind.formats.map((format) => locale().view.fileKinds.format[format]).join(', ')
 			)
 			.replace('{size}', kind.max_mb.toString());
-
-	async function choose(kind: FileKindRow, input: HTMLInputElement) {
-		const file = input.files?.[0];
-		// So that choosing the same file again, once it is fixed, is noticed.
-		input.value = '';
-		if (file === undefined || sending[kind.id]) return;
-		refused[kind.id] = fileProblem(kind, file);
-		if (refused[kind.id]) return;
-		sending[kind.id] = { name: file.name, sent: 0 };
-		uploading++;
-		try {
-			await handle(
-				db().uploadDraftFile(draft, kind.id, file, (sent) => {
-					sending[kind.id] = { name: file.name, sent };
-				})
-			);
-		} finally {
-			delete sending[kind.id];
-			uploading--;
-		}
-	}
 
 	async function download(file: DraftFile) {
 		const { data, error } = await db().getFileAddress(file.id);
@@ -69,22 +49,20 @@
 </script>
 
 {#snippet chooser(kind: FileKindRow, index: number, replacing: boolean)}
-	<FileInput
-		button
+	<FileUpload
+		{kind}
 		label={(l) =>
 			replacing ? l.page.submissionDraft.files.replace : l.page.submissionDraft.files.choose}
-		accept={fileEndings(kind.formats)}
-		onChange={(event) => {
-			if (event.currentTarget instanceof HTMLInputElement) choose(kind, event.currentTarget);
-		}}
-		testid="draft-file-input-{index}"
+		labelledby="file-{kind.id}"
+		send={(file, onProgress) => db().uploadDraftFile(draft, kind.id, file, onProgress)}
+		bind:busy={() => busy[kind.id] ?? false, (on) => (busy[kind.id] = on)}
+		testid="draft-file"
+		{index}
 	/>
 {/snippet}
 
 {#each kinds as kind, index (kind.id)}
 	{@const file = files.find((f) => f.kind === kind.id)}
-	{@const underway = sending[kind.id]}
-	{@const problem = refused[kind.id]}
 	<div class="file" role="group" aria-labelledby="file-{kind.id}" data-testid="draft-file-{index}">
 		<div id="file-{kind.id}">
 			<strong>{kind.name}</strong>
@@ -101,11 +79,11 @@
 					action={() => download(file)}
 					testid="draft-file-download-{index}"
 				/>
-				{#if !underway}{@render chooser(kind, index, true)}{/if}
+				{@render chooser(kind, index, true)}
 				<Button
 					small
 					strings={(l) => l.page.submissionDraft.button.removeFile}
-					active={underway === undefined}
+					active={!busy[kind.id]}
 					action={() => handle(db().removeDraftFile(file.id))}
 					testid="draft-file-remove-{index}"
 				/>
@@ -113,30 +91,8 @@
 			{#if fileProblem(kind, { name: `.${file.format}`, size: file.size })}
 				<Feedback warning inline={false} text={(l) => l.page.submissionDraft.files.outdated} />
 			{/if}
-		{/if}
-		{#if !file && !underway}
-			<div>{@render chooser(kind, index, false)}</div>
-		{/if}
-		{#if underway}
-			<div class="row" data-testid="draft-file-progress-{index}">
-				<progress max="1" value={underway.sent} aria-labelledby="file-{kind.id}"></progress>
-				<Text
-					path={(l) =>
-						underway.sent < 1
-							? l.page.submissionDraft.files.uploading
-							: l.page.submissionDraft.files.checking}
-					inputs={{ name: underway.name, percent: Math.floor(underway.sent * 100).toString() }}
-				/>
-			</div>
-		{/if}
-		{#if problem}
-			<Feedback
-				error
-				inline={false}
-				text={(l) =>
-					l.page.submissionDraft.files.problem[problem].replace('{size}', kind.max_mb.toString())}
-				testid="draft-file-problem-{index}"
-			/>
+		{:else}
+			<div class="row">{@render chooser(kind, index, false)}</div>
 		{/if}
 		<Tip border={false}>
 			{takes(kind)}
@@ -157,11 +113,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: var(--spacing);
-	}
-
-	progress {
-		accent-color: var(--salient-color);
+		gap: var(--spacing-half) var(--spacing);
 	}
 
 	.name {

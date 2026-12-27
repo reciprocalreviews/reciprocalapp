@@ -81,6 +81,9 @@ create table submissions (
 	abstract text default null constraint submissions_abstract_check check (char_length(abstract)<=10000),
 	-- The author who submitted a hosted paper. Clients cannot read it: it names an author.
 	submitter uuid default null references public.scholars (id) on delete set null,
+	-- Whether an editor has let the authors send one new file after a reviewer was assigned.
+	-- Clients read it through files_status.
+	new_files_allowed boolean not null default false,
 	constraint submissions_hosted_check check (hosted=(stage is not null))
 );
 

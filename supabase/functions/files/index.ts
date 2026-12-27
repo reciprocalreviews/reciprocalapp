@@ -14,7 +14,7 @@ import { FILE_TYPES, FileEnds, looksLike } from '../_shared/files.ts';
  * and signs a link only once that has agreed. The database function checks access and writes the
  * download log, so there is no link without a log entry.
  *
- * - `start` { draft, kind, name, size }: a link to upload one file to.
+ * - `start` { draft or submission, kind, name, size }: a link to upload one file to.
  * - `finish` { file }: read what arrived, and accept or refuse it.
  * - `download` { file }: a link that works for a minute.
  * - `remove` { files }: delete them. Only the database asks, from private.sweep_files.
@@ -78,12 +78,14 @@ async function handle(request: Request): Promise<Response> {
 	const file = text(body.file);
 
 	if (body.action === 'start') {
-		const { data: id, error } = await caller.rpc('start_file_upload', {
-			_draft: text(body.draft),
+		const upload = {
 			_kind: text(body.kind),
 			_name: text(body.name),
 			_size: typeof body.size === 'number' ? body.size : 0
-		});
+		};
+		const { data: id, error } = await (typeof body.submission === 'string'
+			? caller.rpc('start_version_upload', { _submission: body.submission, ...upload })
+			: caller.rpc('start_file_upload', { _draft: text(body.draft), ...upload }));
 		if (error) return refuse(error.code);
 		const { data: row, error: rowError } = await caller.rpc('check_file_upload', { _file: id });
 		if (rowError) return refuse(rowError.code);
@@ -121,7 +123,11 @@ async function handle(request: Request): Promise<Response> {
 			_file: file,
 			_sha256: hash.digest('hex')
 		});
-		if (finished) return refuse(finished.code);
+		if (finished) {
+			// Its paper can no longer take it, so it isn't waiting for another try.
+			await server.rpc('reject_file_upload', { _file: file });
+			return refuse(finished.code);
+		}
 		return reply({ file });
 	}
 

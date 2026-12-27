@@ -23,6 +23,10 @@ create table if not exists public.assignments (
 	preferenceid uuid,
 	-- Timestamp when the assignment was created
 	created_at timestamp with time zone default timezone ('utc'::text, now()) not null,
+	-- When it was approved, which decides the versions of a paper's files its holder may open
+	-- (submission_files.sql). Kept by the stamp_assignment_approval trigger. Null while it is not
+	-- approved, and for one approved before this was recorded.
+	approved_at timestamp with time zone default null,
 	-- When the scholar requested compensation for this assignment (null until
 	-- they do). Distinguishes finished work awaiting an approver from a review
 	-- still in progress, so the daily remind function can nag approvers about
@@ -1460,6 +1464,36 @@ from
 create or replace trigger enforce_assignment_updates
 before update on public.assignments for each row
 execute function public.enforce_assignment_updates ();
+
+-- approved_at is this trigger's alone: whatever a client sends for it is replaced.
+create or replace function public.stamp_assignment_approval () returns trigger language plpgsql security invoker
+set
+	search_path='' as $$
+begin
+	if not new.approved then
+		new.approved_at := null;
+	elsif tg_op = 'UPDATE' and old.approved then
+		new.approved_at := old.approved_at;
+	else
+		new.approved_at := now();
+	end if;
+	return new;
+end;
+$$;
+
+alter function public.stamp_assignment_approval () OWNER to "postgres";
+
+revoke
+execute on function public.stamp_assignment_approval ()
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+create trigger stamp_assignment_approval
+before insert or update on public.assignments for each row
+execute function public.stamp_assignment_approval ();
 
 -- _offer_limit: a volunteer's offer limit for a role, and how much of it is used.
 --

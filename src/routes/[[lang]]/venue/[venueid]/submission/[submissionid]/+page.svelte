@@ -19,11 +19,13 @@
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import AuthorChanges from './AuthorChanges.svelte';
+	import PaperFiles from './PaperFiles.svelte';
 	import Thanks from './Thanks.svelte';
 	import {
 		EditLabel,
 		EmptyLabel,
 		ScholarLabel,
+		SubmissionLabel,
 		UnknownLabel,
 		VenueLabel
 	} from '#lib/components/Labels.js';
@@ -80,6 +82,11 @@
 		answers,
 		/** Changes proposed to who wrote it, latest first */
 		authorChanges,
+		/** The versions of its files the viewer may open, whether files can be added, and the kinds
+		 * the venue takes */
+		files,
+		filesStatus,
+		fileKinds,
 		/** Whether its review is waiting for its authors to pay */
 		awaitingPayment,
 		/** The previous submission, if there is one */
@@ -1312,6 +1319,18 @@
 		{#if submission.hosted}
 			<Subheader icon={EditLabel} text={(l) => l.page.submission.header.abstract}></Subheader>
 			<p class="written" data-testid="submission-abstract">{submission.abstract}</p>
+
+			{#if files.length > 0 || filesStatus === 'open' || filesStatus === 'allowed'}
+				<Subheader icon={SubmissionLabel} text={(l) => l.page.submission.header.files}></Subheader>
+				<PaperFiles
+					submission={submission.id}
+					{files}
+					status={filesStatus}
+					kinds={fileKinds}
+					{isAuthor}
+					decides={handlesAuthors}
+				/>
+			{/if}
 
 			{#if answers.length > 0}
 				<Subheader icon={EditLabel} text={(l) => l.page.submission.header.answers}></Subheader>

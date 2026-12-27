@@ -544,6 +544,24 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submission/$4">Close it out</rr-button>'
 		]
 	},
+	// To everyone assigned who can open it. $1 title, $2 venue title, $3 venue path, $4 submission id.
+	NewFileVersion: {
+		subject: 'New file for "$1"',
+		paragraphs: [
+			'The authors of "$1" at $2 uploaded a new file.',
+			"The submission's page marks what is new. The version you started with is still there.",
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
+	// To its authors, with the same arguments.
+	NewFilesAllowed: {
+		subject: 'You can upload a new file for "$1"',
+		paragraphs: [
+			'An editor of $2 has allowed one new file for "$1". Any of its authors can upload it.',
+			'Once it arrives, the files lock again, and everyone assigned is told.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Upload a file</rr-button>'
+		]
+	},
 	WithdrawnAssignment: {
 		subject: '"$1" was withdrawn',
 		paragraphs: [
