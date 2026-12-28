@@ -1239,14 +1239,14 @@ isOneToOne: true
                   ]
                 },"venues": {
                   Row: {
-                    "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"default_editor": string | null,"description": string,"hosting_enabled": boolean,"hosts_reviews": boolean,"id": string,"inactive": string | null,"manuscript_id_pattern": string | null,"offer_expertise_prompt": string | null,"payment_free": boolean,"pdf_reports": Database["public"]['Enums']["pdf_report_setting"],"relevant_venues": (string)[],"reply_emails": (string)[],"review_system_url": string | null,"review_waits_for_payment": boolean,"role_expertise_prompt": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
+                    "admins": (string)[],"anonymous_assignments": boolean,"currency": string,"default_editor": string | null,"description": string,"desk_reject_refund": Database["public"]['Enums']["desk_reject_refund"],"hosting_enabled": boolean,"hosts_reviews": boolean,"id": string,"inactive": string | null,"manuscript_id_pattern": string | null,"offer_expertise_prompt": string | null,"payment_free": boolean,"pdf_reports": Database["public"]['Enums']["pdf_report_setting"],"relevant_venues": (string)[],"reply_emails": (string)[],"review_system_url": string | null,"review_waits_for_payment": boolean,"role_expertise_prompt": string | null,"short_title": string,"slug": string | null,"title": string,"transaction_reminder_frequency_days": number,"transaction_reminder_time": string | null,"url": string,"vet_thanks": boolean,"welcome_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency": string,"default_editor"?: string | null,"description"?: string,"hosting_enabled"?: boolean,"hosts_reviews"?: boolean,"id"?: string,"inactive"?: string | null,"manuscript_id_pattern"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"pdf_reports"?: Database["public"]['Enums']["pdf_report_setting"],"relevant_venues"?: (string)[],"reply_emails"?: (string)[],"review_system_url"?: string | null,"review_waits_for_payment"?: boolean,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount": number
+                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency": string,"default_editor"?: string | null,"description"?: string,"desk_reject_refund"?: Database["public"]['Enums']["desk_reject_refund"],"hosting_enabled"?: boolean,"hosts_reviews"?: boolean,"id"?: string,"inactive"?: string | null,"manuscript_id_pattern"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"pdf_reports"?: Database["public"]['Enums']["pdf_report_setting"],"relevant_venues"?: (string)[],"reply_emails"?: (string)[],"review_system_url"?: string | null,"review_waits_for_payment"?: boolean,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount": number
                   }
                   Update: {
-                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency"?: string,"default_editor"?: string | null,"description"?: string,"hosting_enabled"?: boolean,"hosts_reviews"?: boolean,"id"?: string,"inactive"?: string | null,"manuscript_id_pattern"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"pdf_reports"?: Database["public"]['Enums']["pdf_report_setting"],"relevant_venues"?: (string)[],"reply_emails"?: (string)[],"review_system_url"?: string | null,"review_waits_for_payment"?: boolean,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount"?: number
+                    "admins"?: (string)[],"anonymous_assignments"?: boolean,"currency"?: string,"default_editor"?: string | null,"description"?: string,"desk_reject_refund"?: Database["public"]['Enums']["desk_reject_refund"],"hosting_enabled"?: boolean,"hosts_reviews"?: boolean,"id"?: string,"inactive"?: string | null,"manuscript_id_pattern"?: string | null,"offer_expertise_prompt"?: string | null,"payment_free"?: boolean,"pdf_reports"?: Database["public"]['Enums']["pdf_report_setting"],"relevant_venues"?: (string)[],"reply_emails"?: (string)[],"review_system_url"?: string | null,"review_waits_for_payment"?: boolean,"role_expertise_prompt"?: string | null,"short_title"?: string,"slug"?: string | null,"title"?: string,"transaction_reminder_frequency_days"?: number,"transaction_reminder_time"?: string | null,"url"?: string,"vet_thanks"?: boolean,"welcome_amount"?: number
                   }
                   Relationships: [
                     {
@@ -1362,6 +1362,9 @@ isOneToOne: false
               "role": string,"scholar": string
             }[]
                            },
+"_editors_pay":
+{ Args: { "_submission": string }; Returns: number
+                           },
 "_edits_submission":
 { Args: { "_submission": string }; Returns: boolean
                            },
@@ -1403,6 +1406,11 @@ isOneToOne: false
 "_is_recused":
 { Args: { "_scholar": string,"_submission": string }; Returns: boolean
                            },
+"_kept_shares":
+{ Args: { "_keep": number,"_submission": string }; Returns: {
+              "kept": number,"paid": number,"scholar": string,"transaction": string
+            }[]
+                           },
 "_live_amount":
 { Args: { "_amount": number,"_currency": string }; Returns: number
                            },
@@ -1442,7 +1450,7 @@ isOneToOne: false
 { Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_kind": Database["public"]['Enums']["exchange_kind"],"_note": string,"_to": string }; Returns: Json
                            },
 "_refund_authors":
-{ Args: { "_by": string,"_pay": boolean,"_purpose": string,"_reason": string,"_submission": string }; Returns: Json
+{ Args: { "_by": string,"_keep": number,"_pay": boolean,"_purpose": string,"_reason": string,"_submission": string }; Returns: Json
                            },
 "_require_live_currency":
 { Args: { "_currency": string }; Returns: undefined
@@ -1912,6 +1920,14 @@ isOneToOne: false
 "reject_file_upload":
 { Args: { "_file": string }; Returns: undefined
                            },
+"reject_submission":
+{ Args: { "_letter": string,"_mint_purpose_template": string,"_payment_purpose_template": string,"_refund": Database["public"]['Enums']["desk_reject_refund"],"_submission": string }; Returns: Json
+                           },
+"rejection_quote":
+{ Args: { "_submission": string }; Returns: {
+              "amount": number,"is_editor": boolean,"kept": number,"scholar": string
+            }[]
+                           },
 "remove_draft_file":
 { Args: { "_file": string }; Returns: undefined
                            },
@@ -2086,7 +2102,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","submission_letter_kind": "returned"|"rejected","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn"|"returned"|"checked"|"rejected","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
+            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","desk_reject_refund": "partial"|"full"|"none","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","submission_letter_kind": "returned"|"rejected","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn"|"returned"|"checked"|"rejected","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2206,7 +2222,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"submission_letter_kind": ["returned", "rejected"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn", "returned", "checked", "rejected"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
+            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"desk_reject_refund": ["partial", "full", "none"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"submission_letter_kind": ["returned", "rejected"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn", "returned", "checked", "rejected"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
           }
         }
 } as const

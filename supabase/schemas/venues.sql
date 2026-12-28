@@ -7,6 +7,12 @@ create type public.pdf_report_setting as enum('off', 'advice', 'acknowledge');
 
 alter type public.pdf_report_setting OWNER to "postgres";
 
+-- What authors get back when a paper is rejected without review (#295): what they paid, less what
+-- its editor is paid for checking it; all of it; or nothing.
+create type public.desk_reject_refund as enum('partial', 'full', 'none');
+
+alter type public.desk_reject_refund OWNER to "postgres";
+
 create table if not exists public.venues (
 	-- The unique ID of the venue
 	id uuid default gen_random_uuid() not null,
@@ -143,6 +149,8 @@ create table if not exists public.venues (
 	-- For hosted papers: whether review waits until every author has paid their share.
 	review_waits_for_payment boolean default true not null,
 	pdf_reports public.pdf_report_setting default 'advice' not null,
+	-- The editor rejecting a paper can choose otherwise for it.
+	desk_reject_refund public.desk_reject_refund default 'partial' not null,
 	-- How hosted papers are numbered, such as `ToK-{year}-{number}`. `{number}` appears once,
 	-- so that no two papers share an ID; `{year}` is optional. Mirrored by
 	-- validManuscriptIDPattern in src/lib/validation.ts.
@@ -500,6 +508,7 @@ update (
 	offer_expertise_prompt,
 	review_waits_for_payment,
 	pdf_reports,
+	desk_reject_refund,
 	manuscript_id_pattern
 ) on public.venues to authenticated;
 

@@ -1379,11 +1379,19 @@
 								<Column>
 									{#if submission.stage === 'withdrawn'}
 										<Status neutral label={(l) => l.page.submissions.status.withdrawn} />
+									{:else if submission.stage === 'rejected'}
+										<Status neutral label={(l) => l.page.submissions.status.rejected} />
 									{/if}
 									{#if submission.status === 'done'}
 										<Status label={(l) => l.page.submissions.status.done} />
 									{:else}
-										<Status good={false} label={(l) => l.page.submissions.status.reviewing} />
+										<Status
+											good={false}
+											label={(l) =>
+												submission.stage === 'withdrawn' || submission.stage === 'rejected'
+													? l.page.submissions.status.toClose
+													: l.page.submissions.status.reviewing}
+										/>
 										{#if submission.stage === 'submitted'}
 											<Status
 												good={false}

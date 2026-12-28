@@ -45,6 +45,7 @@ import type {
 	FileDownload,
 	PaperFile,
 	PaperFilesStatus,
+	DeskRejectRefund,
 	PDFReportSetting,
 	FileKindID,
 	FileKindRow,
@@ -107,6 +108,8 @@ import CRUD, {
 	type EnsureScholarOutcome,
 	type ImportedSubmission,
 	type MarkSubmissionDoneOutcome,
+	type RejectionOutcome,
+	type RejectionShare,
 	type MatchAssignmentsResult,
 	type AssignFromListResult,
 	type BulkSubmissionRow,
@@ -337,7 +340,8 @@ const PAPER_CHECK_ERRORS: Record<string, keyof Locale['error']> = {
 	RR050: 'CorrectionsChanged',
 	RR051: 'SubmissionIncomplete',
 	RR070: 'PaperMovedOn',
-	RR071: 'PaperHasReviewers'
+	RR071: 'PaperHasReviewers',
+	RR073: 'EditorPayUnset'
 };
 
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
@@ -357,6 +361,8 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR072: 'PaperNotChecked',
 	/** Its authors withdrew it, so nobody new is assigned and it isn't opened to volunteers. */
 	RR056: 'SubmissionWithdrawn',
+	/** An editor rejected it, likewise. */
+	RR074: 'SubmissionRejected',
 	/** A venue needs a web address before it can be activated. */
 	RR016: 'VenueNeedsWebAddress',
 	/** A single mint is at most 20 tokens (MintMaximum). */
@@ -1548,6 +1554,10 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenueManuscriptIDPattern(id: VenueID, pattern: string | null) {
 		return this.updateVenue(id, { manuscript_id_pattern: pattern }, 'EditVenueManuscriptIDPattern');
+	}
+
+	async editVenueDeskRejectRefund(id: VenueID, refund: DeskRejectRefund) {
+		return this.updateVenue(id, { desk_reject_refund: refund }, 'EditVenueHosting');
 	}
 
 	async editVenuePDFReports(id: VenueID, reports: PDFReportSetting) {
@@ -5696,6 +5706,60 @@ export default class SupabaseCRUD extends CRUD {
 			_letter: letter
 		});
 		return error ? rpcError(this, error, 'ReturnPaper', PAPER_CHECK_ERRORS) : {};
+	}
+
+	async getRejectionShares(submission: SubmissionID): Promise<ReadResult<RejectionShare[] | null>> {
+		return this.rows(
+			'LoadPaperCheck',
+			this.client.rpc('rejection_quote', { _submission: submission })
+		);
+	}
+
+	async rejectSubmission(
+		submission: SubmissionID,
+		letter: string,
+		refund: DeskRejectRefund
+	): Promise<Result<RejectionOutcome>> {
+		const { data, error } = await this.client.rpc('reject_submission', {
+			_submission: submission,
+			_letter: letter,
+			_refund: refund,
+			_payment_purpose_template: this.locale.view.transactions.purposeTemplate.compensation,
+			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint
+		});
+		if (error) return rpcError(this, error, 'RejectPaper', PAPER_CHECK_ERRORS);
+
+		const said: unknown =
+			typeof data === 'object' && data !== null && 'tokens' in data ? data.tokens : undefined;
+		const tokens =
+			said === 'returned' || said === 'waiting' || said === 'kept' ? said : ('none' as const);
+		// Otherwise its editor's pay waits for the refunds, or there was nobody to pay.
+		if (isMarkSubmissionDoneResult(data)) {
+			if (data.status === 'insufficient') {
+				await this.notifyMintNeeded(
+					data.currency_id,
+					data.venue_id,
+					data.venue_title,
+					data.total_amount,
+					data.shortfall
+				);
+				return { data: { tokens, unpaid: true } };
+			}
+			// The database has already told the authors, so only its editor hears here.
+			if (data.status === 'completed')
+				return {
+					data: { tokens, unpaid: false },
+					notified: await this.notifyFinished(
+						data.venue_id,
+						data.submission_id,
+						null,
+						data.payouts,
+						[],
+						null
+					)
+				};
+		}
+		return { data: { tokens, unpaid: true } };
 	}
 
 	async saveCorrections(

@@ -335,6 +335,16 @@ describe('co-author notices', () => {
 		expect(free).not.toContain('Review the charge');
 		expect(free).toContain('Open the submission');
 	});
+	it('tells each author of a rejected paper what was returned and what was kept', () => {
+		const notice = (...tokens: string[]) =>
+			renderEmail('PaperRejected', ['A paper', 'JoM', 'jom', 's1', ...tokens], 'https://rr.test')
+				.message;
+		const partial = notice('2', '', '1');
+		expect(partial).toContain('returned 2 of');
+		expect(partial).toContain('kept 1 of');
+		expect(partial).not.toContain('admin');
+		expect(notice('', '', '')).not.toContain('tokens');
+	});
 	it('tells each author of a withdrawn paper only what happened to their own tokens', () => {
 		const notice = (...rest: string[]) =>
 			renderEmail(

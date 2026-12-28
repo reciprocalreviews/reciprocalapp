@@ -482,6 +482,28 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submission/$4">Read the letter</rr-button>'
 		]
 	},
+	// To each author of a paper rejected without review. $1 title, $2 venue title, $3 venue path,
+	// $4 submission id, then what became of the reader's tokens: $5 returned, $6 to be returned and
+	// $7 kept, each blank if none. The letter stays on the page, where only those who may read it can.
+	PaperRejected: {
+		subject: 'A decision on "$1"',
+		paragraphs: [
+			'The editors of $2 decided not to send "$1" for review. Their letter says why.',
+			'We returned $5 of the tokens you paid for it.',
+			'$6 of the tokens you paid for it will be returned once an admin of the venue approves the refund.',
+			'The venue kept $7 of the tokens you paid for it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Read the letter</rr-button>'
+		],
+		omitWhenBlank: [5, 6, 7]
+	},
+	// To a paper's editor, when another editor or an admin rejected it.
+	PaperRejectedByOther: {
+		subject: '"$1" was rejected without review',
+		paragraphs: [
+			'Another editor or admin of $2 rejected "$1", which you were editing, without review.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
 	PaperSentBack: {
 		subject: '"$1" was corrected and needs checking',
 		paragraphs: [
@@ -609,7 +631,7 @@ export const Emails = {
 	RefundNeedsApproval: {
 		subject: 'Refunds for $1 need your approval',
 		paragraphs: [
-			'The authors of $1 withdrew it from $2 before anyone reviewed it, so what they paid goes back to them. The venue does not have enough tokens for that now.',
+			'$1 was withdrawn from $2, or rejected, before anyone reviewed it, so its authors are owed a refund. The venue does not have enough tokens for that now.',
 			'Approve each refund once it does.',
 			'<rr-button href="{origin}/venue/$3/transactions">Open the transactions</rr-button>'
 		]

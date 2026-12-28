@@ -940,6 +940,9 @@
             "EditVenueWelcomeAmount": {
               "type": "string"
             },
+            "EditorPayUnset": {
+              "type": "string"
+            },
             "EmailScholar": {
               "type": "string"
             },
@@ -1254,6 +1257,9 @@
             "RefundSubmissions": {
               "type": "string"
             },
+            "RejectPaper": {
+              "type": "string"
+            },
             "RemoveFile": {
               "type": "string"
             },
@@ -1331,6 +1337,9 @@
             },
             "SubmissionPaymentsWrong": {
               "description": "RR007: the payments don't add up to the cost.",
+              "type": "string"
+            },
+            "SubmissionRejected": {
               "type": "string"
             },
             "SubmissionWithdrawn": {
@@ -1644,6 +1653,9 @@
             "LoadPaperCheck",
             "CheckPaper",
             "ReturnPaper",
+            "RejectPaper",
+            "SubmissionRejected",
+            "EditorPayUnset",
             "SaveCorrections",
             "SendBack",
             "CorrectionsChanged",
@@ -2357,7 +2369,7 @@
                       "type": "string"
                     },
                     "unchecked": {
-                      "description": "Reviewed here, and either no editor has checked it or its authors withdrew it.",
+                      "description": "Reviewed here, and no editor has checked it, its authors withdrew it or an editor rejected it.",
                       "type": "string"
                     },
                     "unpaid": {
@@ -7812,6 +7824,10 @@
                   "additionalProperties": false,
                   "description": "An editor checking a paper before anyone reviews it.",
                   "properties": {
+                    "anAuthor": {
+                      "description": "In place of the name of an author the editor may not see.",
+                      "type": "string"
+                    },
                     "close": {
                       "$ref": "#/definitions/ButtonText"
                     },
@@ -7819,11 +7835,19 @@
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "In place of `close` once something is written."
                     },
+                    "getsBack": {
+                      "description": "After an author's name. Takes `{back}` and `{paid}`.",
+                      "type": "string"
+                    },
                     "header": {
                       "type": "string"
                     },
                     "intro": {
                       "description": "What passing it does, and what to do if it doesn't.",
+                      "type": "string"
+                    },
+                    "isPaid": {
+                      "description": "After the editor's name. Takes `{amount}`.",
                       "type": "string"
                     },
                     "letter": {
@@ -7856,6 +7880,9 @@
                     "noItems": {
                       "type": "string"
                     },
+                    "noneHavePaid": {
+                      "type": "string"
+                    },
                     "pass": {
                       "$ref": "#/definitions/ButtonText"
                     },
@@ -7865,6 +7892,77 @@
                     },
                     "passed": {
                       "description": "Takes `{date}`; the editor's name follows.",
+                      "type": "string"
+                    },
+                    "payUnset": {
+                      "description": "After the editor's name, when the venue hasn't said what they are paid.",
+                      "type": "string"
+                    },
+                    "refund": {
+                      "$ref": "#/definitions/OptionsText",
+                      "description": "What authors get back, with the venue's choice selected."
+                    },
+                    "reject": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "Rejecting the paper without review: opens the letter."
+                    },
+                    "rejectLetter": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "The note to show below the text field",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "note",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "rejectSend": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "rejected": {
+                      "additionalProperties": false,
+                      "description": "Once rejected, what happened to the tokens.",
+                      "properties": {
+                        "kept": {
+                          "type": "string"
+                        },
+                        "none": {
+                          "type": "string"
+                        },
+                        "returned": {
+                          "type": "string"
+                        },
+                        "waiting": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "returned",
+                        "waiting",
+                        "kept",
+                        "none"
+                      ],
+                      "type": "object"
+                    },
+                    "rejectedUnpaid": {
+                      "description": "Also, when the venue can't pay its editor yet.",
                       "type": "string"
                     },
                     "return": {
@@ -7879,6 +7977,10 @@
                       "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "sent": {
+                      "type": "string"
+                    },
+                    "shares": {
+                      "description": "Heads the list of who gets what.",
                       "type": "string"
                     }
                   },
@@ -7895,7 +7997,19 @@
                     "discard",
                     "passed",
                     "returned",
-                    "sent"
+                    "sent",
+                    "reject",
+                    "rejectLetter",
+                    "rejectSend",
+                    "refund",
+                    "shares",
+                    "getsBack",
+                    "anAuthor",
+                    "isPaid",
+                    "payUnset",
+                    "noneHavePaid",
+                    "rejected",
+                    "rejectedUnpaid"
                   ],
                   "type": "object"
                 },
@@ -8134,6 +8248,13 @@
                       "description": "After refunding and removing this submission.",
                       "type": "string"
                     },
+                    "rejected": {
+                      "description": "On a paper rejected without review, likewise.",
+                      "type": "string"
+                    },
+                    "rejectedToClose": {
+                      "type": "string"
+                    },
                     "returned": {
                       "description": "To an author whose paper was returned.",
                       "type": "string"
@@ -8224,6 +8345,8 @@
                     "returned",
                     "withdrawn",
                     "withdrawnToClose",
+                    "rejected",
+                    "rejectedToClose",
                     "withdrew",
                     "authorChange",
                     "invitedAuthor",
@@ -8623,11 +8746,19 @@
                       "description": "Beside the submission's status when its editor has closed volunteering for it.",
                       "type": "string"
                     },
+                    "rejected": {
+                      "description": "An editor rejected it without review.",
+                      "type": "string"
+                    },
                     "returned": {
                       "description": "With its authors, to correct.",
                       "type": "string"
                     },
                     "reviewing": {
+                      "type": "string"
+                    },
+                    "toClose": {
+                      "description": "In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled.",
                       "type": "string"
                     },
                     "unassigned": {
@@ -8661,6 +8792,8 @@
                     "declined",
                     "offersClosed",
                     "withdrawn",
+                    "rejected",
+                    "toClose",
                     "unchecked",
                     "returned"
                   ],
@@ -9842,6 +9975,10 @@
                         "refunded": {
                           "type": "string"
                         },
+                        "rejected": {
+                          "description": "Likewise when an editor rejected it without review.",
+                          "type": "string"
+                        },
                         "short": {
                           "description": "The reserve cannot cover a refund, so nothing changed.",
                           "type": "string"
@@ -9871,6 +10008,7 @@
                         "unpaid",
                         "unchecked",
                         "withdrawn",
+                        "rejected",
                         "done",
                         "unpriced",
                         "closed",
@@ -10331,12 +10469,20 @@
                       "description": "Charges not yet approved, including a co-author's still waiting for their approval. `{count}` of them.",
                       "type": "string"
                     },
+                    "rejected": {
+                      "description": "An editor rejected it without review.",
+                      "type": "string"
+                    },
                     "returned": {
                       "description": "With its authors, to correct.",
                       "type": "string"
                     },
                     "reviewing": {
                       "description": "Submission is still in review.",
+                      "type": "string"
+                    },
+                    "toClose": {
+                      "description": "In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled.",
                       "type": "string"
                     },
                     "unchecked": {
@@ -10355,6 +10501,8 @@
                     "reviewing",
                     "done",
                     "withdrawn",
+                    "rejected",
+                    "toClose",
                     "unchecked",
                     "returned",
                     "needsEditor"
@@ -11982,11 +12130,50 @@
                 "none": {
                   "type": "string"
                 },
+                "refund": {
+                  "additionalProperties": false,
+                  "description": "What authors get back for a paper rejected without review. The option labels are also used where an editor rejects one.",
+                  "properties": {
+                    "label": {
+                      "description": "The optional label to show above the select",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "An optional note to show below the select",
+                      "type": "string"
+                    },
+                    "option": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "full": {
+                          "type": "string"
+                        },
+                        "none": {
+                          "type": "string"
+                        },
+                        "partial": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "partial",
+                        "full",
+                        "none"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "option"
+                  ],
+                  "type": "object"
+                },
                 "tip": {
                   "type": "string"
                 }
               },
               "required": [
+                "refund",
                 "header",
                 "tip",
                 "none",

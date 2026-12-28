@@ -1180,7 +1180,9 @@
 				"needsEditor": "no {role} yet",
 				"withdrawn": "withdrawn",
 				"unchecked": "needs editor's check",
-				"returned": "returned to authors"
+				"returned": "returned to authors",
+				"rejected": "rejected",
+				"toClose": "to close out"
 			},
 			"cell": {
 				"you": "you",
@@ -1316,7 +1318,8 @@
 					"refunded": "refunded and removed",
 					"unpaid": "its authors haven't all paid",
 					"unchecked": "an editor hasn't checked it",
-					"withdrawn": "its authors withdrew it, so its payments are settled"
+					"withdrawn": "its authors withdrew it, so its payments are settled",
+					"rejected": "an editor rejected it, so its payments are settled"
 				}
 			}
 		},
@@ -1441,7 +1444,7 @@
 				"seated": "assigned",
 				"kept": "kept for matching later",
 				"unpaid": "its authors haven't all paid",
-				"unchecked": "an editor hasn't checked it, or its authors withdrew it"
+				"unchecked": "an editor hasn't checked it, or it was withdrawn or rejected"
 			}
 		},
 		"unmatched": {
@@ -1543,7 +1546,9 @@
 					"kept": "You withdrew this paper. The venue keeps what was paid for it, because someone had already been assigned to review it.",
 					"none": "You withdrew this paper."
 				},
-				"authorChange": "**An author asked to change who wrote this paper.** The request is under the list of authors."
+				"authorChange": "**An author asked to change who wrote this paper.** The request is under the list of authors.",
+				"rejected": "**The editors rejected this paper without review.**",
+				"rejectedToClose": "**This paper was rejected without review,** but the venue didn't have enough tokens to pay its editor. Once it does, mark it done."
 			},
 			"button": {
 				"payMissedWork": {
@@ -1719,7 +1724,9 @@
 				"offersClosed": "not open to volunteers",
 				"withdrawn": "withdrawn",
 				"unchecked": "waiting for editor's check",
-				"returned": "returned to authors"
+				"returned": "returned to authors",
+				"rejected": "rejected",
+				"toClose": "to close out"
 			},
 			"closeOut": {
 				"pay": "Work done, pay",
@@ -1827,7 +1834,39 @@
 				},
 				"passed": "Passed on {date} by",
 				"returned": "The authors are correcting this paper. You'll be emailed when they send it back.",
-				"sent": "Returned to the authors."
+				"sent": "Returned to the authors.",
+				"reject": {
+					"tip": "Write to the authors about why this paper won't be reviewed",
+					"label": "Reject without review…"
+				},
+				"rejectLetter": {
+					"label": "rejection letter",
+					"placeholder": "why it won't be reviewed",
+					"note": "Signed \"the editors\". Authors aren't told who wrote it.",
+					"invalid": "Write a letter of at most 20,000 characters."
+				},
+				"rejectSend": {
+					"tip": "Send this letter and close the paper",
+					"label": "Reject the paper",
+					"warn": "Reject this paper? This can't be undone."
+				},
+				"refund": {
+					"label": "authors get back",
+					"note": "Any charge an author hasn't paid is cancelled."
+				},
+				"shares": "If you reject it, in tokens:",
+				"getsBack": "gets back {back} of the {paid} they paid",
+				"anAuthor": "An author",
+				"isPaid": "is paid {amount} for editing it",
+				"payUnset": "is its editor, but this venue hasn't set what editors are paid for this type of submission. An admin has to set that first.",
+				"noneHavePaid": "No author has paid for this paper, so there's nothing to return.",
+				"rejected": {
+					"returned": "Rejected. The authors have their tokens back.",
+					"waiting": "Rejected. The venue is short of tokens, so its admins were asked to approve the refunds.",
+					"kept": "Rejected. The venue kept the tokens its authors paid.",
+					"none": "Rejected."
+				},
+				"rejectedUnpaid": "Its editor hasn't been paid yet. Once the venue has the tokens, they can mark the paper done."
 			},
 			"letters": {
 				"header": "Letters from the editors",
@@ -3877,6 +3916,15 @@
 					"label": "Delete",
 					"warn": "Delete this check?"
 				}
+			},
+			"refund": {
+				"label": "when a paper is rejected without review, authors get back",
+				"note": "An editor can choose differently for each paper. The paper's editor is paid either way.",
+				"option": {
+					"partial": "All but what its editor is paid",
+					"full": "Everything they paid",
+					"none": "Nothing"
+				}
 			}
 		},
 		"submissionQuestions": {
@@ -4502,7 +4550,7 @@
 		"SendBack": "Unable to send this paper back.",
 		"CorrectionsChanged": "Another author changed this paper. Copy anything you need, then reload.",
 		"PaperMovedOn": "This paper changed since the page loaded. Reload to see where it stands.",
-		"PaperHasReviewers": "Someone is already assigned to review this paper, so it can't be returned.",
+		"PaperHasReviewers": "Someone is already assigned to review this paper, so it can't be returned, or rejected without review.",
 		"PaperNotChecked": "An editor hasn't checked this paper, so only its editor can be assigned and it can't be opened to volunteers.",
 		"LoadAuthorChanges": "Unable to load changes to this paper's authors.",
 		"ProposeAuthorChange": "Unable to send this request.",
@@ -4510,6 +4558,9 @@
 		"DecideAuthorChange": "Unable to change this paper's authors.",
 		"AuthorCharged": "Someone who was charged for a paper stays on its list of authors.",
 		"AuthorChangeSettled": "This was already settled, or the paper is no longer under review. Reload to see what happened.",
-		"AuthorChangeOpen": "Another request is waiting for the editor. Cancel it first to send a different one."
+		"AuthorChangeOpen": "Another request is waiting for the editor. Cancel it first to send a different one.",
+		"RejectPaper": "Unable to reject this paper.",
+		"SubmissionRejected": "This paper was rejected without review, so nothing more can be done with it.",
+		"EditorPayUnset": "This venue hasn't set what editors are paid for this type of submission. An admin has to set that first."
 	}
 }

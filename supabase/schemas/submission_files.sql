@@ -805,7 +805,7 @@ set
 				select from public.submissions s
 				join public.venue_file_kinds k on k.id = _file.kind
 				cross join public._assigned_since(s.id) as since
-				where s.id = _file.submission and s.stage <> 'withdrawn' and k.audience = 'assigned'
+				where s.id = _file.submission and s.stage not in ('withdrawn', 'rejected') and k.audience = 'assigned'
 					and since is not null
 					and not exists (
 						select from public.submission_files later

@@ -2,13 +2,22 @@ import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
 import { addManuscript, asScholar, SEED, settingsPath, sql } from './test-utils';
 
-// An editor checking a submitted paper, returning it, and its authors correcting it (#295). Who
+// An editor checking a submitted paper, returning it for its authors to correct, and rejecting it (#295). Who
 // may is the database's rule (supabase/tests/rls/editor_checks_rls.sql).
 const VENUE = SEED.hostingVenue;
 const { author2: AUTHOR, r3: COAUTHOR, ae: EDITOR, r2: REVIEWER } = SEED.scholars;
 const EDITOR_ROLE = '5e8a0c5b-bd41-11f1-9b6e-3f0c2a7d4e51';
 const REVIEWER_ROLE = '5e8a0c5c-bd41-11f1-9b6e-3f0c2a7d4e51';
 const TYPE = '5e8a0c5d-bd41-11f1-9b6e-3f0c2a7d4e51';
+const CURRENCY = '5e8a0c2e-bd41-11f1-9b6e-3f0c2a7d4e51';
+const { r1: MINTER, author1: ADMIN } = SEED.scholars;
+
+const held = (scholar: string) =>
+	Number(
+		sql(
+			`select count(*) from public.tokens where scholar = '${scholar}' and currency = '${CURRENCY}'`
+		)
+	);
 
 function clean() {
 	sql(`delete from public.submission_drafts where venue = '${VENUE.id}'`);
@@ -19,11 +28,11 @@ function clean() {
 	sql(`delete from public.venue_check_items where venueid = '${VENUE.id}'`);
 }
 
-/** Submit a free paper by the author and co-author. */
-function submit(title: string): string {
+/** Submit a paper by the author and co-author, free unless they pay something. */
+function submit(title: string, pays: [number, number] = [0, 0]): string {
 	const people = JSON.stringify([
-		{ scholar: AUTHOR.id, payment: 0 },
-		{ scholar: COAUTHOR.id, payment: 0 }
+		{ scholar: AUTHOR.id, payment: pays[0] },
+		{ scholar: COAUTHOR.id, payment: pays[1] }
 	]);
 	const answers = `(select jsonb_object_agg(id, case kind when 'statement' then 'agreed' when 'choice' then options[1] else 'x' end) from public.submission_questions where venueid = '${VENUE.id}')`;
 	const draft = sql(
@@ -167,5 +176,103 @@ test.describe.serial('checking a paper before review', () => {
 		await expect(author.getByTestId('submission-stage-status')).toBeVisible();
 		await expect(author.getByTestId('editor-check')).toHaveCount(0);
 		await expect(author.getByTestId('correct-send')).toHaveCount(0);
+	});
+
+	test('an editor rejects a paper, and its authors get back all but the editor pay', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		// Three tokens from the author and two from the co-author, of which the editor is paid two.
+		asScholar(
+			MINTER.id,
+			`select public.mint_tokens('${CURRENCY}', 5, '${VENUE.id}', 'e2e: to submit with')`
+		);
+		for (const [who, amount] of [
+			[AUTHOR.id, 3],
+			[COAUTHOR.id, 2]
+		])
+			asScholar(
+				ADMIN.id,
+				`select public.transfer_tokens('${CURRENCY}', '${VENUE.id}', 'venueid', '${who}', 'scholarid', ${amount}, 'e2e: to submit with', null)`
+			);
+		sql(`update public.submission_types set submission_cost = 5 where id = '${TYPE}'`);
+		sql(`delete from public.compensation where submission_type = '${TYPE}'`);
+		const paper = submit('Out of scope', [3, 2]);
+		const charge = sql(`select transactions[2] from public.submissions where id = '${paper}'`);
+		asScholar(COAUTHOR.id, `select public.approve_transaction('${charge}')`);
+		const before = {
+			author: held(AUTHOR.id),
+			coauthor: held(COAUTHOR.id),
+			editor: held(EDITOR.id)
+		};
+
+		// Until the venue says what its editors are paid, it can't settle a rejection.
+		await open(page, EDITOR.email, `/submission/${paper}`);
+		await page.getByTestId('reject-paper').click();
+		await expect(page.getByRole('textbox', { name: 'rejection letter' })).toBeFocused();
+		await page.keyboard.type('Try a **methods** venue.');
+		await expect(page.getByTestId('reject-shares')).toContainText("hasn't set");
+		await expect(page.getByTestId('reject-send')).toBeDisabled();
+		sql(
+			`insert into public.compensation (submission_type, role, amount, rationale) values ('${TYPE}', '${EDITOR_ROLE}', 2, '')`
+		);
+		await page.reload();
+		await page.waitForLoadState('networkidle');
+
+		await page.getByTestId('reject-paper').click();
+		const shares = page.getByTestId('reject-shares').getByRole('listitem');
+		await expect(page.getByTestId('reject-refund')).toHaveValue('partial');
+		await expect(shares).toHaveCount(3);
+		await expect(shares.filter({ hasText: AUTHOR.name })).toContainText('back 2 of the 3');
+		await expect(shares.filter({ hasText: COAUTHOR.name })).toContainText('back 1 of the 2');
+		await expect(shares.filter({ hasText: EDITOR.name })).toContainText('paid 2 for editing');
+		await page.getByTestId('reject-refund').selectOption('full');
+		await expect(shares.filter({ hasText: AUTHOR.name })).toContainText('back 3 of the 3');
+		await page.getByTestId('reject-refund').selectOption('partial');
+		await page.getByRole('textbox', { name: 'rejection letter' }).click();
+		await page.keyboard.type('Try a methods venue.');
+		await page.getByTestId('reject-send').click();
+		await page.getByRole('button', { name: "Reject this paper? This can't be undone." }).click();
+		await stage(paper).toBe('rejected');
+		await expect(page.getByTestId('submission-rejected-status')).toBeVisible();
+		await expect(page.getByTestId('editor-check')).toHaveCount(0);
+		await expect(page.getByTestId('mark-submission-done')).toHaveCount(0);
+		expect(sql(`select status from public.submissions where id = '${paper}'`)).toBe('done');
+		expect(held(AUTHOR.id)).toBe(before.author + 2);
+		expect(held(COAUTHOR.id)).toBe(before.coauthor + 1);
+		expect(held(EDITOR.id)).toBe(before.editor + 2);
+
+		const author = await (await browser.newContext()).newPage();
+		await open(author, AUTHOR.email, `/submission/${paper}`);
+		await expect(author.getByTestId('rejected')).toBeVisible();
+		await expect(author.getByTestId('paper-letter')).toContainText('Try a methods venue.');
+		await expect(author.getByTestId('paper-letter')).not.toContainText(EDITOR.name);
+		await expect(author.getByTestId('withdraw-submission')).toHaveCount(0);
+
+		// Leave nobody with tokens they didn't start with.
+		for (const [who, amount] of [
+			[AUTHOR.id, 2],
+			[COAUTHOR.id, 1],
+			[EDITOR.id, 2]
+		])
+			asScholar(
+				`${who}`,
+				`select public.transfer_tokens('${CURRENCY}', '${who}', 'scholarid', '${VENUE.id}', 'venueid', ${amount}, 'e2e: return', null)`
+			);
+	});
+
+	test('an admin chooses what authors get back', async ({ page }) => {
+		await login(ADMIN.email, page, page.context());
+		await page.goto(settingsPath('reviewing', VENUE.path));
+		await page.waitForLoadState('networkidle');
+		const refund = page.getByTestId('venue-desk-reject-refund');
+		await expect(refund).toHaveValue('partial');
+		for (const choice of ['none', 'partial']) {
+			await refund.selectOption(choice);
+			await expect
+				.poll(() => sql(`select desk_reject_refund from public.venues where id = '${VENUE.id}'`))
+				.toBe(choice);
+		}
 	});
 });
