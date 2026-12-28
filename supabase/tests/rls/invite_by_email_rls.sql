@@ -131,10 +131,12 @@ select is((select scholar from public.emails where event = 'ReviewInvited'), :'s
 select is((select concat_ws('|', name, email) from public.review_invitations where scholar = :'second'), '', 'which needs no name or address');
 select throws_ok(format('insert into public.review_invitations (submission, role, name, email, scholar, reply_by, due_at) values (%L, %L, ''x'', %L, %L, now(), now())', :'paper', :'rev', e, w), '23514', null, 'an open invitation is to one or the other')
 from (values ('a@b.example', :'outsider'::uuid), (null, null)) x (e, w);
-update vault.secrets set name = 'site_url_away' where name = 'site_url';
+-- Through its function, because newer versions of Vault don't let postgres update the table.
+select id as site_url_id from vault.secrets where name = 'site_url' \gset
+select vault.update_secret(:'site_url_id', new_name => 'site_url_away');
 select is(pg_temp.as_(:'editor', pg_temp.ask(:'paper', :'rev', 'lost@else.example')), 'RR080', 'nobody is invited when the site cannot link to itself');
 select tests.clear_authentication();
-update vault.secrets set name = 'site_url' where name = 'site_url_away';
+select vault.update_secret(:'site_url_id', new_name => 'site_url');
 select is((select count(*)::int from public.review_invitations where email = 'lost@else.example'), 0, 'and nothing is left of it');
 
 -- ---- Only the email holds the link ------------------------------------------------------------------
