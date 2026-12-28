@@ -13,7 +13,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(14);
 
 -- ---- Fixtures (owner context) -------------------------------------------------
 select tests.clear_authentication();
@@ -115,6 +115,37 @@ select tests.authenticate_as(:'author');
 select is_empty(
 	format('select * from public.assignment_loads(%L, array[%L]::uuid[])', :'ven', :'busy'),
 	'an author gets nothing'
+);
+
+-- ---- Invitations, and papers the caller may not know about -----------------------------
+select tests.clear_authentication();
+insert into public.review_invitations (submission, role, scholar, status, reply_by, due_at)
+select x.s, :'reviewer', x.who, x.st::public.review_invitation_status, now(), now()
+from (values
+	(:'s5'::uuid, :'busy'::uuid, 'invited'), (:'s6', :'busy', 'invited'), (:'s4', :'busy', 'declined'), (:'s1', :'author', 'invited')
+) x (s, who, st);
+select tests.authenticate_as(:'admin');
+select results_eq(
+	format('select count, invited from public.assignment_loads(%L, array[%L]::uuid[]) where role = %L', :'ven', :'busy', :'reviewer'),
+	$$ values (3, 2) $$,
+	'open invitations are counted apart from work'
+);
+select results_eq(
+	format('select count, invited from public.assignment_loads(%L, array[%L]::uuid[])', :'ven', :'author'),
+	$$ values (0, 1) $$,
+	'someone who has only been invited has a row'
+);
+select tests.clear_authentication();
+insert into public.conflicts (submissionid, scholarid) values (:'s1', :'admin'), (:'s4', :'admin'), (:'s5', :'admin');
+select tests.authenticate_as(:'admin');
+select results_eq(
+	format('select count, invited from public.assignment_loads(%L, array[%L]::uuid[]) where role = %L', :'ven', :'busy', :'reviewer'),
+	$$ values (2, 1) $$,
+	'papers the caller has a conflict with are left out of both'
+);
+select is_empty(
+	format('select * from public.completed_counts(%L, array[%L]::uuid[])', :'ven', :'busy'),
+	'and out of what someone has finished'
 );
 select tests.clear_authentication();
 select ok(

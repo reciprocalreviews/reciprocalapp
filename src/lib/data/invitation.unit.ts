@@ -1,8 +1,15 @@
 import { describe, expect, test } from 'vitest';
-import { dayIn, endOfDay, isPast, showDay, validDueDay } from './invitation';
+import { dayIn, endOfDay, isEmailedKey, isPast, showDay, validDueDay } from './invitation';
 
 // Late in the evening UTC, when it's already tomorrow in some places and still today in others.
 const now = new Date('2026-12-28T23:30:00Z');
+
+test('an emailed link is told from the id of an invitation to an account', () => {
+	expect(isEmailedKey('0f'.repeat(32))).toBe(true);
+	expect(isEmailedKey('5e8a0c61-bd41-11f1-9b6e-3f0c2a7d4e51')).toBe(false);
+	expect(isEmailedKey('0f'.repeat(31))).toBe(false);
+	expect(isEmailedKey('0F'.repeat(32))).toBe(false);
+});
 
 describe('due dates', () => {
 	test('count days in UTC', () => {

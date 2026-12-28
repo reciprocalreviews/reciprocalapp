@@ -1,3 +1,9 @@
+/** Whether a key in an invitation's address is an emailed link's secret, rather than the id of an
+ * invitation to an account. */
+export function isEmailedKey(key: string): boolean {
+	return /^[0-9a-f]{64}$/.test(key);
+}
+
 /** Due dates are whole days, written the same way on the page as in the emails the database writes,
  * which means in UTC. A day here is `YYYY-MM-DD`, as a date input has it. */
 

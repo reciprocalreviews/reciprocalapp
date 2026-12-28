@@ -23,17 +23,24 @@
 
 	const db = getDB();
 	const locale = getLocaleContext();
+	/** Accepting a paper they are already on closes the invitation, which alone would read as if the
+	 * editors had cancelled it. */
+	let already = $state(false);
 	const invitation = $derived(data.invitation);
 
 	let note = $state('');
 	const goodNote = $derived(note.trim().length <= 1000);
 
 	/** Afterward the page's data reloads, and says what became of the invitation. */
-	const answer = (with_: 'accepted' | 'declined' | 'conflicted') => () =>
-		handle(db().answerInvitation(data.key, with_, with_ === 'accepted' ? '' : note));
+	const answer = (with_: 'accepted' | 'declined' | 'conflicted') => async () => {
+		const said = with_ === 'accepted' ? '' : note;
+		if (!data.emailed) return handle(db().answerInvitation(data.key, with_, said));
+		const now = await handle(db().answerEmailedInvitation(data.key, with_, said));
+		if (typeof now === 'object') already = now.state === 'already';
+	};
 </script>
 
-{#if data.scholar === null}
+{#if data.scholar === null && !data.emailed}
 	<Page title={(l) => l.page.invitation.title}>
 		<Paragraph text={(l) => l.page.invitation.signIn} />
 		<Row>
@@ -49,7 +56,12 @@
 		<Feedback error testid="invitation-missing" text={(l) => l.page.invitation.feedback.missing} />
 	</Page>
 {:else if invitation.state !== 'invited'}
-	{@const state = invitation.state}
+	{@const state = already
+		? 'already'
+		: // Accepted, but not by whoever is looking.
+			invitation.state === 'accepted' && invitation.path === null
+			? 'taken'
+			: invitation.state}
 	<Page title={(l) => l.page.invitation.title}>
 		<Feedback testid="invitation-{state}" text={(l) => l.page.invitation.feedback[state]} />
 		{#if invitation.path}
@@ -103,12 +115,36 @@
 
 		<Subheader icon={TaskLabel} text={(l) => l.page.invitation.header.answer} />
 		<Paragraph text={(l) => l.page.invitation.terms} />
+		{#if data.emailed}
+			{#if data.scholar === null}
+				<Paragraph text={(l) => l.page.invitation.withoutAccount} />
+			{:else}
+				<!-- Links get forwarded, and accepting ties this one to whoever is signed in. -->
+				<div data-testid="invitation-account">
+					<Paragraph
+						text={(l) => l.page.invitation.signedInAs}
+						inputs={{
+							name: invitation.name ?? '',
+							account: data.scholar.name || data.scholar.orcid || ''
+						}}
+					/>
+				</div>
+			{/if}
+		{/if}
 		<Row>
-			<Button
-				strings={(l) => l.page.invitation.button.accept}
-				testid="invitation-accept"
-				action={answer('accepted')}
-			/>
+			{#if data.scholar === null}
+				<Button
+					strings={(l) => l.page.invitation.button.signInToAccept}
+					testid="invitation-sign-in"
+					action={() => goto(loginHref(page.url))}
+				/>
+			{:else}
+				<Button
+					strings={(l) => l.page.invitation.button.accept}
+					testid="invitation-accept"
+					action={answer('accepted')}
+				/>
+			{/if}
 		</Row>
 		<TextField
 			bind:text={note}

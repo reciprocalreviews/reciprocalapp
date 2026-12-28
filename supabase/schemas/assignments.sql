@@ -1015,37 +1015,58 @@ execute on function public.can_scout_volunteers (uuid) to authenticated;
 --
 -- SECURITY DEFINER so the count is the true one, and it returns ONLY counts: never which
 -- submissions, so it reveals no more than "this person is busy". Rows:
---   (scholar, role, count) -- approved, uncompleted assignments in _venue in that role.
---   (scholar, null, count) -- the same across every OTHER venue, editor seats excluded:
+--   (scholar, role, count, invited) -- approved, uncompleted assignments in _venue in that
+--                             role, and unanswered invitations to it, which are not work yet.
+--   (scholar, null, count, 0) -- the same assignments across every OTHER venue, editor seats excluded:
 --                             a sole editor is seated on every submission of their venue
 --                             for its whole life (see scholar_tasks), which is a standing
 --                             seat rather than papers to review.
--- Zero counts are omitted. Ordered so the client can page past PostgREST's max_rows.
+-- Rows with neither are omitted. Ordered so the client can page past PostgREST's max_rows.
+--
+-- Papers the caller wrote or has a conflict with are left out, or an editor could learn who
+-- reviews their own paper by watching whose count changes.
+--
+-- plpgsql rather than sql because public.review_invitations is declared after this file.
 --
 -- Only someone who helps run the venue's reviewing gets rows: see can_scout_volunteers.
-create or replace function public.assignment_loads (_venue uuid, _scholars uuid[]) returns table (scholar uuid, role uuid, count integer) language sql security definer stable
+create or replace function public.assignment_loads (_venue uuid, _scholars uuid[]) returns table (
+	scholar uuid,
+	role uuid,
+	count integer,
+	invited integer
+) language plpgsql security definer stable
 set
 	"search_path" to '' as $$
-	select a.scholar, a.role, count(*)::integer
-	from public.assignments a
-	where public.can_scout_volunteers(_venue)
-	  and a.venue = _venue
-	  and a.scholar = any (_scholars)
-	  and a.approved
-	  and not a.completed
-	group by a.scholar, a.role
-	union all
-	select a.scholar, null, count(*)::integer
-	from public.assignments a
-	join public.roles r on r.id = a.role
-	where public.can_scout_volunteers(_venue)
-	  and a.venue <> _venue
-	  and a.scholar = any (_scholars)
-	  and a.approved
-	  and not a.completed
-	  and r.priority > 0
-	group by a.scholar
+#variable_conflict use_column
+declare
+	_caller uuid := (select auth.uid());
+begin
+	if not public.can_scout_volunteers(_venue) then
+		return;
+	end if;
+	return query
+	select l.scholar, l.role, sum(l.active)::integer, sum(l.asked)::integer
+	from (
+		select a.scholar, case when a.venue = _venue then a.role end as role, 1 as active, 0 as asked
+		from public.assignments a
+		join public.roles r on r.id = a.role
+		where a.scholar = any (_scholars)
+		  and a.approved
+		  and not a.completed
+		  and (a.venue = _venue or r.priority > 0)
+		  and not public._is_recused(a.submission, _caller)
+		union all
+		select i.scholar, i.role, 0, 1
+		from public.review_invitations i
+		join public.submissions s on s.id = i.submission
+		where i.scholar = any (_scholars)
+		  and i.status = 'invited'
+		  and s.venue = _venue
+		  and not public._is_recused(i.submission, _caller)
+	) l
+	group by l.scholar, l.role
 	order by 1, 2 nulls last;
+end;
 $$;
 
 alter function public.assignment_loads (uuid, uuid[]) OWNER to "postgres";
@@ -1063,7 +1084,8 @@ execute on function public.assignment_loads (uuid, uuid[]) to authenticated;
 -- track record: someone who has completed work here is the strongest evidence of fit a
 -- venue has. Counts only, never which submissions, and only for the same people
 -- assignment_loads answers, since the ordering it drives is shown to no one else.
--- Rows: (scholar, count) for approved, completed assignments in _venue in any role. Zero
+-- Rows: (scholar, count) for approved, completed assignments in _venue in any role, leaving out
+-- papers the caller wrote or has a conflict with, as assignment_loads does. Zero
 -- counts are omitted. Ordered so the client can page past PostgREST's max_rows.
 create or replace function public.completed_counts (_venue uuid, _scholars uuid[]) returns table (scholar uuid, count integer) language sql security definer stable
 set
@@ -1075,6 +1097,7 @@ set
 	  and a.scholar = any (_scholars)
 	  and a.approved
 	  and a.completed
+	  and not public._is_recused(a.submission, (select auth.uid()))
 	group by a.scholar
 	order by 1;
 $$;

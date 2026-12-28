@@ -115,7 +115,7 @@ select is(
 select is(
 	(select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
 		and (p.proname ~ 'invitation|invite_to_review|invites_reviewers|_tell_inviter|reviewers_agree|confirm_assignment|remove_from_paper|stamp_due')
-		and p.proname !~ 'author' and has_function_privilege('anon', p.oid, 'execute')), 0, 'and signed-out visitors nothing'
+		and p.proname !~ 'author|emailed' and has_function_privilege('anon', p.oid, 'execute')), 0, 'and signed-out visitors nothing'
 );
 
 -- ---- When and whom ---------------------------------------------------------------------

@@ -633,9 +633,9 @@ begin
 	end if;
 	-- These templates render an ARGUMENT as a clickable link (templates.ts `urlArgs`), so
 	-- allowing them here would let a caller send branded mail containing a link of their
-	-- choosing. They are queued only by public.request_email_verification and
-	-- public._invite_author, which build the URL themselves.
-	if _event in ('VerifyEmail', 'AuthorInvited') then
+	-- choosing. They are queued only by public.request_email_verification, public._invite_author
+	-- and public._write_to_invitee, which build the URL themselves.
+	if _event in ('VerifyEmail', 'AuthorInvited', 'ReviewInvitedByEmail', 'ReviewReminderByEmail') then
 		raise exception '% is queued only by the database', _event;
 	end if;
 

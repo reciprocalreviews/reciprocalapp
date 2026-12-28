@@ -37,6 +37,14 @@
 			<Text path={(l) => l.view.load.elsewhere} inputs={{ count: load.elsewhere.toString() }} />
 		</div>
 	{/if}
+	{#if load.invited > 0}
+		<div class="more" data-testid="invited-load">
+			<Text
+				path={(l) => (load.invited === 1 ? l.view.load.invitedOnce : l.view.load.invited)}
+				inputs={{ count: load.invited.toString() }}
+			/>
+		</div>
+	{/if}
 </div>
 
 <style>

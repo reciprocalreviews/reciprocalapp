@@ -1,3 +1,5 @@
+import { isEmailedKey } from '#lib/data/invitation.js';
+
 /**
  * The pages anyone may use signed out. Exported so the email renderer's copy (PUBLIC_PATHS in
  * supabase/functions/_shared/templates.ts, which an edge function cannot import from here) can
@@ -25,12 +27,15 @@ export const PUBLIC_PREFIXES = [
 /**
  * Whether a route requires an authenticated session. Public routes — the landing page,
  * login, the marketing pages, and the email-verification and authorship links (followed while
- * logged out) — return false; everything else returns true. A leading `/<lang>` locale prefix is
+ * logged out) — return false; everything else returns true. An invitation to review is public only
+ * by an emailed link, whose reader may have no account; one to an account is read signed in. A leading `/<lang>` locale prefix is
  * ignored. Used to decide whether a lost/expired session should bounce the scholar to the
  * login page (see src/routes/+layout.ts and +layout.svelte).
  */
 export function requiresAuth(pathname: string): boolean {
 	const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, '') || '/';
 	if (path === '/') return false;
+	const invitation = path.match(/^\/invitation\/([^/]+)$/);
+	if (invitation && isEmailedKey(invitation[1])) return false;
 	return !PUBLIC_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }

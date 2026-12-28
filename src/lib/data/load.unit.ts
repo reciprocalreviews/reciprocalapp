@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest';
 import Loads, { atCap } from './load';
 
 const loads = new Loads([
-	{ scholar: 'busy', role: 'reviewer', count: 3 },
-	{ scholar: 'busy', role: 'ae', count: 1 },
-	{ scholar: 'busy', role: null, count: 2 },
-	{ scholar: 'light', role: 'reviewer', count: 1 }
+	{ scholar: 'busy', role: 'reviewer', count: 3, invited: 2 },
+	{ scholar: 'busy', role: 'ae', count: 1, invited: 1 },
+	{ scholar: 'busy', role: null, count: 2, invited: 0 },
+	{ scholar: 'light', role: 'reviewer', count: 1, invited: 0 }
 ]);
 
 describe('Loads', () => {
@@ -14,7 +14,8 @@ describe('Loads', () => {
 			used: 3,
 			cap: 4,
 			otherRoles: 1,
-			elsewhere: 2
+			elsewhere: 2,
+			invited: 3
 		});
 	});
 
@@ -23,12 +24,19 @@ describe('Loads', () => {
 			used: 0,
 			cap: null,
 			otherRoles: 0,
-			elsewhere: 0
+			elsewhere: 0,
+			invited: 0
 		});
 	});
 
 	test('a role the scholar holds nothing in counts only the others', () => {
-		expect(loads.of('light', 'ae', 2)).toEqual({ used: 0, cap: 2, otherRoles: 1, elsewhere: 0 });
+		expect(loads.of('light', 'ae', 2)).toEqual({
+			used: 0,
+			cap: 2,
+			otherRoles: 1,
+			elsewhere: 0,
+			invited: 0
+		});
 	});
 });
 

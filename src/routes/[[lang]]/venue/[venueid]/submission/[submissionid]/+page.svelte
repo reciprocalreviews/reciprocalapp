@@ -623,6 +623,8 @@
 	/** State for the assignment form */
 	let newAssignmentRole = $state<RoleID | undefined>(undefined);
 	let newAssignmentScholar = $state<string>('');
+	/** What to call someone invited by address, who has no account to say. */
+	let newAssignmentName = $state('');
 	let newRole = $derived(roles?.find((role) => role.id === newAssignmentRole));
 	/** When their work would be due: what the role usually has, unless another day is chosen. */
 	/** Apart from the role, which every reload replaces, so that one doesn't reset the day chosen. */
@@ -634,6 +636,18 @@
 	 * ORCID" while it is still the field's fault, instead of accepting the text and
 	 * reporting it only after the button is pressed. */
 	const newAssignmentSearch = new ScholarSearch(getDB());
+
+	/** The address typed, when it has no account and the role is by invitation, so they can be
+	 * emailed a link instead. */
+	const inviteAddress = $derived(
+		!done &&
+			invites(newRole) &&
+			newAssignmentSearch.notFound &&
+			validEmail(newAssignmentScholar.trim())
+			? newAssignmentScholar.trim()
+			: undefined
+	);
+	const validInviteeName = (name: string) => name.trim() !== '' && name.trim().length <= 200;
 
 	/** The mirrored record for whoever the field has just resolved to.
 	 *
@@ -853,8 +867,12 @@
 		</em>{/if}
 {/snippet}
 
-{#snippet loadIndicator(scholarID: string, roleID: string)}
-	{#if canSeeBalances}<LoadIndicator load={loadOf(scholarID, roleID)} />{/if}
+{#snippet loadIndicator(scholarID: string, roleID: string, invitedHere = false)}
+	{@const load = loadOf(scholarID, roleID)}
+	<!-- An invitation's own row counts only their others. -->
+	{#if canSeeBalances}<LoadIndicator
+			load={{ ...load, invited: load.invited - (invitedHere ? 1 : 0) }}
+		/>{/if}
 {/snippet}
 
 <!-- Signed out, nothing here loads: submissions are readable only by the people they involve.
@@ -1681,6 +1699,22 @@
 						{/if}
 					</Row>
 				{:else if invites(newRole)}
+					{#if inviteAddress !== undefined}
+						<Feedback
+							testid="invite-by-email"
+							text={(l) => l.page.submission.feedback.inviteByEmail}
+							inputs={{ email: inviteAddress }}
+						/>
+						<TextField
+							bind:text={newAssignmentName}
+							strings={(l) => l.page.submission.field.inviteeName}
+							valid={(name) =>
+								validInviteeName(name)
+									? undefined
+									: (l) => l.page.submission.field.inviteeName.invalid}
+							testid="invite-name"
+						/>
+					{/if}
 					<DateField
 						bind:day={newAssignmentDue}
 						strings={(l) => l.page.submission.field.due}
@@ -1692,26 +1726,34 @@
 					<Button
 						testid="invite-reviewer"
 						strings={(l) => l.page.submission.button.invite}
-						active={newAssignmentSearch.id !== undefined &&
+						active={(newAssignmentSearch.id !== undefined ||
+							(inviteAddress !== undefined && validInviteeName(newAssignmentName))) &&
 							validDueDay(newAssignmentDue) &&
 							!awaitingPayment &&
 							!unchecked &&
 							!returned &&
 							underReview}
 						action={async () => {
-							if (newRole === undefined || newAssignmentSearch.id === undefined) return;
-							const invited = await handle(
-								db().inviteToReview(
-									submission.id,
-									newRole.id,
-									newAssignmentSearch.id,
-									endOfDay(newAssignmentDue)
-								),
-								locale().page.submission.feedback.invited
-							);
+							if (newRole === undefined) return;
+							const due = endOfDay(newAssignmentDue);
+							const inviting =
+								newAssignmentSearch.id !== undefined
+									? db().inviteToReview(submission.id, newRole.id, newAssignmentSearch.id, due)
+									: inviteAddress !== undefined
+										? db().inviteByEmail(
+												submission.id,
+												newRole.id,
+												newAssignmentName,
+												inviteAddress,
+												due
+											)
+										: undefined;
+							if (inviting === undefined) return;
+							const invited = await handle(inviting, locale().page.submission.feedback.invited);
 							// On failure what was typed stays. The role stays either way, to invite another.
 							if (invited === false) return;
 							newAssignmentScholar = '';
+							newAssignmentName = '';
 							newAssignmentSearch.reset();
 						}}
 					/>
@@ -1781,7 +1823,7 @@
 						+ assignee
 					</Button>
 				{/if}
-				{#if newAssignmentSearch.notFound}
+				{#if newAssignmentSearch.notFound && inviteAddress === undefined}
 					<!-- ScholarMatches shows "no matches" only for an empty NAME search; a
 					     well-formed iD or address that matches nobody renders as nothing at
 					     all there, which reads as though the field accepted it. -->
@@ -1823,6 +1865,7 @@
 				{@const invitees = invitations.filter(
 					(i) =>
 						i.role === role.id &&
+						i.status !== 'accepted' &&
 						// Once they are on the paper, how they answered before is no longer news.
 						!assignments.some((a) => a.role === role.id && a.scholar === i.scholar && a.approved)
 				)}
@@ -1864,6 +1907,21 @@
 											testid="unconfirmed"
 											label={(l) => l.page.submission.status.unconfirmed}
 										/>
+									{/if}
+									{@const sentTo = invitations.find(
+										(i) =>
+											i.status === 'accepted' &&
+											i.role === role.id &&
+											i.scholar === assignment.scholar
+									)}
+									{#if sentTo && isApprover}
+										<!-- Links get forwarded, so say who this one was meant for. -->
+										<em data-testid="invited-as">
+											<Text
+												path={(l) => l.page.submission.cell.invitedAs}
+												inputs={{ name: sentTo.name }}
+											/>
+										</em>
 									{/if}
 									{#if assignment.due_at !== null && !done}
 										<!-- Between whoever is late and whoever can do something about it. -->
@@ -1966,7 +2024,15 @@
 						<td>{role.name}</td>
 						<td>
 							<div class="scholar-cell">
-								{@render assignee(invitation.scholar, true)}
+								{#if invitation.scholar !== null}
+									{@render assignee(invitation.scholar, true)}
+								{:else}
+									<span data-testid="invitee-without-account">
+										{invitation.name}{' '}
+										(<a href="mailto:{invitation.email}">{invitation.email}</a>)
+										<em>{locale().page.submission.cell.noAccount}</em>
+									</span>
+								{/if}
 								<Status
 									neutral={state === 'invited'}
 									good={false}
@@ -1991,28 +2057,62 @@
 										<Text
 											path={(l) => l.page.submission.cell.answerBy}
 											inputs={{ date: showDay(invitation.reply_by) }}
-										/>
+										/>{#if invitation.reminded_at !== null}, <span data-testid="reminded">
+												<Text
+													path={(l) => l.page.submission.cell.reminded}
+													inputs={{ date: showDay(invitation.reminded_at) }}
+												/>
+											</span>{/if}
 									</em>
+									{#if invitation.delivery === 'failed'}
+										<Status
+											good={false}
+											testid="invite-undelivered"
+											label={(l) => l.page.submission.status.undelivered}
+										/>
+									{/if}
 								{/if}
 							</div>
 						</td>
 						<td>
-							{@render expertiseCell(
-								invitation.scholar,
-								getVolunteer(role.id, invitation.scholar)?.expertise
-							)}
+							{#if invitation.scholar !== null}
+								{@render expertiseCell(
+									invitation.scholar,
+									getVolunteer(role.id, invitation.scholar)?.expertise
+								)}
+							{:else}{EmptyLabel}{/if}
 						</td>
 						{#if canSeeBalances}<td>
-								<Tokens amount={getBalance(invitation.scholar)} balance />
+								{#if invitation.scholar !== null}
+									<Tokens amount={getBalance(invitation.scholar)} balance />
+								{:else}{EmptyLabel}{/if}
 							</td>{/if}
-						<td>{@render loadIndicator(invitation.scholar, role.id)}</td>
+						<td>
+							{#if invitation.scholar !== null}
+								{@render loadIndicator(invitation.scholar, role.id, state === 'invited')}
+							{:else}{EmptyLabel}{/if}
+						</td>
 						<td>
 							{#if state === 'invited'}
-								<Button
-									testid="cancel-invitation"
-									strings={(l) => l.page.submission.button.cancelInvitation}
-									action={() => handle(db().cancelInvitation(invitation.id))}
-								/>
+								<Row>
+									{#if invitation.email !== null}
+										<Button
+											testid="invite-again"
+											strings={(l) => l.page.submission.button.inviteAgain}
+											action={async () => {
+												await handle(
+													db().inviteAgain(invitation.id),
+													locale().page.submission.feedback.invitedAgain
+												);
+											}}
+										/>
+									{/if}
+									<Button
+										testid="cancel-invitation"
+										strings={(l) => l.page.submission.button.cancelInvitation}
+										action={() => handle(db().cancelInvitation(invitation.id))}
+									/>
+								</Row>
 							{:else}{EmptyLabel}{/if}
 						</td>
 					</tr>

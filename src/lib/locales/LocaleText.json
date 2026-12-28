@@ -659,6 +659,10 @@
               "description": "RR013: stepping down is an act another steward performs.",
               "type": "string"
             },
+            "CannotEmailLinks": {
+              "description": "RR080: the site doesn't know its own address.",
+              "type": "string"
+            },
             "CheckPaper": {
               "type": "string"
             },
@@ -1069,6 +1073,10 @@
               "description": "RR076: an author or someone with a conflict, without saying which.",
               "type": "string"
             },
+            "InviteeIncomplete": {
+              "description": "RR081",
+              "type": "string"
+            },
             "LastSteward": {
               "description": "RR012: there must always be one steward, or nobody can appoint another.",
               "type": "string"
@@ -1388,6 +1396,10 @@
               "type": "string"
             },
             "SubmitDraft": {
+              "type": "string"
+            },
+            "TooManyInvitees": {
+              "description": "RR082",
               "type": "string"
             },
             "TooManySubmissionDrafts": {
@@ -1712,6 +1724,9 @@
             "InviteeAlready",
             "DueDateInvalid",
             "InvitationAnswered",
+            "CannotEmailLinks",
+            "InviteeIncomplete",
+            "TooManyInvitees",
             "PaperMovedOn",
             "PaperHasReviewers",
             "PaperNotChecked",
@@ -5104,10 +5119,15 @@
                     },
                     "signIn": {
                       "$ref": "#/definitions/ButtonText"
+                    },
+                    "signInToAccept": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "From an emailed link, which shows the rest without it."
                     }
                   },
                   "required": [
                     "signIn",
+                    "signInToAccept",
                     "accept",
                     "decline",
                     "conflict"
@@ -5124,6 +5144,10 @@
                     "accepted": {
                       "type": "string"
                     },
+                    "already": {
+                      "description": "From an emailed link, to someone already on the paper.",
+                      "type": "string"
+                    },
                     "cancelled": {
                       "type": "string"
                     },
@@ -5133,8 +5157,16 @@
                     "declined": {
                       "type": "string"
                     },
+                    "invalid": {
+                      "description": "An emailed link we don't know.",
+                      "type": "string"
+                    },
                     "missing": {
                       "description": "Not theirs, or not there.",
+                      "type": "string"
+                    },
+                    "taken": {
+                      "description": "Accepted from an emailed link, to anyone but the account that did.",
                       "type": "string"
                     }
                   },
@@ -5143,6 +5175,9 @@
                     "declined",
                     "conflicted",
                     "cancelled",
+                    "taken",
+                    "already",
+                    "invalid",
                     "missing"
                   ],
                   "type": "object"
@@ -5205,11 +5240,19 @@
                   "description": "To someone signed out, who is shown nothing about the paper.",
                   "type": "string"
                 },
+                "signedInAs": {
+                  "description": "From an emailed link. Takes `{name}`, who it was sent to, and `{account}`, who is signed in.",
+                  "type": "string"
+                },
                 "terms": {
                   "description": "What accepting says.",
                   "type": "string"
                 },
                 "title": {
+                  "type": "string"
+                },
+                "withoutAccount": {
+                  "description": "From an emailed link, to someone signed out.",
                   "type": "string"
                 }
               },
@@ -5223,6 +5266,8 @@
                 "payShared",
                 "header",
                 "terms",
+                "withoutAccount",
+                "signedInAs",
                 "field",
                 "button",
                 "feedback",
@@ -7903,6 +7948,10 @@
                       "$ref": "#/definitions/ButtonText",
                       "description": "On papers reviewed here, where reviewers are invited and nothing is assigned elsewhere."
                     },
+                    "inviteAgain": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "To someone invited to review by address."
+                    },
                     "inviteAuthor": {
                       "$ref": "#/definitions/ButtonText",
                       "description": "Email a co-author without an account another link."
@@ -7964,6 +8013,7 @@
                     "approveAnywayAgreed",
                     "markDone",
                     "inviteAuthor",
+                    "inviteAgain",
                     "disclaim",
                     "removeDisowned",
                     "keepDisowned",
@@ -8027,6 +8077,10 @@
                       "description": "What became of their invitation. `{date}` is when it was sent.",
                       "type": "string"
                     },
+                    "invitedAs": {
+                      "description": "Who an emailed invitation was sent to, once accepted. Takes `{name}`.",
+                      "type": "string"
+                    },
                     "noAccount": {
                       "description": "Beside an author without an account.",
                       "type": "string"
@@ -8041,6 +8095,10 @@
                       "type": "string"
                     },
                     "proposesToPay": {
+                      "type": "string"
+                    },
+                    "reminded": {
+                      "description": "Takes `{date}`. After `answerBy`.",
                       "type": "string"
                     },
                     "you": {
@@ -8063,7 +8121,9 @@
                     "declinedBy",
                     "compensationOnly",
                     "dueBy",
-                    "answerBy"
+                    "answerBy",
+                    "reminded",
+                    "invitedAs"
                   ],
                   "type": "object"
                 },
@@ -8468,8 +8528,15 @@
                     "invalidRole": {
                       "type": "string"
                     },
+                    "inviteByEmail": {
+                      "description": "Takes `{email}`.",
+                      "type": "string"
+                    },
                     "invited": {
                       "description": "After inviting someone.",
+                      "type": "string"
+                    },
+                    "invitedAgain": {
                       "type": "string"
                     },
                     "invitedAuthor": {
@@ -8632,6 +8699,8 @@
                     "withdrew",
                     "authorChange",
                     "invitedAuthor",
+                    "inviteByEmail",
+                    "invitedAgain",
                     "manuscriptElsewhere",
                     "manuscriptElsewhereLinked",
                     "manuscriptElsewhereUnpaid",
@@ -8694,6 +8763,29 @@
                     "externalID": {
                       "$ref": "#/definitions/NotedTextFieldText"
                     },
+                    "inviteeName": {
+                      "additionalProperties": false,
+                      "description": "Of someone invited to review by address.",
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
                     "newAssignment": {
                       "additionalProperties": false,
                       "properties": {
@@ -8727,6 +8819,7 @@
                     "externalID",
                     "previousID",
                     "newAssignment",
+                    "inviteeName",
                     "due",
                     "declineReason",
                     "note"
@@ -9095,6 +9188,10 @@
                       "description": "Their offer was accepted, and they haven't said they have no conflict.",
                       "type": "string"
                     },
+                    "undelivered": {
+                      "description": "Our email to someone without an account failed.",
+                      "type": "string"
+                    },
                     "unknownTransaction": {
                       "type": "string"
                     },
@@ -9123,6 +9220,7 @@
                     "unconfirmed",
                     "pastDue",
                     "noAnswer",
+                    "undelivered",
                     "offersClosed",
                     "withdrawn",
                     "rejected",
@@ -13223,6 +13321,13 @@
                   "description": "Active assignments at other venues, editor seats excluded. {count}.",
                   "type": "string"
                 },
+                "invited": {
+                  "description": "Invitations at this venue they haven't answered. {count}.",
+                  "type": "string"
+                },
+                "invitedOnce": {
+                  "type": "string"
+                },
                 "noCap": {
                   "description": "No cap set. {used}.",
                   "type": "string"
@@ -13255,6 +13360,8 @@
                 "noCap",
                 "otherRoles",
                 "elsewhere",
+                "invited",
+                "invitedOnce",
                 "warning",
                 "notVolunteer"
               ],

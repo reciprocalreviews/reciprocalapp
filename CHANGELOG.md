@@ -9,6 +9,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **Editors check papers before review.** At venues that review papers here, an editor passes each new paper against the venue's checklist, or returns it to its authors with a letter to correct and send back at no extra charge (#295).
 - **Editors can reject a paper without review.** Its authors get a letter and, unless the venue or the editor chooses otherwise, all their tokens back except what the editor is paid (#295).
 - **Editors invite reviewers, who accept or decline here.** People see the abstract, due date and venue's policies first, and a paper's files open to them only once they say they have no conflict and will keep it confidential (#295).
+- **Editors can invite reviewers who have no account, and everyone is reminded once.** People invited by name and email get a link where they can decline without an account, or sign in with ORCID to accept (#295).
 
 ### Fixed
 

@@ -13,6 +13,9 @@ export type Load = {
 	otherRoles: number;
 	/** Active assignments at other venues, editor seats excluded. */
 	elsewhere: number;
+	/** Invitations at this venue they haven't answered, in any role. Not work yet, so never
+	 * counted against the cap. */
+	invited: number;
 };
 
 /** Index public.assignment_loads rows, so each table cell is a lookup. */
@@ -20,9 +23,11 @@ export default class Loads {
 	readonly #byRole = new Map<string, number>();
 	readonly #inVenue = new Map<ScholarID, number>();
 	readonly #elsewhere = new Map<ScholarID, number>();
+	readonly #invited = new Map<ScholarID, number>();
 
 	constructor(rows: AssignmentLoad[]) {
-		for (const { scholar, role, count } of rows) {
+		for (const { scholar, role, count, invited } of rows) {
+			this.#invited.set(scholar, (this.#invited.get(scholar) ?? 0) + invited);
 			if (role === null) this.#elsewhere.set(scholar, count);
 			else {
 				this.#byRole.set(`${scholar} ${role}`, count);
@@ -37,7 +42,8 @@ export default class Loads {
 			used,
 			cap,
 			otherRoles: (this.#inVenue.get(scholar) ?? 0) - used,
-			elsewhere: this.#elsewhere.get(scholar) ?? 0
+			elsewhere: this.#elsewhere.get(scholar) ?? 0,
+			invited: this.#invited.get(scholar) ?? 0
 		};
 	}
 }
