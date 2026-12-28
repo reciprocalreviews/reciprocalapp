@@ -482,6 +482,65 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submission/$4">Read the letter</rr-button>'
 		]
 	},
+	// Asking someone to review a paper reviewed here. $1 title, $2 venue title, $3 role, $4 the
+	// invitation's id, $5 when the review would be due and $6 when an answer is wanted by. The
+	// abstract is only on the page, where only they can read it.
+	ReviewInvited: {
+		subject: 'Can you review "$1"?',
+		paragraphs: [
+			'$2 invites you to take part in the review of "$1" as $3.',
+			"Your part would be due by $5. Please answer by $6, even if it's no, so the editors can ask someone else.",
+			'<rr-button href="{origin}/invitation/$4">Read the abstract and answer</rr-button>',
+			'This invitation is confidential.'
+		]
+	},
+	// To whoever asked, or handles the paper. $1 title, $2 venue title, $3 venue path, $4
+	// submission id. Neither says who: the page does, to those who may know.
+	ReviewInvitationAccepted: {
+		subject: 'Someone accepted your invitation to review "$1"',
+		paragraphs: [
+			'One of the people invited to review "$1" at $2 accepted.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
+	ReviewInvitationDeclined: {
+		subject: 'Someone can\'t review "$1"',
+		paragraphs: [
+			'One of the people invited to review "$1" at $2 can\'t. The submission\'s page shows who, and why if they said.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Invite someone else</rr-button>'
+		]
+	},
+	// Someone whose offer was approved then said they have a conflict. Same arguments.
+	ReviewerConflicted: {
+		subject: 'A reviewer of "$1" has a conflict',
+		paragraphs: [
+			'Someone who offered to review "$1" at $2, and was assigned to it, has a conflict with it. They are no longer assigned.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Invite someone else</rr-button>'
+		]
+	},
+	// $1 title, $2 venue title, $3 role. No link in either: there is nothing left for them to open.
+	ReviewInvitationCancelled: {
+		subject: 'You no longer need to review "$1"',
+		paragraphs: [
+			'$2 cancelled its invitation to you to take part in the review of "$1" as $3. You don\'t need to do anything.'
+		]
+	},
+	RemovedFromPaper: {
+		subject: 'You were removed from "$1"',
+		paragraphs: [
+			'The editors of $2 removed you as $3 on "$1", so you can no longer open its files. You don\'t need to do any more work on it.',
+			'If you think this is a mistake, reply to this email.'
+		]
+	},
+	// $1 title, $2 role, $3 venue path, $4 submission id.
+	ReviewOfferAccepted: {
+		subject: 'Your offer to review "$1" was accepted',
+		paragraphs: [
+			'You are now assigned to "$1" as $2.',
+			'Before you can open its files, confirm on its page that you have no conflict with it and will keep it confidential.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
 	// To each author of a paper rejected without review. $1 title, $2 venue title, $3 venue path,
 	// $4 submission id, then what became of the reader's tokens: $5 returned, $6 to be returned and
 	// $7 kept, each blank if none. The letter stays on the page, where only those who may read it can.

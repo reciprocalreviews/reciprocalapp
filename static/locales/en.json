@@ -1444,7 +1444,8 @@
 				"seated": "assigned",
 				"kept": "kept for matching later",
 				"unpaid": "its authors haven't all paid",
-				"unchecked": "an editor hasn't checked it, or it was withdrawn or rejected"
+				"unchecked": "an editor hasn't checked it, or it was withdrawn or rejected",
+				"invite": "reviewers of papers reviewed here are invited from the paper's page"
 			}
 		},
 		"unmatched": {
@@ -1548,7 +1549,8 @@
 				},
 				"authorChange": "**An author asked to change who wrote this paper.** The request is under the list of authors.",
 				"rejected": "**The editors rejected this paper without review.**",
-				"rejectedToClose": "**This paper was rejected without review,** but the venue didn't have enough tokens to pay its editor. Once it does, mark it done."
+				"rejectedToClose": "**This paper was rejected without review,** but the venue didn't have enough tokens to pay its editor. Once it does, mark it done.",
+				"invited": "Invited."
 			},
 			"button": {
 				"payMissedWork": {
@@ -1681,6 +1683,42 @@
 					"tip": "Take this paper out of review. If nobody has been assigned to review it, what was paid is returned. Otherwise the venue keeps it.",
 					"label": "Withdraw",
 					"warn": "Withdraw this paper? This can't be undone. Payments come back only if nobody has been assigned to review it."
+				},
+				"invite": {
+					"tip": "Email this person an invitation to take this role",
+					"label": "Invite"
+				},
+				"cancelInvitation": {
+					"tip": "Take back this invitation, and tell them",
+					"label": "Cancel",
+					"warn": "Cancel this invitation?"
+				},
+				"removeFromPaper": {
+					"tip": "Take this person off the paper, and tell them. They won't be paid.",
+					"label": "Remove",
+					"warn": "Remove them from this paper?"
+				},
+				"acceptOffer": {
+					"tip": "Accept this offer. Before opening the paper's files, they confirm that they have no conflict.",
+					"label": "Accept"
+				},
+				"acceptOfferOverCap": {
+					"tip": "Accept this offer, past the most they said they would take at a time",
+					"label": "Accept",
+					"warn": "Accept it past their limit?"
+				},
+				"acceptDeclined": {
+					"tip": "Accept this offer after all, withdrawing the decline",
+					"label": "Accept anyway"
+				},
+				"assignHere": {
+					"tip": "Assign this person to this role",
+					"label": "Assign"
+				},
+				"assignHereOverCap": {
+					"tip": "Assign this person past the most they said they would take at a time",
+					"label": "Assign",
+					"warn": "Assign them past their limit?"
 				}
 			},
 			"field": {
@@ -1708,6 +1746,11 @@
 					"label": "why you are declining",
 					"placeholder": "e.g., your expertise is in a different area than this paper",
 					"invalid": "Explain in 1–1000 characters"
+				},
+				"due": {
+					"label": "due",
+					"placeholder": "",
+					"invalid": "Choose a day within the next year."
 				}
 			},
 			"status": {
@@ -1726,7 +1769,13 @@
 				"unchecked": "waiting for editor's check",
 				"returned": "returned to authors",
 				"rejected": "rejected",
-				"toClose": "to close out"
+				"toClose": "to close out",
+				"invited": "Invited",
+				"cantReview": "Can't review",
+				"conflicted": "Has a conflict",
+				"unconfirmed": "Hasn't confirmed",
+				"pastDue": "Past due",
+				"noAnswer": "No answer yet"
 			},
 			"closeOut": {
 				"pay": "Work done, pay",
@@ -1866,7 +1915,8 @@
 					"kept": "Rejected. The venue kept the tokens its authors paid.",
 					"none": "Rejected."
 				},
-				"rejectedUnpaid": "Its editor hasn't been paid yet. Once the venue has the tokens, they can mark the paper done."
+				"rejectedUnpaid": "Its editor hasn't been paid yet. Once the venue has the tokens, they can mark the paper done.",
+				"cancels": "Returning or rejecting this paper also cancels invitations nobody has answered yet ({count}), and tells those people."
 			},
 			"letters": {
 				"header": "Letters from the editors",
@@ -1912,7 +1962,9 @@
 				"inviteExpired": "invitation from {date} expired",
 				"inviteFailed": "our email to them wasn't delivered",
 				"notInvited": "not invited yet",
-				"disowned": "says they didn't write this"
+				"disowned": "says they didn't write this",
+				"dueBy": "due {date}",
+				"answerBy": "asked to answer by {date}"
 			},
 			"answers": {
 				"agreed": "Agreed",
@@ -1925,7 +1977,8 @@
 			"declineClaimPrompt": "Tell them why you're declining this request for compensation. Your reason is emailed to them with your name.",
 			"declineOwnReason": "Write my own",
 			"tip": {
-				"newAssignment": "Add a new assignment to this submission. These are restricted to the roles for which you have assignment privileges."
+				"newAssignment": "Add a new assignment to this submission. These are restricted to the roles for which you have assignment privileges.",
+				"invite": "Ask someone to take a role on this paper. They're emailed the title and can read the abstract before answering. The files open to them once they accept."
 			},
 			"authorChanges": {
 				"open": {
@@ -2045,6 +2098,19 @@
 						"tip": "Close it without an accessible version",
 						"warn": "Close this without an accessible version?"
 					}
+				}
+			},
+			"confirm": {
+				"text": "**Your offer to review this paper was accepted.** Before you can open its files, confirm that you have no conflict of interest with it and will keep it confidential.",
+				"policies": "What this venue asks of reviewers:",
+				"agree": {
+					"tip": "Open this paper's files",
+					"label": "I have no conflict and will keep it confidential"
+				},
+				"conflict": {
+					"tip": "Tell the editors, and stop reviewing this paper",
+					"label": "I have a conflict",
+					"warn": "Say you have a conflict? You'll be taken off this paper."
 				}
 			}
 		},
@@ -3297,6 +3363,59 @@
 			"paragraph": {
 				"count": "There are **{count}** transactions involving this scholar visible to you."
 			}
+		},
+		"invitation": {
+			"title": "Invitation to review",
+			"asked": "**{venue}** invites you to take part in the review of this paper as **{role}**.",
+			"due": "Your part would be due by **{date}**.",
+			"reply": "Please answer by {date}, even if it's no, so the editors can ask someone else.",
+			"pay": "It pays {amount}.",
+			"payShared": "It pays {amount}, shared by everyone in this role.",
+			"header": {
+				"abstract": "Abstract",
+				"authors": "Authors",
+				"expertise": "Expertise",
+				"policies": "What this venue asks of reviewers",
+				"answer": "Your answer"
+			},
+			"terms": "By accepting, you say that you have no conflict of interest with this paper, such as working closely with its authors, and that you'll keep it confidential. Its files open to you once you accept.",
+			"field": {
+				"note": {
+					"label": "note to the editors (optional)",
+					"placeholder": "e.g., why you can't, or who else to ask",
+					"note": "Sent only if you decline or have a conflict. The paper's authors never see it.",
+					"invalid": "Use at most 1,000 characters."
+				}
+			},
+			"button": {
+				"signIn": {
+					"tip": "Sign in, then come back here to answer.",
+					"label": "Sign in"
+				},
+				"accept": {
+					"tip": "Agree to review this paper",
+					"label": "Accept"
+				},
+				"decline": {
+					"tip": "Tell the editors that you can't review this paper",
+					"label": "Decline",
+					"warn": "Decline this invitation?"
+				},
+				"conflict": {
+					"tip": "Tell the editors that you have a conflict of interest, so you aren't asked again",
+					"label": "I have a conflict",
+					"warn": "Say you have a conflict with this paper?"
+				}
+			},
+			"feedback": {
+				"accepted": "**You accepted this invitation.** You can now open the paper's files.",
+				"declined": "**You declined this invitation.** Thanks for letting the editors know.",
+				"conflicted": "**You have a conflict of interest with this paper**, so you won't be asked to review it.",
+				"cancelled": "This invitation was cancelled. You don't need to do anything.",
+				"missing": "We couldn't find this invitation. If you have more than one account, sign in with the one that was invited."
+			},
+			"open": "Open the paper",
+			"signIn": "Someone invited you to review a paper. Sign in to see which, and to answer."
 		}
 	},
 	"view": {
@@ -3604,6 +3723,9 @@
 				"maxOffers": {
 					"label": "the most submissions each volunteer can offer to review",
 					"suffix": " offers"
+				},
+				"dueDays": {
+					"label": "days to finish a paper reviewed here"
 				}
 			},
 			"options": {
@@ -3677,12 +3799,14 @@
 					"pendingCompensation": "Compensation to approve",
 					"outgoingTransaction": "Pending approval",
 					"exchange": "Exchange rate",
-					"merger": "Currency merger"
+					"merger": "Currency merger",
+					"reviewInvitation": "Invitation to review"
 				},
 				"editor": {
 					"unstaffed": "needs reviewers",
 					"ready": "ready to be marked done"
 				},
+				"answerBy": "answer by {date}",
 				"pendingTransactionsAfter": "pending transactions to approve",
 				"exchangeAfter": "is proposed and awaits your approval"
 			},
@@ -4064,6 +4188,19 @@
 				"noTopics": "No topics given.",
 				"noMethods": "No methods given.",
 				"prompt": "Tell editors what you can review: describe the topics and the methods you can evaluate below. Both are public, and editors read them when choosing reviewers."
+			}
+		},
+		"invitations": {
+			"header": "Inviting reviewers",
+			"tip": "Editors invite people to review each paper, and they accept or decline here. Set how long each role has to finish in that role's own settings.",
+			"replyDays": {
+				"label": "days people have to answer an invitation"
+			},
+			"policies": {
+				"label": "what you ask of reviewers",
+				"placeholder": "e.g., your policies on confidentiality, conflicts and AI tools",
+				"invalid": "Use at most 20,000 characters.",
+				"none": "Nothing yet. People see this before they accept an invitation."
 			}
 		}
 	},
@@ -4561,6 +4698,18 @@
 		"AuthorChangeOpen": "Another request is waiting for the editor. Cancel it first to send a different one.",
 		"RejectPaper": "Unable to reject this paper.",
 		"SubmissionRejected": "This paper was rejected without review, so nothing more can be done with it.",
-		"EditorPayUnset": "This venue hasn't set what editors are paid for this type of submission. An admin has to set that first."
+		"EditorPayUnset": "This venue hasn't set what editors are paid for this type of submission. An admin has to set that first.",
+		"EditRoleDueDays": "Unable to change how long this role has",
+		"LoadInvitations": "Unable to load invitations.",
+		"InviteToReview": "Unable to invite this person.",
+		"CancelInvitation": "Unable to cancel this invitation.",
+		"AnswerInvitation": "Unable to send your answer.",
+		"ConfirmAssignment": "Unable to confirm this.",
+		"RemoveFromPaper": "Unable to remove this person.",
+		"ReviewersAreInvited": "This paper is reviewed here, so invite people to it instead of assigning them.",
+		"InviteeExcluded": "This person can't be asked to review this paper.",
+		"InviteeAlready": "This person is already assigned to this paper, or has an unanswered invitation.",
+		"DueDateInvalid": "Choose a due date within the next year.",
+		"InvitationAnswered": "This invitation has already been answered or cancelled. Reload to see where it stands."
 	}
 }

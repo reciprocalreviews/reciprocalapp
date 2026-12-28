@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hashForStep, SETUP_STEPS, stepForHash } from './setupSteps';
 
@@ -21,6 +22,19 @@ describe('stepForHash', () => {
 		expect(stepForHash('#decline-reasons')).toBe('reviewing');
 		expect(stepForHash('#templates')).toBe('connect');
 		expect(stepForHash('#bulk-import')).toBe('connect');
+	});
+
+	it('knows every heading on the page, so a link copied from one opens its step', () => {
+		const folder = 'src/routes/[[lang]]/venue/[venueid]/settings';
+		const anchors = readdirSync(folder)
+			.filter((name) => name.endsWith('.svelte'))
+			.flatMap((name) => [
+				...readFileSync(`${folder}/${name}`, 'utf8').matchAll(/<Subheader\b[^>]*?\sid="([^"]+)"/g)
+			])
+			.map((match) => match[1]);
+		expect(anchors).toContain('invitations');
+		const first = SETUP_STEPS[0].id;
+		expect(anchors.filter((anchor) => stepForHash(`#${anchor}`) === first)).toEqual([]);
 	});
 
 	it('keeps the hash other pages link to for activating a venue', () => {

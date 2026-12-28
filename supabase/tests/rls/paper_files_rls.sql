@@ -77,7 +77,7 @@ begin
 end;
 $$;
 create function pg_temp.assign (_s uuid, _paper uuid, _role uuid, _ven uuid) returns uuid language sql as $$
-	insert into public.assignments (venue, submission, scholar, role, approved) values (_ven, _paper, _s, _role, true) returning id
+	insert into public.assignments (venue, submission, scholar, role, approved, confirmed_at) values (_ven, _paper, _s, _role, true, now()) returning id
 $$;
 create function pg_temp.told (_event text) returns uuid[] language sql as $$
 	select coalesce(array_agg(scholar order by scholar), '{}') from public.emails where event = _event
@@ -232,7 +232,7 @@ update public.assignments set approved = false where id = :'seat';
 select tests.authenticate_as(:'reviewer');
 select is(pg_temp.sees(:'paper'), '', 'someone no longer assigned sees nothing');
 select tests.clear_authentication();
-update public.assignments set approved = true where id = :'seat';
+update public.assignments set approved = true, confirmed_at = now() where id = :'seat';
 select tests.authenticate_as(:'reviewer');
 select is(pg_temp.sees(:'paper'), 'M3', 'and if assigned again, what is current by then');
 

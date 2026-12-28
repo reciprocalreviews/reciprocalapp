@@ -80,6 +80,14 @@ export type PaperLetter = Omit<
 	Database['public']['Functions']['paper_letters']['Returns'][number],
 	'writer'
 > & { writer: ScholarID | null };
+export type ReviewInvitationStatus = Database['public']['Enums']['review_invitation_status'];
+/** Someone asked to review a paper, as whoever assigns that role sees it. */
+export type PaperInvitation =
+	Database['public']['Functions']['paper_invitations']['Returns'][number];
+export type ReviewInvitationID = PaperInvitation['id'];
+/** An invitation waiting for the viewer's answer. */
+export type PendingInvitation =
+	Database['public']['Functions']['my_review_invitations']['Returns'][number];
 export type FileKindRow = Tables['venue_file_kinds']['Row'];
 export type FileKindID = FileKindRow['id'];
 /** A file in one of the caller's drafts. */

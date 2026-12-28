@@ -17,11 +17,14 @@
 	let {
 		role,
 		roles,
-		volunteerCount
+		volunteerCount,
+		hosts
 	}: {
 		role: RoleRow;
 		roles: RoleRow[];
 		volunteerCount: number;
+		/** Whether the venue reviews papers here, where work has due dates */
+		hosts: boolean;
 	} = $props();
 
 	const db = getDB();
@@ -103,6 +106,20 @@
 		immediately={false}
 		change={(value) => handle(db().editRoleDesiredAssignments(role.id, value))}
 	/>
+
+	<!-- The top role has none: it sees a paper through. -->
+	{#if hosts && role.priority > 0}
+		<Slider
+			min={1}
+			max={180}
+			value={role.due_days}
+			step={1}
+			strings={(l) => l.view.roles.slider.dueDays}
+			immediately={false}
+			change={(value) => handle(db().editRoleDueDays(role.id, value))}
+			testid="role-due-days-{role.name}"
+		/>
+	{/if}
 
 	{#if role.takes_offers}
 		<Checkbox

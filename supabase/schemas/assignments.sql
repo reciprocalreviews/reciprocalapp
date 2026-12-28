@@ -27,6 +27,13 @@ create table if not exists public.assignments (
 	-- (submission_files.sql). Kept by the stamp_assignment_approval trigger. Null while it is not
 	-- approved, and for one approved before this was recorded.
 	approved_at timestamp with time zone default null,
+	-- When they said they have no conflict and will keep the paper confidential, which someone
+	-- assigned to a paper reviewed here does before they can open its files. Accepting an
+	-- invitation says it; someone whose offer was approved says it on the paper's page
+	-- (review_invitations.sql).
+	confirmed_at timestamp with time zone default null,
+	-- When the review is due, on a paper reviewed here.
+	due_at timestamp with time zone default null,
 	-- When the scholar requested compensation for this assignment (null until
 	-- they do). Distinguishes finished work awaiting an approver from a review
 	-- still in progress, so the daily remind function can nag approvers about
@@ -609,6 +616,75 @@ before update of approved on public.assignments for each row when (
 	and not old.approved
 )
 execute function public.review_waits_for_payment ();
+
+-- Whether people are asked to review this paper rather than assigned to it: it is reviewed here, and
+-- still in review.
+create or replace function public._invites_reviewers (_submission uuid) returns boolean language sql security definer stable
+set
+	"search_path" to '' as $$
+	select exists (
+		select from public.submissions s
+		where s.id = _submission and s.hosted and s.status = 'reviewing'
+	);
+$$;
+
+alter function public._invites_reviewers (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._invites_reviewers (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- Nobody is put on such a paper below its top role without agreeing to it: they accept an
+-- invitation (review_invitations.sql), or offer and are approved. An offer or claim is made only by
+-- the person it is about, or approving one someone else wrote would get around this. A trigger
+-- rather than a check in each function, for the same reason as above. It doesn't bind the
+-- database's own jobs, which act for nobody.
+create or replace function public.reviewers_agree () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+set
+	"search_path" to '' as $$
+declare
+	_caller uuid := (select auth.uid());
+begin
+	if _caller is null
+		or not public._invites_reviewers(new.submission)
+		or (select r.priority from public.roles r where r.id = new.role) = 0
+		or (tg_op = 'INSERT' and not new.approved and new.scholar = _caller)
+		or (tg_op = 'UPDATE' and old.offer)
+		or (new.approved and new.scholar = _caller and exists (
+			select from public.review_invitations i
+			where i.submission = new.submission and i.role = new.role and i.scholar = _caller
+				and i.status = 'accepted'
+		)) then
+		return new;
+	end if;
+	raise exception 'People are invited to review this submission, not assigned' using errcode = 'RR075';
+end;
+$$;
+
+alter function public.reviewers_agree () OWNER to "postgres";
+
+revoke
+execute on function public.reviewers_agree ()
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+create trigger reviewers_agree_on_insert
+before insert on public.assignments for each row
+execute function public.reviewers_agree ();
+
+create trigger reviewers_agree_on_approval
+before update of approved on public.assignments for each row when (
+	new.approved
+	and not old.approved
+)
+execute function public.reviewers_agree ();
 
 -- The private columns of these submissions, for whoever can_see_submission_authors admits.
 -- Anyone else gets no row for that submission, and the client reads its absence as "hidden".
@@ -1512,6 +1588,15 @@ begin
 	else
 		new.approved_at := now();
 	end if;
+	-- What someone agreed to lasts as long as the assignment, and only they can say it: no client
+	-- writes these two.
+	if not new.approved then
+		new.confirmed_at := null;
+		new.due_at := null;
+	elsif current_user = 'authenticated' then
+		new.confirmed_at := case when tg_op = 'UPDATE' then old.confirmed_at end;
+		new.due_at := case when tg_op = 'UPDATE' then old.due_at end;
+	end if;
 	return new;
 end;
 $$;
@@ -1529,6 +1614,37 @@ from
 create trigger stamp_assignment_approval
 before insert or update on public.assignments for each row
 execute function public.stamp_assignment_approval ();
+
+-- A volunteer whose offer to review a paper here is approved has as long as the role usually
+-- gives; an invitation names its own date. Named to run after stamp_assignment_approval.
+create or replace function public.stamp_due_date () returns trigger language plpgsql security definer
+set
+	search_path='' as $$
+begin
+	if new.due_at is null and public._invites_reviewers(new.submission) then
+		new.due_at := (
+			select now() + make_interval(days => r.due_days)
+			from public.roles r
+			where r.id = new.role and r.priority > 0
+		);
+	end if;
+	return new;
+end;
+$$;
+
+alter function public.stamp_due_date () OWNER to "postgres";
+
+revoke
+execute on function public.stamp_due_date ()
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+create trigger stamp_due_date
+before insert or update of approved on public.assignments for each row when (new.approved)
+execute function public.stamp_due_date ();
 
 -- _offer_limit: a volunteer's offer limit for a role, and how much of it is used.
 --

@@ -324,6 +324,28 @@ describe('CompensationRequested tiers', () => {
 	});
 });
 
+describe('review invitations', () => {
+	it('say what is asked and by when, and link to the page that has the rest', () => {
+		const { subject, message } = renderEmail(
+			'ReviewInvited',
+			['A paper', 'JoM', 'Reviewer', 'k1', 'January 25, 2027', 'January 4, 2027'],
+			'https://rr.test'
+		);
+		expect(subject).toBe('Can you review "A paper"?');
+		expect(message).toContain('due by January 25, 2027');
+		expect(message).toContain('answer by January 4, 2027');
+		expect(message).toContain(signInUrl('https://rr.test', '/invitation/k1'));
+	});
+	it("tell the editor someone can't without saying who", () => {
+		const { message } = renderEmail(
+			'ReviewInvitationDeclined',
+			['A paper', 'JoM', 'jom', 's1'],
+			'https://rr.test'
+		);
+		expect(message).toContain(signInUrl('https://rr.test', '/venue/jom/submission/s1'));
+	});
+});
+
 describe('co-author notices', () => {
 	const listed = ['A paper', 'JoM', 'jom', 's1', 'Ana'];
 	it('asks for a share only from someone who has one', () => {

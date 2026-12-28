@@ -773,7 +773,10 @@ set
 	search_path='' as $$
 	select min(coalesce(a.approved_at, a.created_at))
 	from public.assignments a
+	join public.roles r on r.id = a.role
 	where a.submission = _submission and a.scholar = (select auth.uid()) and a.approved
+		-- The top role is assigned without being asked.
+		and (a.confirmed_at is not null or r.priority = 0)
 		and not public.is_recused(_submission);
 $$;
 

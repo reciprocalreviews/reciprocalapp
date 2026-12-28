@@ -74,7 +74,7 @@ select throws_ok('select * from public.venue_check_items', '42501', null, 'nor a
 select tests.clear_authentication();
 select pg_temp.paper('First', :'ven', :'stype', :'author', :'coauthor') as paper \gset
 insert into public.conflicts (submissionid, scholarid, reason) values (:'paper', :'recused', 'Friends');
-select tests.create_assignment(:'ven', :'paper', :'reviewer', :'rev', false) as offer \gset
+select tests.create_assignment(:'ven', :'paper', :'reviewer', :'rev', false, true) as offer \gset
 select is((select array_agg(a.scholar) from public.assignments a where a.submission = :'paper' and a.approved), array[:'editor']::uuid[], 'its editor is assigned before the check');
 select tests.authenticate_as(:'editor');
 select throws_ok(format('update public.assignments set approved = true where id = %L', :'offer'), 'RR072', null, 'but a reviewer cannot be');

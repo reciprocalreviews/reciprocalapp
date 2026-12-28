@@ -38,7 +38,7 @@ function submit(title: string) {
 const assign = (scholar: string, paper: string) => {
 	passCheck(paper);
 	sql(
-		`insert into public.assignments (venue, submission, scholar, role, offer, approved) values ('${VENUE.id}', '${paper}', '${scholar}', '${REVIEWER_ROLE}', false, true)`
+		`insert into public.assignments (venue, submission, scholar, role, offer, approved, confirmed_at) values ('${VENUE.id}', '${paper}', '${scholar}', '${REVIEWER_ROLE}', false, true, now())`
 	);
 };
 

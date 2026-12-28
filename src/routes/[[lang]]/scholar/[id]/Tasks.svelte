@@ -1,5 +1,11 @@
 <script lang="ts">
-	import type { CurrencyRow, ExchangeTask, ScholarID, TransactionRow } from '#data/types.js';
+	import type {
+		CurrencyRow,
+		ExchangeTask,
+		PendingInvitation,
+		ScholarID,
+		TransactionRow
+	} from '#data/types.js';
 	import type {
 		AssignmentAwaitingCompensation,
 		AssignmentForApproval,
@@ -16,6 +22,7 @@
 	import Tip from '#lib/components/Tip.svelte';
 	import VenueLink from '#lib/components/VenueLink.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
+	import { showDay } from '#lib/data/invitation.js';
 	import { venuePath } from '#lib/data/venuePath.js';
 	import { goto } from '$app/navigation';
 	import Text from '#lib/locales/Text.svelte';
@@ -31,6 +38,7 @@
 		minting,
 		scholar,
 		tasks,
+		invitations,
 		approvals,
 		compensating
 	}: {
@@ -49,6 +57,8 @@
 		exchangeTasks: ExchangeTask[];
 		scholar: ScholarID;
 		tasks: ScholarTask[] | null;
+		/** Papers they have been invited to review, soonest answer wanted first. */
+		invitations: PendingInvitation[];
 		approvals: AssignmentForApproval[] | null;
 		compensating: AssignmentAwaitingCompensation[] | null;
 	} = $props();
@@ -64,7 +74,7 @@
 
 <Subheader icon={TaskLabel} text={(l) => l.page.scholar.header.tasks}></Subheader>
 
-{#if invitedCommitments.length === 0 && (pending === null || pending.length === 0) && (outgoingPending === null || outgoingPending.length === 0) && exchangeTasks.length === 0 && (tasks === null || tasks.length === 0) && (approvals === null || approvals.length === 0) && (compensating === null || compensating.length === 0)}
+{#if invitedCommitments.length === 0 && invitations.length === 0 && (pending === null || pending.length === 0) && (outgoingPending === null || outgoingPending.length === 0) && exchangeTasks.length === 0 && (tasks === null || tasks.length === 0) && (approvals === null || approvals.length === 0) && (compensating === null || compensating.length === 0)}
 	<Feedback text={(l) => l.page.scholar.feedback.noTasks}></Feedback>
 {:else}
 	<Tip><Text path={(l) => l.view.tasks.tip.tasks} /></Tip>
@@ -93,6 +103,20 @@
 						testid="invitation-decline-{index}"
 						strings={(l) => l.view.tasks.button.decline}
 						action={() => handle(db().acceptRoleInvite(scholar, invite.id, 'declined'))}
+					/>
+				</td>
+			</tr>
+		{/each}
+
+		<!-- Papers they are invited to review, answered on a page that shows the abstract. -->
+		{#each invitations as invitation (invitation.id)}
+			<tr data-testid="review-invitation">
+				<td>{locale().view.tasks.cell.kind.reviewInvitation}</td>
+				<td>
+					<Link to="/invitation/{invitation.id}">{invitation.title}</Link>
+					<Text
+						path={(l) => l.view.tasks.cell.answerBy}
+						inputs={{ date: showDay(invitation.reply_by) }}
 					/>
 				</td>
 			</tr>

@@ -140,7 +140,12 @@ set
 		or public._edits_submission(_submission)
 		or (
 			_audience = 'assigned'
-			and public.isAssigned(_submission)
+			-- Once they have said they have no conflict and will keep it confidential
+			and exists (
+				select from public.assignments a
+				where a.submission = _submission and a.scholar = (select auth.uid())
+					and a.approved and a.confirmed_at is not null
+			)
 			and not public.is_recused(_submission)
 		);
 $$;

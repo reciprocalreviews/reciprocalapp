@@ -373,6 +373,7 @@ schema_paths = [
     "./schemas/submission_files.sql",
     # After submission_people.sql and author_changes.sql, whose helpers it calls.
     "./schemas/editor_checks.sql",
+    "./schemas/review_invitations.sql",
     "./schemas/audit_log.sql",
     "./schemas/reconciliations.sql",
     "./schemas/erasures.sql",

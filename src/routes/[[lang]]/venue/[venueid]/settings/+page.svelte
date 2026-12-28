@@ -8,6 +8,7 @@
 	import Card from '#lib/components/Card.svelte';
 	import Checkbox from '#lib/components/Checkbox.svelte';
 	import CopyButton from '#lib/components/CopyButton.svelte';
+	import EditableProse from '#lib/components/EditableProse.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Note from '#lib/components/Note.svelte';
@@ -24,6 +25,7 @@
 	import Paragraph from '#lib/components/Paragraph.svelte';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import Steps from '#lib/components/Steps.svelte';
+	import Slider from '#lib/components/Slider.svelte';
 	import Subheader from '#lib/components/Subheader.svelte';
 	import Tip from '#lib/components/Tip.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
@@ -487,6 +489,38 @@
 						testid="venue-desk-reject-refund"
 					/>
 				{/if}
+
+				<Subheader
+					sub
+					id="invitations"
+					icon={SettingsLabel}
+					text={(l) => l.view.invitations.header}
+				/>
+				<Tip><Text path={(l) => l.view.invitations.tip} /></Tip>
+				<Slider
+					min={1}
+					max={60}
+					step={1}
+					value={venue.reply_days}
+					strings={(l) => l.view.invitations.replyDays}
+					immediately={false}
+					change={(days) => handle(db().editVenueReplyDays(venue.id, days))}
+					testid="venue-reply-days"
+				/>
+				<EditableProse
+					text={venue.reviewing_policies}
+					strings={(l) => l.view.invitations.policies}
+					under={3}
+					valid={(text) =>
+						text.length <= 20000 ? undefined : (l) => l.view.invitations.policies.invalid}
+					edit={(text) => db().editVenueReviewingPolicies(venue.id, text)}
+					testid="venue-reviewing-policies"
+				>
+					{#snippet empty()}
+						<strong><Text path={(l) => l.view.invitations.policies.label ?? ''} /></strong>:
+						<em><Text path={(l) => l.view.invitations.policies.none} /></em>
+					{/snippet}
+				</EditableProse>
 			{/if}
 
 			<Subheader

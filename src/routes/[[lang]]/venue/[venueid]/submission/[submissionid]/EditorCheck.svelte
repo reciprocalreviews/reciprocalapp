@@ -20,7 +20,8 @@
 		check,
 		items,
 		refund,
-		returnable
+		returnable,
+		invited
 	}: {
 		submission: Pick<SubmissionRow, 'id' | 'stage'>;
 		check: PaperCheck;
@@ -29,6 +30,8 @@
 		refund: DeskRejectRefund;
 		/** Whether it can still go back or be rejected: nobody below its editor is assigned. */
 		returnable: boolean;
+		/** How many people haven't answered an invitation, which returning or rejecting it cancels. */
+		invited: number;
 	} = $props();
 
 	const db = getDB();
@@ -133,6 +136,14 @@
 				goodLetter(text) ? undefined : (l) => l.page.submission.check.letter.invalid}
 			testid="{purpose}-letter"
 		/>
+		{#if invited > 0}
+			<p data-testid="check-cancels">
+				<Text
+					path={(l) => l.page.submission.check.cancels}
+					inputs={{ count: invited.toString() }}
+				/>
+			</p>
+		{/if}
 		{#if purpose === 'reject'}
 			{#if payers.length > 0}
 				<Options

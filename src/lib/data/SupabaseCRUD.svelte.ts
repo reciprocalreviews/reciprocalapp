@@ -46,6 +46,10 @@ import type {
 	PaperFile,
 	PaperFilesStatus,
 	DeskRejectRefund,
+	PaperInvitation,
+	PendingInvitation,
+	ReviewInvitationID,
+	ReviewInvitationStatus,
 	PDFReportSetting,
 	FileKindID,
 	FileKindRow,
@@ -110,6 +114,7 @@ import CRUD, {
 	type MarkSubmissionDoneOutcome,
 	type RejectionOutcome,
 	type RejectionShare,
+	type ReviewInvitation,
 	type MatchAssignmentsResult,
 	type AssignFromListResult,
 	type BulkSubmissionRow,
@@ -273,6 +278,41 @@ function authorshipState(value: unknown): AuthorshipState {
 	}
 }
 
+function isInvitationStatus(value: unknown): value is ReviewInvitationStatus {
+	return ['invited', 'accepted', 'declined', 'conflicted', 'cancelled'].some((v) => v === value);
+}
+
+/** What public.review_invitation returned, or null when it isn't the caller's. */
+function readInvitation(value: unknown): ReviewInvitation | null {
+	const state = stringField(value, 'state');
+	if (!isInvitationStatus(state)) return null;
+	const text = (key: string) => stringField(value, key) ?? '';
+	const authors =
+		typeof value === 'object' && value !== null && 'authors' in value ? value.authors : null;
+	const venue = stringField(value, 'venue_path');
+	const submission = stringField(value, 'submission');
+	return {
+		state,
+		path: venue && submission ? `/venue/${venue}/submission/${submission}` : null,
+		title: text('title'),
+		abstract: text('abstract'),
+		expertise: stringField(value, 'expertise'),
+		venue: text('venue'),
+		policies: text('policies'),
+		role: text('role'),
+		role_description: text('role_description'),
+		reply_by: text('reply_by'),
+		due_at: text('due_at'),
+		pay: numberField(value, 'pay'),
+		shares_pay:
+			typeof value === 'object' &&
+			value !== null &&
+			'shares_pay' in value &&
+			value.shares_pay === true,
+		authors: Array.isArray(authors) ? authors.filter((name) => typeof name === 'string') : null
+	};
+}
+
 /** Read a number field from a jsonb object returned by an RPC, or null if
  * absent or the wrong type. */
 export function numberField(value: unknown, key: string): number | null {
@@ -344,6 +384,14 @@ const PAPER_CHECK_ERRORS: Record<string, keyof Locale['error']> = {
 	RR073: 'EditorPayUnset'
 };
 
+const INVITATION_ERRORS: Record<string, keyof Locale['error']> = {
+	RR070: 'PaperMovedOn',
+	RR076: 'InviteeExcluded',
+	RR077: 'InviteeAlready',
+	RR078: 'DueDateInvalid',
+	RR079: 'InvitationAnswered'
+};
+
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
  * venue's state enforced by a trigger rather than by any one RPC. Mapped once, in
  * `SupabaseCRUD.error`, so every write that can hit the rule reports it, including writes
@@ -363,6 +411,8 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR056: 'SubmissionWithdrawn',
 	/** An editor rejected it, likewise. */
 	RR074: 'SubmissionRejected',
+	/** Reviewers of a paper reviewed here are invited, not assigned. */
+	RR075: 'ReviewersAreInvited',
 	/** A venue needs a web address before it can be activated. */
 	RR016: 'VenueNeedsWebAddress',
 	/** A single mint is at most 20 tokens (MintMaximum). */
@@ -1558,6 +1608,14 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenueDeskRejectRefund(id: VenueID, refund: DeskRejectRefund) {
 		return this.updateVenue(id, { desk_reject_refund: refund }, 'EditVenueHosting');
+	}
+
+	async editVenueReplyDays(id: VenueID, days: number) {
+		return this.updateVenue(id, { reply_days: days }, 'EditVenueHosting');
+	}
+
+	async editVenueReviewingPolicies(id: VenueID, policies: string) {
+		return this.updateVenue(id, { reviewing_policies: policies }, 'EditVenueHosting');
 	}
 
 	async editVenuePDFReports(id: VenueID, reports: PDFReportSetting) {
@@ -2781,6 +2839,10 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editRoleMaxOffers(id: RoleID, max: number | null): Promise<Result> {
 		return this.updateRole(id, { max_offers: max }, 'EditRoleOfferLimit');
+	}
+
+	async editRoleDueDays(id: RoleID, days: number): Promise<Result> {
+		return this.updateRole(id, { due_days: days }, 'EditRoleDueDays');
 	}
 
 	async editRoleVolunteerVisibility(id: RoleID, visibility: VolunteerVisibility): Promise<Result> {
@@ -4869,6 +4931,32 @@ export default class SupabaseCRUD extends CRUD {
 
 		// Notify the assigned
 		let notified: Notification[] | undefined;
+		// On a paper reviewed here there is no other system to look in, but there is something to
+		// confirm before its files open.
+		if (approved && role.priority > 0) {
+			const { data: paper } = await this.client
+				.from('submissions')
+				.select('hosted, title')
+				.eq('id', assignment.submission)
+				.maybeSingle();
+			if (paper?.hosted)
+				return {
+					data: undefined,
+					notified: (
+						await this.emailScholars(
+							[assignment.scholar],
+							'ReviewOfferAccepted',
+							[
+								paper.title,
+								role.name,
+								await this.venuePathOf(assignment.venue),
+								assignment.submission
+							],
+							assignment.venue
+						)
+					).notified
+				};
+		}
 		const scholar = await this.getScholar(approver);
 		if (scholar) {
 			const emailResult = await this.emailScholars(
@@ -5680,6 +5768,73 @@ export default class SupabaseCRUD extends CRUD {
 			'LoadPaperCheck',
 			this.client.rpc('paper_letters', { _submission: submission })
 		);
+	}
+
+	async inviteToReview(
+		submission: SubmissionID,
+		role: RoleID,
+		scholar: ScholarID,
+		due: string
+	): Promise<Result> {
+		const { error } = await this.client.rpc('invite_to_review', {
+			_submission: submission,
+			_role: role,
+			_scholar: scholar,
+			_due_at: due
+		});
+		return error ? rpcError(this, error, 'InviteToReview', INVITATION_ERRORS) : {};
+	}
+
+	async getPaperInvitations(
+		submission: SubmissionID
+	): Promise<ReadResult<PaperInvitation[] | null>> {
+		return this.rows(
+			'LoadInvitations',
+			this.client.rpc('paper_invitations', { _submission: submission })
+		);
+	}
+
+	async cancelInvitation(invitation: ReviewInvitationID): Promise<Result> {
+		const { error } = await this.client.rpc('cancel_invitation', { _invitation: invitation });
+		return error ? rpcError(this, error, 'CancelInvitation', INVITATION_ERRORS) : {};
+	}
+
+	async getReviewInvitation(
+		invitation: ReviewInvitationID
+	): Promise<ReadResult<ReviewInvitation | null>> {
+		const { data, error } = await this.client.rpc('review_invitation', { _invitation: invitation });
+		if (error) return { data: null, ...this.error('LoadInvitations', error) };
+		return { data: readInvitation(data) };
+	}
+
+	async getMyReviewInvitations(): Promise<ReadResult<PendingInvitation[] | null>> {
+		return this.rows('LoadInvitations', this.client.rpc('my_review_invitations'));
+	}
+
+	async answerInvitation(
+		invitation: ReviewInvitationID,
+		answer: 'accepted' | 'declined' | 'conflicted',
+		note: string
+	): Promise<Result<ReviewInvitationStatus>> {
+		const { data, error } = await this.client.rpc('answer_invitation', {
+			_invitation: invitation,
+			_answer: answer,
+			_note: note
+		});
+		return error ? rpcError(this, error, 'AnswerInvitation', INVITATION_ERRORS) : { data };
+	}
+
+	async confirmAssignment(submission: SubmissionID, conflicted: boolean): Promise<Result> {
+		const { error } = await this.client.rpc('confirm_assignment', {
+			_submission: submission,
+			_conflicted: conflicted
+		});
+		return error ? rpcError(this, error, 'ConfirmAssignment', INVITATION_ERRORS) : {};
+	}
+
+	async removeFromPaper(assignment: AssignmentID): Promise<Result> {
+		const { error } = await this.client.rpc('remove_from_paper', { _assignment: assignment });
+		return error ? rpcError(this, error, 'RemoveFromPaper', INVITATION_ERRORS) : {};
 	}
 
 	async tickCheckItem(

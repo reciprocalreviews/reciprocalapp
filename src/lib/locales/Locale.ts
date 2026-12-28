@@ -1265,6 +1265,8 @@ export type LocaleText = {
 				unpaid: string;
 				/** Reviewed here, and no editor has checked it, its authors withdrew it or an editor rejected it. */
 				unchecked: string;
+				/** Reviewed here, where reviewers are invited instead. */
+				invite: string;
 				waiting: string;
 				ready: string;
 				keep: string;
@@ -1308,7 +1310,11 @@ export type LocaleText = {
 			subtitle: string;
 			tip: {
 				newAssignment: string;
+				/** Instead, on a paper reviewed here. */
+				invite: string;
 			};
+			/** To someone whose offer to review was accepted, before its files open to them. */
+			confirm: { text: string; policies: string; agree: ButtonText; conflict: ConfirmButtonText };
 			cell: {
 				proposesToPay: string;
 				paid: string;
@@ -1330,6 +1336,9 @@ export type LocaleText = {
 				/** Under the buttons of any row with an Assign button: assign in the venue's
 				 * reviewing system first, and only once the scholar has agreed. */
 				compensationOnly: string;
+				/** Takes `{date}`. */
+				dueBy: string;
+				answerBy: string;
 			};
 			/** An editor checking a paper before anyone reviews it. */
 			check: {
@@ -1368,6 +1377,8 @@ export type LocaleText = {
 				isPaid: string;
 				/** After the editor's name, when the venue hasn't said what they are paid. */
 				payUnset: string;
+				/** Returning or rejecting it cancels invitations nobody has answered. Takes `{count}`. */
+				cancels: string;
 				noneHavePaid: string;
 				/** Once rejected, what happened to the tokens. */
 				rejected: Record<'returned' | 'waiting' | 'kept' | 'none', string>;
@@ -1558,6 +1569,8 @@ export type LocaleText = {
 				youDisowned: string;
 				/** To an author whose paper was returned. */
 				returned: string;
+				/** After inviting someone. */
+				invited: string;
 				/** On a withdrawn paper: to anyone, then to its editor while it needs closing out. */
 				withdrawn: string;
 				withdrawnToClose: string;
@@ -1655,11 +1668,21 @@ export type LocaleText = {
 				payClaim: ButtonText;
 				/** Opens the reason form for declining a compensation claim. */
 				declineClaim: ButtonText;
+				/** On papers reviewed here, where reviewers are invited and nothing is assigned elsewhere. */
+				invite: ButtonText;
+				cancelInvitation: ConfirmButtonText;
+				removeFromPaper: ConfirmButtonText;
+				acceptOffer: ButtonText;
+				acceptOfferOverCap: ConfirmButtonText;
+				acceptDeclined: ButtonText;
+				assignHere: ButtonText;
+				assignHereOverCap: ConfirmButtonText;
 			};
 			field: {
 				externalID: NotedTextFieldText;
 				previousID: NotedTextFieldText;
 				newAssignment: TextFieldText & { invalid: string };
+				due: TextFieldText & { invalid: string };
 				declineReason: TextFieldText & { invalid: string };
 				note: TextFieldText;
 			};
@@ -1677,6 +1700,16 @@ export type LocaleText = {
 				/** Someone asking to be paid for work nobody seated them on. */
 				claim: string;
 				declined: string;
+				/** Someone invited to review it, by their answer. */
+				invited: string;
+				cantReview: string;
+				conflicted: string;
+				/** Their offer was accepted, and they haven't said they have no conflict. */
+				unconfirmed: string;
+				/** Assigned, and the due date has passed. */
+				pastDue: string;
+				/** Invited, and the date to answer by has passed. They still can. */
+				noAnswer: string;
 				/** Beside the submission's status when its editor has closed volunteering for it. */
 				offersClosed: string;
 				/** Its authors took it out of review. */
@@ -2826,6 +2859,46 @@ export type LocaleText = {
 			login: string;
 		};
 		/** What someone listed on a paper by name and address sees from the link they were emailed. */
+		/** Someone's invitation to review a paper reviewed here. */
+		invitation: {
+			title: string;
+			/** To someone signed out, who is shown nothing about the paper. */
+			signIn: string;
+			/** Takes `{venue}` and `{role}`. */
+			asked: string;
+			/** Takes `{date}`. */
+			due: string;
+			reply: string;
+			/** Takes `{amount}`, a token chip. */
+			pay: string;
+			payShared: string;
+			header: {
+				abstract: string;
+				authors: string;
+				expertise: string;
+				policies: string;
+				answer: string;
+			};
+			/** What accepting says. */
+			terms: string;
+			field: { note: NotedTextFieldText };
+			button: {
+				signIn: ButtonText;
+				accept: ButtonText;
+				decline: ConfirmButtonText;
+				conflict: ConfirmButtonText;
+			};
+			feedback: {
+				accepted: string;
+				declined: string;
+				conflicted: string;
+				cancelled: string;
+				/** Not theirs, or not there. */
+				missing: string;
+			};
+			/** To the paper, once accepted. */
+			open: string;
+		};
 		authorship: {
 			title: string;
 			/** In place of a submitter with no name. */
@@ -3110,6 +3183,13 @@ export type LocaleText = {
 				size: TextFieldText & { invalid: string };
 			};
 			button: { add: ButtonText; up: ButtonText; down: ButtonText; delete: ConfirmButtonText };
+		};
+		/** Settings for inviting reviewers at a venue that reviews here. */
+		invitations: {
+			header: string;
+			tip: string;
+			replyDays: SliderText;
+			policies: TextFieldText & { invalid: string; none: string };
 		};
 		checkItems: {
 			/** What authors get back for a paper rejected without review. The option labels are also
@@ -3486,6 +3566,7 @@ export type LocaleText = {
 				desiredAssignments: SliderText;
 				/** The most submissions each volunteer may volunteer for in the role. */
 				maxOffers: SliderText;
+				dueDays: SliderText;
 			};
 			options: {
 				approver: OptionsText;
@@ -3554,6 +3635,8 @@ export type LocaleText = {
 			cell: {
 				kind: {
 					invitation: string;
+					/** Followed by a link to it. */
+					reviewInvitation: string;
 					transaction: string;
 					pendingAssignment: string;
 					/** Completed work whose compensation awaits this approver. */
@@ -3573,6 +3656,8 @@ export type LocaleText = {
 					/** Every seated reviewer is settled, so it can be marked done. */
 					ready: string;
 				};
+				/** After an invitation to review. Takes `{date}`. */
+				answerBy: string;
 				pendingTransactionsAfter: string;
 				/** After a link naming a proposed exchange rate. */
 				exchangeAfter: string;
@@ -3858,6 +3943,23 @@ export type LocaleText = {
 		SendBack: string;
 		/** RR050: a co-author saved corrections since this page read them. */
 		CorrectionsChanged: string;
+		EditRoleDueDays: string;
+		LoadInvitations: string;
+		InviteToReview: string;
+		CancelInvitation: string;
+		AnswerInvitation: string;
+		ConfirmAssignment: string;
+		RemoveFromPaper: string;
+		/** RR075: on a paper reviewed here, reviewers are invited. */
+		ReviewersAreInvited: string;
+		/** RR076: an author or someone with a conflict, without saying which. */
+		InviteeExcluded: string;
+		/** RR077 */
+		InviteeAlready: string;
+		/** RR078 */
+		DueDateInvalid: string;
+		/** RR079 */
+		InvitationAnswered: string;
 		/** RR070: the paper is at another stage than the page showed. */
 		PaperMovedOn: string;
 		/** RR071: someone is assigned to review it, so it can't be returned. */

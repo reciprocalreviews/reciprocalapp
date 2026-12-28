@@ -24,6 +24,7 @@
 		rates,
 		exchangeTasks,
 		tasks,
+		invitations,
 		approvals,
 		compensating,
 		notifications,
@@ -98,6 +99,7 @@
 		{exchangeTasks}
 		{giftVenues}
 		{tasks}
+		{invitations}
 		{approvals}
 		{compensating}
 		{notifications}

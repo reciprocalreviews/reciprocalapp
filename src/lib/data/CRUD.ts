@@ -57,6 +57,10 @@ import {
 	type PaperFile,
 	type PaperFilesStatus,
 	type DeskRejectRefund,
+	type PaperInvitation,
+	type PendingInvitation,
+	type ReviewInvitationID,
+	type ReviewInvitationStatus,
 	type PDFReportSetting,
 	type CheckItemID,
 	type CheckItemRow,
@@ -339,6 +343,7 @@ export type ListAssignmentVerdict =
 	| 'held'
 	| 'unpaid'
 	| 'unchecked'
+	| 'invite'
 	| 'waiting'
 	| 'ready'
 	| 'keep'
@@ -459,6 +464,30 @@ export type AuthorshipInvitation = {
 	/** The name they were listed under */
 	name: string | null;
 	submitter: string | null;
+};
+
+/** What an invitation to review says to the person invited. Once it isn't open, only `state` and,
+ * if they accepted, `path`. */
+export type ReviewInvitation = {
+	state: ReviewInvitationStatus;
+	/** To the paper, once accepted */
+	path: string | null;
+	title: string;
+	abstract: string;
+	expertise: string | null;
+	venue: string;
+	/** Markdown, or empty when the venue has written none */
+	policies: string;
+	role: string;
+	role_description: string;
+	reply_by: string;
+	due_at: string;
+	/** In tokens. Null when the venue pays nobody or hasn't said. */
+	pay: number | null;
+	/** Whether those in this role share that pay */
+	shares_pay: boolean;
+	/** Null when the role isn't told who they are */
+	authors: string[] | null;
 };
 
 export type BulkSubmissionVerdict =
@@ -846,6 +875,10 @@ export default abstract class CRUD {
 	abstract editVenuePDFReports(id: VenueID, reports: PDFReportSetting): Promise<Result>;
 	/** What authors get back when a paper is rejected without review, unless its editor says otherwise. */
 	abstract editVenueDeskRejectRefund(id: VenueID, refund: DeskRejectRefund): Promise<Result>;
+	/** How many days people have to answer an invitation to review. */
+	abstract editVenueReplyDays(id: VenueID, days: number): Promise<Result>;
+	/** What reviewers agree to, in Markdown. */
+	abstract editVenueReviewingPolicies(id: VenueID, policies: string): Promise<Result>;
 	/** Whether review of a hosted paper waits until every author has paid. */
 	abstract editVenueReviewWaitsForPayment(id: VenueID, waits: boolean): Promise<Result>;
 	abstract editVenueTransactionReminderFrequency(id: VenueID, days: number): Promise<Result>;
@@ -862,6 +895,8 @@ export default abstract class CRUD {
 	abstract editRoleDesiredAssignments(id: RoleID, desired: number): Promise<Result>;
 	/** The most submissions each volunteer may volunteer for in this role, or null for no limit. */
 	abstract editRoleMaxOffers(id: RoleID, max: number | null): Promise<Result>;
+	/** How many days someone in this role usually has to review a paper reviewed here. */
+	abstract editRoleDueDays(id: RoleID, days: number): Promise<Result>;
 	/** Who may see this role's volunteers. Inert while the role is invite-only or at
 	 * priority 0 — see the volunteers SELECT policy for why those are exempt. */
 	abstract editRoleVolunteerVisibility(
@@ -1498,6 +1533,35 @@ export default abstract class CRUD {
 	abstract getPaperCheck(submission: SubmissionID): Promise<ReadResult<PaperCheck | null>>;
 	/** The letters its editors sent its authors, latest first. */
 	abstract getPaperLetters(submission: SubmissionID): Promise<ReadResult<PaperLetter[] | null>>;
+	/** Ask someone to take a role on a paper reviewed here, due on this date. */
+	abstract inviteToReview(
+		submission: SubmissionID,
+		role: RoleID,
+		scholar: ScholarID,
+		due: string
+	): Promise<Result>;
+	/** Who has been asked to review a paper and hasn't accepted. Empty for anyone who can't ask. */
+	abstract getPaperInvitations(
+		submission: SubmissionID
+	): Promise<ReadResult<PaperInvitation[] | null>>;
+	abstract cancelInvitation(invitation: ReviewInvitationID): Promise<Result>;
+	/** What an invitation says, or null when it isn't the viewer's. Changes nothing. */
+	abstract getReviewInvitation(
+		invitation: ReviewInvitationID
+	): Promise<ReadResult<ReviewInvitation | null>>;
+	/** The invitations waiting for the viewer's answer. */
+	abstract getMyReviewInvitations(): Promise<ReadResult<PendingInvitation[] | null>>;
+	/** Answer an invitation. Returns what it is now, which is unchanged if it was already closed. */
+	abstract answerInvitation(
+		invitation: ReviewInvitationID,
+		answer: 'accepted' | 'declined' | 'conflicted',
+		note: string
+	): Promise<Result<ReviewInvitationStatus>>;
+	/** Say that the viewer, whose offer to review was approved, has no conflict with the paper, which
+	 * opens its files to them, or that they have one, which takes them off it. */
+	abstract confirmAssignment(submission: SubmissionID, conflicted: boolean): Promise<Result>;
+	/** Take someone off a paper reviewed here. */
+	abstract removeFromPaper(assignment: AssignmentID): Promise<Result>;
 	abstract tickCheckItem(
 		submission: SubmissionID,
 		item: CheckItemID,
