@@ -16,7 +16,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { seedSQL } from './notificationSeeds';
 import en from '../../static/locales/en.json';
-import { PUBLIC_PREFIXES } from '../lib/auth/requiresAuth';
+import { PUBLIC_PREFIXES, requiresAuth } from '../lib/auth/requiresAuth';
 
 describe('renderEmail', () => {
 	it('escapes markup in argument values', () => {
@@ -334,6 +334,29 @@ describe('review invitations', () => {
 		expect(subject).toBe('Can you review "A paper"?');
 		expect(message).toContain('due by January 25, 2027');
 		expect(message).toContain('answer by January 4, 2027');
+		expect(message).toContain(signInUrl('https://rr.test', '/invitation/k1'));
+	});
+	it('reach someone without an account through the link itself, in reminders too', () => {
+		const url = `https://rr.test/invitation/${'a1'.repeat(32)}`;
+		expect(requiresAuth(new URL(url).pathname)).toBe(false);
+		expect(requiresAuth('/invitation/k1')).toBe(true);
+		for (const event of ['ReviewInvitedByEmail', 'ReviewReminderByEmail'] as const) {
+			const { subject, message } = renderEmail(
+				event,
+				['See https://evil.example', 'JoM', 'Reviewer', url, 'January 25, 2027', 'January 4, 2027'],
+				'https://rr.test'
+			);
+			expect(subject + message).not.toMatch(/\$\d/);
+			expect(message).toContain(`<rr-button href="${url}">`);
+			expect(message).not.toContain('https://evil.example');
+			expect(message).toContain('answer by January 4, 2027');
+			expect(message).toContain('without an account');
+		}
+		const { message } = renderEmail(
+			'ReviewReminder',
+			['A paper', 'JoM', 'Reviewer', 'k1', 'January 25, 2027', 'January 4, 2027'],
+			'https://rr.test'
+		);
 		expect(message).toContain(signInUrl('https://rr.test', '/invitation/k1'));
 	});
 	it("tell the editor someone can't without saying who", () => {

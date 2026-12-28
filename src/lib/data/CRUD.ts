@@ -219,7 +219,13 @@ export type RoleAnswers = { expertise: string; papers: number };
  * scholar has in a role at a venue, or, when `role` is null, in every other venue
  * (editor seats excluded). Counts are true ones, not limited by what the viewer may
  * see; only the venue's admins and approvers get any rows. */
-export type AssignmentLoad = { scholar: ScholarID; role: RoleID | null; count: number };
+export type AssignmentLoad = {
+	scholar: ScholarID;
+	role: RoleID | null;
+	count: number;
+	/** Invitations to review that they haven't answered, at this venue only. */
+	invited: number;
+};
 
 /** How many approved assignments a scholar has completed at a venue, in any role. Only
  * the venue's admins and approvers get any rows; see completed_counts. */
@@ -469,9 +475,13 @@ export type AuthorshipInvitation = {
 /** What an invitation to review says to the person invited. Once it isn't open, only `state` and,
  * if they accepted, `path`. */
 export type ReviewInvitation = {
-	state: ReviewInvitationStatus;
-	/** To the paper, once accepted */
+	/** `invalid` and `already` are only of an emailed link: one we don't know, and one that someone
+	 * already on the paper tried to accept. */
+	state: ReviewInvitationStatus | 'invalid' | 'already';
+	/** To the paper, for the account that accepted */
 	path: string | null;
+	/** Who an emailed link was sent to */
+	name: string | null;
 	title: string;
 	abstract: string;
 	expertise: string | null;
@@ -1541,6 +1551,16 @@ export default abstract class CRUD {
 		due: string
 	): Promise<Result>;
 	/** Who has been asked to review a paper and hasn't accepted. Empty for anyone who can't ask. */
+	/** Invite someone without an account. If the address turns out to be an account's, it is invited. */
+	abstract inviteByEmail(
+		submission: SubmissionID,
+		role: RoleID,
+		name: string,
+		email: string,
+		due: string
+	): Promise<Result>;
+	/** Email someone without an account another link. */
+	abstract inviteAgain(invitation: ReviewInvitationID): Promise<Result>;
 	abstract getPaperInvitations(
 		submission: SubmissionID
 	): Promise<ReadResult<PaperInvitation[] | null>>;
@@ -1549,6 +1569,14 @@ export default abstract class CRUD {
 	abstract getReviewInvitation(
 		invitation: ReviewInvitationID
 	): Promise<ReadResult<ReviewInvitation | null>>;
+	/** What an emailed invitation's link says. Changes nothing, and needs no account. */
+	abstract getEmailedInvitation(token: string): Promise<ReadResult<ReviewInvitation | null>>;
+	/** Answer from an emailed link. Only accepting needs an account. Returns what it is now. */
+	abstract answerEmailedInvitation(
+		token: string,
+		answer: 'accepted' | 'declined' | 'conflicted',
+		note: string
+	): Promise<Result<ReviewInvitation>>;
 	/** The invitations waiting for the viewer's answer. */
 	abstract getMyReviewInvitations(): Promise<ReadResult<PendingInvitation[] | null>>;
 	/** Answer an invitation. Returns what it is now, which is unchanged if it was already closed. */

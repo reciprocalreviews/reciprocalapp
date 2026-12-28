@@ -82,8 +82,21 @@ export type PaperLetter = Omit<
 > & { writer: ScholarID | null };
 export type ReviewInvitationStatus = Database['public']['Enums']['review_invitation_status'];
 /** Someone asked to review a paper, as whoever assigns that role sees it. */
-export type PaperInvitation =
-	Database['public']['Functions']['paper_invitations']['Returns'][number];
+type PaperInvitationRow = Database['public']['Functions']['paper_invitations']['Returns'][number];
+/** To an account, or to a name and address, one of `scholar` and `email` being null. One accepted
+ * from an emailed link has a `scholar` and the `name` it was sent to. */
+export type PaperInvitation = Omit<
+	PaperInvitationRow,
+	'scholar' | 'email' | 'reminded_at' | 'delivery'
+> & {
+	scholar: ScholarID | null;
+	/** Empty when an account was invited */
+	name: string;
+	email: string | null;
+	reminded_at: string | null;
+	/** Whether the latest email to the address arrived */
+	delivery: string | null;
+};
 export type ReviewInvitationID = PaperInvitation['id'];
 /** An invitation waiting for the viewer's answer. */
 export type PendingInvitation =

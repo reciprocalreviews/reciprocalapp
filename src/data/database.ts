@@ -631,16 +631,42 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"review_invitations": {
+                },"review_invitation_links": {
                   Row: {
-                    "answered_at": string | null,"created_at": string,"due_at": string,"id": string,"inviter": string | null,"note": string,"reply_by": string,"role": string,"scholar": string,"status": Database["public"]['Enums']["review_invitation_status"],"submission": string
+                    "created_at": string,"email_id": string | null,"id": string,"invitation": string,"token_hash": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"created_at"?: string,"due_at": string,"id"?: string,"inviter"?: string | null,"note"?: string,"reply_by": string,"role": string,"scholar": string,"status"?: Database["public"]['Enums']["review_invitation_status"],"submission": string
+                    "created_at"?: string,"email_id"?: string | null,"id"?: string,"invitation": string,"token_hash": string
                   }
                   Update: {
-                    "answered_at"?: string | null,"created_at"?: string,"due_at"?: string,"id"?: string,"inviter"?: string | null,"note"?: string,"reply_by"?: string,"role"?: string,"scholar"?: string,"status"?: Database["public"]['Enums']["review_invitation_status"],"submission"?: string
+                    "created_at"?: string,"email_id"?: string | null,"id"?: string,"invitation"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_invitation_links_email_id_fkey"
+      columns: ["email_id"]
+isOneToOne: false
+      referencedRelation: "emails"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_invitation_links_invitation_fkey"
+      columns: ["invitation"]
+isOneToOne: false
+      referencedRelation: "review_invitations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_invitations": {
+                  Row: {
+                    "answered_at": string | null,"created_at": string,"due_at": string,"email": string | null,"id": string,"inviter": string | null,"name": string,"note": string,"reminded_at": string | null,"reply_by": string,"role": string,"scholar": string | null,"status": Database["public"]['Enums']["review_invitation_status"],"submission": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"created_at"?: string,"due_at": string,"email"?: string | null,"id"?: string,"inviter"?: string | null,"name"?: string,"note"?: string,"reminded_at"?: string | null,"reply_by": string,"role": string,"scholar"?: string | null,"status"?: Database["public"]['Enums']["review_invitation_status"],"submission": string
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"created_at"?: string,"due_at"?: string,"email"?: string | null,"id"?: string,"inviter"?: string | null,"name"?: string,"note"?: string,"reminded_at"?: string | null,"reply_by"?: string,"role"?: string,"scholar"?: string | null,"status"?: Database["public"]['Enums']["review_invitation_status"],"submission"?: string
                   }
                   Relationships: [
                     {
@@ -1395,6 +1421,9 @@ isOneToOne: false
 "_check_complete":
 { Args: { "_answers": Json,"_draft": string,"_submission": string,"_venue": string }; Returns: undefined
                            },
+"_check_inviting":
+{ Args: { "_due_at": string,"_role": string,"_submission": string }; Returns: undefined
+                           },
 "_checked_authors":
 { Args: { "_people": Json,"_submission": string }; Returns: Json
                            },
@@ -1408,6 +1437,9 @@ isOneToOne: false
                            },
 "_edits_submission":
 { Args: { "_submission": string }; Returns: boolean
+                           },
+"_emailed_invitation":
+{ Args: { "_token": string }; Returns: string
                            },
 "_enroll_volunteer":
 { Args: { "_caller": string,"_volunteer": string }; Returns: undefined
@@ -1432,6 +1464,9 @@ isOneToOne: false
                            },
 "_has_pdf":
 { Args: { "_draft": string,"_kind": string,"_submission": string }; Returns: boolean
+                           },
+"_invitation_says":
+{ Args: { "_invitation": string }; Returns: Json
                            },
 "_invite_author":
 { Args: { "_person": string }; Returns: undefined
@@ -1493,8 +1528,14 @@ isOneToOne: false
 "_propose_exchange":
 { Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_kind": Database["public"]['Enums']["exchange_kind"],"_note": string,"_to": string }; Returns: Json
                            },
+"_record_answer":
+{ Args: { "_invitation": string,"_note": string,"_scholar": string,"_status": Database["public"]['Enums']["review_invitation_status"] }; Returns: undefined
+                           },
 "_refund_authors":
 { Args: { "_by": string,"_keep": number,"_pay": boolean,"_purpose": string,"_reason": string,"_submission": string }; Returns: Json
+                           },
+"_reply_by":
+{ Args: { "_submission": string }; Returns: string
                            },
 "_require_live_currency":
 { Args: { "_currency": string }; Returns: undefined
@@ -1540,6 +1581,9 @@ isOneToOne: false
 "_without_contact":
 { Args: { "_email": string,"_people": Json,"_scholar": string }; Returns: Json
                            },
+"_write_to_invitee":
+{ Args: { "_event": string,"_invitation": string }; Returns: boolean
+                           },
 "accept_authorship":
 { Args: { "_token": string }; Returns: Json
                            },
@@ -1563,6 +1607,9 @@ isOneToOne: false
 "allow_new_files":
 { Args: { "_allow": boolean,"_submission": string }; Returns: undefined
                            },
+"answer_emailed_invitation":
+{ Args: { "_answer": Database["public"]['Enums']["review_invitation_status"],"_note": string,"_token": string }; Returns: Json
+                           },
 "answer_invitation":
 { Args: { "_answer": Database["public"]['Enums']["review_invitation_status"],"_invitation": string,"_note": string }; Returns: Database["public"]['Enums']["review_invitation_status"]
                            },
@@ -1583,7 +1630,7 @@ isOneToOne: false
                            },
 "assignment_loads":
 { Args: { "_scholars": (string)[],"_venue": string }; Returns: {
-              "count": number,"role": string,"scholar": string
+              "count": number,"invited": number,"role": string,"scholar": string
             }[]
                            },
 "author_changes_for":
@@ -1765,6 +1812,9 @@ isOneToOne: false
               "acknowledged": boolean,"alternative": boolean,"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"original_name": string,"ready_at": string,"size": number
             }[]
                            },
+"emailed_invitation":
+{ Args: { "_token": string }; Returns: Json
+                           },
 "end_exchange":
 { Args: { "_exchange": string,"_reason": string }; Returns: undefined
                            },
@@ -1799,8 +1849,14 @@ isOneToOne: false
 "forget_scholar":
 { Args: { "_scholar": string }; Returns: Json
                            },
+"invite_again":
+{ Args: { "_invitation": string }; Returns: undefined
+                           },
 "invite_author":
 { Args: { "_person": string }; Returns: undefined
+                           },
+"invite_by_email":
+{ Args: { "_due_at": string,"_email": string,"_name": string,"_role": string,"_submission": string }; Returns: string
                            },
 "invite_to_review":
 { Args: { "_due_at": string,"_role": string,"_scholar": string,"_submission": string }; Returns: string
@@ -1919,7 +1975,7 @@ isOneToOne: false
                            },
 "paper_invitations":
 { Args: { "_submission": string }; Returns: {
-              "created_at": string,"due_at": string,"id": string,"note": string,"reply_by": string,"role": string,"scholar": string,"status": Database["public"]['Enums']["review_invitation_status"]
+              "created_at": string,"delivery": string,"due_at": string,"email": string,"id": string,"name": string,"note": string,"reminded_at": string,"reply_by": string,"role": string,"scholar": string,"status": Database["public"]['Enums']["review_invitation_status"]
             }[]
                            },
 "paper_letters":

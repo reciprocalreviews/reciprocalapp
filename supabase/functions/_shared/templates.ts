@@ -494,6 +494,41 @@ export const Emails = {
 			'This invitation is confidential.'
 		]
 	},
+	// The same to someone without an account, whose link is $4. They may never have heard of us.
+	ReviewInvitedByEmail: {
+		subject: 'Can you review "$1"?',
+		paragraphs: [
+			'$2 invites you to take part in the review of "$1" as $3. It reviews papers on Reciprocal Reviews, where scholars review for each other.',
+			"Your part would be due by $5. Please answer by $6, even if it's no, so the editors can ask someone else.",
+			'<rr-button href="$4">Read the abstract and answer</rr-button>',
+			"You can decline without an account. To accept, you'll sign in with your ORCID iD.",
+			"This invitation is confidential, and its link is for you, so please don't forward it."
+		],
+		// Trusted because public._write_to_invitee builds it, like AuthorInvited's; public.queue_email
+		// refuses all of them.
+		urlArgs: [4]
+	},
+	// Once, before an answer is wanted. The same arguments as the invitations.
+	ReviewReminder: {
+		subject: 'Reminder: can you review "$1"?',
+		paragraphs: [
+			'$2 invited you to take part in the review of "$1" as $3, and hasn\'t heard from you.',
+			"Please answer by $6, even if it's no, so the editors can ask someone else.",
+			'<rr-button href="{origin}/invitation/$4">Read the abstract and answer</rr-button>',
+			'This invitation is confidential.'
+		]
+	},
+	ReviewReminderByEmail: {
+		subject: 'Reminder: can you review "$1"?',
+		paragraphs: [
+			'$2 invited you to take part in the review of "$1" as $3, and hasn\'t heard from you.',
+			"Please answer by $6, even if it's no, so the editors can ask someone else.",
+			'<rr-button href="$4">Read the abstract and answer</rr-button>',
+			"You can decline without an account. To accept, you'll sign in with your ORCID iD.",
+			"This invitation is confidential, and its link is for you, so please don't forward it."
+		],
+		urlArgs: [4]
+	},
 	// To whoever asked, or handles the paper. $1 title, $2 venue title, $3 venue path, $4
 	// submission id. Neither says who: the page does, to those who may know.
 	ReviewInvitationAccepted: {
@@ -1968,6 +2003,10 @@ export const PUBLIC_PATHS = [
 	'/authorship'
 ];
 
+/** An invitation to review by an emailed link, which its reader can decline without an account.
+ * An invitation to an account has the same address with an id in it, and does need one. */
+const EMAILED_INVITATION = /^\/invitation\/[0-9a-f]{64}$/;
+
 /**
  * Send every button that leads into the application through sign-in (#191). Nearly every page
  * an email points at -- a submission, a venue's transactions, the reader's own profile with the
@@ -1981,7 +2020,10 @@ function throughSignIn(message: string, base: string): string {
 		if (!href.startsWith(`${base}/`)) return button;
 		const path = href.slice(base.length);
 		const bare = path.replace(/[?#].*$/, '');
-		if (PUBLIC_PATHS.some((prefix) => bare === prefix || bare.startsWith(`${prefix}/`)))
+		if (
+			EMAILED_INVITATION.test(bare) ||
+			PUBLIC_PATHS.some((prefix) => bare === prefix || bare.startsWith(`${prefix}/`))
+		)
 			return button;
 		return `<rr-button href="${signInUrl(base, path)}">`;
 	});

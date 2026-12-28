@@ -75,7 +75,12 @@ export const load: PageLoad = async ({ parent, params }) => {
 
 	// Names of scholars assigned or invited, for stable sorting by family name.
 	const assignmentScholarIDs = Array.from(
-		new Set([...(assignments ?? []), ...invitations].map((a) => a.scholar))
+		new Set(
+			[...(assignments ?? []), ...invitations]
+				.map((a) => a.scholar)
+				// Someone invited by address has no account.
+				.filter((id) => id !== null)
+		)
 	);
 
 	// Wave 2: what needs the submission row, its roles, or its assignments.

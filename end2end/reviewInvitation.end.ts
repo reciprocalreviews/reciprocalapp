@@ -48,6 +48,23 @@ const invite = (paper: string, scholar: string) =>
 		`select public.invite_to_review('${paper}', '${REVIEWER_ROLE}', '${scholar}', now() + interval '20 days')`
 	);
 
+/** Invite someone by address as the editor, and return the path their email links to. Emails are
+ * readable by nobody, so the link is read as the database. */
+function inviteByEmail(paper: string, name: string, email: string): string {
+	asScholar(
+		EDITOR.id,
+		`select public.invite_by_email('${paper}', '${REVIEWER_ROLE}', '${name}', '${email}', now() + interval '20 days')`
+	);
+	return emailedLink(email);
+}
+
+const emailedLink = (email: string, event = 'ReviewInvitedByEmail') =>
+	new URL(
+		sql(
+			`select args->>3 from public.emails where event = '${event}' and email = '${email}' order by time_sent desc limit 1`
+		)
+	).pathname;
+
 const pass = (paper: string) => asScholar(EDITOR.id, `select public.pass_check('${paper}')`);
 
 async function open(page: Page, email: string, path: string) {
@@ -266,6 +283,115 @@ test.describe.serial('inviting reviewers', () => {
 		await expect(reviewer.getByTestId('past-due')).toBeVisible();
 		// Being late closes nothing.
 		await expect(reviewer.getByTestId('paper-file-0')).toBeVisible();
+	});
+
+	test('someone without an account is invited by name, and declines without one', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		const paper = submit('Asked by email');
+		pass(paper);
+		await open(page, EDITOR.email, at(paper));
+		await page.getByTestId('new-assignment-role').selectOption({ label: 'Reviewer' });
+		await page.getByTestId('new-assignment-scholar').fill('una@else.example');
+		await page.getByTestId('new-assignment-scholar').blur();
+		await expect(page.getByTestId('invite-by-email')).toContainText('una@else.example');
+		await expect(page.getByTestId('invite-reviewer')).toBeDisabled();
+		await page.getByTestId('invite-name').fill('Una Known');
+		await page.getByTestId('invite-reviewer').click();
+		const invitee = page.getByTestId('invitee');
+		await expect(invitee).toContainText('Una Known');
+		await expect(invitee).toContainText('una@else.example');
+		await expect(invitee).toContainText('no account');
+		await expect(page.getByTestId('invite-name')).toHaveCount(0);
+
+		// A second link a while later, and both work.
+		const first = emailedLink('una@else.example');
+		sql(`update public.review_invitation_links set created_at = now() - interval '1 hour'`);
+		await page.getByTestId('invite-again').click();
+		await expect.poll(() => emailedLink('una@else.example')).not.toBe(first);
+
+		const una = await (await browser.newContext()).newPage();
+		await una.goto(first);
+		await una.waitForLoadState('networkidle');
+		await expect(una.getByTestId('invitation-abstract')).toHaveText('We studied invitations.');
+		await expect(una.getByTestId('invitation-policies')).toHaveText(POLICY);
+		await expect(una.getByTestId('invitation-authors')).toHaveCount(0);
+		await expect(una.getByTestId('invitation-accept')).toHaveCount(0);
+		await una.getByTestId('invitation-sign-in').click();
+		await expect(una).toHaveURL(new RegExp(`next=.*${first.split('/').at(-1)}`));
+		await una.goto(emailedLink('una@else.example'));
+		await una.waitForLoadState('networkidle');
+		await una.getByTestId('invitation-note').fill('Ask my colleague.');
+		await una.getByTestId('invitation-decline').click();
+		await una.getByRole('button', { name: 'Decline this invitation?' }).click();
+		await expect(una.getByTestId('invitation-declined')).toBeVisible();
+		await una.goto(first);
+		await expect(una.getByTestId('invitation-declined')).toBeVisible();
+
+		await page.reload();
+		await expect(invitee).toHaveAttribute('data-status', 'declined');
+		await expect(page.getByTestId('invitee-note')).toHaveText('Ask my colleague.');
+	});
+
+	test('someone accepts an emailed link with their account, and an author who has one cannot', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		const paper = submit('Forwarded');
+		pass(paper);
+		const mine = inviteByEmail(paper, 'Rev Iewer', 'rev@else.example');
+		await open(page, REVIEWER.email, mine);
+		// Whose account it will be is said first, since the link may have been forwarded.
+		await expect(page.getByTestId('invitation-account')).toContainText('Rev Iewer');
+		await expect(page.getByTestId('invitation-account')).toContainText(REVIEWER.name);
+		await page.getByTestId('invitation-accept').click();
+		await expect(page.getByTestId('invitation-accepted')).toBeVisible();
+		await page.getByRole('link', { name: 'Open the paper' }).click();
+		await expect(page.getByTestId('paper-file-0')).toBeVisible();
+
+		const theirs = inviteByEmail(paper, 'For Warded', 'for@else.example');
+		const coauthor = await (await browser.newContext()).newPage();
+		await open(coauthor, COAUTHOR.email, theirs);
+		await coauthor.getByTestId('invitation-accept').click();
+		await expect(coauthor.getByTestId('invitation-conflicted')).toBeVisible();
+
+		const editor = await (await browser.newContext()).newPage();
+		await open(editor, EDITOR.email, at(paper));
+		await expect(editor.getByTestId('invited-as')).toHaveText('invited as Rev Iewer');
+		await expect(editor.locator('[data-status=conflicted]')).toContainText('For Warded');
+		await expect(editor.locator('[data-status=conflicted]')).not.toContainText(COAUTHOR.name);
+
+		// Someone else with the used link is told only that it was used.
+		const other = await (await browser.newContext()).newPage();
+		await other.goto(mine);
+		await expect(other.getByTestId('invitation-taken')).toBeVisible();
+		await other.goto(`/invitation/${'0'.repeat(64)}`);
+		await expect(other.getByTestId('invitation-invalid')).toBeVisible();
+	});
+
+	test('people are reminded once, and the editor sees when', async ({ page }) => {
+		const paper = submit('Remind me');
+		pass(paper);
+		invite(paper, REVIEWER.id);
+		inviteByEmail(paper, 'Una Known', 'una@else.example');
+		sql(
+			`update public.review_invitations set created_at = now() - interval '9 days', reply_by = now() + interval '1 day' where submission = '${paper}'`
+		);
+		sql(`select private.remind_invitees()`);
+		sql(`select private.remind_invitees()`);
+		expect(
+			sql(
+				`select count(*) from public.emails where event like 'ReviewReminder%' and args->>0 = 'Remind me'`
+			)
+		).toBe('2');
+		await open(page, EDITOR.email, at(paper));
+		await expect(page.getByTestId('reminded')).toHaveCount(2);
+		await page.context().clearCookies();
+		await page.goto(emailedLink('una@else.example', 'ReviewReminderByEmail'));
+		await expect(page.getByTestId('invitation-abstract')).toBeVisible();
 	});
 
 	test('a volunteer whose offer is accepted confirms before opening files', async ({

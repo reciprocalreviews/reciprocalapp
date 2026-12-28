@@ -54,7 +54,8 @@ select
 --
 -- The rest are deliberate product decisions: verify_email, authorship_invitation and
 -- decline_authorship are followed from a link in an email by someone who has not signed
--- in, and may never have an account; each takes that link's secret. currency_holder_counts
+-- in, and may never have an account; each takes that link's secret. So are emailed_invitation
+-- and answer_emailed_invitation, to someone invited to review by address. currency_holder_counts
 -- and venue_volunteer_counts return only aggregates -- total supply and holder
 -- COUNTS, a role's volunteer COUNT, never a balance and never a name -- which
 -- DESIGN.md holds should be public ("the oversight on supply is the public
@@ -79,6 +80,8 @@ values
 	('verify_email'),
 	('authorship_invitation'),
 	('decline_authorship'),
+	('emailed_invitation'),
+	('answer_emailed_invitation'),
 	('currency_holder_counts'),
 	('venue_volunteer_counts');
 

@@ -1538,6 +1538,8 @@
 				"authorsAssigned": "**Both an author of this paper and assigned to it: {names}.** Remove the assignment below, and find someone else.",
 				"youDisowned": "**You said you didn't write this paper.** Its editor has been told. You stay on the author list until they settle it with the other authors.",
 				"invitedAuthor": "Emailed them a new link.",
+				"inviteByEmail": "**{email}** has no account here. Add their name, and we'll email them a link to read the abstract and answer. They'll need an ORCID iD to accept, but not to decline.",
+				"invitedAgain": "Emailed them a new link.",
 				"disownedCharged": "They were charged for this paper, so they can't be removed.",
 				"withdrawn": "**The authors withdrew this paper.** It won't be reviewed further.",
 				"withdrawnToClose": "**The authors withdrew this paper.** Nobody new can be assigned. Decide who is paid for work they'd already done, then close it out.",
@@ -1664,6 +1666,10 @@
 					"tip": "Email this person a new link to join the paper. Links last 30 days.",
 					"label": "Email again"
 				},
+				"inviteAgain": {
+					"tip": "Email this person a new link to the invitation. Earlier links keep working.",
+					"label": "Email again"
+				},
 				"disclaim": {
 					"tip": "Tell this paper's editor that you were listed as an author by mistake.",
 					"label": "I didn't write this",
@@ -1751,6 +1757,11 @@
 					"label": "due",
 					"placeholder": "",
 					"invalid": "Choose a day within the next year."
+				},
+				"inviteeName": {
+					"label": "their name",
+					"placeholder": "e.g., Ada Lovelace",
+					"invalid": "Add a name of at most 200 characters."
 				}
 			},
 			"status": {
@@ -1775,7 +1786,8 @@
 				"conflicted": "Has a conflict",
 				"unconfirmed": "Hasn't confirmed",
 				"pastDue": "Past due",
-				"noAnswer": "No answer yet"
+				"noAnswer": "No answer yet",
+				"undelivered": "Email not delivered"
 			},
 			"closeOut": {
 				"pay": "Work done, pay",
@@ -1964,7 +1976,9 @@
 				"notInvited": "not invited yet",
 				"disowned": "says they didn't write this",
 				"dueBy": "due {date}",
-				"answerBy": "asked to answer by {date}"
+				"answerBy": "asked to answer by {date}",
+				"reminded": "reminded {date}",
+				"invitedAs": "invited as {name}"
 			},
 			"answers": {
 				"agreed": "Agreed",
@@ -3379,6 +3393,8 @@
 				"answer": "Your answer"
 			},
 			"terms": "By accepting, you say that you have no conflict of interest with this paper, such as working closely with its authors, and that you'll keep it confidential. Its files open to you once you accept.",
+			"withoutAccount": "Accepting needs an account, which is free and uses your ORCID iD. Declining, or saying you have a conflict, doesn't.",
+			"signedInAs": "This invitation was sent to **{name}**, and you're signed in as **{account}**. Accepting assigns the paper to that account, and the editors will see both names.",
 			"field": {
 				"note": {
 					"label": "note to the editors (optional)",
@@ -3391,6 +3407,10 @@
 				"signIn": {
 					"tip": "Sign in, then come back here to answer.",
 					"label": "Sign in"
+				},
+				"signInToAccept": {
+					"tip": "Sign in with ORCID, then come back here to accept.",
+					"label": "Sign in to accept"
 				},
 				"accept": {
 					"tip": "Agree to review this paper",
@@ -3412,6 +3432,9 @@
 				"declined": "**You declined this invitation.** Thanks for letting the editors know.",
 				"conflicted": "**You have a conflict of interest with this paper**, so you won't be asked to review it.",
 				"cancelled": "This invitation was cancelled. You don't need to do anything.",
+				"taken": "This invitation was accepted. If that was you, sign in with the same account to open the paper.",
+				"already": "**You're already assigned to this paper**, so we closed this invitation.",
+				"invalid": "This link isn't valid. Check that you copied all of it from the email.",
 				"missing": "We couldn't find this invitation. If you have more than one account, sign in with the one that was invited."
 			},
 			"open": "Open the paper",
@@ -3426,6 +3449,8 @@
 			"noCap": "{used} assigned",
 			"otherRoles": "+{count} in other roles",
 			"elsewhere": "+{count} at other venues",
+			"invited": "+{count} unanswered invitations",
+			"invitedOnce": "+1 unanswered invitation",
 			"warning": "**They already have {used} active assignments in this role, and said they would take at most {cap} at a time.** Ask before inviting them, and assign them only if they agree to more.",
 			"notVolunteer": "Not a volunteer for this role, so they have set no limit for it."
 		},
@@ -4710,6 +4735,9 @@
 		"InviteeExcluded": "This person can't be asked to review this paper.",
 		"InviteeAlready": "This person is already assigned to this paper, or has an unanswered invitation.",
 		"DueDateInvalid": "Choose a due date within the next year.",
-		"InvitationAnswered": "This invitation has already been answered or cancelled. Reload to see where it stands."
+		"InvitationAnswered": "This invitation has already been answered or cancelled. Reload to see where it stands.",
+		"CannotEmailLinks": "This site isn't set up to email links, so only people with accounts can be invited.",
+		"InviteeIncomplete": "Someone without an account needs a name and one email address.",
+		"TooManyInvitees": "This paper has had 50 invitations by email, which is the most it can have. You can still invite people who have accounts."
 	}
 }

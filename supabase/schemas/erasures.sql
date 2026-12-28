@@ -155,12 +155,20 @@ begin
 	set
 		email = _placeholder,
 		args = '[]'::jsonb
-	where event in ('AuthorInvited', 'SubmissionWithdrawn', 'AuthorRemoved') and scholar is null and (
+	where event in (
+		'AuthorInvited', 'SubmissionWithdrawn', 'AuthorRemoved',
+		'ReviewInvitedByEmail', 'ReviewReminderByEmail', 'ReviewInvitationCancelled'
+	) and scholar is null and (
 		lower(email) = lower(_old_email)
 		or id in (
 			select i.email_id from public.author_invitations i
 			join public.submission_people p on p.id = i.person
 			where p.scholar = _scholar
+		)
+		or id in (
+			select l.email_id from public.review_invitation_links l
+			join public.review_invitations i on i.id = l.invitation
+			where i.scholar = _scholar
 		)
 	);
 	delete from public.author_invitations i using public.submission_people p
@@ -171,10 +179,13 @@ begin
 	update public.submission_checks set checker = null where checker = _scholar;
 
 	-- Invitations to review: what they wrote goes, and one still waiting for an answer won't get it.
-	-- Not cancelled through _cancel_invitations, which would write to them.
+	-- Not cancelled through _cancel_invitations, which would write to them. Those sent to their
+	-- address keep nothing of whom they were to.
+	delete from public.review_invitation_links l using public.review_invitations i
+	where i.id = l.invitation and (i.scholar = _scholar or i.email = lower(_old_email));
 	update public.review_invitations
-	set note = '', status = case when status = 'invited' then 'cancelled' else status end
-	where scholar = _scholar;
+	set note = '', name = '', email = null, status = case when status = 'invited' then 'cancelled' else status end
+	where scholar = _scholar or email = lower(_old_email);
 	update public.review_invitations set inviter = null where inviter = _scholar;
 
 	-- Requests to change a paper's authors keep the list before and after: their entry in each goes,
@@ -426,7 +437,7 @@ begin
 		'submission_letters', (select coalesce(jsonb_agg(to_jsonb(l)), '[]'::jsonb) from public.submission_letters l where l.writer = _target),
 		-- Not who invited them, which the invitation didn't say.
 		'review_invitations', (select coalesce(jsonb_agg(to_jsonb(i) - 'inviter'), '[]'::jsonb)
-			from public.review_invitations i where i.scholar = _target),
+			from public.review_invitations i where i.scholar = _target or i.email = lower(_target_email)),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.
 		'offer_expertise', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)

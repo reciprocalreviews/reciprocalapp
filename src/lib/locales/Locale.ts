@@ -1339,6 +1339,10 @@ export type LocaleText = {
 				/** Takes `{date}`. */
 				dueBy: string;
 				answerBy: string;
+				/** Takes `{date}`. After `answerBy`. */
+				reminded: string;
+				/** Who an emailed invitation was sent to, once accepted. Takes `{name}`. */
+				invitedAs: string;
 			};
 			/** An editor checking a paper before anyone reviews it. */
 			check: {
@@ -1582,6 +1586,9 @@ export type LocaleText = {
 				/** To its editors: an author asked to change who wrote it. */
 				authorChange: string;
 				invitedAuthor: string;
+				/** Takes `{email}`. */
+				inviteByEmail: string;
+				invitedAgain: string;
 				manuscriptElsewhere: string;
 				/** The same, when the venue has given its reviewing system's address, `{system}`. */
 				manuscriptElsewhereLinked: string;
@@ -1638,6 +1645,8 @@ export type LocaleText = {
 				markDone: ConfirmButtonText;
 				/** Email a co-author without an account another link. */
 				inviteAuthor: ButtonText;
+				/** To someone invited to review by address. */
+				inviteAgain: ButtonText;
 				/** A listed co-author says they didn't write the paper. */
 				disclaim: ConfirmButtonText;
 				/** An editor's answers to someone who says so. */
@@ -1682,6 +1691,8 @@ export type LocaleText = {
 				externalID: NotedTextFieldText;
 				previousID: NotedTextFieldText;
 				newAssignment: TextFieldText & { invalid: string };
+				/** Of someone invited to review by address. */
+				inviteeName: TextFieldText & { invalid: string };
 				due: TextFieldText & { invalid: string };
 				declineReason: TextFieldText & { invalid: string };
 				note: TextFieldText;
@@ -1710,6 +1721,8 @@ export type LocaleText = {
 				pastDue: string;
 				/** Invited, and the date to answer by has passed. They still can. */
 				noAnswer: string;
+				/** Our email to someone without an account failed. */
+				undelivered: string;
 				/** Beside the submission's status when its editor has closed volunteering for it. */
 				offersClosed: string;
 				/** Its authors took it out of review. */
@@ -2881,9 +2894,15 @@ export type LocaleText = {
 			};
 			/** What accepting says. */
 			terms: string;
+			/** From an emailed link, to someone signed out. */
+			withoutAccount: string;
+			/** From an emailed link. Takes `{name}`, who it was sent to, and `{account}`, who is signed in. */
+			signedInAs: string;
 			field: { note: NotedTextFieldText };
 			button: {
 				signIn: ButtonText;
+				/** From an emailed link, which shows the rest without it. */
+				signInToAccept: ButtonText;
 				accept: ButtonText;
 				decline: ConfirmButtonText;
 				conflict: ConfirmButtonText;
@@ -2893,6 +2912,12 @@ export type LocaleText = {
 				declined: string;
 				conflicted: string;
 				cancelled: string;
+				/** Accepted from an emailed link, to anyone but the account that did. */
+				taken: string;
+				/** From an emailed link, to someone already on the paper. */
+				already: string;
+				/** An emailed link we don't know. */
+				invalid: string;
 				/** Not theirs, or not there. */
 				missing: string;
 			};
@@ -3281,6 +3306,9 @@ export type LocaleText = {
 			otherRoles: string;
 			/** Active assignments at other venues, editor seats excluded. {count}. */
 			elsewhere: string;
+			/** Invitations at this venue they haven't answered. {count}. */
+			invited: string;
+			invitedOnce: string;
 			/** Beside the assign controls when the scholar found is at their cap. {used}
 			 * and {cap}. */
 			warning: string;
@@ -3960,6 +3988,12 @@ export type LocaleText = {
 		DueDateInvalid: string;
 		/** RR079 */
 		InvitationAnswered: string;
+		/** RR080: the site doesn't know its own address. */
+		CannotEmailLinks: string;
+		/** RR081 */
+		InviteeIncomplete: string;
+		/** RR082 */
+		TooManyInvitees: string;
 		/** RR070: the paper is at another stage than the page showed. */
 		PaperMovedOn: string;
 		/** RR071: someone is assigned to review it, so it can't be returned. */

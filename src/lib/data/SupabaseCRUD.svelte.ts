@@ -282,10 +282,10 @@ function isInvitationStatus(value: unknown): value is ReviewInvitationStatus {
 	return ['invited', 'accepted', 'declined', 'conflicted', 'cancelled'].some((v) => v === value);
 }
 
-/** What public.review_invitation returned, or null when it isn't the caller's. */
+/** What public.review_invitation or emailed_invitation returned, or null when it isn't the caller's. */
 function readInvitation(value: unknown): ReviewInvitation | null {
 	const state = stringField(value, 'state');
-	if (!isInvitationStatus(state)) return null;
+	if (!isInvitationStatus(state) && state !== 'invalid' && state !== 'already') return null;
 	const text = (key: string) => stringField(value, key) ?? '';
 	const authors =
 		typeof value === 'object' && value !== null && 'authors' in value ? value.authors : null;
@@ -294,6 +294,7 @@ function readInvitation(value: unknown): ReviewInvitation | null {
 	return {
 		state,
 		path: venue && submission ? `/venue/${venue}/submission/${submission}` : null,
+		name: stringField(value, 'name'),
 		title: text('title'),
 		abstract: text('abstract'),
 		expertise: stringField(value, 'expertise'),
@@ -389,7 +390,11 @@ const INVITATION_ERRORS: Record<string, keyof Locale['error']> = {
 	RR076: 'InviteeExcluded',
 	RR077: 'InviteeAlready',
 	RR078: 'DueDateInvalid',
-	RR079: 'InvitationAnswered'
+	RR079: 'InvitationAnswered',
+	RR054: 'InviteAuthorTooSoon',
+	RR080: 'CannotEmailLinks',
+	RR081: 'InviteeIncomplete',
+	RR082: 'TooManyInvitees'
 };
 
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
@@ -5785,6 +5790,28 @@ export default class SupabaseCRUD extends CRUD {
 		return error ? rpcError(this, error, 'InviteToReview', INVITATION_ERRORS) : {};
 	}
 
+	async inviteByEmail(
+		submission: SubmissionID,
+		role: RoleID,
+		name: string,
+		email: string,
+		due: string
+	): Promise<Result> {
+		const { error } = await this.client.rpc('invite_by_email', {
+			_submission: submission,
+			_role: role,
+			_name: name,
+			_email: email,
+			_due_at: due
+		});
+		return error ? rpcError(this, error, 'InviteToReview', INVITATION_ERRORS) : {};
+	}
+
+	async inviteAgain(invitation: ReviewInvitationID): Promise<Result> {
+		const { error } = await this.client.rpc('invite_again', { _invitation: invitation });
+		return error ? rpcError(this, error, 'InviteToReview', INVITATION_ERRORS) : {};
+	}
+
 	async getPaperInvitations(
 		submission: SubmissionID
 	): Promise<ReadResult<PaperInvitation[] | null>> {
@@ -5805,6 +5832,27 @@ export default class SupabaseCRUD extends CRUD {
 		const { data, error } = await this.client.rpc('review_invitation', { _invitation: invitation });
 		if (error) return { data: null, ...this.error('LoadInvitations', error) };
 		return { data: readInvitation(data) };
+	}
+
+	async getEmailedInvitation(token: string): Promise<ReadResult<ReviewInvitation | null>> {
+		const { data, error } = await this.client.rpc('emailed_invitation', { _token: token });
+		if (error) return { data: null, ...this.error('LoadInvitations', error) };
+		return { data: readInvitation(data) };
+	}
+
+	async answerEmailedInvitation(
+		token: string,
+		answer: 'accepted' | 'declined' | 'conflicted',
+		note: string
+	): Promise<Result<ReviewInvitation>> {
+		const { data, error } = await this.client.rpc('answer_emailed_invitation', {
+			_token: token,
+			_answer: answer,
+			_note: note
+		});
+		if (error) return rpcError(this, error, 'AnswerInvitation', INVITATION_ERRORS);
+		const invitation = readInvitation(data);
+		return invitation === null ? this.error('AnswerInvitation') : { data: invitation };
 	}
 
 	async getMyReviewInvitations(): Promise<ReadResult<PendingInvitation[] | null>> {
