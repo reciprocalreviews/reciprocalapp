@@ -541,7 +541,7 @@ from
 	service_role;
 
 -- While a paper waits, nobody but its editor is assigned and it is not opened to volunteers. The
--- same goes for one its authors withdrew, until its editor closes it out, and for one reviewed
+-- same goes for one its authors withdrew or an editor rejected, until its editor closes it out, and for one reviewed
 -- here until an editor has checked it (editor_checks.sql).
 -- Triggers rather than a check in each function, because a dozen of them seat people.
 create or replace function public.review_waits_for_payment () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
@@ -551,6 +551,9 @@ begin
 	if tg_table_name = 'submissions' then
 		if new.stage = 'withdrawn' then
 			raise exception 'The authors withdrew this submission' using errcode = 'RR056';
+		end if;
+		if new.stage = 'rejected' then
+			raise exception 'An editor rejected this submission' using errcode = 'RR074';
 		end if;
 		if public._awaiting_payment(new.id) then
 			raise exception 'This submission is waiting for its authors to pay' using errcode = 'RR052';
@@ -565,6 +568,11 @@ begin
 		where s.id = new.submission and s.stage = 'withdrawn' and s.status = 'reviewing'
 	) then
 		raise exception 'The authors withdrew this submission' using errcode = 'RR056';
+	elsif exists (
+		select from public.submissions s
+		where s.id = new.submission and s.stage = 'rejected' and s.status = 'reviewing'
+	) then
+		raise exception 'An editor rejected this submission' using errcode = 'RR074';
 	elsif public._awaiting_payment(new.submission) then
 		raise exception 'This submission is waiting for its authors to pay' using errcode = 'RR052';
 	elsif public._awaiting_check(new.submission) then

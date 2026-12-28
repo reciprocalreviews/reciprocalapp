@@ -56,6 +56,7 @@ import {
 	type FileDownload,
 	type PaperFile,
 	type PaperFilesStatus,
+	type DeskRejectRefund,
 	type PDFReportSetting,
 	type CheckItemID,
 	type CheckItemRow,
@@ -381,6 +382,21 @@ export type SubmissionBlocker = {
 	scholar_id: ScholarID;
 };
 
+/** Who gets what if a paper is rejected without review: each author who paid, what they paid and
+ * how much of it a partial refund keeps; and its editor, and what they are paid. */
+export type RejectionShare = {
+	/** Null for an author whose name the viewer may not see. */
+	scholar: ScholarID | null;
+	is_editor: boolean;
+	/** Null for an editor whose pay isn't set, which has to be fixed first. */
+	amount: number | null;
+	kept: number | null;
+};
+
+/** What rejecting a paper did: where the authors' tokens went, and whether the venue lacked the
+ * tokens to pay its editor, who then closes it out later. */
+export type RejectionOutcome = { tokens: WithdrawnTokens; unpaid: boolean };
+
 /** The three branches of the mark_submission_done RPC outcome. */
 export type MarkSubmissionDoneOutcome =
 	| { status: 'completed'; total_amount: number; recipients: ScholarID[] }
@@ -459,6 +475,7 @@ export type BulkSubmissionVerdict =
 	| 'deleted'
 	| 'short'
 	| 'withdrawn'
+	| 'rejected'
 	| 'refunded';
 
 export type BulkSubmissionRow = {
@@ -825,8 +842,11 @@ export default abstract class CRUD {
 	): Promise<ReadResult<Pick<ScholarRow, 'id' | 'name'>[] | null>>;
 	/** Set or clear (null) how hosted papers are numbered; see validManuscriptIDPattern. */
 	abstract editVenueManuscriptIDPattern(id: VenueID, pattern: string | null): Promise<Result>;
-	/** Whether review of a hosted paper waits until every author has paid. */
+	/** What reports on authors' PDFs ask of them. */
 	abstract editVenuePDFReports(id: VenueID, reports: PDFReportSetting): Promise<Result>;
+	/** What authors get back when a paper is rejected without review, unless its editor says otherwise. */
+	abstract editVenueDeskRejectRefund(id: VenueID, refund: DeskRejectRefund): Promise<Result>;
+	/** Whether review of a hosted paper waits until every author has paid. */
 	abstract editVenueReviewWaitsForPayment(id: VenueID, waits: boolean): Promise<Result>;
 	abstract editVenueTransactionReminderFrequency(id: VenueID, days: number): Promise<Result>;
 
@@ -1487,6 +1507,17 @@ export default abstract class CRUD {
 	abstract passCheck(submission: SubmissionID): Promise<Result>;
 	/** Send a paper back to its authors to correct, with a letter in Markdown. */
 	abstract returnSubmission(submission: SubmissionID, letter: string): Promise<Result>;
+	/** What rejecting a paper would return and pay. Empty for anyone who can't reject it. */
+	abstract getRejectionShares(
+		submission: SubmissionID
+	): Promise<ReadResult<RejectionShare[] | null>>;
+	/** Reject a paper nobody has been assigned to review, with a letter in Markdown, settling its
+	 * authors' payments and its editor's pay. It can't be undone. */
+	abstract rejectSubmission(
+		submission: SubmissionID,
+		letter: string,
+		refund: DeskRejectRefund
+	): Promise<Result<RejectionOutcome>>;
 	/** Save an author's changes to a returned paper, and return the next revision. */
 	abstract saveCorrections(
 		submission: SubmissionID,

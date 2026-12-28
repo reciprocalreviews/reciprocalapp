@@ -323,9 +323,12 @@
 	/** Whether its authors took it out of review, which nothing undoes */
 	const withdrawn = $derived(submission?.stage === 'withdrawn');
 
+	/** Whether an editor rejected it without review, which nothing undoes either */
+	const rejected = $derived(submission?.stage === 'rejected');
+
 	/** Whether a paper reviewed here is still under review, so that it can be withdrawn and its
 	 * authors can change */
-	const underReview = $derived(submission?.hosted === true && !withdrawn && !done);
+	const underReview = $derived(submission?.hosted === true && !withdrawn && !rejected && !done);
 
 	/** Whether a paper reviewed here still needs its editor's check, or its authors have it back. */
 	const unchecked = $derived(underReview && submission?.stage === 'submitted');
@@ -339,6 +342,7 @@
 			scholar !== null &&
 			!submission.authors.includes(scholar.id) &&
 			!withdrawn &&
+			!rejected &&
 			(isAdmin ||
 				(viewerVolunteering ?? []).some(
 					(v) =>
@@ -878,11 +882,20 @@
 					testid="submission-withdrawn-status"
 				/>
 			{/if}
+			{#if rejected}
+				<Status
+					neutral
+					label={(l) => l.page.submission.status.rejected}
+					testid="submission-rejected-status"
+				/>
+			{/if}
 			{#if done}
 				<!-- Neutral: done is where a submission is meant to end up, not a problem. -->
 				<Status neutral label={(l) => l.page.submission.status.done} />
 			{:else}
-				<Status label={(l) => l.page.submission.status.reviewing} />
+				<Status
+					label={(l) => l.page.submission.status[withdrawn || rejected ? 'toClose' : 'reviewing']}
+				/>
 				{#if unchecked || returned}
 					<Status
 						neutral
@@ -890,7 +903,7 @@
 						testid="submission-stage-status"
 					/>
 				{/if}
-				{#if submission.offers_closed && !withdrawn}
+				{#if submission.offers_closed && !withdrawn && !rejected}
 					<Status
 						neutral
 						label={(l) => l.page.submission.status.offersClosed}
@@ -909,7 +922,7 @@
 		     seat has a reviewer but some haven't registered yet. Volunteers then no longer see
 		     the submission at all. -->
 		{#snippet actions()}
-			{#if canAnswerOffers && !done && !withdrawn}
+			{#if canAnswerOffers && !done && !withdrawn && !rejected}
 				<!-- An inactive venue may close it to volunteers but not reopen it (#42). -->
 				<Checkbox
 					on={!submission.offers_closed}
@@ -1083,6 +1096,16 @@
 					testid="withdrawn"
 				/>
 			{/if}
+			{#if rejected}
+				<Alert
+					tone={isEditor && !done ? 'attention' : 'info'}
+					text={(l) =>
+						isEditor && !done
+							? l.page.submission.feedback.rejectedToClose
+							: l.page.submission.feedback.rejected}
+					testid="rejected"
+				/>
+			{/if}
 			{#if handlesAuthors && !done && assignedAuthorNames !== ''}
 				<Alert
 					tone="attention"
@@ -1247,6 +1270,7 @@
 				{submission}
 				{check}
 				items={checkItems}
+				refund={venue.desk_reject_refund}
 				returnable={completionBlockers.length === 0 && alreadyPaid.length === 0}
 			/>
 		{/if}
@@ -2026,7 +2050,7 @@
 		<!-- Author thanks to reviewers (#22). Encapsulated in its own component so
 		     the page stays lean; it renders the author / vetter / recipient views
 		     off the RLS-filtered thanks list. -->
-		{#if !withdrawn}
+		{#if !withdrawn && !rejected}
 			<Thanks
 				{submission}
 				{thanks}

@@ -75,10 +75,10 @@ begin
 	else
 		_purpose := 'Refund for withdrawn submission ' || _s.externalid;
 		begin
-			perform public._refund_authors(_submission, _caller, _purpose, _reason, true);
+			perform public._refund_authors(_submission, _caller, _purpose, _reason, true, 0);
 			_tokens := 'returned';
 		exception when sqlstate 'RR003' then
-			perform public._refund_authors(_submission, _caller, _purpose, _reason, false);
+			perform public._refund_authors(_submission, _caller, _purpose, _reason, false, 0);
 			_tokens := 'waiting';
 			insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
 			select 'RefundNeedsApproval', sc.id, null, _v.id, sc.email, null, null,

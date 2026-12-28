@@ -43,6 +43,7 @@
 	} from '#lib/validation.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
+	import { DESK_REJECT_REFUNDS } from '#lib/data/rejection.js';
 	import { PDF_REPORT_SETTINGS } from '#lib/data/fileKinds.js';
 	import { handle } from '#routes/feedback.svelte.js';
 	import PreferenceLevels from '../PreferenceLevels.svelte';
@@ -471,6 +472,21 @@
 				/>
 				<Tip><Text path={(l) => l.view.checkItems.tip} /></Tip>
 				<CheckItems {venue} items={checkItems} />
+				{#if !venue.payment_free}
+					<Options
+						strings={(l) => l.view.checkItems.refund}
+						options={DESK_REJECT_REFUNDS.map((value) => ({
+							value,
+							label: locale().view.checkItems.refund.option[value]
+						}))}
+						value={venue.desk_reject_refund}
+						onChange={(value) => {
+							const refund = DESK_REJECT_REFUNDS.find((choice) => choice === value);
+							if (refund) handle(db().editVenueDeskRejectRefund(venue.id, refund));
+						}}
+						testid="venue-desk-reject-refund"
+					/>
+				{/if}
 			{/if}
 
 			<Subheader

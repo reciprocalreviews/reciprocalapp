@@ -999,6 +999,10 @@ export type LocaleText = {
 				done: string;
 				/** Its authors took it out of review. */
 				withdrawn: string;
+				/** An editor rejected it without review. */
+				rejected: string;
+				/** In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled. */
+				toClose: string;
 				/** Reviewed here, and waiting for an editor to check it. */
 				unchecked: string;
 				/** With its authors, to correct. */
@@ -1134,6 +1138,8 @@ export type LocaleText = {
 					unchecked: string;
 					/** Its authors withdrew it, which settled its payments. */
 					withdrawn: string;
+					/** Likewise when an editor rejected it without review. */
+					rejected: string;
 					done: string;
 					unpriced: string;
 					closed: string;
@@ -1257,7 +1263,7 @@ export type LocaleText = {
 				already: string;
 				held: string;
 				unpaid: string;
-				/** Reviewed here, and either no editor has checked it or its authors withdrew it. */
+				/** Reviewed here, and no editor has checked it, its authors withdrew it or an editor rejected it. */
 				unchecked: string;
 				waiting: string;
 				ready: string;
@@ -1346,6 +1352,27 @@ export type LocaleText = {
 				/** Instead, to an editor whose authors have the paper. */
 				returned: string;
 				sent: string;
+				/** Rejecting the paper without review: opens the letter. */
+				reject: ButtonText;
+				rejectLetter: NotedTextFieldText & { invalid: string };
+				rejectSend: ConfirmButtonText;
+				/** What authors get back, with the venue's choice selected. */
+				refund: OptionsText;
+				/** Heads the list of who gets what. */
+				shares: string;
+				/** After an author's name. Takes `{back}` and `{paid}`. */
+				getsBack: string;
+				/** In place of the name of an author the editor may not see. */
+				anAuthor: string;
+				/** After the editor's name. Takes `{amount}`. */
+				isPaid: string;
+				/** After the editor's name, when the venue hasn't said what they are paid. */
+				payUnset: string;
+				noneHavePaid: string;
+				/** Once rejected, what happened to the tokens. */
+				rejected: Record<'returned' | 'waiting' | 'kept' | 'none', string>;
+				/** Also, when the venue can't pay its editor yet. */
+				rejectedUnpaid: string;
 			};
 			letters: {
 				header: string;
@@ -1534,6 +1561,9 @@ export type LocaleText = {
 				/** On a withdrawn paper: to anyone, then to its editor while it needs closing out. */
 				withdrawn: string;
 				withdrawnToClose: string;
+				/** On a paper rejected without review, likewise. */
+				rejected: string;
+				rejectedToClose: string;
 				/** To an author who has just withdrawn it: what happens to the tokens. */
 				withdrew: { returned: string; waiting: string; kept: string; none: string };
 				/** To its editors: an author asked to change who wrote it. */
@@ -1651,6 +1681,10 @@ export type LocaleText = {
 				offersClosed: string;
 				/** Its authors took it out of review. */
 				withdrawn: string;
+				/** An editor rejected it without review. */
+				rejected: string;
+				/** In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled. */
+				toClose: string;
 				/** Reviewed here, and waiting for an editor to check it. */
 				unchecked: string;
 				/** With its authors, to correct. */
@@ -3078,6 +3112,9 @@ export type LocaleText = {
 			button: { add: ButtonText; up: ButtonText; down: ButtonText; delete: ConfirmButtonText };
 		};
 		checkItems: {
+			/** What authors get back for a paper rejected without review. The option labels are also
+			 * used where an editor rejects one. */
+			refund: OptionsText & { option: Record<'partial' | 'full' | 'none', string> };
 			header: string;
 			tip: string;
 			none: string;
@@ -3814,6 +3851,9 @@ export type LocaleText = {
 		LoadPaperCheck: string;
 		CheckPaper: string;
 		ReturnPaper: string;
+		RejectPaper: string;
+		SubmissionRejected: string;
+		EditorPayUnset: string;
 		SaveCorrections: string;
 		SendBack: string;
 		/** RR050: a co-author saved corrections since this page read them. */
