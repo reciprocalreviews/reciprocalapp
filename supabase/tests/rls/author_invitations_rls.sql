@@ -153,6 +153,7 @@ select tests.clear_authentication();
 select is((select count(*)::int from public.author_invitations where person = :'third' and expires_at > now() + interval '29 days'), 1, 'which lasts 30 days');
 
 -- ---- Someone handling their own paper -------------------------------------------------------
+update public.submissions set stage = 'checked' where id = :'paper';
 insert into public.assignments (venue, submission, scholar, role, offer, approved) values (:'ven', :'paper', :'reviewer', :'rev', false, true);
 select regexp_replace(e.args ->> 0, '^.*/authorship/', '') as again
 from public.emails e join public.author_invitations i on i.email_id = e.id

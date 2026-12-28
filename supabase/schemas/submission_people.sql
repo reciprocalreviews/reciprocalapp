@@ -239,6 +239,70 @@ from
 	authenticated,
 	service_role;
 
+-- _check_complete: refuse a paper that lacks an answer or a file its venue requires (RR051). For a
+-- draft being submitted, or a returned paper being sent back.
+create or replace function public._check_complete (
+	_venue uuid,
+	_answers jsonb,
+	_draft uuid,
+	_submission uuid
+) returns void language plpgsql security definer
+set
+	search_path='' as $function$
+begin
+	-- A choice whose options have changed since it was answered needs answering again.
+	if exists (
+		select from public.submission_questions q
+		where q.venueid = _venue and q.required and not public._is_answer(q, _answers ->> q.id::text)
+	) then
+		raise exception 'The venue''s questions need answers' using errcode = 'RR051';
+	end if;
+	-- An upload that has not finished is not a file yet.
+	if exists (
+		select from public.venue_file_kinds k
+		where k.venueid = _venue and k.required and not k.retired and not exists (
+			select from public.submission_files f
+			where (f.draft = _draft or f.submission = _submission)
+				and f.kind = k.id and f.state = 'ready' and not f.alternative
+		)
+	) then
+		raise exception 'The venue needs files that it takes' using errcode = 'RR051';
+	end if;
+end;
+$function$;
+
+alter function public._check_complete (uuid, jsonb, uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public._check_complete (uuid, jsonb, uuid, uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- _save_answers: keep the answers that would do, with each question's wording and audience as they
+-- are now.
+create or replace function public._save_answers (_submission uuid, _answers jsonb) returns void language sql security definer
+set
+	search_path='' as $$
+	insert into public.submission_answers (submission, question, kind, prompt, answer, audience, rank)
+	select s.id, q.id, q.kind, q.prompt, _answers ->> q.id::text, q.audience, q.rank
+	from public.submissions s
+	join public.submission_questions q on q.venueid = s.venue
+	where s.id = _submission and public._is_answer(q, _answers ->> q.id::text);
+$$;
+
+alter function public._save_answers (uuid, jsonb) OWNER to "postgres";
+
+revoke
+execute on function public._save_answers (uuid, jsonb)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- submit_draft: turn a draft into a paper under review. Everything the draft left unchecked is
 -- checked here, the paper is numbered, the authors are charged, its editor is assigned, and the
 -- draft is deleted: all of it or none of it.
@@ -332,22 +396,9 @@ begin
 		raise exception 'Author payments must add up to the submission cost of %', _cost using errcode = 'RR007';
 	end if;
 
-	-- A choice whose options have changed since it was answered needs answering again.
+	perform public._check_complete(_v.id, _d.answers, _draft, null);
+	-- What the venue takes may have changed since a file was uploaded.
 	if exists (
-		select from public.submission_questions q
-		where q.venueid = _v.id and q.required and not public._is_answer(q, _d.answers ->> q.id::text)
-	) then
-		raise exception 'The venue''s questions need answers' using errcode = 'RR051';
-	end if;
-
-	-- An upload that has not finished is not a file yet. What the venue takes may have changed
-	-- since one was uploaded.
-	if exists (
-		select from public.venue_file_kinds k
-		where k.venueid = _v.id and k.required and not k.retired and not exists (
-			select from public.submission_files f where f.draft = _draft and f.kind = k.id and f.state = 'ready' and not f.alternative
-		)
-	) or exists (
 		select from public.submission_files f
 		join public.venue_file_kinds k on k.id = f.kind
 		where f.draft = _draft and f.state = 'ready' and not public._takes_file(k, f.format, f.size, f.alternative)
@@ -392,10 +443,7 @@ begin
 	from public.submission_people p
 	where p.submission = _submission and p.scholar is null;
 
-	insert into public.submission_answers (submission, question, kind, prompt, answer, audience, rank)
-	select _submission, q.id, q.kind, q.prompt, _d.answers ->> q.id::text, q.audience, q.rank
-	from public.submission_questions q
-	where q.venueid = _v.id and public._is_answer(q, _d.answers ->> q.id::text);
+	perform public._save_answers(_submission, _d.answers);
 
 	update public.submission_files set submission = _submission, draft = null
 	where draft = _draft and state = 'ready';

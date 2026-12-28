@@ -172,7 +172,7 @@ begin
 				and a.scholar <> _scholar
 				and (a.role = _role or (_priority = 0 and r.priority = 0))
 		)
-		or (_priority <> 0 and public._awaiting_payment(_row.submission)) then
+		or (_priority <> 0 and (public._awaiting_payment(_row.submission) or public._awaiting_check(_row.submission))) then
 			_skipped := _skipped + 1;
 			continue;
 		end if;
@@ -651,6 +651,8 @@ begin
 				_verdict := 'waiting';
 			elsif _person is not null and _priority <> 0 and public._awaiting_payment(_submission.id) then
 				_verdict := 'unpaid';
+			elsif _person is not null and _priority <> 0 and public._awaiting_check(_submission.id) then
+				_verdict := 'unchecked';
 			elsif _person is not null then
 				_verdict := 'ready';
 			else

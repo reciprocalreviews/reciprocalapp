@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { login } from '../src/routes/login';
 import { GOOD_PDF, testPDF } from '../src/lib/data/testPDF';
-import { PDF, SEED, addManuscript, asScholar, sql } from './test-utils';
+import { PDF, SEED, addManuscript, asScholar, sql, passCheck } from './test-utils';
 
 // Opening a submitted paper's files and adding versions (#292), through the pages, the edge
 // function and storage. Who may is the database's rule (supabase/tests/rls/paper_files_rls.sql).
@@ -35,10 +35,12 @@ function submit(title: string) {
 	return { id, manuscript };
 }
 
-const assign = (scholar: string, paper: string) =>
+const assign = (scholar: string, paper: string) => {
+	passCheck(paper);
 	sql(
 		`insert into public.assignments (venue, submission, scholar, role, offer, approved) values ('${VENUE.id}', '${paper}', '${scholar}', '${REVIEWER_ROLE}', false, true)`
 	);
+};
 
 async function open(page: Page, email: string, path: string) {
 	await login(email, page, page.context());

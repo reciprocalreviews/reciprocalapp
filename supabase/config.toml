@@ -371,6 +371,8 @@ schema_paths = [
     "./schemas/orcid_profiles.sql",
     # After emails.sql, for the same reason, and after submission_drafts.sql.
     "./schemas/submission_files.sql",
+    # After submission_people.sql and author_changes.sql, whose helpers it calls.
+    "./schemas/editor_checks.sql",
     "./schemas/audit_log.sql",
     "./schemas/reconciliations.sql",
     "./schemas/erasures.sql",

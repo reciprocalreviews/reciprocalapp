@@ -387,7 +387,7 @@ create or replace function public._files_status (_submission uuid) returns publi
 set
 	search_path='' as $$
 	select case
-		when not s.hosted or s.stage <> 'submitted' or s.status <> 'reviewing' then 'closed'
+		when not s.hosted or s.stage not in ('submitted', 'returned', 'checked') or s.status <> 'reviewing' then 'closed'
 		when not exists (
 			select from public.assignments a
 			join public.roles r on r.id = a.role

@@ -1,4 +1,4 @@
-import { parseListed, type DraftFields } from './submissionDraft.js';
+import { parseListed, type Corrections, type DraftFields } from './submissionDraft.js';
 import {
 	isCurrencyHealth,
 	isLargestHolder,
@@ -48,6 +48,10 @@ import type {
 	PDFReportSetting,
 	FileKindID,
 	FileKindRow,
+	CheckItemID,
+	CheckItemRow,
+	PaperCheck,
+	PaperLetter,
 	SubmissionQuestionID,
 	SubmissionQuestionKind,
 	SubmissionQuestionRow,
@@ -328,6 +332,14 @@ const AUTHOR_CHANGE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR059: 'AuthorChangeOpen'
 };
 
+/** Why checking a paper, returning it or correcting it was refused. */
+const PAPER_CHECK_ERRORS: Record<string, keyof Locale['error']> = {
+	RR050: 'CorrectionsChanged',
+	RR051: 'SubmissionIncomplete',
+	RR070: 'PaperMovedOn',
+	RR071: 'PaperHasReviewers'
+};
+
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
  * venue's state enforced by a trigger rather than by any one RPC. Mapped once, in
  * `SupabaseCRUD.error`, so every write that can hit the rule reports it, including writes
@@ -341,6 +353,8 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR052: 'AwaitingPayment',
 	/** Its manuscript ID and authors are fixed when it is submitted. */
 	RR053: 'HostedSubmissionFixed',
+	/** An editor hasn't checked it yet, or has returned it. */
+	RR072: 'PaperNotChecked',
 	/** Its authors withdrew it, so nobody new is assigned and it isn't opened to volunteers. */
 	RR056: 'SubmissionWithdrawn',
 	/** A venue needs a web address before it can be activated. */
@@ -1952,6 +1966,13 @@ export default class SupabaseCRUD extends CRUD {
 		return this.row(
 			'LoadPaperFiles',
 			this.client.rpc('accessibility_request', { _submission: submission }).maybeSingle()
+		);
+	}
+
+	async getVenueCheckItems(venue: VenueID): Promise<ReadResult<CheckItemRow[] | null>> {
+		return this.rows(
+			'LoadCheckItems',
+			this.client.from('venue_check_items').select('*').eq('venueid', venue).order('rank')
 		);
 	}
 
@@ -4284,6 +4305,58 @@ export default class SupabaseCRUD extends CRUD {
 		return this.errorOrEmpty('DeleteSubmissionQuestion', error);
 	}
 
+	async createCheckItem(venue: VenueID, item: string): Promise<Result<CheckItemRow>> {
+		const { data: existing, error: existingError } = await this.client
+			.from('venue_check_items')
+			.select('rank')
+			.eq('venueid', venue)
+			.order('rank', { ascending: false })
+			.limit(1);
+		if (existingError) return this.error('EditCheckItem', existingError);
+		const rank = existing.length === 0 ? 0 : existing[0].rank + 1;
+
+		const { data, error } = await this.client
+			.from('venue_check_items')
+			.insert({ venueid: venue, item, rank })
+			.select()
+			.single();
+		if (error) return this.error('EditCheckItem', error);
+		return { data };
+	}
+
+	async editCheckItem(id: CheckItemID, item: string): Promise<Result> {
+		const { error } = await this.client.from('venue_check_items').update({ item }).eq('id', id);
+		return this.errorOrEmpty('EditCheckItem', error);
+	}
+
+	async reorderCheckItem(
+		item: CheckItemRow,
+		items: CheckItemRow[],
+		direction: -1 | 1
+	): Promise<Result> {
+		const sorted = [...items].sort((a, b) => a.rank - b.rank);
+		const index = sorted.findIndex((i) => i.id === item.id);
+		const neighbor = sorted[index + direction];
+		if (index < 0 || neighbor === undefined) return {};
+
+		// The same sentinel swap as reorderPreferenceLevel, for the same unique constraint.
+		const sentinel = Math.max(...sorted.map((i) => i.rank)) + 1;
+		for (const [id, rank] of [
+			[item.id, sentinel],
+			[neighbor.id, item.rank],
+			[item.id, neighbor.rank]
+		] satisfies [string, number][]) {
+			const { error } = await this.client.from('venue_check_items').update({ rank }).eq('id', id);
+			if (error) return this.error('EditCheckItem', error);
+		}
+		return {};
+	}
+
+	async deleteCheckItem(id: CheckItemID): Promise<Result> {
+		const { error } = await this.client.from('venue_check_items').delete().eq('id', id);
+		return this.errorOrEmpty('EditCheckItem', error);
+	}
+
 	async createFileKind(
 		venue: VenueID,
 		name: string,
@@ -5583,6 +5656,71 @@ export default class SupabaseCRUD extends CRUD {
 	async disclaimAuthorship(submission: SubmissionID): Promise<Result> {
 		const { error } = await this.client.rpc('disclaim_authorship', { _submission: submission });
 		return this.errorOrEmpty('AnswerAuthorship', error);
+	}
+
+	async getPaperCheck(submission: SubmissionID): Promise<ReadResult<PaperCheck | null>> {
+		return this.row(
+			'LoadPaperCheck',
+			this.client.rpc('paper_check', { _submission: submission }).maybeSingle()
+		);
+	}
+
+	async getPaperLetters(submission: SubmissionID): Promise<ReadResult<PaperLetter[] | null>> {
+		return this.rows(
+			'LoadPaperCheck',
+			this.client.rpc('paper_letters', { _submission: submission })
+		);
+	}
+
+	async tickCheckItem(
+		submission: SubmissionID,
+		item: CheckItemID,
+		ticked: boolean
+	): Promise<Result> {
+		const { error } = await this.client.rpc('tick_check_item', {
+			_submission: submission,
+			_item: item,
+			_ticked: ticked
+		});
+		return error ? rpcError(this, error, 'CheckPaper', PAPER_CHECK_ERRORS) : {};
+	}
+
+	async passCheck(submission: SubmissionID): Promise<Result> {
+		const { error } = await this.client.rpc('pass_check', { _submission: submission });
+		return error ? rpcError(this, error, 'CheckPaper', PAPER_CHECK_ERRORS) : {};
+	}
+
+	async returnSubmission(submission: SubmissionID, letter: string): Promise<Result> {
+		const { error } = await this.client.rpc('return_submission', {
+			_submission: submission,
+			_letter: letter
+		});
+		return error ? rpcError(this, error, 'ReturnPaper', PAPER_CHECK_ERRORS) : {};
+	}
+
+	async saveCorrections(
+		submission: SubmissionID,
+		revision: number,
+		corrections: Corrections
+	): Promise<Result<number>> {
+		const { data, error } = await this.client.rpc('save_corrections', {
+			_submission: submission,
+			_revision: revision,
+			_title: corrections.title,
+			_abstract: corrections.abstract,
+			_expertise: corrections.expertise,
+			_note: corrections.note,
+			_answers: corrections.answers
+		});
+		return error ? rpcError(this, error, 'SaveCorrections', PAPER_CHECK_ERRORS) : { data };
+	}
+
+	async sendBack(submission: SubmissionID, revision: number): Promise<Result> {
+		const { error } = await this.client.rpc('send_back', {
+			_submission: submission,
+			_revision: revision
+		});
+		return error ? rpcError(this, error, 'SendBack', PAPER_CHECK_ERRORS) : {};
 	}
 
 	async getAuthorChanges(submission: SubmissionID): Promise<ReadResult<AuthorChange[] | null>> {

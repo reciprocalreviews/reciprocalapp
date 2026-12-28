@@ -519,8 +519,30 @@ from
 grant
 execute on function public.awaits_payment (uuid) to authenticated;
 
+-- Whether a paper reviewed here is still in review and no editor has passed its check
+-- (editor_checks.sql).
+create or replace function public._awaiting_check (_submission uuid) returns boolean language sql security definer stable
+set
+	"search_path" to '' as $$
+	select exists (
+		select from public.submissions s
+		where s.id = _submission and s.hosted and s.stage <> 'checked' and s.status = 'reviewing'
+	);
+$$;
+
+alter function public._awaiting_check (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._awaiting_check (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- While a paper waits, nobody but its editor is assigned and it is not opened to volunteers. The
--- same goes for one its authors withdrew, until its editor closes it out.
+-- same goes for one its authors withdrew, until its editor closes it out, and for one reviewed
+-- here until an editor has checked it (editor_checks.sql).
 -- Triggers rather than a check in each function, because a dozen of them seat people.
 create or replace function public.review_waits_for_payment () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 set
@@ -533,6 +555,9 @@ begin
 		if public._awaiting_payment(new.id) then
 			raise exception 'This submission is waiting for its authors to pay' using errcode = 'RR052';
 		end if;
+		if public._awaiting_check(new.id) then
+			raise exception 'An editor has not checked this submission' using errcode = 'RR072';
+		end if;
 	elsif (select r.priority from public.roles r where r.id = new.role) = 0 then
 		return new;
 	elsif exists (
@@ -542,6 +567,8 @@ begin
 		raise exception 'The authors withdrew this submission' using errcode = 'RR056';
 	elsif public._awaiting_payment(new.submission) then
 		raise exception 'This submission is waiting for its authors to pay' using errcode = 'RR052';
+	elsif public._awaiting_check(new.submission) then
+		raise exception 'An editor has not checked this submission' using errcode = 'RR072';
 	end if;
 	return new;
 end;

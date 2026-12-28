@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.14 - 2026-12-28
+
+### Added
+
+- **Editors check papers before review.** At venues that review papers here, an editor passes each new paper against the venue's checklist, or returns it to its authors with a letter to correct and send back at no extra charge (#295).
+
 ## 0.7.13 - 2026-12-27
 
 ### Added

@@ -1,6 +1,7 @@
 import type { DraftFile } from '#data/types.js';
 import { describe, expect, test } from 'vitest';
 import {
+	correctionProblems,
 	AGREED,
 	answered,
 	draftProblems,
@@ -107,6 +108,27 @@ describe('settledPeople', () => {
 	test('nobody pays for a free paper, or without an account', () => {
 		expect(shares([person('a', 3), person('b', 2)], 0)).toEqual([0, 0]);
 		expect(shares([person('a', 3), person('b', 2), person(null, 4)], 5)).toEqual([3, 2, 0]);
+	});
+});
+
+describe('correctionProblems', () => {
+	const written = { title: 'T', abstract: 'A', expertise: '', note: '', answers: {} };
+	const context = {
+		questions: [{ id: 'q', kind: 'text' as const, options: [], required: true }],
+		kinds: [{ id: 'k', required: true }],
+		files: [{ kind: 'k', alternative: false }]
+	};
+	test('a complete paper has none', () => {
+		expect(correctionProblems({ ...written, answers: { q: 'yes' } }, context)).toEqual([]);
+	});
+	test('it names each thing that is missing', () => {
+		expect(
+			correctionProblems(
+				{ ...written, title: ' ', abstract: '', note: 'x'.repeat(5001) },
+				// An accessible version doesn't stand in for the file itself.
+				{ ...context, files: [{ kind: 'k', alternative: true }] }
+			)
+		).toEqual(['title', 'abstract', 'files', 'questions', 'length']);
 	});
 });
 

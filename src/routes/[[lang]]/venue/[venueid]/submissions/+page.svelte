@@ -1384,6 +1384,15 @@
 										<Status label={(l) => l.page.submissions.status.done} />
 									{:else}
 										<Status good={false} label={(l) => l.page.submissions.status.reviewing} />
+										{#if submission.stage === 'submitted'}
+											<Status
+												good={false}
+												label={(l) => l.page.submissions.status.unchecked}
+												testid="needs-check-{index}"
+											/>
+										{:else if submission.stage === 'returned'}
+											<Status neutral label={(l) => l.page.submissions.status.returned} />
+										{/if}
 										<!-- Nobody holds the editor role on this one, so no assignment on it can
 										     be approved and it cannot be marked done. Shown next to the status
 										     because it is a fact about the submission's progress, not about the

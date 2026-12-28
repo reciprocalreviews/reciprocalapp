@@ -31,7 +31,7 @@ begin
 		raise exception 'Only a paper''s authors can withdraw it' using errcode = '42501';
 	end if;
 	select * into _s from public.submissions where id = _submission for update;
-	if not _s.hosted or _s.stage <> 'submitted' or _s.status <> 'reviewing' then
+	if not _s.hosted or _s.stage not in ('submitted', 'returned', 'checked') or _s.status <> 'reviewing' then
 		raise exception 'This paper can no longer be withdrawn' using errcode = 'RR058';
 	end if;
 	select * into _v from public.venues where id = _s.venue;

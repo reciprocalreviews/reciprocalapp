@@ -167,6 +167,7 @@ select is(pg_temp.told('AccessibleVersionAdded'), array[:'editor']::uuid[], 'and
 select is(pg_temp.told('NewFileVersion'), '{}'::uuid[], 'once');
 
 -- ---- Who can open it ----------------------------------------------------------------------
+update public.submissions set stage = 'checked' where id = :'paper';
 insert into public.assignments (venue, submission, scholar, role, approved, offer)
 select :'ven', :'paper', s, :'rev', s <> :'offered', s = :'offered' from unnest(array[:'reviewer', :'second', :'conflicted', :'offered']::uuid[]) s;
 insert into public.conflicts (submissionid, scholarid, reason) values (:'paper', :'conflicted', 'Friends');

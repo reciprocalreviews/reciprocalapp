@@ -88,7 +88,11 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: files },
 		{ data: filesStatus },
 		{ data: fileKinds },
-		{ data: accessibilityRequest }
+		{ data: accessibilityRequest },
+		{ data: check },
+		{ data: checkItems },
+		{ data: letters },
+		{ data: questions }
 	] = await Promise.all([
 		submission === null ? { data: null } : db.getScholarsByIDs(submission.authors),
 		// Prefer the explicit on-platform link (submission.previous FK); fall back to the
@@ -138,7 +142,15 @@ export const load: PageLoad = async ({ parent, params }) => {
 		submission?.hosted && scholar !== null ? db.getVenueFileKinds(submission.venue) : { data: [] },
 		submission?.hosted && scholar !== null
 			? db.getAccessibilityRequest(submission.id)
-			: { data: null }
+			: { data: null },
+		// The database gives each of these only to those it is for.
+		submission?.hosted && scholar !== null ? db.getPaperCheck(submission.id) : { data: null },
+		submission?.hosted && scholar !== null ? db.getVenueCheckItems(submission.venue) : { data: [] },
+		submission?.hosted && scholar !== null ? db.getPaperLetters(submission.id) : { data: [] },
+		// Asked again only of an author correcting it.
+		submission?.stage === 'returned' && scholar !== null
+			? db.getVenueSubmissionQuestions(submission.venue)
+			: { data: [] }
 	]);
 
 	// Wave 3: the token balances of each volunteer and each assignee in the venue's currency,
@@ -166,6 +178,10 @@ export const load: PageLoad = async ({ parent, params }) => {
 		filesStatus,
 		fileKinds: fileKinds ?? [],
 		accessibilityRequest,
+		check,
+		checkItems: checkItems ?? [],
+		letters: letters ?? [],
+		questions: questions ?? [],
 		awaitingPayment,
 		previous: previous !== null && previous.length > 0 ? previous[0] : null,
 		transactions,

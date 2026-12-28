@@ -473,6 +473,23 @@ export const Emails = {
 	// Changes to a paper's authors after it was submitted. $1 title, $2 venue title, $3 venue path,
 	// $4 submission id, and in AuthorChangeProposed $5 who proposed it. None carries the reason or
 	// the editor's answer: an email can be forwarded, so it says that there is one and links to it.
+	// The letter itself is never in the email, only that there is one.
+	PaperReturned: {
+		subject: '"$1" was returned for corrections',
+		paragraphs: [
+			'The editors of $2 returned "$1" to its authors. Their letter says what to correct.',
+			"Any of its authors can make the corrections and send it back. It isn't charged again.",
+			'<rr-button href="{origin}/venue/$3/submission/$4">Read the letter</rr-button>'
+		]
+	},
+	PaperSentBack: {
+		subject: '"$1" was corrected and needs checking',
+		paragraphs: [
+			'The authors of "$1" corrected it and sent it back to $2.',
+			'Nobody can review it until you check it again.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Check it</rr-button>'
+		]
+	},
 	AuthorChangeRequested: {
 		subject: 'A request to change the authors of "$1"',
 		paragraphs: [

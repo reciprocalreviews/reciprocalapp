@@ -6,7 +6,13 @@ alter type public.submission_status OWNER to "postgres";
 
 -- Where a paper reviewed here has got to (#59). `status` still says whether its payments are
 -- settled, for hosted and other papers alike.
-create type public.submission_stage as enum('submitted', 'withdrawn');
+create type public.submission_stage as enum(
+	'submitted',
+	'withdrawn',
+	'returned',
+	'checked',
+	'rejected'
+);
 
 alter type public.submission_stage OWNER to "postgres";
 
@@ -1669,6 +1675,8 @@ begin
 			_verdict := 'withdrawn';
 		elsif _open and _s.offers_closed and public._awaiting_payment(_id) then
 			_verdict := 'unpaid';
+		elsif _open and _s.offers_closed and public._awaiting_check(_id) then
+			_verdict := 'unchecked';
 		else
 			update public.submissions set offers_closed = not _open where id = _id;
 			_verdict := 'updated';
