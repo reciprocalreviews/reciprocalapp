@@ -142,7 +142,7 @@ test.describe('submitting a paper reviewed here', () => {
 		sql(`update public.venues set review_waits_for_payment = false where id = '${VENUE.id}'`);
 		passCheck(path.split('/').at(-1) ?? '');
 		sql(
-			`insert into public.assignments (venue, submission, scholar, role, offer, approved) values ('${VENUE.id}', '${path.split('/').at(-1)}', '${REVIEWER.id}', '${REVIEWER_ROLE}', false, true)`
+			`insert into public.assignments (venue, submission, scholar, role, offer, approved, confirmed_at) values ('${VENUE.id}', '${path.split('/').at(-1)}', '${REVIEWER.id}', '${REVIEWER_ROLE}', false, true, now())`
 		);
 		const reviewer = await (await browser.newContext()).newPage();
 		await open(reviewer, REVIEWER.email, path);

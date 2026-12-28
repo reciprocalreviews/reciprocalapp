@@ -170,6 +170,13 @@ begin
 	update public.submission_letters set writer = null where writer = _scholar;
 	update public.submission_checks set checker = null where checker = _scholar;
 
+	-- Invitations to review: what they wrote goes, and one still waiting for an answer won't get it.
+	-- Not cancelled through _cancel_invitations, which would write to them.
+	update public.review_invitations
+	set note = '', status = case when status = 'invited' then 'cancelled' else status end
+	where scholar = _scholar;
+	update public.review_invitations set inviter = null where inviter = _scholar;
+
 	-- Requests to change a paper's authors keep the list before and after: their entry in each goes,
 	-- and so does the reason they wrote for any of their own.
 	update public.author_change_requests r
@@ -417,6 +424,9 @@ begin
 		'author_change_requests', (select coalesce(jsonb_agg(to_jsonb(q) - 'people' - 'previous' - 'decider'), '[]'::jsonb)
 			from public.author_change_requests q where q.proposer = _target),
 		'submission_letters', (select coalesce(jsonb_agg(to_jsonb(l)), '[]'::jsonb) from public.submission_letters l where l.writer = _target),
+		-- Not who invited them, which the invitation didn't say.
+		'review_invitations', (select coalesce(jsonb_agg(to_jsonb(i) - 'inviter'), '[]'::jsonb)
+			from public.review_invitations i where i.scholar = _target),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.
 		'offer_expertise', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)

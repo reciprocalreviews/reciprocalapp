@@ -151,6 +151,10 @@ create table if not exists public.venues (
 	pdf_reports public.pdf_report_setting default 'advice' not null,
 	-- The editor rejecting a paper can choose otherwise for it.
 	desk_reject_refund public.desk_reject_refund default 'partial' not null,
+	-- How many days people have to answer an invitation to review a paper here.
+	reply_days integer default 7 not null constraint venues_reply_days_check check (reply_days between 1 and 60),
+	-- What reviewers agree to, in Markdown. Shown with every invitation.
+	reviewing_policies text default '' not null constraint venues_reviewing_policies_check check (char_length(reviewing_policies)<=20000),
 	-- How hosted papers are numbered, such as `ToK-{year}-{number}`. `{number}` appears once,
 	-- so that no two papers share an ID; `{year}` is optional. Mirrored by
 	-- validManuscriptIDPattern in src/lib/validation.ts.
@@ -509,6 +513,8 @@ update (
 	review_waits_for_payment,
 	pdf_reports,
 	desk_reject_refund,
+	reply_days,
+	reviewing_policies,
 	manuscript_id_pattern
 ) on public.venues to authenticated;
 

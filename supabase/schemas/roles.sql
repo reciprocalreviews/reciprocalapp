@@ -40,6 +40,9 @@ create table if not exists public.roles (
 	-- earning it in full: guest editors who split one editorial duty, say. See
 	-- public._assignment_pay.
 	shares_compensation boolean not null default false,
+	-- How many days someone in this role usually has to review a paper reviewed here. Whoever
+	-- invites them can choose another date.
+	due_days integer not null default 28,
 	-- Who may see this role's volunteers, when the viewer neither holds the record
 	-- nor staffs the role. Inert in two cases, both of them status a person cannot
 	-- award themselves: an invite-only role, where the invitation IS the vetting,
@@ -56,6 +59,9 @@ add constraint "roles_max_offers_check" check (
 	max_offers is null
 	or max_offers>=1
 );
+
+alter table only public.roles
+add constraint "roles_due_days_check" check (due_days between 1 and 365);
 
 alter table only public.roles
 add constraint "roles_approver_fkey" foreign KEY ("approver") references public.roles (id) on delete set null;

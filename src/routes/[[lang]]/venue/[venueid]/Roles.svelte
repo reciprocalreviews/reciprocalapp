@@ -297,7 +297,12 @@
 				{/if}
 
 				{#if isAdmin}
-					<RoleSettings {role} {roles} volunteerCount={roleVolunteerCount} />
+					<RoleSettings
+						{role}
+						{roles}
+						volunteerCount={roleVolunteerCount}
+						hosts={venue.hosting_enabled && venue.hosts_reviews}
+					/>
 				{/if}
 			</Card>
 		{:else}

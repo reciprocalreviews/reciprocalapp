@@ -15,10 +15,12 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Checkbox from '#lib/components/Checkbox.svelte';
+	import DateField from '#lib/components/DateField.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import AuthorChanges from './AuthorChanges.svelte';
+	import ConfirmAssignment from './ConfirmAssignment.svelte';
 	import CorrectionForm from './CorrectionForm.svelte';
 	import EditorCheck from './EditorCheck.svelte';
 	import Letters from './Letters.svelte';
@@ -59,6 +61,7 @@
 	import canViewSubmission from '#lib/data/canViewSubmission.js';
 	import { getDB, NullUUID, type SubmissionPerson } from '#lib/data/CRUD.js';
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
+	import { dayIn, endOfDay, isPast, showDay, validDueDay } from '#lib/data/invitation.js';
 	import { newShare, shareOf, sharers } from '#lib/data/compensationShare.js';
 	import {
 		sortAssignees as sortAssigneesBy,
@@ -111,6 +114,8 @@
 		volunteers,
 		/** All assignments related to this submission */
 		assignments,
+		/** People asked to review a paper reviewed here who haven't accepted, for whoever assigns them */
+		invitations,
 		/** Whether anyone holds the venue's editor role on this submission */
 		submissionHasEditor,
 		/** All balances of scholars */
@@ -569,6 +574,22 @@
 	 * priority 0 is what the database checks when deciding who edits a submission. */
 	let editorRole = $derived((roles ?? []).find((r) => r.priority === 0));
 
+	/** On a paper reviewed here, everyone below the top role is invited, or offers, rather than
+	 * being assigned. public.reviewers_agree decides. */
+	const invites = (role: RoleRow | undefined) =>
+		submission?.hosted === true && !done && role !== undefined && role.priority > 0;
+
+	/** Whether the viewer's offer to review was accepted, and they still have to say that they have
+	 * no conflict before its files open to them. */
+	const unconfirmed = (assignment: AssignmentRow) =>
+		assignment.approved &&
+		!assignment.completed &&
+		assignment.confirmed_at === null &&
+		invites(roles?.find((r) => r.id === assignment.role));
+	let toConfirm = $derived(
+		underReview && !isRecused && (scholarAssignments ?? []).some(unconfirmed)
+	);
+
 	/** Roles for which the current scholar can approve assignments on this
 	 * submission, computed via the shared canApproveAssignment helper. */
 	let rolesScholarCanApprove = $derived(
@@ -602,6 +623,11 @@
 	/** State for the assignment form */
 	let newAssignmentRole = $state<RoleID | undefined>(undefined);
 	let newAssignmentScholar = $state<string>('');
+	let newRole = $derived(roles?.find((role) => role.id === newAssignmentRole));
+	/** When their work would be due: what the role usually has, unless another day is chosen. */
+	/** Apart from the role, which every reload replaces, so that one doesn't reset the day chosen. */
+	let dueDays = $derived(newRole?.due_days ?? 28);
+	let newAssignmentDue = $derived(dayIn(dueDays));
 	/** Owned here rather than left inside the field, because the Add button is enabled by
 	 * whether the text resolved to somebody and the duplicate check needs their id. That
 	 * resolution now happens on blur, so the form can say "no scholar with that email or
@@ -1016,6 +1042,10 @@
 			{/if}
 
 			<!-- A paper reviewed here waits for its authors to pay, so say why nobody can be assigned. -->
+			{#if toConfirm}
+				<ConfirmAssignment submission={submission.id} policies={venue.reviewing_policies} />
+			{/if}
+
 			{#if awaitingPayment}
 				<Alert
 					tone="attention"
@@ -1272,6 +1302,7 @@
 				items={checkItems}
 				refund={venue.desk_reject_refund}
 				returnable={completionBlockers.length === 0 && alreadyPaid.length === 0}
+				invited={invitations.filter((i) => i.status === 'invited').length}
 			/>
 		{/if}
 		{#if letters.length > 0}
@@ -1535,7 +1566,14 @@
 		<!-- If the authenticated scholar can approve any role on this submission, permit them to create new assignments. -->
 		{#if rolesScholarCanApprove.length > 0}
 			<Form>
-				{#if !done}<Tip><Text path={(l) => l.page.submission.tip.newAssignment} /></Tip>{/if}
+				{#if !done}<Tip>
+						<Text
+							path={(l) =>
+								invites(newRole)
+									? l.page.submission.tip.invite
+									: l.page.submission.tip.newAssignment}
+						/>
+					</Tip>{/if}
 				<Options
 					strings={(l) => l.page.submission.options.assignmentRole}
 					bind:value={newAssignmentRole}
@@ -1642,16 +1680,57 @@
 								/>{/if}
 						{/if}
 					</Row>
+				{:else if invites(newRole)}
+					<DateField
+						bind:day={newAssignmentDue}
+						strings={(l) => l.page.submission.field.due}
+						valid={validDueDay}
+						min={dayIn(1)}
+						max={dayIn(365)}
+						testid="invite-due"
+					/>
+					<Button
+						testid="invite-reviewer"
+						strings={(l) => l.page.submission.button.invite}
+						active={newAssignmentSearch.id !== undefined &&
+							validDueDay(newAssignmentDue) &&
+							!awaitingPayment &&
+							!unchecked &&
+							!returned &&
+							underReview}
+						action={async () => {
+							if (newRole === undefined || newAssignmentSearch.id === undefined) return;
+							const invited = await handle(
+								db().inviteToReview(
+									submission.id,
+									newRole.id,
+									newAssignmentSearch.id,
+									endOfDay(newAssignmentDue)
+								),
+								locale().page.submission.feedback.invited
+							);
+							// On failure what was typed stays. The role stays either way, to invite another.
+							if (invited === false) return;
+							newAssignmentScholar = '';
+							newAssignmentSearch.reset();
+						}}
+					/>
 				{:else}
 					<Button
 						testid="new-assignment"
-						strings={newAssignmentSearch.id !== undefined && newAssignmentSearch.id === scholar?.id
-							? (l) => l.page.submission.button.createAssignmentSelf
-							: newAssignmentLoad !== undefined &&
-								  newAssignmentLoad !== 'not-volunteer' &&
-								  atCap(newAssignmentLoad)
-								? (l) => l.page.submission.button.createAssignmentOverCap
-								: (l) => l.page.submission.button.createAssignment}
+						strings={submission.hosted
+							? newAssignmentLoad !== undefined &&
+								newAssignmentLoad !== 'not-volunteer' &&
+								atCap(newAssignmentLoad)
+								? (l) => l.page.submission.button.assignHereOverCap
+								: (l) => l.page.submission.button.assignHere
+							: newAssignmentSearch.id !== undefined && newAssignmentSearch.id === scholar?.id
+								? (l) => l.page.submission.button.createAssignmentSelf
+								: newAssignmentLoad !== undefined &&
+									  newAssignmentLoad !== 'not-volunteer' &&
+									  atCap(newAssignmentLoad)
+									? (l) => l.page.submission.button.createAssignmentOverCap
+									: (l) => l.page.submission.button.createAssignment}
 						active={!newAssignmentSubmitting &&
 							newAssignmentRole !== undefined &&
 							newAssignmentSearch.id !== undefined}
@@ -1741,6 +1820,12 @@
 				{@const declined = assignments.filter(
 					(a) => role.id === a.role && isRequest(a) && a.declined_at !== null
 				)}
+				{@const invitees = invitations.filter(
+					(i) =>
+						i.role === role.id &&
+						// Once they are on the paper, how they answered before is no longer news.
+						!assignments.some((a) => a.role === role.id && a.scholar === i.scholar && a.approved)
+				)}
 				{@const isApprover = canApproveAssignment(
 					submission.id,
 					role,
@@ -1773,6 +1858,29 @@
 									/>
 								{:else if assignment.approved}
 									<Status label={(l) => l.page.submission.status.assigned} />
+									{#if isApprover && unconfirmed(assignment)}
+										<Status
+											good={false}
+											testid="unconfirmed"
+											label={(l) => l.page.submission.status.unconfirmed}
+										/>
+									{/if}
+									{#if assignment.due_at !== null && !done}
+										<!-- Between whoever is late and whoever can do something about it. -->
+										{#if isPast(assignment.due_at) && (isApprover || assignment.scholar === scholar.id)}
+											<Status
+												good={false}
+												testid="past-due"
+												label={(l) => l.page.submission.status.pastDue}
+											/>
+										{/if}
+										<em data-testid="assignment-due">
+											<Text
+												path={(l) => l.page.submission.cell.dueBy}
+												inputs={{ date: showDay(assignment.due_at) }}
+											/>
+										</em>
+									{/if}
 									<!-- The notice that they asked to be paid links here, so the row says so. Only
 									     to those it concerns: whoever can answer it, and whoever asked. -->
 									{#if assignment.compensation_requested_at !== null && (isApprover || assignment.scholar === scholar.id)}
@@ -1797,11 +1905,19 @@
 								{#if isApprover}
 									{#if !assignment.completed}
 										{#if assignment.approved}
-											<Button
-												strings={(l) => l.page.submission.button.unassign}
-												action={() =>
-													handle(db().approveAssignment(assignment, false, role, scholar.id))}
-											/>
+											{#if invites(role)}
+												<Button
+													testid="remove-from-paper"
+													strings={(l) => l.page.submission.button.removeFromPaper}
+													action={() => handle(db().removeFromPaper(assignment.id))}
+												/>
+											{:else}
+												<Button
+													strings={(l) => l.page.submission.button.unassign}
+													action={() =>
+														handle(db().approveAssignment(assignment, false, role, scholar.id))}
+												/>
+											{/if}
 											{#if !assignment.completed}
 												<Button
 													strings={(l) => l.page.submission.button.complete}
@@ -1811,9 +1927,13 @@
 											{/if}
 										{:else}
 											<Button
-												strings={overCap
-													? (l) => l.page.submission.button.approveAnywayAgreed
-													: (l) => l.page.submission.button.approve}
+												strings={submission.hosted
+													? overCap
+														? (l) => l.page.submission.button.assignHereOverCap
+														: (l) => l.page.submission.button.assignHere
+													: overCap
+														? (l) => l.page.submission.button.approveAnywayAgreed
+														: (l) => l.page.submission.button.approve}
 												action={() =>
 													handle(db().approveAssignment(assignment, true, role, scholar.id))}
 											/>
@@ -1829,8 +1949,80 @@
 						</td>
 					</tr>
 				{:else}
-					{#if volunteered.length === 0 && (declined.length === 0 || !isApprover)}
+					{#if volunteered.length === 0 && invitees.length === 0 && (declined.length === 0 || !isApprover)}
 						<tr><td>{role.name}</td><td colspan="5">{EmptyLabel}</td></tr>
+					{/if}
+				{/each}
+
+				<!-- People asked to take this role on a paper reviewed here who haven't accepted. Only
+				     whoever assigns the role is told of them. -->
+				{#each invitees as invitation (invitation.id)}
+					{@const state = invitation.status}
+					<tr
+						data-testid="invitee"
+						data-status={state}
+						class={state !== 'invited' ? 'declined' : undefined}
+					>
+						<td>{role.name}</td>
+						<td>
+							<div class="scholar-cell">
+								{@render assignee(invitation.scholar, true)}
+								<Status
+									neutral={state === 'invited'}
+									good={false}
+									label={(l) =>
+										l.page.submission.status[
+											state === 'invited'
+												? 'invited'
+												: state === 'conflicted'
+													? 'conflicted'
+													: 'cantReview'
+										]}
+								/>
+								{#if state === 'invited'}
+									{#if isPast(invitation.reply_by)}
+										<Status
+											good={false}
+											testid="no-answer"
+											label={(l) => l.page.submission.status.noAnswer}
+										/>
+									{/if}
+									<em>
+										<Text
+											path={(l) => l.page.submission.cell.answerBy}
+											inputs={{ date: showDay(invitation.reply_by) }}
+										/>
+									</em>
+								{/if}
+							</div>
+						</td>
+						<td>
+							{@render expertiseCell(
+								invitation.scholar,
+								getVolunteer(role.id, invitation.scholar)?.expertise
+							)}
+						</td>
+						{#if canSeeBalances}<td>
+								<Tokens amount={getBalance(invitation.scholar)} balance />
+							</td>{/if}
+						<td>{@render loadIndicator(invitation.scholar, role.id)}</td>
+						<td>
+							{#if state === 'invited'}
+								<Button
+									testid="cancel-invitation"
+									strings={(l) => l.page.submission.button.cancelInvitation}
+									action={() => handle(db().cancelInvitation(invitation.id))}
+								/>
+							{:else}{EmptyLabel}{/if}
+						</td>
+					</tr>
+					{#if invitation.note}
+						<tr class="declined-reason-row" data-testid="invitee-note">
+							<td></td>
+							<td colspan={canSeeBalances ? 5 : 4}>
+								<blockquote class="decline-reason">{invitation.note}</blockquote>
+							</td>
+						</tr>
 					{/if}
 				{/each}
 
@@ -1885,9 +2077,14 @@
 										/>
 									{:else if assignment.offer}
 										<Button
-											strings={overCap
-												? (l) => l.page.submission.button.approveAnyway
-												: (l) => l.page.submission.button.approveOffer}
+											testid="accept-offer"
+											strings={submission.hosted
+												? overCap
+													? (l) => l.page.submission.button.acceptOfferOverCap
+													: (l) => l.page.submission.button.acceptOffer
+												: overCap
+													? (l) => l.page.submission.button.approveAnyway
+													: (l) => l.page.submission.button.approveOffer}
 											action={() => {
 												if (!scholar) return null;
 												return handle(db().approveAssignment(assignment, true, role, scholar.id));
@@ -2015,7 +2212,10 @@
 									{:else}
 										<Button
 											testid="approve-declined-offer"
-											strings={(l) => l.page.submission.button.approveDeclined}
+											strings={(l) =>
+												submission.hosted
+													? l.page.submission.button.acceptDeclined
+													: l.page.submission.button.approveDeclined}
 											action={() =>
 												handle(db().approveAssignment(assignment, true, role, scholar.id))}
 										/>

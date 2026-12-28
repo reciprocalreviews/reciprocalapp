@@ -578,6 +578,9 @@
             "AnswerAuthorship": {
               "type": "string"
             },
+            "AnswerInvitation": {
+              "type": "string"
+            },
             "ApproveAssignment": {
               "type": "string"
             },
@@ -649,6 +652,9 @@
             "CancelAuthorChange": {
               "type": "string"
             },
+            "CancelInvitation": {
+              "type": "string"
+            },
             "CannotDemoteSelf": {
               "description": "RR013: stepping down is an act another steward performs.",
               "type": "string"
@@ -693,6 +699,9 @@
               "type": "string"
             },
             "CompleteAssignmentVenueNotFound": {
+              "type": "string"
+            },
+            "ConfirmAssignment": {
               "type": "string"
             },
             "ConversionTooLarge": {
@@ -808,6 +817,10 @@
             "DismissUnmatchedAssignment": {
               "type": "string"
             },
+            "DueDateInvalid": {
+              "description": "RR078",
+              "type": "string"
+            },
             "DuplicateExternalID": {
               "type": "string"
             },
@@ -851,6 +864,9 @@
               "type": "string"
             },
             "EditRoleDesiredAssignments": {
+              "type": "string"
+            },
+            "EditRoleDueDays": {
               "type": "string"
             },
             "EditRoleOfferLimit": {
@@ -1024,6 +1040,10 @@
             "InvalidCharges": {
               "type": "string"
             },
+            "InvitationAnswered": {
+              "description": "RR079",
+              "type": "string"
+            },
             "InviteAuthor": {
               "type": "string"
             },
@@ -1035,7 +1055,18 @@
               "description": "RR054: they were emailed less than a minute ago.",
               "type": "string"
             },
+            "InviteToReview": {
+              "type": "string"
+            },
             "InviteToRole": {
+              "type": "string"
+            },
+            "InviteeAlready": {
+              "description": "RR077",
+              "type": "string"
+            },
+            "InviteeExcluded": {
+              "description": "RR076: an author or someone with a conflict, without saying which.",
               "type": "string"
             },
             "LastSteward": {
@@ -1079,6 +1110,9 @@
               "type": "string"
             },
             "LoadFileKind": {
+              "type": "string"
+            },
+            "LoadInvitations": {
               "type": "string"
             },
             "LoadLargestHolders": {
@@ -1263,6 +1297,9 @@
             "RemoveFile": {
               "type": "string"
             },
+            "RemoveFromPaper": {
+              "type": "string"
+            },
             "RemoveSupport": {
               "type": "string"
             },
@@ -1292,6 +1329,10 @@
               "type": "string"
             },
             "ReturnPaper": {
+              "type": "string"
+            },
+            "ReviewersAreInvited": {
+              "description": "RR075: on a paper reviewed here, reviewers are invited.",
               "type": "string"
             },
             "SaveCorrections": {
@@ -1659,6 +1700,18 @@
             "SaveCorrections",
             "SendBack",
             "CorrectionsChanged",
+            "EditRoleDueDays",
+            "LoadInvitations",
+            "InviteToReview",
+            "CancelInvitation",
+            "AnswerInvitation",
+            "ConfirmAssignment",
+            "RemoveFromPaper",
+            "ReviewersAreInvited",
+            "InviteeExcluded",
+            "InviteeAlready",
+            "DueDateInvalid",
+            "InvitationAnswered",
             "PaperMovedOn",
             "PaperHasReviewers",
             "PaperNotChecked",
@@ -2347,6 +2400,10 @@
                     "held": {
                       "type": "string"
                     },
+                    "invite": {
+                      "description": "Reviewed here, where reviewers are invited instead.",
+                      "type": "string"
+                    },
                     "keep": {
                       "type": "string"
                     },
@@ -2391,6 +2448,7 @@
                     "held",
                     "unpaid",
                     "unchecked",
+                    "invite",
                     "waiting",
                     "ready",
                     "keep",
@@ -2422,7 +2480,6 @@
             },
             "authorship": {
               "additionalProperties": false,
-              "description": "What someone listed on a paper by name and address sees from the link they were emailed.",
               "properties": {
                 "button": {
                   "additionalProperties": false,
@@ -5025,6 +5082,154 @@
               ],
               "type": "object"
             },
+            "invitation": {
+              "additionalProperties": false,
+              "description": "Someone's invitation to review a paper reviewed here.",
+              "properties": {
+                "asked": {
+                  "description": "Takes `{venue}` and `{role}`.",
+                  "type": "string"
+                },
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accept": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "conflict": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "decline": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "signIn": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "signIn",
+                    "accept",
+                    "decline",
+                    "conflict"
+                  ],
+                  "type": "object"
+                },
+                "due": {
+                  "description": "Takes `{date}`.",
+                  "type": "string"
+                },
+                "feedback": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accepted": {
+                      "type": "string"
+                    },
+                    "cancelled": {
+                      "type": "string"
+                    },
+                    "conflicted": {
+                      "type": "string"
+                    },
+                    "declined": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "description": "Not theirs, or not there.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accepted",
+                    "declined",
+                    "conflicted",
+                    "cancelled",
+                    "missing"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "note": {
+                      "$ref": "#/definitions/NotedTextFieldText"
+                    }
+                  },
+                  "required": [
+                    "note"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "abstract": {
+                      "type": "string"
+                    },
+                    "answer": {
+                      "type": "string"
+                    },
+                    "authors": {
+                      "type": "string"
+                    },
+                    "expertise": {
+                      "type": "string"
+                    },
+                    "policies": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "abstract",
+                    "authors",
+                    "expertise",
+                    "policies",
+                    "answer"
+                  ],
+                  "type": "object"
+                },
+                "open": {
+                  "description": "To the paper, once accepted.",
+                  "type": "string"
+                },
+                "pay": {
+                  "description": "Takes `{amount}`, a token chip.",
+                  "type": "string"
+                },
+                "payShared": {
+                  "type": "string"
+                },
+                "reply": {
+                  "type": "string"
+                },
+                "signIn": {
+                  "description": "To someone signed out, who is shown nothing about the paper.",
+                  "type": "string"
+                },
+                "terms": {
+                  "description": "What accepting says.",
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "signIn",
+                "asked",
+                "due",
+                "reply",
+                "pay",
+                "payShared",
+                "header",
+                "terms",
+                "field",
+                "button",
+                "feedback",
+                "open"
+              ],
+              "type": "object"
+            },
             "login": {
               "additionalProperties": false,
               "properties": {
@@ -7610,6 +7815,15 @@
                 "button": {
                   "additionalProperties": false,
                   "properties": {
+                    "acceptDeclined": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "acceptOffer": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "acceptOfferOverCap": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
                     "approve": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "Assigns an unapproved assignment the scholar did not volunteer for, so it confirms they agreed."
@@ -7631,6 +7845,15 @@
                       "description": "Pays a claim that was declined, reversing the decline."
                     },
                     "approveOffer": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "assignHere": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "assignHereOverCap": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "cancelInvitation": {
                       "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "claimEditor": {
@@ -7676,6 +7899,10 @@
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "A listed co-author says they didn't write the paper."
                     },
+                    "invite": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "On papers reviewed here, where reviewers are invited and nothing is assigned elsewhere."
+                    },
                     "inviteAuthor": {
                       "$ref": "#/definitions/ButtonText",
                       "description": "Email a co-author without an account another link."
@@ -7706,6 +7933,9 @@
                     "removeDisowned": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "An editor's answers to someone who says so."
+                    },
+                    "removeFromPaper": {
+                      "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "stepDown": {
                       "$ref": "#/definitions/ConfirmButtonText",
@@ -7747,7 +7977,15 @@
                     "confirmDeclineClaim",
                     "approveDeclinedClaim",
                     "payClaim",
-                    "declineClaim"
+                    "declineClaim",
+                    "invite",
+                    "cancelInvitation",
+                    "removeFromPaper",
+                    "acceptOffer",
+                    "acceptOfferOverCap",
+                    "acceptDeclined",
+                    "assignHere",
+                    "assignHereOverCap"
                   ],
                   "type": "object"
                 },
@@ -7755,6 +7993,9 @@
                   "additionalProperties": false,
                   "properties": {
                     "anonymized": {
+                      "type": "string"
+                    },
+                    "answerBy": {
                       "type": "string"
                     },
                     "compensationOnly": {
@@ -7770,6 +8011,10 @@
                     },
                     "disowned": {
                       "description": "Beside an author who said they aren't one.",
+                      "type": "string"
+                    },
+                    "dueBy": {
+                      "description": "Takes `{date}`.",
                       "type": "string"
                     },
                     "inviteExpired": {
@@ -7816,7 +8061,9 @@
                     "anonymized",
                     "you",
                     "declinedBy",
-                    "compensationOnly"
+                    "compensationOnly",
+                    "dueBy",
+                    "answerBy"
                   ],
                   "type": "object"
                 },
@@ -7826,6 +8073,10 @@
                   "properties": {
                     "anAuthor": {
                       "description": "In place of the name of an author the editor may not see.",
+                      "type": "string"
+                    },
+                    "cancels": {
+                      "description": "Returning or rejecting it cancels invitations nobody has answered. Takes `{count}`.",
                       "type": "string"
                     },
                     "close": {
@@ -8007,6 +8258,7 @@
                     "anAuthor",
                     "isPaid",
                     "payUnset",
+                    "cancels",
                     "noneHavePaid",
                     "rejected",
                     "rejectedUnpaid"
@@ -8062,6 +8314,31 @@
                     "paid",
                     "editors",
                     "total"
+                  ],
+                  "type": "object"
+                },
+                "confirm": {
+                  "additionalProperties": false,
+                  "description": "To someone whose offer to review was accepted, before its files open to them.",
+                  "properties": {
+                    "agree": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "conflict": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "policies": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "policies",
+                    "agree",
+                    "conflict"
                   ],
                   "type": "object"
                 },
@@ -8189,6 +8466,10 @@
                       "type": "string"
                     },
                     "invalidRole": {
+                      "type": "string"
+                    },
+                    "invited": {
+                      "description": "After inviting someone.",
                       "type": "string"
                     },
                     "invitedAuthor": {
@@ -8343,6 +8624,7 @@
                     "authorsAssigned",
                     "youDisowned",
                     "returned",
+                    "invited",
                     "withdrawn",
                     "withdrawnToClose",
                     "rejected",
@@ -8366,6 +8648,28 @@
                   "additionalProperties": false,
                   "properties": {
                     "declineReason": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "due": {
                       "additionalProperties": false,
                       "properties": {
                         "invalid": {
@@ -8423,6 +8727,7 @@
                     "externalID",
                     "previousID",
                     "newAssignment",
+                    "due",
                     "declineReason",
                     "note"
                   ],
@@ -8724,6 +9029,9 @@
                     "assigned": {
                       "type": "string"
                     },
+                    "cantReview": {
+                      "type": "string"
+                    },
                     "claim": {
                       "description": "Someone asking to be paid for work nobody seated them on.",
                       "type": "string"
@@ -8736,14 +9044,29 @@
                       "description": "Finished work at a venue that pays nothing for it.",
                       "type": "string"
                     },
+                    "conflicted": {
+                      "type": "string"
+                    },
                     "declined": {
                       "type": "string"
                     },
                     "done": {
                       "type": "string"
                     },
+                    "invited": {
+                      "description": "Someone invited to review it, by their answer.",
+                      "type": "string"
+                    },
+                    "noAnswer": {
+                      "description": "Invited, and the date to answer by has passed. They still can.",
+                      "type": "string"
+                    },
                     "offersClosed": {
                       "description": "Beside the submission's status when its editor has closed volunteering for it.",
+                      "type": "string"
+                    },
+                    "pastDue": {
+                      "description": "Assigned, and the due date has passed.",
                       "type": "string"
                     },
                     "rejected": {
@@ -8768,6 +9091,10 @@
                       "description": "Reviewed here, and waiting for an editor to check it.",
                       "type": "string"
                     },
+                    "unconfirmed": {
+                      "description": "Their offer was accepted, and they haven't said they have no conflict.",
+                      "type": "string"
+                    },
                     "unknownTransaction": {
                       "type": "string"
                     },
@@ -8790,6 +9117,12 @@
                     "volunteer",
                     "claim",
                     "declined",
+                    "invited",
+                    "cantReview",
+                    "conflicted",
+                    "unconfirmed",
+                    "pastDue",
+                    "noAnswer",
                     "offersClosed",
                     "withdrawn",
                     "rejected",
@@ -8920,12 +9253,17 @@
                 "tip": {
                   "additionalProperties": false,
                   "properties": {
+                    "invite": {
+                      "description": "Instead, on a paper reviewed here.",
+                      "type": "string"
+                    },
                     "newAssignment": {
                       "type": "string"
                     }
                   },
                   "required": [
-                    "newAssignment"
+                    "newAssignment",
+                    "invite"
                   ],
                   "type": "object"
                 },
@@ -8937,6 +9275,7 @@
                 "title",
                 "subtitle",
                 "tip",
+                "confirm",
                 "cell",
                 "check",
                 "letters",
@@ -12000,6 +12339,7 @@
             "scholarTransactions",
             "login",
             "verify",
+            "invitation",
             "authorship",
             "proposeVenue",
             "about",
@@ -12823,6 +13163,54 @@
               ],
               "type": "object"
             },
+            "invitations": {
+              "additionalProperties": false,
+              "description": "Settings for inviting reviewers at a venue that reviews here.",
+              "properties": {
+                "header": {
+                  "type": "string"
+                },
+                "policies": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "invalid": {
+                      "description": "The optional validation error message",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "The optional label to show above the text feild",
+                      "type": "string"
+                    },
+                    "none": {
+                      "type": "string"
+                    },
+                    "placeholder": {
+                      "description": "The placeholder to show in the text field",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "invalid",
+                    "none",
+                    "placeholder"
+                  ],
+                  "type": "object"
+                },
+                "replyDays": {
+                  "$ref": "#/definitions/SliderText"
+                },
+                "tip": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "tip",
+                "replyDays",
+                "policies"
+              ],
+              "type": "object"
+            },
             "load": {
               "additionalProperties": false,
               "description": "A scholar's active assignments, beside the papers cap they set, wherever an editor chooses whom to assign. Counts are true ones, not limited to what the viewer sees.",
@@ -13602,6 +13990,9 @@
                     "desiredAssignments": {
                       "$ref": "#/definitions/SliderText"
                     },
+                    "dueDays": {
+                      "$ref": "#/definitions/SliderText"
+                    },
                     "maxOffers": {
                       "$ref": "#/definitions/SliderText",
                       "description": "The most submissions each volunteer may volunteer for in the role."
@@ -13610,7 +14001,8 @@
                   "required": [
                     "compensation",
                     "desiredAssignments",
-                    "maxOffers"
+                    "maxOffers",
+                    "dueDays"
                   ],
                   "type": "object"
                 },
@@ -13855,6 +14247,10 @@
                 "cell": {
                   "additionalProperties": false,
                   "properties": {
+                    "answerBy": {
+                      "description": "After an invitation to review. Takes `{date}`.",
+                      "type": "string"
+                    },
                     "editor": {
                       "additionalProperties": false,
                       "description": "Why an editor's submission is on their list. An editor is seated on every submission their venue receives, so the seat alone is not a task; these say which of the two things the submission is actually waiting on them for.",
@@ -13902,12 +14298,17 @@
                           "description": "Completed work whose compensation awaits this approver.",
                           "type": "string"
                         },
+                        "reviewInvitation": {
+                          "description": "Followed by a link to it.",
+                          "type": "string"
+                        },
                         "transaction": {
                           "type": "string"
                         }
                       },
                       "required": [
                         "invitation",
+                        "reviewInvitation",
                         "transaction",
                         "pendingAssignment",
                         "pendingCompensation",
@@ -13924,6 +14325,7 @@
                   "required": [
                     "kind",
                     "editor",
+                    "answerBy",
                     "pendingTransactionsAfter",
                     "exchangeAfter"
                   ],
@@ -14220,6 +14622,7 @@
           "required": [
             "pdfReport",
             "fileKinds",
+            "invitations",
             "checkItems",
             "submissionQuestions",
             "expertisePrompts",

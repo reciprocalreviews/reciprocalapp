@@ -20,6 +20,7 @@ function role(id: string, priority: number, approver: string | null = null): Rol
 		shares_compensation: false,
 		desired_assignments: 1,
 		max_offers: null,
+		due_days: 28,
 		volunteer_visibility: 'all'
 	};
 }

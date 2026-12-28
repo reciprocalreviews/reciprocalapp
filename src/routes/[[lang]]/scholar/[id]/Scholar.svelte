@@ -6,6 +6,7 @@
 		ExchangeRow,
 		ExchangeTask,
 		NotificationSettingRow,
+		PendingInvitation,
 		SubmissionRow,
 		TransactionRow,
 		VenueRow
@@ -76,6 +77,7 @@
 		exchangeTasks,
 		giftVenues,
 		tasks,
+		invitations,
 		approvals,
 		compensating,
 		notifications,
@@ -110,6 +112,7 @@
 		/** The venues that take a currency this scholar holds, for the gift form. */
 		giftVenues: VenueRow[] | null;
 		tasks: ScholarTask[] | null;
+		invitations: PendingInvitation[];
 		approvals: AssignmentForApproval[] | null;
 		compensating: AssignmentAwaitingCompensation[] | null;
 		/** This scholar's own notification preferences. Only ever populated for the scholar
@@ -377,6 +380,7 @@
 			{outgoingPending}
 			{exchangeTasks}
 			{tasks}
+			{invitations}
 			{approvals}
 			{compensating}
 		></Tasks>

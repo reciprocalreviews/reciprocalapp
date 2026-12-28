@@ -38,7 +38,10 @@ export const load: PageLoad = async ({ parent, params }) => {
 		// The reasons an approver may choose from when declining an offer or claim.
 		{ data: declineReasons },
 		// The viewer's own declared conflicts, to know whether they are recused here.
-		{ data: viewerConflicts }
+		{ data: viewerConflicts },
+		// Who has been asked to review a paper reviewed here. The database answers only whoever
+		// assigns them.
+		{ data: foundInvitations }
 	] = await Promise.all([
 		db.getSubmission(submissionid),
 		db.getSubmissionAssignments(submissionid),
@@ -50,7 +53,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		db.getVenueSubmissionTypes(venueid),
 		db.getVenuePreferenceLevels(venueid),
 		db.getVenueDeclineReasons(venueid),
-		scholar === null ? { data: [] } : db.getScholarConflicts(scholar.id)
+		scholar === null ? { data: [] } : db.getScholarConflicts(scholar.id),
+		scholar === null ? { data: [] } : db.getPaperInvitations(submissionid)
 	]);
 
 	// A submission the viewer can't see, or that isn't there, leaves nothing to show, so
@@ -62,14 +66,17 @@ export const load: PageLoad = async ({ parent, params }) => {
 	const thanks = submission === null ? null : foundThanks;
 	const unmatched = submission === null ? [] : foundUnmatched;
 	const roles = venue === null ? null : venueRoles;
+	const invitations = submission === null ? [] : (foundInvitations ?? []);
 
 	const submissionHasEditor =
 		submissionEditors === null || submission === null
 			? undefined
 			: (submissionEditors.find((s) => s.submission === submission.id)?.has_editor ?? undefined);
 
-	// Names of scholars referenced by assignments, for stable sorting by family name.
-	const assignmentScholarIDs = Array.from(new Set(assignments?.map((a) => a.scholar) ?? []));
+	// Names of scholars assigned or invited, for stable sorting by family name.
+	const assignmentScholarIDs = Array.from(
+		new Set([...(assignments ?? []), ...invitations].map((a) => a.scholar))
+	);
 
 	// Wave 2: what needs the submission row, its roles, or its assignments.
 	const [
@@ -104,7 +111,9 @@ export const load: PageLoad = async ({ parent, params }) => {
 				? db.getPreviousSubmissionByExternalID(venueid, submission.previousid)
 				: { data: null },
 		// The volunteer records of those assigned, to render their expertise.
-		assignments === null ? { data: null } : db.getVolunteersByRoles(assignments.map((a) => a.role)),
+		assignments === null
+			? { data: null }
+			: db.getVolunteersByRoles([...assignments, ...invitations].map((a) => a.role)),
 		// The viewer's OWN accepted volunteer records among this venue's roles. Needed by
 		// canViewSubmission's volunteer branch: an accepted volunteer on any role that takes offers may
 		// read every submission in the venue, whether or not they are assigned to this one.
@@ -157,10 +166,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// so we can sort by them. Assignees too: a scholar can be assigned without ever
 	// volunteering, and leaving them out showed their balance as 0 even after they were paid.
 	const balanceScholarIDs = Array.from(
-		new Set([
-			...(volunteers ?? []).map((v) => v.scholarid),
-			...(assignments ?? []).map((a) => a.scholar)
-		])
+		new Set([...(volunteers ?? []).map((v) => v.scholarid), ...assignmentScholarIDs])
 	);
 	const { data: balances } =
 		venue === null ? { data: null } : await db.getTokenBalances(venue.currency, balanceScholarIDs);
@@ -186,6 +192,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		previous: previous !== null && previous.length > 0 ? previous[0] : null,
 		transactions,
 		assignments,
+		invitations,
 		submissionHasEditor,
 		volunteers,
 		roles,

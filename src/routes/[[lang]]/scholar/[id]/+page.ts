@@ -4,7 +4,7 @@ import type {
 	DraftSummary,
 	ScholarTask
 } from '#lib/data/SupabaseCRUD.svelte.js';
-import type { RoleID, SubmissionRow } from '#data/types.js';
+import type { PendingInvitation, RoleID, SubmissionRow } from '#data/types.js';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ parent, params }) => {
@@ -114,6 +114,11 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// trips building a table nobody sees. Same reasoning as the balances read above.
 	const { data: tasks } = viewingSelf ? await db.getScholarTasks() : { data: [] as ScholarTask[] };
 
+	// Papers they have been invited to review and haven't answered for.
+	const { data: invitations } = viewingSelf
+		? await db.getMyReviewInvitations()
+		: { data: [] as PendingInvitation[] };
+
 	// The roles for which the scholar is the role approver. Deliberately NOT derived
 	// from `tasks`: this used to be `getRolesByApprover(reviews.map(c => c.role))` over
 	// the very array the table rendered, so narrowing what is displayed silently deleted
@@ -165,6 +170,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		rates: rates ?? [],
 		exchangeTasks,
 		tasks: tasks,
+		invitations: invitations ?? [],
 		approvals: approvals,
 		compensating: compensating,
 		notifications: notifications,

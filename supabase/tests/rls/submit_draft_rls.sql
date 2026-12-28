@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(58);
+select plan(59);
 
 select tests.clear_authentication();
 select tests.create_scholar('st_steward@test.local', true) as steward \gset
@@ -196,9 +196,15 @@ select public.pass_check(:'paper');
 select lives_ok(
 	format('update public.venues set review_waits_for_payment = false where id = %L', :'ven'), 'an admin can let review go ahead'
 );
-select lives_ok(
-	format('update public.assignments set approved = true where id = %L', :'claim'), 'and then a reviewer can be approved'
+select throws_ok(
+	format('update public.assignments set approved = true where id = %L', :'claim'), 'RR075', null, 'and then a reviewer is invited'
 );
+select tests.clear_authentication();
+update public.assignments set approved = true where id = :'claim';
+select tests.authenticate_as(:'reviewer');
+select is_empty('select 1 from public.submission_answers', 'who reads no answers before saying they have no conflict');
+select public.confirm_assignment(:'paper', false);
+select tests.authenticate_as(:'admin');
 select lives_ok(
 	format('select public.set_submission_open_to_volunteers(%L, true)', :'paper'), 'and the paper opened'
 );
