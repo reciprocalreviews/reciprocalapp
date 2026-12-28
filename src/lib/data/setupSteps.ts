@@ -27,6 +27,7 @@ const SECTIONS: Record<string, SetupStep> = {
 	'file-kinds': 'reviewing',
 	'check-items': 'reviewing',
 	invitations: 'reviewing',
+	emails: 'reviewing',
 	visibility: 'reviewing',
 	'preference-levels': 'reviewing',
 	'decline-reasons': 'reviewing',

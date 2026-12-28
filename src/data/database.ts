@@ -335,6 +335,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"email_templates": {
+                  Row: {
+                    "event": string,"template": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event": string,"template": string
+                  }
+                  Update: {
+                    "event"?: string,"template"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"email_verifications": {
                   Row: {
                     "candidate_email": string,"created_at": string,"email_id": string | null,"expires_at": string,"scholar": string,"token_hash": string,"verified_at": string | null
@@ -363,14 +377,14 @@ isOneToOne: true
                   ]
                 },"emails": {
                   Row: {
-                    "args": NonNullable<Json>,"cc": (string)[] | null,"delivery": string | null,"delivery_at": string | null,"delivery_detail": string | null,"email": string,"event": string,"id": string,"message": string | null,"reply_to": string | null,"request_id": number | null,"scholar": string | null,"sender": string | null,"subject": string | null,"time_sent": string,"venue": string | null
+                    "args": NonNullable<Json>,"cc": (string)[] | null,"delivery": string | null,"delivery_at": string | null,"delivery_detail": string | null,"email": string,"event": string,"id": string,"message": string | null,"reply_to": string | null,"request_id": number | null,"scholar": string | null,"sender": string | null,"subject": string | null,"time_sent": string,"venue": string | null,"wording": Json | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "args"?: NonNullable<Json>,"cc"?: (string)[] | null,"delivery"?: string | null,"delivery_at"?: string | null,"delivery_detail"?: string | null,"email": string,"event": string,"id"?: string,"message"?: string | null,"reply_to"?: string | null,"request_id"?: number | null,"scholar"?: string | null,"sender"?: string | null,"subject"?: string | null,"time_sent"?: string,"venue"?: string | null
+                    "args"?: NonNullable<Json>,"cc"?: (string)[] | null,"delivery"?: string | null,"delivery_at"?: string | null,"delivery_detail"?: string | null,"email": string,"event": string,"id"?: string,"message"?: string | null,"reply_to"?: string | null,"request_id"?: number | null,"scholar"?: string | null,"sender"?: string | null,"subject"?: string | null,"time_sent"?: string,"venue"?: string | null,"wording"?: Json | null
                   }
                   Update: {
-                    "args"?: NonNullable<Json>,"cc"?: (string)[] | null,"delivery"?: string | null,"delivery_at"?: string | null,"delivery_detail"?: string | null,"email"?: string,"event"?: string,"id"?: string,"message"?: string | null,"reply_to"?: string | null,"request_id"?: number | null,"scholar"?: string | null,"sender"?: string | null,"subject"?: string | null,"time_sent"?: string,"venue"?: string | null
+                    "args"?: NonNullable<Json>,"cc"?: (string)[] | null,"delivery"?: string | null,"delivery_at"?: string | null,"delivery_detail"?: string | null,"email"?: string,"event"?: string,"id"?: string,"message"?: string | null,"reply_to"?: string | null,"request_id"?: number | null,"scholar"?: string | null,"sender"?: string | null,"subject"?: string | null,"time_sent"?: string,"venue"?: string | null,"wording"?: Json | null
                   }
                   Relationships: [
                     {
@@ -1261,6 +1275,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"venue_email_templates": {
+                  Row: {
+                    "body": string,"id": string,"subject": string,"template": string,"venueid": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"id"?: string,"subject": string,"template": string,"venueid": string
+                  }
+                  Update: {
+                    "body"?: string,"id"?: string,"subject"?: string,"template"?: string,"venueid"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venue_email_templates_venueid_fkey"
+      columns: ["venueid"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"venue_file_kinds": {
                   Row: {
                     "audience": Database["public"]['Enums']["submission_question_audience"],"created_at": string,"formats": (Database["public"]['Enums']["file_format"])[],"guidance": string,"id": string,"max_mb": number,"name": string,"rank": number,"required": boolean,"retired": boolean,"venueid": string
@@ -2087,6 +2121,9 @@ isOneToOne: false
 "request_token_return":
 { Args: { "_currency": string,"_note"?: string,"_scholar": string }; Returns: number
                            },
+"reset_email_template":
+{ Args: { "_template": string,"_venue": string }; Returns: undefined
+                           },
 "return_submission":
 { Args: { "_letter": string,"_submission": string }; Returns: undefined
                            },
@@ -2095,6 +2132,9 @@ isOneToOne: false
                            },
 "save_corrections":
 { Args: { "_abstract": string,"_answers": Json,"_expertise": string,"_note": string,"_revision": number,"_submission": string,"_title": string }; Returns: number
+                           },
+"save_email_template":
+{ Args: { "_body": string,"_subject": string,"_template": string,"_venue": string }; Returns: undefined
                            },
 "save_submission_draft":
 { Args: { "_abstract": string,"_answers": Json,"_draft": string,"_expertise": string,"_note": string,"_people"?: Json,"_previous"?: string,"_revision": number,"_submission_type"?: string,"_title": string }; Returns: {

@@ -14,6 +14,7 @@ import {
 	settingsUrlFor,
 	type EmailType
 } from '../_shared/templates.ts';
+import { renderWording } from '../_shared/wording.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const isLocal = Deno.env.get('PUBLIC_SUPABASE_URL')?.includes('127.0.0.1') ?? false;
@@ -55,7 +56,9 @@ const ResendBodySchema = z.object({
 	// Where that venue's reviewing happens, if it has said, and whether it pays nothing for it.
 	// Read from the venue's row like the two above, which is what makes the address safe to link.
 	venue_review_system_url: z.string().nullish(),
-	venue_payment_free: z.boolean().nullish()
+	venue_payment_free: z.boolean().nullish(),
+	// The venue's own wording of this event, if it has one (public.use_venue_wording).
+	wording: z.object({ subject: z.string(), body: z.string() }).nullish()
 });
 
 export type ResendBody = z.infer<typeof ResendBodySchema>;
@@ -96,22 +99,33 @@ const handler = async (request: Request): Promise<Response> => {
 		// Render from the template registry when the queuing code did not supply a body.
 		// An unknown event is a programming error, not something to deliver blank.
 		let subject = parsed.subject ?? undefined;
-		let message = parsed.message ?? undefined;
+		let message: string | { html: string } | undefined = parsed.message ?? undefined;
 		if (subject === undefined || message === undefined) {
 			if (!parsed.event || !(parsed.event in Emails))
 				throw new Error(`Cannot render email: unknown event ${parsed.event}`);
-			const rendered = renderEmail(
-				parsed.event as EmailType,
-				parsed.args ?? [],
-				parsed.origin ?? undefined,
-				{
-					venue: parsed.venue_title ?? undefined,
-					reviewSystemURL: parsed.venue_review_system_url ?? undefined,
-					paymentFree: parsed.venue_payment_free ?? undefined
+			const event = parsed.event as EmailType;
+			const args = parsed.args ?? [];
+			const origin = parsed.origin ?? undefined;
+			const context = {
+				venue: parsed.venue_title ?? undefined,
+				reviewSystemURL: parsed.venue_review_system_url ?? undefined,
+				paymentFree: parsed.venue_payment_free ?? undefined
+			};
+			if (parsed.wording) {
+				// News in our words is better than none, so a wording we can't render isn't fatal.
+				try {
+					const worded = renderWording(event, args, parsed.wording, origin, context);
+					subject = worded.subject;
+					message = { html: worded.bodyHtml };
+				} catch (error) {
+					console.error(`Sent ${event} in the default wording`, error);
 				}
-			);
-			subject = rendered.subject;
-			message = rendered.message;
+			}
+			if (subject === undefined || message === undefined) {
+				const rendered = renderEmail(event, args, origin, context);
+				subject = rendered.subject;
+				message = rendered.message;
+			}
 		}
 
 		// Where the recipient can turn this notice off, for one they can. Built from the event
@@ -129,7 +143,7 @@ const handler = async (request: Request): Promise<Response> => {
 			console.log('reply-to:', replyTo.length > 0 ? replyTo.join(', ') : SUPPORT_EMAIL);
 			if (venue) console.log('venue:', venue.title, venue.url);
 			console.log('subject:', subject);
-			console.log('message:', message);
+			console.log('message:', typeof message === 'string' ? message : message.html);
 			if (settingsUrl) console.log('settings:', settingsUrl);
 			console.log('---');
 

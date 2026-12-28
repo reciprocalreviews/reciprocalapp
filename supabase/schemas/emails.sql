@@ -80,7 +80,10 @@ create table if not exists public.emails (
 	delivery_detail text,
 	-- When `delivery` was last written, so a row stuck at 'queued' is visible as stuck
 	-- rather than merely old.
-	delivery_at timestamp with time zone
+	delivery_at timestamp with time zone,
+	-- The venue's own wording of this event when the email was queued, as {subject, body}; see
+	-- venue_email_templates.sql. Null means ours. Never accepted from a caller of queue_email.
+	wording jsonb
 );
 
 alter table public.emails OWNER to "postgres";
@@ -334,7 +337,9 @@ begin
         -- the manuscript is there and not here, and whether it pays for the work at all. Read
         -- here, not passed as arguments, so no caller can choose a link in branded mail.
         'venue_review_system_url', (select v.review_system_url from public.venues v where v.id = new.venue),
-        'venue_payment_free', (select v.payment_free from public.venues v where v.id = new.venue)
+        'venue_payment_free', (select v.payment_free from public.venues v where v.id = new.venue),
+        -- Its own wording of this email, if it has one (use_venue_wording).
+        'wording', new.wording
       )
     ) into _request_id;
 

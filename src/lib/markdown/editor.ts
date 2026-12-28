@@ -328,6 +328,11 @@ export class RichTextEditor {
 		this.#view.focus();
 	}
 
+	/** Type this where the cursor is. */
+	insert(text: string) {
+		this.#view.dispatch(this.#view.state.tr.insertText(text).scrollIntoView());
+	}
+
 	run(tool: Exclude<ToolName, 'link'>) {
 		COMMANDS[tool](this.#view.state, this.#view.dispatch, this.#view);
 	}

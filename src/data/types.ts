@@ -65,6 +65,7 @@ export type DeclineReasonID = DeclineReasonRow['id'];
 export type SubmissionQuestionRow = Tables['submission_questions']['Row'];
 export type SubmissionQuestionID = SubmissionQuestionRow['id'];
 /** Something a venue's editors check in a paper before anyone reviews it. */
+export type VenueEmailTemplateRow = Tables['venue_email_templates']['Row'];
 export type CheckItemRow = Tables['venue_check_items']['Row'];
 export type CheckItemID = CheckItemRow['id'];
 /** Where a paper's check stands. Everything but the revision is null for its authors. */

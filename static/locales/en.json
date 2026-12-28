@@ -4076,6 +4076,202 @@
 				}
 			}
 		},
+		"venueEmails": {
+			"header": "Emails",
+			"tip": "Change what the venue's emails about reviewing say. A change applies to emails sent from then on.",
+			"group": {
+				"reviewers": "To reviewers",
+				"authors": "To authors",
+				"editors": "To editors and admins"
+			},
+			"changed": "Changed",
+			"email": {
+				"ReviewInvited": {
+					"name": "Invitation to review",
+					"when": "When someone is invited, or emailed again."
+				},
+				"ReviewReminder": {
+					"name": "Reminder to answer",
+					"when": "Once, before an answer to an invitation is due."
+				},
+				"ReviewInvitationCancelled": {
+					"name": "Invitation cancelled",
+					"when": "When an invitation is cancelled before it is answered."
+				},
+				"ReviewOfferAccepted": {
+					"name": "Offer to review accepted",
+					"when": "When a volunteer's offer to review a paper is accepted."
+				},
+				"RemovedFromPaper": {
+					"name": "Removed from a paper",
+					"when": "When an editor removes someone from a paper."
+				},
+				"NewFileVersion": {
+					"name": "New file",
+					"when": "When authors upload a new file, to everyone assigned who can open it."
+				},
+				"AccessibleVersionAdded": {
+					"name": "Accessible version added",
+					"when": "When authors add an accessible version, to everyone assigned who can open it."
+				},
+				"WithdrawnAssignment": {
+					"name": "Paper withdrawn",
+					"when": "When authors withdraw a paper, to everyone reviewing it."
+				},
+				"AuthorListed": {
+					"name": "Listed as an author",
+					"when": "When a paper is submitted, to each co-author with an account."
+				},
+				"AuthorInvited": {
+					"name": "Listed as an author, without an account",
+					"when": "When a paper is submitted, to each co-author without an account."
+				},
+				"AuthorLinked": {
+					"name": "Co-author joined",
+					"when": "When a co-author links their account, to whoever submitted the paper."
+				},
+				"PaperReturned": {
+					"name": "Returned for corrections",
+					"when": "When an editor returns a paper. It says there is a letter, and the letter stays on the site."
+				},
+				"PaperRejected": {
+					"name": "Rejected without review",
+					"when": "When an editor rejects a paper without review. It says there is a letter, and the letter stays on the site."
+				},
+				"AuthorChangeProposed": {
+					"name": "Change of authors requested",
+					"when": "When one author asks to change the list, to the others."
+				},
+				"AuthorChangeApproved": {
+					"name": "Change of authors approved",
+					"when": "When an editor changes who is listed."
+				},
+				"AuthorChangeDeclined": {
+					"name": "Change of authors declined",
+					"when": "When an editor declines the request."
+				},
+				"AuthorRemoved": {
+					"name": "No longer an author",
+					"when": "To someone taken off a paper's list of authors."
+				},
+				"NewFilesAllowed": {
+					"name": "New file allowed",
+					"when": "When an editor lets authors replace a file during review."
+				},
+				"AccessibleVersionRequested": {
+					"name": "Accessible version needed",
+					"when": "When someone assigned asks for one, to the authors and the paper's editor."
+				},
+				"SubmissionWithdrawn": {
+					"name": "Paper withdrawn",
+					"when": "When an author withdraws a paper, to the others."
+				},
+				"PaperSentBack": {
+					"name": "Corrections sent back",
+					"when": "When authors correct a returned paper, to its editor."
+				},
+				"PaperRejectedByOther": {
+					"name": "Rejected by someone else",
+					"when": "When another editor or an admin rejects a paper, to its editor."
+				},
+				"ReviewInvitationAccepted": {
+					"name": "Invitation accepted",
+					"when": "When someone accepts, to whoever invited them."
+				},
+				"ReviewInvitationDeclined": {
+					"name": "Invitation declined",
+					"when": "When someone declines, to whoever invited them."
+				},
+				"ReviewerConflicted": {
+					"name": "Reviewer has a conflict",
+					"when": "When a volunteer turns out to have a conflict, to the paper's editor."
+				},
+				"AuthorChangeRequested": {
+					"name": "Change of authors requested",
+					"when": "When an author asks to change the list, to the paper's editor."
+				},
+				"AuthorDisowned": {
+					"name": "Someone says they aren't an author",
+					"when": "When someone listed says they didn't write a paper, to its editor."
+				},
+				"AuthorIsAssigned": {
+					"name": "An author is assigned",
+					"when": "When a co-author who links their account is already assigned to the paper, to its editor."
+				},
+				"WithdrawalClosed": {
+					"name": "Withdrawn before review",
+					"when": "When a paper is withdrawn before anyone reviews it, to its editor."
+				},
+				"WithdrawalToClose": {
+					"name": "Withdrawn during review",
+					"when": "When a paper is withdrawn after someone was assigned, to its editor."
+				},
+				"RefundNeedsApproval": {
+					"name": "Refund needs approval",
+					"when": "When the venue can't yet cover a refund, to its admins."
+				}
+			},
+			"field": {
+				"subject": {
+					"label": "subject",
+					"placeholder": "What the email is about",
+					"invalid": "Use 1 to 200 characters."
+				},
+				"body": {
+					"label": "message",
+					"placeholder": "What the email says",
+					"invalid": "Use 1 to 10,000 characters."
+				}
+			},
+			"insert": {
+				"label": "Add to the message",
+				"tip": "Add {name}, which becomes the real value in each email"
+			},
+			"names": "These work in the subject too.",
+			"unknown": "{names} would be sent exactly as written, because we don't know what to put there.",
+			"button": {
+				"edit": {
+					"tip": "Change the wording of this email",
+					"label": "Edit"
+				},
+				"save": {
+					"tip": "Use this wording from now on",
+					"label": "Save"
+				},
+				"cancel": {
+					"tip": "Close without changing anything",
+					"label": "Close"
+				},
+				"discard": {
+					"tip": "Close without saving",
+					"label": "Discard changes",
+					"warn": "Discard your changes?"
+				},
+				"reset": {
+					"tip": "Go back to our wording",
+					"label": "Use our wording",
+					"warn": "Discard the venue's wording?"
+				}
+			},
+			"preview": {
+				"header": "Preview",
+				"note": "With made-up details. The button and the lines after your message are always included.",
+				"version": {
+					"label": "sent to"
+				},
+				"account": "Someone with an account",
+				"noAccount": "Someone without an account"
+			},
+			"sample": {
+				"paper": "How People Learn to Review",
+				"role": "Reviewer",
+				"due date": "March 15, 2027",
+				"answer date": "February 22, 2027",
+				"author": "Sam Rivera",
+				"orcid": "0000-0000-0000-0000",
+				"manuscript": "PAPER-2027-12"
+			}
+		},
 		"submissionQuestions": {
 			"header": "Questions for authors",
 			"tip": "Ask authors for anything else you need when they submit, such as whether a study had ethics approval. Changing a question also changes it in drafts under way.",
@@ -4420,6 +4616,11 @@
 				"tip": "Stop editing without saving",
 				"warn": "Discard your changes?"
 			}
+		},
+		"emailPreview": {
+			"subject": "Subject",
+			"message": "Preview of the email",
+			"loading": "Loading the preview…"
 		}
 	},
 	"error": {
@@ -4705,6 +4906,8 @@
 		"WithdrawSubmissionLate": "This paper was already withdrawn or finished.",
 		"LoadCheckItems": "Unable to load the editor's checklist.",
 		"EditCheckItem": "Unable to change the checklist.",
+		"LoadEmailTemplates": "Unable to load the venue's emails.",
+		"EditEmailTemplate": "Unable to change that email.",
 		"LoadPaperCheck": "Unable to load this paper's check.",
 		"CheckPaper": "Unable to record this check.",
 		"ReturnPaper": "Unable to return this paper.",

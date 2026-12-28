@@ -353,6 +353,8 @@ schema_paths = [
     "./schemas/unmatched_assignments.sql",
     "./schemas/thanks.sql",
     "./schemas/emails.sql",
+    # After emails.sql, whose rows its trigger words.
+    "./schemas/venue_email_templates.sql",
     "./schemas/email_verifications.sql",
     "./schemas/author_invitations.sql",
     "./schemas/author_changes.sql",

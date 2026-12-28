@@ -64,6 +64,7 @@ import {
 	type PDFReportSetting,
 	type CheckItemID,
 	type CheckItemRow,
+	type VenueEmailTemplateRow,
 	type PaperCheck,
 	type PaperLetter,
 	type SubmissionQuestionID,
@@ -84,7 +85,7 @@ import type {
 	PostgrestResponse,
 	PostgrestSingleResponse
 } from '@supabase/supabase-js';
-import type { EmailType, OptionalEmailType } from '../../email/templates';
+import type { EmailType, OptionalEmailType, VenueEmailType, Wording } from '../../email/templates';
 import type { ORCIDWorkJournal } from './orcidProfile';
 import type { Corrections, DraftFields, DraftPerson } from './submissionDraft.js';
 import type SupabaseCRUD from './SupabaseCRUD.svelte';
@@ -1005,6 +1006,14 @@ export default abstract class CRUD {
 	): Promise<Result>;
 	abstract deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result>;
 	// What its editors check before anyone reviews a paper (#295).
+	/** Word one of the venue's emails, for every one sent from now on. */
+	abstract saveVenueEmailTemplate(
+		venue: VenueID,
+		template: VenueEmailType,
+		wording: Wording
+	): Promise<Result>;
+	/** Go back to our wording. */
+	abstract resetVenueEmailTemplate(venue: VenueID, template: VenueEmailType): Promise<Result>;
 	abstract createCheckItem(venue: VenueID, item: string): Promise<Result<CheckItemRow>>;
 	abstract editCheckItem(id: CheckItemID, item: string): Promise<Result>;
 	/** Move an item one place earlier (-1) or later (1) among its venue's. */
@@ -1727,6 +1736,10 @@ export default abstract class CRUD {
 	): Promise<ReadResult<PreferenceLevelRow[] | null>>;
 	abstract getVenueFileKinds(venue: VenueID): Promise<ReadResult<FileKindRow[] | null>>;
 	/** What a venue's editors check in each paper. Empty for anyone but its editors and admins. */
+	/** The wordings this venue changed from ours. Only its admins are given any. */
+	abstract getVenueEmailTemplates(
+		venue: VenueID
+	): Promise<ReadResult<VenueEmailTemplateRow[] | null>>;
 	abstract getVenueCheckItems(venue: VenueID): Promise<ReadResult<CheckItemRow[] | null>>;
 	abstract getVenueSubmissionQuestions(
 		venue: VenueID

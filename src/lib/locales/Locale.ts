@@ -1,4 +1,5 @@
 import type { ToolName } from '#lib/markdown/tools.js';
+import type { VenueEmail, VenueEmailType } from '../../email/templates';
 export type ButtonText = {
 	/** The tooltip and ARIA label for a button */
 	tip: string;
@@ -3229,6 +3230,44 @@ export type LocaleText = {
 			};
 			button: { add: ButtonText; up: ButtonText; down: ButtonText; delete: ConfirmButtonText };
 		};
+		/** A venue's own wording of its emails. */
+		venueEmails: {
+			header: string;
+			tip: string;
+			group: Record<VenueEmail['to'], string>;
+			/** Marks an email the venue worded itself */
+			changed: string;
+			/** What each is called, and when it is sent */
+			email: Record<VenueEmailType, { name: string; when: string }>;
+			field: {
+				subject: TextFieldText & { invalid: string };
+				body: TextFieldText & { invalid: string };
+			};
+			/** Buttons that add a name to the message; {name} is the name */
+			insert: { label: string; tip: string };
+			names: string;
+			/** {names} are the ones we don't know */
+			unknown: string;
+			button: {
+				edit: ButtonText;
+				save: ButtonText;
+				cancel: ButtonText;
+				discard: ConfirmButtonText;
+				reset: ConfirmButtonText;
+			};
+			preview: {
+				header: string;
+				note: string;
+				version: OptionsText;
+				account: string;
+				noAccount: string;
+			};
+			/** Made-up details for the preview. The names themselves are the same in every locale. */
+			sample: Record<
+				'paper' | 'role' | 'due date' | 'answer date' | 'author' | 'orcid' | 'manuscript',
+				string
+			>;
+		};
 		submissionQuestions: {
 			header: string;
 			/** What they are for, and what changing one does to drafts. */
@@ -3700,6 +3739,8 @@ export type LocaleText = {
 	};
 	component: {
 		/** The rich text editor, which can switch to Markdown. */
+		/** An email as its reader would see it */
+		emailPreview: { subject: string; message: string; loading: string };
 		richText: {
 			/** The choice between the two ways to write */
 			mode: { legend: string; rich: string; markdown: string };
@@ -3961,6 +4002,8 @@ export type LocaleText = {
 		WithdrawSubmissionLate: string;
 		LoadCheckItems: string;
 		EditCheckItem: string;
+		LoadEmailTemplates: string;
+		EditEmailTemplate: string;
 		LoadPaperCheck: string;
 		CheckPaper: string;
 		ReturnPaper: string;

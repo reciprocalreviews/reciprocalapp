@@ -55,6 +55,7 @@ import type {
 	FileKindRow,
 	CheckItemID,
 	CheckItemRow,
+	VenueEmailTemplateRow,
 	PaperCheck,
 	PaperLetter,
 	SubmissionQuestionID,
@@ -96,7 +97,9 @@ import {
 	renderEmail,
 	submissionLabel,
 	type EmailType,
-	type OptionalEmailType
+	type OptionalEmailType,
+	type VenueEmailType,
+	type Wording
 } from '../../email/templates';
 import type Locale from '../locales/Locale';
 import CRUD, {
@@ -2039,6 +2042,15 @@ export default class SupabaseCRUD extends CRUD {
 		return this.row(
 			'LoadPaperFiles',
 			this.client.rpc('accessibility_request', { _submission: submission }).maybeSingle()
+		);
+	}
+
+	async getVenueEmailTemplates(
+		venue: VenueID
+	): Promise<ReadResult<VenueEmailTemplateRow[] | null>> {
+		return this.rows(
+			'LoadEmailTemplates',
+			this.client.from('venue_email_templates').select('*').eq('venueid', venue)
 		);
 	}
 
@@ -4380,6 +4392,28 @@ export default class SupabaseCRUD extends CRUD {
 	async deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result> {
 		const { error } = await this.client.from('submission_questions').delete().eq('id', id);
 		return this.errorOrEmpty('DeleteSubmissionQuestion', error);
+	}
+
+	async saveVenueEmailTemplate(
+		venue: VenueID,
+		template: VenueEmailType,
+		wording: Wording
+	): Promise<Result> {
+		const { error } = await this.client.rpc('save_email_template', {
+			_venue: venue,
+			_template: template,
+			_subject: wording.subject,
+			_body: wording.body
+		});
+		return this.errorOrEmpty('EditEmailTemplate', error);
+	}
+
+	async resetVenueEmailTemplate(venue: VenueID, template: VenueEmailType): Promise<Result> {
+		const { error } = await this.client.rpc('reset_email_template', {
+			_venue: venue,
+			_template: template
+		});
+		return this.errorOrEmpty('EditEmailTemplate', error);
 	}
 
 	async createCheckItem(venue: VenueID, item: string): Promise<Result<CheckItemRow>> {

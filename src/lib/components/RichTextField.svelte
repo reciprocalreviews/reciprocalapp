@@ -153,6 +153,19 @@
 		else box?.focus();
 	}
 
+	/** Type this where the cursor is, whichever way it's being written. */
+	export async function insert(added: string) {
+		if (editor) editor.insert(added);
+		else if (box) {
+			const at = box.selectionStart ?? text.length;
+			text = text.slice(0, at) + added + text.slice(box.selectionEnd ?? at);
+			change?.(text);
+			await tick();
+			box.setSelectionRange(at + added.length, at + added.length);
+		}
+		focus();
+	}
+
 	// ---- The toolbar: one stop for Tab, with arrows inside ----
 
 	const order: readonly ToolName[] = TOOLS.flat();

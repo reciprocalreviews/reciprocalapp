@@ -51,6 +51,22 @@ export const load: PageLoad = async ({ parent, params }) => {
 		? await db.getVenueCheckItems(venueid)
 		: { data: null };
 
+	// The emails it worded itself.
+	const { data: emailTemplates } = venue?.hosting_enabled
+		? await db.getVenueEmailTemplates(venueid)
+		: { data: null };
+
+	// Where replies to them go: the addresses it chose, or else its first admin with a verified
+	// one, as public.venue_reply_to resolves it when they are sent.
+	const { data: adminEmails } =
+		venue?.hosting_enabled && venue.reply_emails.length === 0
+			? await db.getScholarEmails(venue.admins)
+			: { data: null };
+	const adminEmail = venue?.admins
+		.map((admin) => adminEmails?.find(({ id }) => id === admin)?.email)
+		.find((email) => typeof email === 'string');
+	const replyTo = venue?.reply_emails.length ? venue.reply_emails : adminEmail ? [adminEmail] : [];
+
 	// Get all the submission types
 	const { data: types } = await db.getVenueSubmissionTypes(venueid);
 
@@ -71,6 +87,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		cover: cover ?? [],
 		questions: questions ?? [],
 		checkItems: checkItems ?? [],
+		emailTemplates: emailTemplates ?? [],
+		replyTo,
 		fileKinds: fileKinds ?? [],
 		formerDefaultEditor: defaultEditorNames?.[0] ?? null,
 		journals: journals ?? [],
