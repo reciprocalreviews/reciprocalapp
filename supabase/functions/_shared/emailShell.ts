@@ -322,7 +322,8 @@ ${bodyHtml}
  */
 export function renderBrandedEmail(
 	subject: string,
-	body: string,
+	// HTML when a venue worded the message itself (wording.ts), which is not paragraphs.
+	body: string | { html: string },
 	origin: string = DEFAULT_ORIGIN,
 	// Trailing and optional: only a message that names its own Reply-To passes it, and
 	// everything else replies to the stewards.
@@ -338,7 +339,7 @@ export function renderBrandedEmail(
 ): { html: string; text: string } {
 	const html = wrapEmail({
 		subject,
-		bodyHtml: paragraphsToHtml(body),
+		bodyHtml: typeof body === 'string' ? paragraphsToHtml(body) : body.html,
 		origin,
 		replyTo,
 		copied,

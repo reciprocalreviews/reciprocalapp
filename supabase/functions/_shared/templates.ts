@@ -1,6 +1,8 @@
 export type Email = {
 	subject: string;
 	/**
+	 * A paragraph that begins `{fixed}` is one a venue can't reword or leave out (VenueEmails).
+	 *
 	 * Besides `$n` and `{origin}`, prose may say `{venue}`, the venue the message is about, and
 	 * `{system}`, the address of its reviewing system. A paragraph using `{system}` is left out
 	 * when the venue has given none. Both come from the venue's row at send time (EmailContext).
@@ -118,6 +120,10 @@ function compensationRequestParagraphs(why: string): string[] {
 		'<rr-button href="{origin}/venue/$1/submission/$2">Open the submission</rr-button>'
 	];
 }
+
+/** For someone invited to review by address, who may never have heard of us. */
+const ABOUT_US_AND_ANSWERING =
+	"$2 reviews papers on Reciprocal Reviews, where scholars review for each other. You can decline without an account. To accept, you'll sign in with your ORCID iD.";
 
 /** A button to the venue's own reviewing system, left out when it has given no address. */
 const REVIEWING_SYSTEM_BUTTON =
@@ -423,7 +429,7 @@ export const Emails = {
 			'Your share of the cost is $6 tokens. Nothing moves until you approve it, and review may wait until every author has paid.',
 			'<rr-button href="{origin}/scholar/$7">Review the charge</rr-button>',
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
-			"If you didn't write this paper, you can say so on that page."
+			"{fixed}If you didn't write this paper, you can say so on that page."
 		],
 		omitWhenBlank: [6, 7]
 	},
@@ -435,9 +441,9 @@ export const Emails = {
 		subject: 'You were listed as an author of "$2"',
 		paragraphs: [
 			'$4 submitted "$2" to $3 on Reciprocal Reviews, where scholars review for each other, and listed you as one of its authors.',
-			"Confirm it with your ORCID iD to follow the paper's progress. If you didn't write it, the same page lets you say so without an account.",
+			"{fixed}Confirm it with your ORCID iD to follow the paper's progress. If you didn't write it, the same page lets you say so without an account.",
 			'<rr-button href="$1">Respond</rr-button>',
-			"This link lasts 30 days. It is for you, so please don't forward it."
+			"{fixed}This link lasts 30 days. It is for you, so please don't forward it."
 		],
 		// Trusted because public._invite_author builds it, like VerifyEmail's; public.queue_email
 		// refuses both.
@@ -491,17 +497,17 @@ export const Emails = {
 			'$2 invites you to take part in the review of "$1" as $3.',
 			"Your part would be due by $5. Please answer by $6, even if it's no, so the editors can ask someone else.",
 			'<rr-button href="{origin}/invitation/$4">Read the abstract and answer</rr-button>',
-			'This invitation is confidential.'
+			'{fixed}This invitation is confidential.'
 		]
 	},
 	// The same to someone without an account, whose link is $4. They may never have heard of us.
 	ReviewInvitedByEmail: {
 		subject: 'Can you review "$1"?',
 		paragraphs: [
-			'$2 invites you to take part in the review of "$1" as $3. It reviews papers on Reciprocal Reviews, where scholars review for each other.',
+			'$2 invites you to take part in the review of "$1" as $3.',
 			"Your part would be due by $5. Please answer by $6, even if it's no, so the editors can ask someone else.",
 			'<rr-button href="$4">Read the abstract and answer</rr-button>',
-			"You can decline without an account. To accept, you'll sign in with your ORCID iD.",
+			ABOUT_US_AND_ANSWERING,
 			"This invitation is confidential, and its link is for you, so please don't forward it."
 		],
 		// Trusted because public._write_to_invitee builds it, like AuthorInvited's; public.queue_email
@@ -515,7 +521,7 @@ export const Emails = {
 			'$2 invited you to take part in the review of "$1" as $3, and hasn\'t heard from you.',
 			"Please answer by $6, even if it's no, so the editors can ask someone else.",
 			'<rr-button href="{origin}/invitation/$4">Read the abstract and answer</rr-button>',
-			'This invitation is confidential.'
+			'{fixed}This invitation is confidential.'
 		]
 	},
 	ReviewReminderByEmail: {
@@ -524,7 +530,7 @@ export const Emails = {
 			'$2 invited you to take part in the review of "$1" as $3, and hasn\'t heard from you.',
 			"Please answer by $6, even if it's no, so the editors can ask someone else.",
 			'<rr-button href="$4">Read the abstract and answer</rr-button>',
-			"You can decline without an account. To accept, you'll sign in with your ORCID iD.",
+			ABOUT_US_AND_ANSWERING,
 			"This invitation is confidential, and its link is for you, so please don't forward it."
 		],
 		urlArgs: [4]
@@ -572,7 +578,7 @@ export const Emails = {
 		subject: 'Your offer to review "$1" was accepted',
 		paragraphs: [
 			'You are now assigned to "$1" as $2.',
-			'Before you can open its files, confirm on its page that you have no conflict with it and will keep it confidential.',
+			'{fixed}Before you can open its files, confirm on its page that you have no conflict with it and will keep it confidential.',
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
 		]
 	},
@@ -1709,6 +1715,133 @@ export type OptionalEmailType = {
 	[K in EmailType]: (typeof Emails)[K] extends { optional: true } ? K : never;
 }[EmailType];
 
+/** Who an email a venue can reword goes to, in the order its settings list them. */
+export const VenueEmailGroups = ['reviewers', 'authors', 'editors'] as const;
+
+export type VenueEmail = {
+	to: (typeof VenueEmailGroups)[number];
+	/**
+	 * What a venue calls each argument when it writes its own wording: `{paper}` for the first,
+	 * and so on. Null for one it can't use, such as an id that only makes sense in a link.
+	 */
+	names: (string | null)[];
+	/** Other emails with the same wording, and different fixed paragraphs. */
+	also?: EmailType[];
+	/** Arguments a preview leaves blank, where at most one of several is ever given. */
+	unsaid?: number[];
+};
+
+/**
+ * The emails a venue can reword (#59, #295): so far, those about papers reviewed here.
+ *
+ * What it rewords is the subject and the paragraphs `isFixed` leaves. The others -- the button,
+ * and what the reader needs to know whatever a venue would rather say -- always follow, in our
+ * words. `public.email_templates` is a generated copy of the keys (src/email/wordingSeeds.ts).
+ */
+export const VenueEmails = {
+	ReviewInvited: {
+		to: 'reviewers',
+		names: ['paper', 'venue', 'role', null, 'due date', 'answer date'],
+		also: ['ReviewInvitedByEmail']
+	},
+	ReviewReminder: {
+		to: 'reviewers',
+		names: ['paper', 'venue', 'role', null, 'due date', 'answer date'],
+		also: ['ReviewReminderByEmail']
+	},
+	ReviewInvitationCancelled: { to: 'reviewers', names: ['paper', 'venue', 'role'] },
+	ReviewOfferAccepted: { to: 'reviewers', names: ['paper', 'role'] },
+	RemovedFromPaper: { to: 'reviewers', names: ['paper', 'venue', 'role'] },
+	NewFileVersion: { to: 'reviewers', names: ['paper', 'venue'] },
+	AccessibleVersionAdded: { to: 'reviewers', names: ['paper', 'venue'] },
+	WithdrawnAssignment: { to: 'reviewers', names: ['paper', 'venue'] },
+	AuthorListed: { to: 'authors', names: ['paper', 'venue', null, null, 'author'] },
+	AuthorInvited: { to: 'authors', names: [null, 'paper', 'venue', 'author'] },
+	AuthorLinked: { to: 'authors', names: ['paper', null, null, 'author', 'orcid'] },
+	PaperReturned: { to: 'authors', names: ['paper', 'venue'] },
+	PaperRejected: { to: 'authors', names: ['paper', 'venue'], unsaid: [6, 7] },
+	AuthorChangeProposed: { to: 'authors', names: ['paper', 'venue', null, null, 'author'] },
+	AuthorChangeApproved: { to: 'authors', names: ['paper', 'venue'] },
+	AuthorChangeDeclined: { to: 'authors', names: ['paper', 'venue'] },
+	AuthorRemoved: { to: 'authors', names: ['paper', 'venue'] },
+	NewFilesAllowed: { to: 'authors', names: ['paper', 'venue'] },
+	AccessibleVersionRequested: { to: 'authors', names: ['paper', 'venue'] },
+	SubmissionWithdrawn: { to: 'authors', names: ['paper', 'venue', 'author'], unsaid: [7, 8] },
+	PaperSentBack: { to: 'editors', names: ['paper', 'venue'] },
+	PaperRejectedByOther: { to: 'editors', names: ['paper', 'venue'] },
+	ReviewInvitationAccepted: { to: 'editors', names: ['paper', 'venue'] },
+	ReviewInvitationDeclined: { to: 'editors', names: ['paper', 'venue'] },
+	ReviewerConflicted: { to: 'editors', names: ['paper', 'venue'] },
+	AuthorChangeRequested: { to: 'editors', names: ['paper', 'venue'] },
+	AuthorDisowned: { to: 'editors', names: ['paper', 'venue'] },
+	AuthorIsAssigned: { to: 'editors', names: ['paper', 'venue'] },
+	WithdrawalClosed: { to: 'editors', names: ['paper', 'venue'] },
+	WithdrawalToClose: { to: 'editors', names: ['paper', 'venue'] },
+	RefundNeedsApproval: { to: 'editors', names: ['manuscript', 'venue'] }
+} satisfies Partial<Record<EmailType, VenueEmail>>;
+
+export type VenueEmailType = keyof typeof VenueEmails;
+
+export const isVenueEmail = (key: string): key is VenueEmailType => Object.hasOwn(VenueEmails, key);
+
+/** Every event with a wording a venue can change, and whose wording that is. */
+export const VenueEmailEvents: { event: EmailType; template: VenueEmailType }[] = Object.keys(
+	VenueEmails
+)
+	.filter(isVenueEmail)
+	.flatMap((template) => {
+		const { also = [] }: VenueEmail = VenueEmails[template];
+		return [template, ...also].map((event) => ({ event, template }));
+	});
+
+export function venueEmailFor(event: string): VenueEmailType | undefined {
+	return VenueEmailEvents.find((row) => row.event === event)?.template;
+}
+
+/** Whether a paragraph of `event` stays as it is when a venue words the rest. */
+export function isFixed(event: EmailType, paragraph: string): boolean {
+	const template = venueEmailFor(event);
+	// What only this version of a shared wording says.
+	if (template !== undefined && template !== event)
+		return isFixed(template, paragraph) || !Emails[template].paragraphs.includes(paragraph);
+	const { omitWhenBlank = [] }: Email = Emails[event];
+	return (
+		paragraph.startsWith(FIXED) ||
+		paragraph.startsWith('<rr-button') ||
+		// Sent to some and not others, such as what became of their tokens.
+		[...paragraph.matchAll(/\$(\d+)/g)].some((match) => omitWhenBlank.includes(Number(match[1])))
+	);
+}
+
+/** A subject and a Markdown message, with names such as `{paper}` where values go. */
+export type Wording = { subject: string; body: string };
+
+/** Our own wording of an email, as a venue would write it. */
+export function defaultWording(template: VenueEmailType): Wording {
+	const { names }: VenueEmail = VenueEmails[template];
+	const { subject, paragraphs }: Email = Emails[template];
+	const named = (text: string) =>
+		text.replace(/\$(\d+)/g, (_, digits) => `{${names[Number(digits) - 1]}}`);
+	return {
+		subject: named(subject),
+		body: named(paragraphs.filter((paragraph) => !isFixed(template, paragraph)).join('\n\n'))
+	};
+}
+
+/** The names a venue can use in an email's wording. */
+export function namesIn(template: VenueEmailType): string[] {
+	const { names }: VenueEmail = VenueEmails[template];
+	return names.filter((name) => name !== null);
+}
+
+/** What looks like a name in this text and isn't one, so would be sent as written. */
+export function unknownNames(template: VenueEmailType, text: string): string[] {
+	const known = namesIn(template);
+	return [...new Set([...text.matchAll(/\{([^{}\n]*)\}/g)].map((match) => match[1]))].filter(
+		(name) => !known.includes(name)
+	);
+}
+
 /** The `optional` keys as a value, for rendering one control per silenceable notice. */
 export const OptionalEmails = (Object.keys(Emails) as EmailType[]).filter(
 	(key) => 'optional' in Emails[key]
@@ -1787,7 +1920,7 @@ function escapeArg(value: string): string {
  * the text renders visibly but inertly. Templates opt specific positions out via
  * `urlArgs` when the argument is a server-generated link.
  */
-function defangURLs(value: string): string {
+export function defangURLs(value: string): string {
 	return value.replace(/\b(https?|ftp):\/\//gi, '$1[:]//');
 }
 
@@ -2053,11 +2186,15 @@ const REVIEW_SYSTEM_URL = /^https?:\/\/[^\s()<>"'`\\]+$/;
  * `omitWhenBlank` can only leave one out. */
 const CONDITION = /\{(present|blank):(\d+)\}/g;
 
+const FIXED = '{fixed}';
+
 export function renderEmail(
 	template: EmailType,
 	args: string[],
 	origin: string = DEFAULT_ORIGIN,
-	context: EmailContext = {}
+	context: EmailContext = {},
+	/** Which of its paragraphs to include. Every one, unless a venue words the rest itself. */
+	include: (paragraph: string) => boolean = () => true
 ): { subject: string; message: string } {
 	// Get the email template.
 	const email: Email = Emails[template];
@@ -2074,13 +2211,14 @@ export function renderEmail(
 	const paragraphs = body
 		.filter(
 			(paragraph) =>
+				include(paragraph) &&
 				(system !== undefined || !paragraph.includes('{system}')) &&
 				![...paragraph.matchAll(/\$(\d+)/g)].some((match) => blank.has(Number(match[1]))) &&
 				[...paragraph.matchAll(CONDITION)].every(
 					([, when, n]) => ((args[Number(n) - 1] ?? '').trim() === '') === (when === 'blank')
 				)
 		)
-		.map((paragraph) => paragraph.replace(CONDITION, ''));
+		.map((paragraph) => paragraph.replace(CONDITION, '').replace(FIXED, ''));
 
 	// The origin is substituted into the template text, NOT passed through the
 	// argument path: every argument has its URL scheme defanged unless the

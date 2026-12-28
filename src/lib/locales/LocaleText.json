@@ -171,6 +171,27 @@
               ],
               "type": "object"
             },
+            "emailPreview": {
+              "additionalProperties": false,
+              "description": "An email as its reader would see it",
+              "properties": {
+                "loading": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "subject",
+                "message",
+                "loading"
+              ],
+              "type": "object"
+            },
             "header": {
               "additionalProperties": false,
               "properties": {
@@ -222,7 +243,6 @@
             },
             "richText": {
               "additionalProperties": false,
-              "description": "The rich text editor, which can switch to Markdown.",
               "properties": {
                 "failed": {
                   "description": "Shown when only Markdown is available",
@@ -525,6 +545,7 @@
             }
           },
           "required": [
+            "emailPreview",
             "richText",
             "prose",
             "dialog",
@@ -840,6 +861,9 @@
             "EditDeclineReason": {
               "type": "string"
             },
+            "EditEmailTemplate": {
+              "type": "string"
+            },
             "EditFileKind": {
               "type": "string"
             },
@@ -1109,6 +1133,9 @@
               "type": "string"
             },
             "LoadDraftFiles": {
+              "type": "string"
+            },
+            "LoadEmailTemplates": {
               "type": "string"
             },
             "LoadExchange": {
@@ -1703,6 +1730,8 @@
             "WithdrawSubmissionLate",
             "LoadCheckItems",
             "EditCheckItem",
+            "LoadEmailTemplates",
+            "EditEmailTemplate",
             "LoadPaperCheck",
             "CheckPaper",
             "ReturnPaper",
@@ -14724,6 +14753,764 @@
                 "paragraph"
               ],
               "type": "object"
+            },
+            "venueEmails": {
+              "additionalProperties": false,
+              "description": "A venue's own wording of its emails.",
+              "properties": {
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cancel": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "discard": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "edit": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "reset": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "save": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "edit",
+                    "save",
+                    "cancel",
+                    "discard",
+                    "reset"
+                  ],
+                  "type": "object"
+                },
+                "changed": {
+                  "description": "Marks an email the venue worded itself",
+                  "type": "string"
+                },
+                "email": {
+                  "additionalProperties": false,
+                  "description": "What each is called, and when it is sent",
+                  "properties": {
+                    "AccessibleVersionAdded": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AccessibleVersionRequested": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorChangeApproved": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorChangeDeclined": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorChangeProposed": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorChangeRequested": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorDisowned": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorInvited": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorIsAssigned": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorLinked": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorListed": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AuthorRemoved": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "NewFileVersion": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "NewFilesAllowed": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "PaperRejected": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "PaperRejectedByOther": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "PaperReturned": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "PaperSentBack": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "RefundNeedsApproval": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "RemovedFromPaper": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewInvitationAccepted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewInvitationCancelled": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewInvitationDeclined": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewInvited": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewOfferAccepted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewReminder": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewerConflicted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionWithdrawn": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "WithdrawalClosed": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "WithdrawalToClose": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "WithdrawnAssignment": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "ReviewInvited",
+                    "ReviewReminder",
+                    "ReviewInvitationCancelled",
+                    "ReviewOfferAccepted",
+                    "RemovedFromPaper",
+                    "NewFileVersion",
+                    "AccessibleVersionAdded",
+                    "WithdrawnAssignment",
+                    "AuthorListed",
+                    "AuthorInvited",
+                    "AuthorLinked",
+                    "PaperReturned",
+                    "PaperRejected",
+                    "AuthorChangeProposed",
+                    "AuthorChangeApproved",
+                    "AuthorChangeDeclined",
+                    "AuthorRemoved",
+                    "NewFilesAllowed",
+                    "AccessibleVersionRequested",
+                    "SubmissionWithdrawn",
+                    "PaperSentBack",
+                    "PaperRejectedByOther",
+                    "ReviewInvitationAccepted",
+                    "ReviewInvitationDeclined",
+                    "ReviewerConflicted",
+                    "AuthorChangeRequested",
+                    "AuthorDisowned",
+                    "AuthorIsAssigned",
+                    "WithdrawalClosed",
+                    "WithdrawalToClose",
+                    "RefundNeedsApproval"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "body": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "body"
+                  ],
+                  "type": "object"
+                },
+                "group": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "authors": {
+                      "type": "string"
+                    },
+                    "editors": {
+                      "type": "string"
+                    },
+                    "reviewers": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reviewers",
+                    "authors",
+                    "editors"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "type": "string"
+                },
+                "insert": {
+                  "additionalProperties": false,
+                  "description": "Buttons that add a name to the message; {name} is the name",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "tip": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "tip"
+                  ],
+                  "type": "object"
+                },
+                "names": {
+                  "type": "string"
+                },
+                "preview": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "account": {
+                      "type": "string"
+                    },
+                    "header": {
+                      "type": "string"
+                    },
+                    "noAccount": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "$ref": "#/definitions/OptionsText"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "note",
+                    "version",
+                    "account",
+                    "noAccount"
+                  ],
+                  "type": "object"
+                },
+                "sample": {
+                  "additionalProperties": false,
+                  "description": "Made-up details for the preview. The names themselves are the same in every locale.",
+                  "properties": {
+                    "answer date": {
+                      "type": "string"
+                    },
+                    "author": {
+                      "type": "string"
+                    },
+                    "due date": {
+                      "type": "string"
+                    },
+                    "manuscript": {
+                      "type": "string"
+                    },
+                    "orcid": {
+                      "type": "string"
+                    },
+                    "paper": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "paper",
+                    "role",
+                    "due date",
+                    "answer date",
+                    "author",
+                    "orcid",
+                    "manuscript"
+                  ],
+                  "type": "object"
+                },
+                "tip": {
+                  "type": "string"
+                },
+                "unknown": {
+                  "description": "{names} are the ones we don't know",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "tip",
+                "group",
+                "changed",
+                "email",
+                "field",
+                "insert",
+                "names",
+                "unknown",
+                "button",
+                "preview",
+                "sample"
+              ],
+              "type": "object"
             }
           },
           "required": [
@@ -14731,6 +15518,7 @@
             "fileKinds",
             "invitations",
             "checkItems",
+            "venueEmails",
             "submissionQuestions",
             "expertisePrompts",
             "load",

@@ -53,6 +53,7 @@
 	import TokenPlanner from './TokenPlanner.svelte';
 	import DeclineReasons from './DeclineReasons.svelte';
 	import CheckItems from './CheckItems.svelte';
+	import VenueEmails from './VenueEmails.svelte';
 	import FileKinds from './FileKinds.svelte';
 	import SubmissionQuestions from './SubmissionQuestions.svelte';
 	import Roles from '../Roles.svelte';
@@ -67,6 +68,8 @@
 		cover,
 		questions,
 		checkItems,
+		emailTemplates,
+		replyTo,
 		fileKinds,
 		formerDefaultEditor,
 		currency,
@@ -521,6 +524,10 @@
 						<em><Text path={(l) => l.view.invitations.policies.none} /></em>
 					{/snippet}
 				</EditableProse>
+
+				<Subheader sub id="emails" icon={SettingsLabel} text={(l) => l.view.venueEmails.header} />
+				<Tip><Text path={(l) => l.view.venueEmails.tip} /></Tip>
+				<VenueEmails {venue} templates={emailTemplates} {replyTo} />
 			{/if}
 
 			<Subheader

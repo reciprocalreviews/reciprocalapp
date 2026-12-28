@@ -1,5 +1,6 @@
 {
 	"imports": {
-		"zod": "npm:zod@^3.24.3"
+		"zod": "npm:zod@^3.24.3",
+		"markdown-it": "npm:markdown-it@^15.2.2"
 	}
 }
