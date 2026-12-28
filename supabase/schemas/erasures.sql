@@ -166,6 +166,10 @@ begin
 	delete from public.author_invitations i using public.submission_people p
 	where p.id = i.person and (p.scholar = _scholar or lower(p.email) = lower(_old_email));
 
+	-- Letters they wrote as an editor are the venue's word to its authors, so they stay, unsigned.
+	update public.submission_letters set writer = null where writer = _scholar;
+	update public.submission_checks set checker = null where checker = _scholar;
+
 	-- Requests to change a paper's authors keep the list before and after: their entry in each goes,
 	-- and so does the reason they wrote for any of their own.
 	update public.author_change_requests r
@@ -412,6 +416,7 @@ begin
 		-- Not the author lists, which hold their co-authors' addresses.
 		'author_change_requests', (select coalesce(jsonb_agg(to_jsonb(q) - 'people' - 'previous' - 'decider'), '[]'::jsonb)
 			from public.author_change_requests q where q.proposer = _target),
+		'submission_letters', (select coalesce(jsonb_agg(to_jsonb(l)), '[]'::jsonb) from public.submission_letters l where l.writer = _target),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.
 		'offer_expertise', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)

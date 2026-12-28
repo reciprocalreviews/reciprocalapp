@@ -192,6 +192,7 @@ select is(
 select tests.authenticate_as(:'volunteer');
 select is(public.awaits_payment(:'paper'), false, 'a volunteer is told nothing about payment');
 select tests.authenticate_as(:'admin');
+select public.pass_check(:'paper');
 select lives_ok(
 	format('update public.venues set review_waits_for_payment = false where id = %L', :'ven'), 'an admin can let review go ahead'
 );

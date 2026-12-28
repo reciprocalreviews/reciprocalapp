@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { asScholar, SEED, sql, addManuscript } from './test-utils';
+import { asScholar, SEED, sql, addManuscript, passCheck } from './test-utils';
 
 // An author changing who wrote a submitted paper, and withdrawing one (#291). The rules are the
 // database's (supabase/tests/rls/author_changes_rls.sql and withdraw_submission_rls.sql).
@@ -120,6 +120,7 @@ test.describe.serial('changing and withdrawing a submitted paper', () => {
 
 	test('one being reviewed is left for its editor to close out', async ({ page, browser }) => {
 		const paper = submit('Withdrawn late');
+		passCheck(paper);
 		sql(
 			`insert into public.assignments (venue, submission, scholar, role, offer, approved) values ('${VENUE.id}', '${paper}', '${REVIEWER.id}', '${REVIEWER_ROLE}', false, true)`
 		);

@@ -87,6 +87,7 @@ select throws_ok(
 
 -- ---- Nobody had started -------------------------------------------------------------
 select tests.clear_authentication();
+update public.submissions set stage = 'checked' where id = :'fresh';
 select tests.create_assignment(:'ven', :'fresh', :'reviewer', :'rev') as offered \gset
 update public.assignments set approved = false, offer = true where id = :'offered';
 insert into public.author_change_requests (submission, proposer, reason, previous, people)
@@ -147,6 +148,7 @@ select throws_ok(
 -- ---- Somebody had started -------------------------------------------------------------
 select tests.clear_authentication();
 select pg_temp.paper('Under review', :'ven', :'stype', :'author', :'coauthor', :'late') as begun \gset
+update public.submissions set stage = 'checked' where id = :'begun';
 select tests.create_assignment(:'ven', :'begun', :'reviewer', :'rev') as seat \gset
 select tests.create_assignment(:'ven', :'begun', :'reviewer2', :'rev') as waiting \gset
 update public.assignments set approved = false, offer = true where id = :'waiting';

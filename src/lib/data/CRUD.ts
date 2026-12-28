@@ -57,6 +57,10 @@ import {
 	type PaperFile,
 	type PaperFilesStatus,
 	type PDFReportSetting,
+	type CheckItemID,
+	type CheckItemRow,
+	type PaperCheck,
+	type PaperLetter,
 	type SubmissionQuestionID,
 	type SubmissionQuestionKind,
 	type SubmissionQuestionRow,
@@ -77,7 +81,7 @@ import type {
 } from '@supabase/supabase-js';
 import type { EmailType, OptionalEmailType } from '../../email/templates';
 import type { ORCIDWorkJournal } from './orcidProfile';
-import type { DraftFields, DraftPerson } from './submissionDraft.js';
+import type { Corrections, DraftFields, DraftPerson } from './submissionDraft.js';
 import type SupabaseCRUD from './SupabaseCRUD.svelte';
 import type {
 	AssignmentAwaitingCompensation,
@@ -333,6 +337,7 @@ export type ListAssignmentVerdict =
 	| 'already'
 	| 'held'
 	| 'unpaid'
+	| 'unchecked'
 	| 'waiting'
 	| 'ready'
 	| 'keep'
@@ -443,6 +448,7 @@ export type AuthorshipInvitation = {
 export type BulkSubmissionVerdict =
 	| 'missing'
 	| 'unpaid'
+	| 'unchecked'
 	| 'recused'
 	| 'done'
 	| 'unpriced'
@@ -933,6 +939,16 @@ export default abstract class CRUD {
 		direction: -1 | 1
 	): Promise<Result>;
 	abstract deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result>;
+	// What its editors check before anyone reviews a paper (#295).
+	abstract createCheckItem(venue: VenueID, item: string): Promise<Result<CheckItemRow>>;
+	abstract editCheckItem(id: CheckItemID, item: string): Promise<Result>;
+	/** Move an item one place earlier (-1) or later (1) among its venue's. */
+	abstract reorderCheckItem(
+		item: CheckItemRow,
+		items: CheckItemRow[],
+		direction: -1 | 1
+	): Promise<Result>;
+	abstract deleteCheckItem(id: CheckItemID): Promise<Result>;
 
 	// The files a venue that reviews papers here takes from its authors (#59).
 	/** Add a kind of file, after the venue's others. Optional and for editors until changed. */
@@ -1458,6 +1474,27 @@ export default abstract class CRUD {
 	abstract declineAuthorship(token: string): Promise<Result<AuthorshipState>>;
 	/** The same, for a viewer listed by their account. */
 	abstract disclaimAuthorship(submission: SubmissionID): Promise<Result>;
+	/** Where a paper's check stands, or null for anyone but its authors and editors. */
+	abstract getPaperCheck(submission: SubmissionID): Promise<ReadResult<PaperCheck | null>>;
+	/** The letters its editors sent its authors, latest first. */
+	abstract getPaperLetters(submission: SubmissionID): Promise<ReadResult<PaperLetter[] | null>>;
+	abstract tickCheckItem(
+		submission: SubmissionID,
+		item: CheckItemID,
+		ticked: boolean
+	): Promise<Result>;
+	/** Let people be asked to review a paper. */
+	abstract passCheck(submission: SubmissionID): Promise<Result>;
+	/** Send a paper back to its authors to correct, with a letter in Markdown. */
+	abstract returnSubmission(submission: SubmissionID, letter: string): Promise<Result>;
+	/** Save an author's changes to a returned paper, and return the next revision. */
+	abstract saveCorrections(
+		submission: SubmissionID,
+		revision: number,
+		corrections: Corrections
+	): Promise<Result<number>>;
+	/** Give a corrected paper back to its editor. */
+	abstract sendBack(submission: SubmissionID, revision: number): Promise<Result>;
 	/** The changes proposed to a paper's authors, latest first. Empty for anyone but its authors
 	 * and the people editing it. */
 	abstract getAuthorChanges(submission: SubmissionID): Promise<ReadResult<AuthorChange[] | null>>;
@@ -1566,6 +1603,8 @@ export default abstract class CRUD {
 		venue: VenueID
 	): Promise<ReadResult<PreferenceLevelRow[] | null>>;
 	abstract getVenueFileKinds(venue: VenueID): Promise<ReadResult<FileKindRow[] | null>>;
+	/** What a venue's editors check in each paper. Empty for anyone but its editors and admins. */
+	abstract getVenueCheckItems(venue: VenueID): Promise<ReadResult<CheckItemRow[] | null>>;
 	abstract getVenueSubmissionQuestions(
 		venue: VenueID
 	): Promise<ReadResult<SubmissionQuestionRow[] | null>>;

@@ -421,6 +421,10 @@ test('approver-role hierarchy: AE approves a Reviewer offer; a non-approver does
 	// isn't a venue admin. So r2 should not see the offer-approve button.
 	await login('r2@uni.edu', page, context);
 	await page.goto(`/venue/${VENUE_PATH}/submission/${SUBMISSION_ID}`);
+	// Loaded, or the check below passes on a blank page, and clearing the cookies mid-load sends
+	// the page to sign in with this address to return to, where the next login then lands.
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(
 		page.getByRole('button', {
 			name: 'Accept this offer for compensation, once they are assigned in your reviewing system'

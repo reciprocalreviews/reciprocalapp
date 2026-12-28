@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { PDF, asScholar, SEED, sql } from './test-utils';
+import { PDF, asScholar, SEED, sql, passCheck } from './test-utils';
 
 // Submitting a draft to a venue that reviews papers here (#291), and what each person then sees
 // of it. Who may do and read what is the database's rule (supabase/tests/rls/submit_draft_rls.sql);
@@ -140,6 +140,7 @@ test.describe('submitting a paper reviewed here', () => {
 
 		// A reviewer reads the abstract and the answer meant for them, but not who wrote it.
 		sql(`update public.venues set review_waits_for_payment = false where id = '${VENUE.id}'`);
+		passCheck(path.split('/').at(-1) ?? '');
 		sql(
 			`insert into public.assignments (venue, submission, scholar, role, offer, approved) values ('${VENUE.id}', '${path.split('/').at(-1)}', '${REVIEWER.id}', '${REVIEWER_ROLE}', false, true)`
 		);

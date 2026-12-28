@@ -125,6 +125,7 @@ select is((select count(*)::int from public.submission_files where submission = 
 select is(pg_temp.told('NewFileVersion'), array[:'editor']::uuid[], 'its editor is told');
 
 -- ---- Who can open them ------------------------------------------------------------------
+update public.submissions set stage = 'checked' where id in (:'paper', :'paper2');
 select pg_temp.assign(:'reviewer', :'paper', :'rev', :'ven') as seat \gset
 select pg_temp.assign(:'other', :'paper2', :'rev', :'ven');
 select tests.authenticate_as(:'reviewer');

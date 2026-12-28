@@ -653,6 +653,9 @@
               "description": "RR013: stepping down is an act another steward performs.",
               "type": "string"
             },
+            "CheckPaper": {
+              "type": "string"
+            },
             "CloseAccessibilityRequest": {
               "type": "string"
             },
@@ -697,6 +700,10 @@
               "type": "string"
             },
             "ConvertTokens": {
+              "type": "string"
+            },
+            "CorrectionsChanged": {
+              "description": "RR050: a co-author saved corrections since this page read them.",
               "type": "string"
             },
             "CreateAssignment": {
@@ -802,6 +809,9 @@
               "type": "string"
             },
             "DuplicateExternalID": {
+              "type": "string"
+            },
+            "EditCheckItem": {
               "type": "string"
             },
             "EditCompensation": {
@@ -1038,6 +1048,9 @@
             "LoadAuthorship": {
               "type": "string"
             },
+            "LoadCheckItems": {
+              "type": "string"
+            },
             "LoadCompensation": {
               "type": "string"
             },
@@ -1075,6 +1088,9 @@
               "type": "string"
             },
             "LoadOfferBudget": {
+              "type": "string"
+            },
+            "LoadPaperCheck": {
               "type": "string"
             },
             "LoadPaperFiles": {
@@ -1188,6 +1204,18 @@
             "OpenFile": {
               "type": "string"
             },
+            "PaperHasReviewers": {
+              "description": "RR071: someone is assigned to review it, so it can't be returned.",
+              "type": "string"
+            },
+            "PaperMovedOn": {
+              "description": "RR070: the paper is at another stage than the page showed.",
+              "type": "string"
+            },
+            "PaperNotChecked": {
+              "description": "RR072: no editor has checked it, so nobody can be assigned below them.",
+              "type": "string"
+            },
             "PaperNotFound": {
               "description": "RR065: no paper reviewed at this venue has that ID.",
               "type": "string"
@@ -1257,6 +1285,12 @@
             "RequestTokenReturnUnverified": {
               "type": "string"
             },
+            "ReturnPaper": {
+              "type": "string"
+            },
+            "SaveCorrections": {
+              "type": "string"
+            },
             "SaveSubmissionDraft": {
               "type": "string"
             },
@@ -1264,6 +1298,9 @@
               "type": "string"
             },
             "SelfDealingApproval": {
+              "type": "string"
+            },
+            "SendBack": {
               "type": "string"
             },
             "SetSubmissionsOpenToVolunteers": {
@@ -1602,6 +1639,17 @@
             "SubmissionWithdrawn",
             "WithdrawSubmission",
             "WithdrawSubmissionLate",
+            "LoadCheckItems",
+            "EditCheckItem",
+            "LoadPaperCheck",
+            "CheckPaper",
+            "ReturnPaper",
+            "SaveCorrections",
+            "SendBack",
+            "CorrectionsChanged",
+            "PaperMovedOn",
+            "PaperHasReviewers",
+            "PaperNotChecked",
             "LoadAuthorChanges",
             "ProposeAuthorChange",
             "CancelAuthorChange",
@@ -2308,6 +2356,10 @@
                     "seated": {
                       "type": "string"
                     },
+                    "unchecked": {
+                      "description": "Reviewed here, and either no editor has checked it or its authors withdrew it.",
+                      "type": "string"
+                    },
                     "unpaid": {
                       "type": "string"
                     },
@@ -2326,6 +2378,7 @@
                     "already",
                     "held",
                     "unpaid",
+                    "unchecked",
                     "waiting",
                     "ready",
                     "keep",
@@ -7755,6 +7808,97 @@
                   ],
                   "type": "object"
                 },
+                "check": {
+                  "additionalProperties": false,
+                  "description": "An editor checking a paper before anyone reviews it.",
+                  "properties": {
+                    "close": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "discard": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "In place of `close` once something is written."
+                    },
+                    "header": {
+                      "type": "string"
+                    },
+                    "intro": {
+                      "description": "What passing it does, and what to do if it doesn't.",
+                      "type": "string"
+                    },
+                    "letter": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "The note to show below the text field",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "note",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "noItems": {
+                      "type": "string"
+                    },
+                    "pass": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "passAnyway": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "In place of `pass` while something isn't ticked."
+                    },
+                    "passed": {
+                      "description": "Takes `{date}`; the editor's name follows.",
+                      "type": "string"
+                    },
+                    "return": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "Opens the letter."
+                    },
+                    "returned": {
+                      "description": "Instead, to an editor whose authors have the paper.",
+                      "type": "string"
+                    },
+                    "send": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "sent": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "intro",
+                    "noItems",
+                    "pass",
+                    "passAnyway",
+                    "return",
+                    "letter",
+                    "send",
+                    "close",
+                    "discard",
+                    "passed",
+                    "returned",
+                    "sent"
+                  ],
+                  "type": "object"
+                },
                 "checkbox": {
                   "additionalProperties": false,
                   "properties": {
@@ -7804,6 +7948,61 @@
                     "paid",
                     "editors",
                     "total"
+                  ],
+                  "type": "object"
+                },
+                "corrections": {
+                  "additionalProperties": false,
+                  "description": "An author correcting a paper its editor returned.",
+                  "properties": {
+                    "header": {
+                      "type": "string"
+                    },
+                    "intro": {
+                      "type": "string"
+                    },
+                    "leave": {
+                      "type": "string"
+                    },
+                    "reload": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "remaining": {
+                      "description": "Before what is left to do.",
+                      "type": "string"
+                    },
+                    "save": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "saved": {
+                      "type": "string"
+                    },
+                    "send": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "sent": {
+                      "type": "string"
+                    },
+                    "stale": {
+                      "description": "Another author saved first.",
+                      "type": "string"
+                    },
+                    "unsaved": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "intro",
+                    "save",
+                    "send",
+                    "unsaved",
+                    "saved",
+                    "sent",
+                    "remaining",
+                    "stale",
+                    "reload",
+                    "leave"
                   ],
                   "type": "object"
                 },
@@ -7935,6 +8134,10 @@
                       "description": "After refunding and removing this submission.",
                       "type": "string"
                     },
+                    "returned": {
+                      "description": "To an author whose paper was returned.",
+                      "type": "string"
+                    },
                     "scholarNotFound": {
                       "type": "string"
                     },
@@ -8018,6 +8221,7 @@
                     "disownedCharged",
                     "authorsAssigned",
                     "youDisowned",
+                    "returned",
                     "withdrawn",
                     "withdrawnToClose",
                     "withdrew",
@@ -8344,6 +8548,37 @@
                   ],
                   "type": "object"
                 },
+                "letters": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "by": {
+                      "description": "Before the name of who wrote it, which only editors see.",
+                      "type": "string"
+                    },
+                    "earlier": {
+                      "description": "Takes `{count}`.",
+                      "type": "string"
+                    },
+                    "header": {
+                      "type": "string"
+                    },
+                    "rejected": {
+                      "type": "string"
+                    },
+                    "returned": {
+                      "description": "Takes `{date}`.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "returned",
+                    "rejected",
+                    "by",
+                    "earlier"
+                  ],
+                  "type": "object"
+                },
                 "options": {
                   "additionalProperties": false,
                   "properties": {
@@ -8388,10 +8623,18 @@
                       "description": "Beside the submission's status when its editor has closed volunteering for it.",
                       "type": "string"
                     },
+                    "returned": {
+                      "description": "With its authors, to correct.",
+                      "type": "string"
+                    },
                     "reviewing": {
                       "type": "string"
                     },
                     "unassigned": {
+                      "type": "string"
+                    },
+                    "unchecked": {
+                      "description": "Reviewed here, and waiting for an editor to check it.",
                       "type": "string"
                     },
                     "unknownTransaction": {
@@ -8417,7 +8660,9 @@
                     "claim",
                     "declined",
                     "offersClosed",
-                    "withdrawn"
+                    "withdrawn",
+                    "unchecked",
+                    "returned"
                   ],
                   "type": "object"
                 },
@@ -8560,6 +8805,9 @@
                 "subtitle",
                 "tip",
                 "cell",
+                "check",
+                "letters",
+                "corrections",
                 "authorChanges",
                 "declineOfferPrompt",
                 "declineClaimPrompt",
@@ -9598,6 +9846,10 @@
                           "description": "The reserve cannot cover a refund, so nothing changed.",
                           "type": "string"
                         },
+                        "unchecked": {
+                          "description": "Reviewed here, and no editor has checked it.",
+                          "type": "string"
+                        },
                         "unpaid": {
                           "description": "Its authors haven't all paid, so it can't be opened.",
                           "type": "string"
@@ -9617,6 +9869,7 @@
                         "missing",
                         "recused",
                         "unpaid",
+                        "unchecked",
                         "withdrawn",
                         "done",
                         "unpriced",
@@ -10078,8 +10331,16 @@
                       "description": "Charges not yet approved, including a co-author's still waiting for their approval. `{count}` of them.",
                       "type": "string"
                     },
+                    "returned": {
+                      "description": "With its authors, to correct.",
+                      "type": "string"
+                    },
                     "reviewing": {
                       "description": "Submission is still in review.",
+                      "type": "string"
+                    },
+                    "unchecked": {
+                      "description": "Reviewed here, and waiting for an editor to check it.",
                       "type": "string"
                     },
                     "withdrawn": {
@@ -10094,6 +10355,8 @@
                     "reviewing",
                     "done",
                     "withdrawn",
+                    "unchecked",
+                    "returned",
                     "needsEditor"
                   ],
                   "type": "object"
@@ -11651,6 +11914,87 @@
         "view": {
           "additionalProperties": false,
           "properties": {
+            "checkItems": {
+              "additionalProperties": false,
+              "properties": {
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "delete": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "down": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "up": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "add",
+                    "up",
+                    "down",
+                    "delete"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "item": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "newItem": {
+                      "$ref": "#/definitions/TextFieldText"
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "newItem"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "type": "string"
+                },
+                "none": {
+                  "type": "string"
+                },
+                "tip": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "tip",
+                "none",
+                "field",
+                "button"
+              ],
+              "type": "object"
+            },
             "commitments": {
               "additionalProperties": false,
               "properties": {
@@ -13689,6 +14033,7 @@
           "required": [
             "pdfReport",
             "fileKinds",
+            "checkItems",
             "submissionQuestions",
             "expertisePrompts",
             "load",

@@ -360,7 +360,7 @@ set
 	search_path='' as $$
 begin
 	perform from public.submissions s
-	where s.id = _submission and s.hosted and s.stage = 'submitted' and s.status = 'reviewing'
+	where s.id = _submission and s.hosted and s.stage in ('submitted', 'returned', 'checked') and s.status = 'reviewing'
 	for update;
 	if not found then
 		raise exception 'The authors of this paper can no longer change' using errcode = 'RR058';

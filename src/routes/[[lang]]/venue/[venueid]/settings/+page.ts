@@ -46,6 +46,11 @@ export const load: PageLoad = async ({ parent, params }) => {
 		? await db.getVenueSubmissionQuestions(venueid)
 		: { data: null };
 
+	// What its editors check in each paper before anyone reviews it.
+	const { data: checkItems } = venue?.hosting_enabled
+		? await db.getVenueCheckItems(venueid)
+		: { data: null };
+
 	// Get all the submission types
 	const { data: types } = await db.getVenueSubmissionTypes(venueid);
 
@@ -65,6 +70,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		editors: editors ?? [],
 		cover: cover ?? [],
 		questions: questions ?? [],
+		checkItems: checkItems ?? [],
 		fileKinds: fileKinds ?? [],
 		formerDefaultEditor: defaultEditorNames?.[0] ?? null,
 		journals: journals ?? [],

@@ -64,6 +64,22 @@ export type DeclineReasonRow = Tables['decline_reasons']['Row'];
 export type DeclineReasonID = DeclineReasonRow['id'];
 export type SubmissionQuestionRow = Tables['submission_questions']['Row'];
 export type SubmissionQuestionID = SubmissionQuestionRow['id'];
+/** Something a venue's editors check in a paper before anyone reviews it. */
+export type CheckItemRow = Tables['venue_check_items']['Row'];
+export type CheckItemID = CheckItemRow['id'];
+/** Where a paper's check stands. Everything but the revision is null for its authors. */
+export type PaperCheck = {
+	/** What its authors' next save is made from */
+	revision: number;
+	ticked: CheckItemID[] | null;
+	checked_at: string | null;
+	checker: ScholarID | null;
+};
+/** A letter from a paper's editors to its authors, who aren't told which editor wrote it. */
+export type PaperLetter = Omit<
+	Database['public']['Functions']['paper_letters']['Returns'][number],
+	'writer'
+> & { writer: ScholarID | null };
 export type FileKindRow = Tables['venue_file_kinds']['Row'];
 export type FileKindID = FileKindRow['id'];
 /** A file in one of the caller's drafts. */

@@ -237,6 +237,48 @@ export function draftProblems(
 	return problems.filter(([, wrong]) => wrong).map(([problem]) => problem);
 }
 
+/** What an author can change in a paper its editor returned. */
+export type Corrections = Pick<
+	DraftFields,
+	'title' | 'abstract' | 'expertise' | 'note' | 'answers'
+>;
+
+/** What stops a returned paper being saved, or sent back. The database decides: `save_corrections`
+ * and `send_back`. */
+export type CorrectionProblem = Extract<
+	DraftProblem,
+	'title' | 'abstract' | 'files' | 'questions' | 'length'
+>;
+
+export function correctionProblems(
+	fields: Corrections,
+	context: {
+		questions: Pick<SubmissionQuestionRow, 'id' | 'kind' | 'options' | 'required'>[];
+		kinds: Pick<FileKindRow, 'id' | 'required'>[];
+		files: { kind: string; alternative: boolean }[];
+	}
+): CorrectionProblem[] {
+	const problems: [CorrectionProblem, boolean][] = [
+		['title', fields.title.trim() === ''],
+		['abstract', fields.abstract.trim() === ''],
+		[
+			'files',
+			context.kinds.some(
+				(kind) =>
+					kind.required && !context.files.some((file) => file.kind === kind.id && !file.alternative)
+			)
+		],
+		[
+			'questions',
+			context.questions.some(
+				(question) => question.required && !answered(question, fields.answers[question.id])
+			)
+		],
+		['length', !withinLimits({ ...fields, submissionType: null, previous: null, people: [] })]
+	];
+	return problems.filter(([, wrong]) => wrong).map(([problem]) => problem);
+}
+
 export function draftFields(draft: DraftRow): DraftFields {
 	return {
 		title: draft.title,

@@ -999,6 +999,10 @@ export type LocaleText = {
 				done: string;
 				/** Its authors took it out of review. */
 				withdrawn: string;
+				/** Reviewed here, and waiting for an editor to check it. */
+				unchecked: string;
+				/** With its authors, to correct. */
+				returned: string;
 				/** Nobody holds the venue's editor role on this submission, so no assignment
 				 * on it can be approved and it cannot be marked done. */
 				needsEditor: string;
@@ -1126,6 +1130,8 @@ export type LocaleText = {
 					recused: string;
 					/** Its authors haven't all paid, so it can't be opened. */
 					unpaid: string;
+					/** Reviewed here, and no editor has checked it. */
+					unchecked: string;
 					/** Its authors withdrew it, which settled its payments. */
 					withdrawn: string;
 					done: string;
@@ -1251,6 +1257,8 @@ export type LocaleText = {
 				already: string;
 				held: string;
 				unpaid: string;
+				/** Reviewed here, and either no editor has checked it or its authors withdrew it. */
+				unchecked: string;
 				waiting: string;
 				ready: string;
 				keep: string;
@@ -1316,6 +1324,54 @@ export type LocaleText = {
 				/** Under the buttons of any row with an Assign button: assign in the venue's
 				 * reviewing system first, and only once the scholar has agreed. */
 				compensationOnly: string;
+			};
+			/** An editor checking a paper before anyone reviews it. */
+			check: {
+				header: string;
+				/** What passing it does, and what to do if it doesn't. */
+				intro: string;
+				noItems: string;
+				pass: ButtonText;
+				/** In place of `pass` while something isn't ticked. */
+				passAnyway: ConfirmButtonText;
+				/** Opens the letter. */
+				return: ButtonText;
+				letter: NotedTextFieldText & { invalid: string };
+				send: ConfirmButtonText;
+				close: ButtonText;
+				/** In place of `close` once something is written. */
+				discard: ConfirmButtonText;
+				/** Takes `{date}`; the editor's name follows. */
+				passed: string;
+				/** Instead, to an editor whose authors have the paper. */
+				returned: string;
+				sent: string;
+			};
+			letters: {
+				header: string;
+				/** Takes `{date}`. */
+				returned: string;
+				rejected: string;
+				/** Before the name of who wrote it, which only editors see. */
+				by: string;
+				/** Takes `{count}`. */
+				earlier: string;
+			};
+			/** An author correcting a paper its editor returned. */
+			corrections: {
+				header: string;
+				intro: string;
+				save: ButtonText;
+				send: ConfirmButtonText;
+				unsaved: string;
+				saved: string;
+				sent: string;
+				/** Before what is left to do. */
+				remaining: string;
+				/** Another author saved first. */
+				stale: string;
+				reload: ButtonText;
+				leave: string;
 			};
 			/** Changes to who wrote a paper after it was submitted. */
 			authorChanges: {
@@ -1473,6 +1529,8 @@ export type LocaleText = {
 				authorsAssigned: string;
 				/** To the author who said so. */
 				youDisowned: string;
+				/** To an author whose paper was returned. */
+				returned: string;
 				/** On a withdrawn paper: to anyone, then to its editor while it needs closing out. */
 				withdrawn: string;
 				withdrawnToClose: string;
@@ -1593,6 +1651,10 @@ export type LocaleText = {
 				offersClosed: string;
 				/** Its authors took it out of review. */
 				withdrawn: string;
+				/** Reviewed here, and waiting for an editor to check it. */
+				unchecked: string;
+				/** With its authors, to correct. */
+				returned: string;
 			};
 			/** The editor's choice, per uncompensated assignment, when closing a submission. */
 			closeOut: {
@@ -3015,6 +3077,16 @@ export type LocaleText = {
 			};
 			button: { add: ButtonText; up: ButtonText; down: ButtonText; delete: ConfirmButtonText };
 		};
+		checkItems: {
+			header: string;
+			tip: string;
+			none: string;
+			field: {
+				item: TextFieldText & { invalid: string };
+				newItem: TextFieldText;
+			};
+			button: { add: ButtonText; up: ButtonText; down: ButtonText; delete: ConfirmButtonText };
+		};
 		submissionQuestions: {
 			header: string;
 			/** What they are for, and what changing one does to drafts. */
@@ -3737,6 +3809,21 @@ export type LocaleText = {
 		WithdrawSubmission: string;
 		/** RR058: it was already withdrawn or done. */
 		WithdrawSubmissionLate: string;
+		LoadCheckItems: string;
+		EditCheckItem: string;
+		LoadPaperCheck: string;
+		CheckPaper: string;
+		ReturnPaper: string;
+		SaveCorrections: string;
+		SendBack: string;
+		/** RR050: a co-author saved corrections since this page read them. */
+		CorrectionsChanged: string;
+		/** RR070: the paper is at another stage than the page showed. */
+		PaperMovedOn: string;
+		/** RR071: someone is assigned to review it, so it can't be returned. */
+		PaperHasReviewers: string;
+		/** RR072: no editor has checked it, so nobody can be assigned below them. */
+		PaperNotChecked: string;
 		LoadAuthorChanges: string;
 		ProposeAuthorChange: string;
 		CancelAuthorChange: string;

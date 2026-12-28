@@ -19,6 +19,9 @@
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import AuthorChanges from './AuthorChanges.svelte';
+	import CorrectionForm from './CorrectionForm.svelte';
+	import EditorCheck from './EditorCheck.svelte';
+	import Letters from './Letters.svelte';
 	import PaperFiles from './PaperFiles.svelte';
 	import Thanks from './Thanks.svelte';
 	import {
@@ -26,6 +29,7 @@
 		EmptyLabel,
 		ScholarLabel,
 		SubmissionLabel,
+		TaskLabel,
 		UnknownLabel,
 		VenueLabel
 	} from '#lib/components/Labels.js';
@@ -89,6 +93,12 @@
 		fileKinds,
 		/** The latest request for an accessible version of one of its PDFs */
 		accessibilityRequest,
+		/** Where its editor's check stands, what the venue checks, and its editors' letters */
+		check,
+		checkItems,
+		letters,
+		/** The venue's questions, for an author correcting it */
+		questions,
 		/** Whether its review is waiting for its authors to pay */
 		awaitingPayment,
 		/** The previous submission, if there is one */
@@ -317,6 +327,10 @@
 	 * authors can change */
 	const underReview = $derived(submission?.hosted === true && !withdrawn && !done);
 
+	/** Whether a paper reviewed here still needs its editor's check, or its authors have it back. */
+	const unchecked = $derived(underReview && submission?.stage === 'submitted');
+	const returned = $derived(underReview && submission?.stage === 'returned');
+
 	/** Whether the viewer may refund and remove this submission: a venue admin or a holder of
 	 * its top role, not an author, while nobody has been paid for work on it and an author
 	 * was charged. public.refund_submissions decides. */
@@ -497,8 +511,12 @@
 
 	/** Who may correct the submission's details -- its manuscript IDs, title, expertise and
 	 * note: its authors while it is under review, and its seated editor always. The same line
-	 * the database draws (enforce_submission_author_edits). */
-	let canCorrect = $derived(isEditor === true || (isAuthor && !done));
+	 * the database draws (enforce_submission_author_edits). The authors of a returned paper have
+	 * CorrectionForm instead. */
+	let canCorrect = $derived(isEditor === true || (isAuthor && !done && !returned));
+	/** An author correcting a returned paper has everything written about it in CorrectionForm, so
+	 * the page doesn't repeat it below. */
+	let correcting = $derived(isAuthor && returned && check !== null);
 
 	/** Assignment if the authenticated scholar to this submission */
 	let scholarAssignments = $derived(
@@ -865,6 +883,13 @@
 				<Status neutral label={(l) => l.page.submission.status.done} />
 			{:else}
 				<Status label={(l) => l.page.submission.status.reviewing} />
+				{#if unchecked || returned}
+					<Status
+						neutral
+						label={(l) => l.page.submission.status[returned ? 'returned' : 'unchecked']}
+						testid="submission-stage-status"
+					/>
+				{/if}
 				{#if submission.offers_closed && !withdrawn}
 					<Status
 						neutral
@@ -888,7 +913,8 @@
 				<!-- An inactive venue may close it to volunteers but not reopen it (#42). -->
 				<Checkbox
 					on={!submission.offers_closed}
-					active={!submission.offers_closed || (venue?.inactive === null && !awaitingPayment)}
+					active={!submission.offers_closed ||
+						(venue?.inactive === null && !awaitingPayment && !unchecked && !returned)}
 					change={(on) => db().updateSubmissionOffersClosed(submission.id, !on)}
 					label={(l) => l.page.submission.checkbox.openToVolunteers}
 					testid="submission-open-to-volunteers"
@@ -985,6 +1011,14 @@
 							? l.page.submission.feedback.awaitingPaymentAuthor
 							: l.page.submission.feedback.awaitingPayment}
 					testid="awaiting-payment"
+				/>
+			{/if}
+
+			{#if isAuthor && returned}
+				<Alert
+					tone="attention"
+					text={(l) => l.page.submission.feedback.returned}
+					testid="paper-returned"
 				/>
 			{/if}
 
@@ -1205,6 +1239,33 @@
 			{/if}
 		{/snippet}
 
+		<!-- First, because until it's done nothing below it can go further. The database gives the
+		     ticks only to the people editing this paper. -->
+		{#if check !== null && check.ticked !== null && underReview}
+			<Subheader icon={TaskLabel} text={(l) => l.page.submission.check.header}></Subheader>
+			<EditorCheck
+				{submission}
+				{check}
+				items={checkItems}
+				returnable={completionBlockers.length === 0 && alreadyPaid.length === 0}
+			/>
+		{/if}
+		{#if letters.length > 0}
+			<Subheader icon={EditLabel} text={(l) => l.page.submission.letters.header}></Subheader>
+			<Letters {letters} />
+		{/if}
+		{#if correcting && check !== null}
+			<Subheader icon={EditLabel} text={(l) => l.page.submission.corrections.header}></Subheader>
+			<CorrectionForm
+				{submission}
+				revision={check.revision}
+				{answers}
+				{questions}
+				kinds={fileKinds}
+				{files}
+			/>
+		{/if}
+
 		<Subheader icon={ScholarLabel} text={(l) => l.page.submission.header.authors}></Subheader>
 
 		<!-- An element of its own because a snippet directly inside a component is passed to it. -->
@@ -1319,8 +1380,10 @@
 		</div>
 
 		{#if submission.hosted}
-			<Subheader icon={EditLabel} text={(l) => l.page.submission.header.abstract}></Subheader>
-			<p class="written" data-testid="submission-abstract">{submission.abstract}</p>
+			{#if !correcting}
+				<Subheader icon={EditLabel} text={(l) => l.page.submission.header.abstract}></Subheader>
+				<p class="written" data-testid="submission-abstract">{submission.abstract}</p>
+			{/if}
 
 			{#if files.length > 0 || filesStatus === 'open' || filesStatus === 'allowed'}
 				<Subheader icon={SubmissionLabel} text={(l) => l.page.submission.header.files}></Subheader>
@@ -1338,7 +1401,7 @@
 				/>
 			{/if}
 
-			{#if answers.length > 0}
+			{#if answers.length > 0 && !correcting}
 				<Subheader icon={EditLabel} text={(l) => l.page.submission.header.answers}></Subheader>
 				<dl data-testid="submission-answers">
 					{#each answers as answer (answer.id)}
@@ -1385,41 +1448,43 @@
 		<Subheader icon={VenueLabel} text={(l) => l.page.submission.header.venue}></Subheader>
 		<VenueLink id={venue.id} name={venue.title} slug={venue.slug} />
 
-		<Subheader icon={EditLabel} text={(l) => l.page.submission.header.expertise}></Subheader>
-		<!-- Editors as well as authors, because an imported submission has no authors
+		{#if !correcting}
+			<Subheader icon={EditLabel} text={(l) => l.page.submission.header.expertise}></Subheader>
+			<!-- Editors as well as authors, because an imported submission has no authors
 		     at all and this was therefore editable by nobody — while expertise is
 		     exactly what reviewers read when deciding what to volunteer for. Not admins:
 		     the update policy admits the seated priority-0 editor and the authors,
 		     so offering an admin the control would show them one the database
 		     refuses. -->
-		{#if canCorrect}
-			<EditableText
-				strings={(l) => ({
-					label: 'Expertise',
-					placeholder: 'Keywords and phrases describing your expertise.'
-				})}
-				text={submission.expertise ?? ''}
-				edit={(text) =>
-					db().updateSubmissionExpertise(submission.id, text.trim().length === 0 ? null : text)}
-			/>
-		{:else if submission.expertise}
-			{submission.expertise}
-		{:else}
-			<Feedback text={(l) => l.page.submission.feedback.noExpertise} />
-		{/if}
+			{#if canCorrect}
+				<EditableText
+					strings={(l) => ({
+						label: 'Expertise',
+						placeholder: 'Keywords and phrases describing your expertise.'
+					})}
+					text={submission.expertise ?? ''}
+					edit={(text) =>
+						db().updateSubmissionExpertise(submission.id, text.trim().length === 0 ? null : text)}
+				/>
+			{:else if submission.expertise}
+				{submission.expertise}
+			{:else}
+				<Feedback text={(l) => l.page.submission.feedback.noExpertise} />
+			{/if}
 
-		<Subheader icon={EditLabel} text={(l) => l.page.submission.header.note}></Subheader>
-		{#if canCorrect}
-			<EditableText
-				strings={(l) => l.page.submission.field.note}
-				text={submission.note ?? ''}
-				edit={(text) =>
-					db().updateSubmissionNote(submission.id, text.trim().length === 0 ? null : text)}
-			/>
-		{:else if submission.note}
-			{submission.note}
-		{:else}
-			<Feedback text={(l) => l.page.submission.feedback.noNote} />
+			<Subheader icon={EditLabel} text={(l) => l.page.submission.header.note}></Subheader>
+			{#if canCorrect}
+				<EditableText
+					strings={(l) => l.page.submission.field.note}
+					text={submission.note ?? ''}
+					edit={(text) =>
+						db().updateSubmissionNote(submission.id, text.trim().length === 0 ? null : text)}
+				/>
+			{:else if submission.note}
+				{submission.note}
+			{:else}
+				<Feedback text={(l) => l.page.submission.feedback.noNote} />
+			{/if}
 		{/if}
 
 		<Subheader icon={EditLabel} text={(l) => l.page.submission.header.assignments}></Subheader>

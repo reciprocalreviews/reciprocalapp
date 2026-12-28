@@ -11,21 +11,19 @@
 		VenueRow
 	} from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
-	import Checkbox from '#lib/components/Checkbox.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import Options from '#lib/components/Options.svelte';
 	import Note from '#lib/components/Note.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
+	import QuestionAnswers from '#lib/components/QuestionAnswers.svelte';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import Slider from '#lib/components/Slider.svelte';
 	import TextField from '#lib/components/TextField.svelte';
-	import Tip from '#lib/components/Tip.svelte';
 	import { Autosave, type AutosaveStatus } from '#lib/data/autosave.js';
 	import { getDB } from '#lib/data/CRUD.js';
 	import type { SubmitterFunds } from '#lib/data/conversions.js';
 	import {
-		AGREED,
 		DRAFT_LIMITS,
 		draftFields,
 		MOST_AUTHORS,
@@ -213,13 +211,6 @@
 	const tooLongText = (limit: number) =>
 		locale().page.submissionDraft.tooLong.replace('{limit}', limit.toLocaleString());
 
-	const audienceNote = (question: SubmissionQuestionRow) =>
-		locale().page.submissionDraft.audience[question.audience];
-	const promptOf = (question: SubmissionQuestionRow) =>
-		question.required
-			? question.prompt
-			: `${question.prompt} ${locale().page.submissionDraft.optional}`;
-
 	const savedTime = $derived(
 		new Date(savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 	);
@@ -329,53 +320,7 @@
 
 		{#if questions.length > 0}
 			<h3><Text path={(l) => l.page.submissionDraft.header.questions} /></h3>
-			{#each questions as question, index (question.id)}
-				<div class="wide question" data-testid="draft-question-{index}">
-					{#if question.kind === 'text'}
-						<TextField
-							strings={() => ({
-								label: promptOf(question),
-								placeholder: '',
-								note: audienceNote(question)
-							})}
-							bind:text={
-								() => fields.answers[question.id] ?? '',
-								(text) => (fields.answers[question.id] = text)
-							}
-							inline={false}
-							stretch
-							valid={tooLongFor(DRAFT_LIMITS.answer)}
-							testid="draft-answer-{index}"
-						/>
-					{:else if question.kind === 'choice'}
-						<Options
-							strings={() => ({ label: promptOf(question), note: audienceNote(question) })}
-							options={[
-								{ label: locale().page.submissionDraft.choose, value: undefined },
-								...question.options.map((option) => ({ label: option, value: option }))
-							]}
-							value={question.options.find((option) => option === fields.answers[question.id])}
-							onChange={(value) => {
-								if (value === undefined) delete fields.answers[question.id];
-								else fields.answers[question.id] = value;
-							}}
-							testid="draft-answer-{index}"
-						/>
-					{:else}
-						<Checkbox
-							on={fields.answers[question.id] === AGREED}
-							plain
-							label={() => question.prompt}
-							toggle={(on) => {
-								if (on) fields.answers[question.id] = AGREED;
-								else delete fields.answers[question.id];
-							}}
-							testid="draft-answer-{index}"
-						/>
-						<Tip border={false}>{audienceNote(question)}</Tip>
-					{/if}
-				</div>
-			{/each}
+			<QuestionAnswers {questions} bind:answers={fields.answers} {tooLongFor} />
 		{/if}
 
 		{#if chosenType !== undefined && cost > 0}
@@ -523,12 +468,6 @@
 <style>
 	.wide {
 		width: 100%;
-	}
-
-	.question {
-		display: flex;
-		flex-direction: column;
-		gap: var(--spacing-half);
 	}
 
 	.share,

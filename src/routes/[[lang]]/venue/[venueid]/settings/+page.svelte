@@ -49,6 +49,7 @@
 	import WebAddress from './WebAddress.svelte';
 	import TokenPlanner from './TokenPlanner.svelte';
 	import DeclineReasons from './DeclineReasons.svelte';
+	import CheckItems from './CheckItems.svelte';
 	import FileKinds from './FileKinds.svelte';
 	import SubmissionQuestions from './SubmissionQuestions.svelte';
 	import Roles from '../Roles.svelte';
@@ -62,6 +63,7 @@
 		editors,
 		cover,
 		questions,
+		checkItems,
 		fileKinds,
 		formerDefaultEditor,
 		currency,
@@ -460,6 +462,15 @@
 				/>
 				<Tip><Text path={(l) => l.view.submissionQuestions.tip} /></Tip>
 				<SubmissionQuestions {venue} {questions} />
+
+				<Subheader
+					sub
+					id="check-items"
+					icon={SettingsLabel}
+					text={(l) => l.view.checkItems.header}
+				/>
+				<Tip><Text path={(l) => l.view.checkItems.tip} /></Tip>
+				<CheckItems {venue} items={checkItems} />
 			{/if}
 
 			<Subheader

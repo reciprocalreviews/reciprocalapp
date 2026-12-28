@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
-import { asScholar, SEED, sql, addManuscript } from './test-utils';
+import { asScholar, SEED, sql, addManuscript, passCheck } from './test-utils';
 
 // Co-authors answering the link they were emailed (#291), and what the paper's page then shows.
 // What a link may do is the database's rule (supabase/tests/rls/author_invitations_rls.sql).
@@ -62,6 +62,7 @@ test.describe.serial('answering an invitation to join a paper', () => {
 		addManuscript(draft);
 		asScholar(AUTHOR.id, `select public.submit_draft('${draft}', 1)`);
 		paper = sql(`select id from public.submissions where venue = '${VENUE.id}'`);
+		passCheck(paper);
 		sql(
 			`insert into public.assignments (venue, submission, scholar, role, offer, approved) values ('${VENUE.id}', '${paper}', '${REVIEWER.id}', '${REVIEWER_ROLE}', false, true)`
 		);

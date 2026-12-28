@@ -1178,7 +1178,9 @@
 				"reviewing": "in review",
 				"done": "done",
 				"needsEditor": "no {role} yet",
-				"withdrawn": "withdrawn"
+				"withdrawn": "withdrawn",
+				"unchecked": "needs editor's check",
+				"returned": "returned to authors"
 			},
 			"cell": {
 				"you": "you",
@@ -1313,6 +1315,7 @@
 					"short": "the venue's reserve can't cover its refunds",
 					"refunded": "refunded and removed",
 					"unpaid": "its authors haven't all paid",
+					"unchecked": "an editor hasn't checked it",
 					"withdrawn": "its authors withdrew it, so its payments are settled"
 				}
 			}
@@ -1437,7 +1440,8 @@
 				"keep": "kept for matching later",
 				"seated": "assigned",
 				"kept": "kept for matching later",
-				"unpaid": "its authors haven't all paid"
+				"unpaid": "its authors haven't all paid",
+				"unchecked": "an editor hasn't checked it, or its authors withdrew it"
 			}
 		},
 		"unmatched": {
@@ -1525,6 +1529,7 @@
 				"payRange": "{min} or {max} tokens, by coin toss",
 				"awaitingPayment": "**This submission is unpaid.** Until every author pays, it can't be opened to volunteers and only its editor can be assigned. An admin can change this in the venue's settings.",
 				"awaitingPaymentAuthor": "**This submission is unpaid.** Review starts once every author has paid.",
+				"returned": "**An editor returned this paper.** Read their letter, make corrections, then send it back.",
 				"disowned": "**Listed as an author, but says they didn't write this paper:** Ask the paper's other authors what happened, then remove each person or keep them listed.",
 				"authorsAssigned": "**Both an author of this paper and assigned to it: {names}.** Remove the assignment below, and find someone else.",
 				"youDisowned": "**You said you didn't write this paper.** Its editor has been told. You stay on the author list until they settle it with the other authors.",
@@ -1712,7 +1717,9 @@
 				"claim": "Requests compensation",
 				"declined": "Declined",
 				"offersClosed": "not open to volunteers",
-				"withdrawn": "withdrawn"
+				"withdrawn": "withdrawn",
+				"unchecked": "waiting for editor's check",
+				"returned": "returned to authors"
 			},
 			"closeOut": {
 				"pay": "Work done, pay",
@@ -1780,6 +1787,77 @@
 						"tip": "Decline this note and notify the author."
 					}
 				}
+			},
+			"check": {
+				"header": "Editor's check",
+				"intro": "Check this paper before asking anyone to review it. Until it passes, only its editor can be assigned and it can't be opened to volunteers.",
+				"noItems": "This venue has no checklist. An admin can add one in the venue's settings.",
+				"pass": {
+					"tip": "Let people be assigned to review this paper",
+					"label": "Pass the check"
+				},
+				"passAnyway": {
+					"tip": "Let people be assigned to review this paper",
+					"label": "Pass the check",
+					"warn": "Pass it with items unticked?"
+				},
+				"return": {
+					"tip": "Write to the authors about what to correct",
+					"label": "Return to authors…"
+				},
+				"letter": {
+					"label": "letter to the authors",
+					"placeholder": "what to correct, and why",
+					"note": "Signed \"the editors\". Authors aren't told who wrote it.",
+					"invalid": "Write a letter of at most 20,000 characters."
+				},
+				"send": {
+					"tip": "Send this letter, and let the authors correct the paper",
+					"label": "Return the paper",
+					"warn": "Return this paper to its authors?"
+				},
+				"close": {
+					"tip": "Close the letter",
+					"label": "Cancel"
+				},
+				"discard": {
+					"tip": "Close the letter without sending it",
+					"label": "Cancel",
+					"warn": "Discard this letter?"
+				},
+				"passed": "Passed on {date} by",
+				"returned": "The authors are correcting this paper. You'll be emailed when they send it back.",
+				"sent": "Returned to the authors."
+			},
+			"letters": {
+				"header": "Letters from the editors",
+				"returned": "Returned for corrections, {date}",
+				"rejected": "Rejected, {date}",
+				"by": "Written by",
+				"earlier": "Earlier letters ({count})"
+			},
+			"corrections": {
+				"header": "Corrections",
+				"intro": "Change anything here, and upload new versions under Files. You can also ask to change the authors. The submission type can't change, and you won't be charged again.",
+				"save": {
+					"tip": "Save these changes without sending the paper back",
+					"label": "Save"
+				},
+				"send": {
+					"tip": "Save, and give the paper back to its editor to check",
+					"label": "Send back to the editor",
+					"warn": "Send this paper back?"
+				},
+				"unsaved": "Your latest changes aren't saved.",
+				"saved": "Saved.",
+				"sent": "Sent back to the editor.",
+				"remaining": "Before you can send it back:",
+				"stale": "Another author changed this paper, so changes here can't be saved. Copy anything you need, then reload.",
+				"reload": {
+					"tip": "Show the latest version",
+					"label": "Reload"
+				},
+				"leave": "Your latest changes aren't saved. Leave anyway?"
 			},
 			"cell": {
 				"proposesToPay": "proposes to pay",
@@ -3766,6 +3844,41 @@
 				}
 			}
 		},
+		"checkItems": {
+			"header": "Editor's checklist",
+			"tip": "List what editors check in each paper before anyone reviews it, such as whether it's anonymous. Only editors and admins see it.",
+			"none": "Nothing to check. Editors still pass each paper before review.",
+			"field": {
+				"item": {
+					"label": "check",
+					"placeholder": "what to check",
+					"invalid": "Use 1 to 500 characters."
+				},
+				"newItem": {
+					"label": "new check",
+					"placeholder": "e.g., The manuscript doesn't name its authors"
+				}
+			},
+			"button": {
+				"add": {
+					"tip": "Add this to the end of the checklist",
+					"label": "Add check"
+				},
+				"up": {
+					"tip": "Check this earlier",
+					"label": "Up"
+				},
+				"down": {
+					"tip": "Check this later",
+					"label": "Down"
+				},
+				"delete": {
+					"tip": "Stop checking this",
+					"label": "Delete",
+					"warn": "Delete this check?"
+				}
+			}
+		},
 		"submissionQuestions": {
 			"header": "Questions for authors",
 			"tip": "Ask authors for anything else you need when they submit, such as whether a study had ethics approval. Changing a question also changes it in drafts under way.",
@@ -4380,6 +4493,17 @@
 		"SubmissionWithdrawn": "This paper's authors withdrew it, so nobody new can be assigned.",
 		"WithdrawSubmission": "Unable to withdraw this paper.",
 		"WithdrawSubmissionLate": "This paper was already withdrawn or finished.",
+		"LoadCheckItems": "Unable to load the editor's checklist.",
+		"EditCheckItem": "Unable to change the checklist.",
+		"LoadPaperCheck": "Unable to load this paper's check.",
+		"CheckPaper": "Unable to record this check.",
+		"ReturnPaper": "Unable to return this paper.",
+		"SaveCorrections": "Unable to save these corrections.",
+		"SendBack": "Unable to send this paper back.",
+		"CorrectionsChanged": "Another author changed this paper. Copy anything you need, then reload.",
+		"PaperMovedOn": "This paper changed since the page loaded. Reload to see where it stands.",
+		"PaperHasReviewers": "Someone is already assigned to review this paper, so it can't be returned.",
+		"PaperNotChecked": "An editor hasn't checked this paper, so only its editor can be assigned and it can't be opened to volunteers.",
 		"LoadAuthorChanges": "Unable to load changes to this paper's authors.",
 		"ProposeAuthorChange": "Unable to send this request.",
 		"CancelAuthorChange": "Unable to cancel this request.",

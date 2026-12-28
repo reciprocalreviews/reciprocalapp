@@ -61,6 +61,7 @@ returning id as draft \gset
 select tests.authenticate_as(:'author');
 select public.submit_draft(:'draft', 1) ->> 'submission_id' as paper \gset
 select tests.clear_authentication();
+update public.submissions set stage = 'checked' where id = :'paper';
 select tests.create_assignment(:'ven', :'paper', :'reviewer', :'rev') as seat \gset
 delete from public.emails;
 select pg_temp.person(:'paper', :'author') as p_author, pg_temp.person(:'paper', :'payer') as p_payer,

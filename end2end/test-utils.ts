@@ -293,6 +293,10 @@ export const PDF = {
 	buffer: Buffer.from('%PDF-1.7 test')
 };
 
+/** Pass a hosted paper's check, before anyone but its editor can be assigned (#295). */
+export const passCheck = (paper: string) =>
+	sql(`update public.submissions set stage = 'checked' where id = '${paper}'`);
+
 /** Give a draft the hosting venue's required manuscript, as if it had been uploaded. There is no
  * file behind it, so it can be submitted but not opened. */
 export function addManuscript(draft: string) {
