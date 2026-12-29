@@ -24,8 +24,28 @@ create table if not exists public.venue_email_templates (
 	constraint venue_email_templates_venue_template_unique unique (venueid, template)
 );
 
+-- Who wrote an email that someone changed before sending it, for tracing misuse. Nobody can read it,
+-- because the people it was sent to aren't told who that was. Emails in a venue's own wording, or
+-- ours, have no row.
+create table if not exists public.email_authors (
+	email uuid not null primary key references public.emails (id) on delete cascade,
+	scholar uuid not null references public.scholars (id) on delete cascade
+);
+
+create index email_authors_scholar_index on public.email_authors using btree (scholar);
+
 --------------------------------------
 -- Security
+alter table public.email_authors OWNER to postgres;
+
+alter table public.email_authors ENABLE row LEVEL SECURITY;
+
+revoke all on table public.email_authors
+from
+	anon,
+	authenticated,
+	service_role;
+
 alter table public.email_templates OWNER to postgres;
 
 alter table public.venue_email_templates OWNER to postgres;
@@ -117,7 +137,100 @@ from
 grant
 execute on function public.reset_email_template (uuid, text) to authenticated;
 
--- use_venue_wording: give an email about a venue that venue's wording of it.
+-- _checked_message: a subject and message someone wrote for one email, trimmed, or null for none.
+-- The limits are venue_email_templates'.
+create or replace function public._checked_message (_message jsonb) returns jsonb language plpgsql immutable
+set
+	search_path='' as $$
+declare
+	_subject text := btrim(_message ->> 'subject', E' \t\n\r');
+	_body text := btrim(_message ->> 'body', E' \t\n\r');
+begin
+	if _message is null or jsonb_typeof(_message) = 'null' then
+		return null;
+	end if;
+	if coalesce(_subject, '') = '' or char_length(_subject) > 200 or _subject ~ '[\r\n]'
+		or coalesce(_body, '') = '' or char_length(_body) > 10000 then
+		raise exception 'An email needs a subject and a message' using errcode = 'RR083';
+	end if;
+	return jsonb_build_object('subject', _subject, 'body', _body);
+end;
+$$;
+
+alter function public._checked_message (jsonb) OWNER to "postgres";
+
+revoke
+execute on function public._checked_message (jsonb)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- _use_messages: word the emails this transaction queues from here on as someone wrote them, rather
+-- than as the venue does. `_messages` has the wording of each email changed, by its template, and
+-- `_allowed` the ones the caller lets be changed. use_venue_wording reads it back.
+--
+-- A setting rather than an argument to every function that queues mail, as app.txn is. Each caller
+-- has already decided that this person may send these, and passes null when it is done, so nothing
+-- queued afterward takes them. public.queue_email never calls it: it doesn't check who may write
+-- to whom, so a message there would let anyone send anyone free text.
+create or replace function public._use_messages (_messages jsonb, _allowed text[], _writer uuid) returns void language plpgsql
+set
+	search_path='' as $$
+declare
+	_used jsonb := '{}';
+	_m record;
+begin
+	if jsonb_typeof(_messages) = 'object' then
+		for _m in select * from jsonb_each(_messages) loop
+			if not (_m.key = any (_allowed)) then
+				raise exception 'The email % cannot be changed here', _m.key using errcode = '22023';
+			end if;
+			if public._checked_message(_m.value) is not null then
+				_used := _used || jsonb_build_object(
+					_m.key, jsonb_build_object('wording', public._checked_message(_m.value), 'writer', _writer)
+				);
+			end if;
+		end loop;
+	elsif jsonb_typeof(_messages) <> 'null' then
+		raise exception 'Messages are listed by the email they change' using errcode = '22023';
+	end if;
+	perform set_config('app.messages', _used::text, true);
+end;
+$$;
+
+alter function public._use_messages (jsonb, text[], uuid) OWNER to "postgres";
+
+revoke
+execute on function public._use_messages (jsonb, text[], uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- _message_for: what _use_messages was given for this email, if anything.
+create or replace function public._message_for (_event text) returns jsonb language sql stable
+set
+	search_path='' as $$
+	select nullif(current_setting('app.messages', true), '')::jsonb -> t.template
+	from public.email_templates t
+	where t.event = _event;
+$$;
+
+alter function public._message_for (text) OWNER to "postgres";
+
+revoke
+execute on function public._message_for (text)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- use_venue_wording: give an email about a venue that venue's wording of it, or the one that whoever
+-- is sending it wrote.
 --
 -- A trigger for the reason resolve_venue_reply_to is one: many functions queue mail, and one added
 -- later should follow the venue's wording without having to know about it. The wording is copied
@@ -127,10 +240,13 @@ set
 	search_path='' as $$
 begin
 	if new.venue is not null and new.wording is null and new.subject is null and new.message is null then
-		select jsonb_build_object('subject', w.subject, 'body', w.body) into new.wording
-		from public.email_templates t
-		join public.venue_email_templates w on w.template = t.template
-		where t.event = new.event and w.venueid = new.venue;
+		new.wording := public._message_for(new.event) -> 'wording';
+		if new.wording is null then
+			select jsonb_build_object('subject', w.subject, 'body', w.body) into new.wording
+			from public.email_templates t
+			join public.venue_email_templates w on w.template = t.template
+			where t.event = new.event and w.venueid = new.venue;
+		end if;
 	end if;
 	return new;
 end;
@@ -149,6 +265,91 @@ from
 create or replace trigger use_venue_wording
 before insert on public.emails for each row
 execute function public.use_venue_wording ();
+
+-- record_email_author: keep who wrote an email that was changed before it was sent. After the
+-- insert, because it refers to the row.
+create or replace function public.record_email_author () returns trigger language plpgsql security definer
+set
+	search_path='' as $$
+begin
+	insert into public.email_authors (email, scholar)
+	select new.id, (m ->> 'writer')::uuid
+	from public._message_for(new.event) m
+	where m -> 'wording' = new.wording and m ->> 'writer' is not null;
+	return null;
+end;
+$$;
+
+alter function public.record_email_author () OWNER to "postgres";
+
+revoke
+execute on function public.record_email_author ()
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+create or replace trigger record_email_author
+after insert on public.emails for each row when (new.wording is not null)
+execute function public.record_email_author ();
+
+-- paper_email_wording: the venue's own wording of each email about a paper, for whoever edits the
+-- paper or assigns people to it, so that they can see and change what they are about to send.
+create or replace function public.paper_email_wording (_submission uuid) returns table (template text, subject text, body text) language plpgsql security definer stable
+set
+	search_path='' as $$
+begin
+	return query
+	select w.template, w.subject, w.body
+	from public.submissions s
+	join public.venue_email_templates w on w.venueid = s.venue
+	where s.id = _submission and (
+		public._edits_submission(_submission)
+		or exists (
+			select from public.roles r where r.venueid = s.venue and public.can_approve_assignment(_submission, r.id)
+		)
+	);
+end;
+$$;
+
+alter function public.paper_email_wording (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.paper_email_wording (uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.paper_email_wording (uuid) to authenticated;
+
+-- paper_reply_to: where replies to the emails about a paper go, for the same people.
+create or replace function public.paper_reply_to (_submission uuid) returns text language sql security definer stable
+set
+	search_path='' as $$
+	select public.venue_reply_to(s.venue)
+	from public.submissions s
+	where s.id = _submission and (
+		public._edits_submission(_submission)
+		or exists (
+			select from public.roles r where r.venueid = s.venue and public.can_approve_assignment(_submission, r.id)
+		)
+	);
+$$;
+
+alter function public.paper_reply_to (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.paper_reply_to (uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.paper_reply_to (uuid) to authenticated;
 
 --------------------------------------
 -- Seed

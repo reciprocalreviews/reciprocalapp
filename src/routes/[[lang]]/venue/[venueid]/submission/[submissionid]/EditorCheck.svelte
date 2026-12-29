@@ -2,11 +2,21 @@
 	import type { CheckItemRow, DeskRejectRefund, PaperCheck, SubmissionRow } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Checkbox from '#lib/components/Checkbox.svelte';
+	import EmailNotice from '#lib/components/EmailNotice.svelte';
 	import Options from '#lib/components/Options.svelte';
 	import RichTextField from '#lib/components/RichTextField.svelte';
 	import Row from '#lib/components/Row.svelte';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import { getDB, type RejectionShare } from '#lib/data/CRUD.js';
+	import {
+		authorsNotice,
+		changedMessages,
+		messagesReady,
+		type EmailMessages,
+		type EmailVenue,
+		type PaperMail,
+		type PaperNames
+	} from '#lib/data/paperMail.js';
 	import { DESK_REJECT_REFUNDS, returnedTo } from '#lib/data/rejection.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
@@ -21,7 +31,10 @@
 		items,
 		refund,
 		returnable,
-		invited
+		invited,
+		mail,
+		venue,
+		names
 	}: {
 		submission: Pick<SubmissionRow, 'id' | 'stage'>;
 		check: PaperCheck;
@@ -32,6 +45,10 @@
 		returnable: boolean;
 		/** How many people haven't answered an invitation, which returning or rejecting it cancels. */
 		invited: number;
+		/** What the emails about it say */
+		mail: PaperMail | null;
+		venue: EmailVenue;
+		names: PaperNames;
 	} = $props();
 
 	const db = getDB();
@@ -43,6 +60,9 @@
 	/** The letter being written, kept through any reload of the page's data, and what it does. */
 	let letter = $state<string>();
 	let purpose = $state<'return' | 'reject'>('return');
+	/** The email that says there is a letter, if it was changed. */
+	let messages = $state<EmailMessages>({});
+	const changed = $derived(mail === null ? {} : changedMessages(mail, messages));
 
 	/** Who gets what if the paper is rejected, loaded when the editor starts to, and what the
 	 * editor chose in place of the venue's refund. */
@@ -60,6 +80,7 @@
 			chosen = undefined;
 		}
 		purpose = what;
+		messages = {};
 		letter = '';
 		await tick();
 		field?.focus();
@@ -71,7 +92,7 @@
 		if (purpose === 'return') {
 			if (
 				await handle(
-					db().returnSubmission(submission.id, letter),
+					db().returnSubmission(submission.id, letter, changed),
 					locale().page.submission.check.sent
 				)
 			)
@@ -79,7 +100,7 @@
 			return;
 		}
 		// Not through handle(): it says who was emailed in place of what became of the tokens.
-		const { data, error } = await db().rejectSubmission(submission.id, letter, payback);
+		const { data, error } = await db().rejectSubmission(submission.id, letter, payback, changed);
 		if (error) return addError(error);
 		letter = undefined;
 		if (data) {
@@ -135,6 +156,12 @@
 			valid={(text) =>
 				goodLetter(text) ? undefined : (l) => l.page.submission.check.letter.invalid}
 			testid="{purpose}-letter"
+		/>
+		<EmailNotice
+			notices={[authorsNotice(purpose === 'return' ? 'PaperReturned' : 'PaperRejected', names)]}
+			{mail}
+			{venue}
+			bind:messages
 		/>
 		{#if invited > 0}
 			<p data-testid="check-cancels">
@@ -195,6 +222,7 @@
 				strings={(l) => l.page.submission.check[purpose === 'reject' ? 'rejectSend' : 'send']}
 				active={returnable &&
 					goodLetter(letter) &&
+					messagesReady(messages) &&
 					(purpose === 'return' || editors.every((share) => share.amount !== null))}
 				testid="{purpose}-send"
 				action={send}

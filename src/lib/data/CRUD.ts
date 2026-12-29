@@ -86,6 +86,7 @@ import type {
 	PostgrestSingleResponse
 } from '@supabase/supabase-js';
 import type { EmailType, OptionalEmailType, VenueEmailType, Wording } from '../../email/templates';
+import type { EmailMessages, PaperMail } from './paperMail.js';
 import type { ORCIDWorkJournal } from './orcidProfile';
 import type { Corrections, DraftFields, DraftPerson } from './submissionDraft.js';
 import type SupabaseCRUD from './SupabaseCRUD.svelte';
@@ -1073,7 +1074,11 @@ export default abstract class CRUD {
 		onProgress: (sent: number) => void
 	): Promise<Result>;
 	/** Let a paper's authors send one new file after a reviewer was assigned, or stop letting them. */
-	abstract allowNewFiles(submission: SubmissionID, allow: boolean): Promise<Result>;
+	abstract allowNewFiles(
+		submission: SubmissionID,
+		allow: boolean,
+		messages?: EmailMessages
+	): Promise<Result>;
 	/** Ask for a version of one of a paper's PDFs that the viewer can read. Nobody learns who asked. */
 	abstract requestAccessibleVersion(submission: SubmissionID, kind: FileKindID): Promise<Result>;
 	/** Close a paper's open request without one, as its editor. */
@@ -1552,28 +1557,42 @@ export default abstract class CRUD {
 	abstract getPaperCheck(submission: SubmissionID): Promise<ReadResult<PaperCheck | null>>;
 	/** The letters its editors sent its authors, latest first. */
 	abstract getPaperLetters(submission: SubmissionID): Promise<ReadResult<PaperLetter[] | null>>;
+	/** How the venue words its emails about this paper, and where replies go, for whoever edits it or
+	 * assigns people to it. Each action below that emails someone takes the ones reworded for it. */
+	abstract getPaperMail(submission: SubmissionID): Promise<ReadResult<PaperMail | null>>;
 	/** Ask someone to take a role on a paper reviewed here, due on this date. */
 	abstract inviteToReview(
 		submission: SubmissionID,
 		role: RoleID,
 		scholar: ScholarID,
-		due: string
+		due: string,
+		messages?: EmailMessages
 	): Promise<Result>;
-	/** Who has been asked to review a paper and hasn't accepted. Empty for anyone who can't ask. */
 	/** Invite someone without an account. If the address turns out to be an account's, it is invited. */
 	abstract inviteByEmail(
 		submission: SubmissionID,
 		role: RoleID,
 		name: string,
 		email: string,
-		due: string
+		due: string,
+		messages?: EmailMessages
 	): Promise<Result>;
 	/** Email someone without an account another link. */
-	abstract inviteAgain(invitation: ReviewInvitationID): Promise<Result>;
+	abstract inviteAgain(invitation: ReviewInvitationID, messages?: EmailMessages): Promise<Result>;
+	/** Change or turn off the reminder someone will get. A null message is the venue's usual one. */
+	abstract setReminder(
+		invitation: ReviewInvitationID,
+		send: boolean,
+		message: Wording | null
+	): Promise<Result>;
+	/** Who has been asked to review a paper and hasn't accepted. Empty for anyone who can't ask. */
 	abstract getPaperInvitations(
 		submission: SubmissionID
 	): Promise<ReadResult<PaperInvitation[] | null>>;
-	abstract cancelInvitation(invitation: ReviewInvitationID): Promise<Result>;
+	abstract cancelInvitation(
+		invitation: ReviewInvitationID,
+		messages?: EmailMessages
+	): Promise<Result>;
 	/** What an invitation says, or null when it isn't the viewer's. Changes nothing. */
 	abstract getReviewInvitation(
 		invitation: ReviewInvitationID
@@ -1598,7 +1617,9 @@ export default abstract class CRUD {
 	 * opens its files to them, or that they have one, which takes them off it. */
 	abstract confirmAssignment(submission: SubmissionID, conflicted: boolean): Promise<Result>;
 	/** Take someone off a paper reviewed here. */
-	abstract removeFromPaper(assignment: AssignmentID): Promise<Result>;
+	abstract removeFromPaper(assignment: AssignmentID, messages?: EmailMessages): Promise<Result>;
+	/** Assign someone who offered to review a paper reviewed here, or had been declined. */
+	abstract acceptOffer(assignment: AssignmentID, messages?: EmailMessages): Promise<Result>;
 	abstract tickCheckItem(
 		submission: SubmissionID,
 		item: CheckItemID,
@@ -1607,7 +1628,11 @@ export default abstract class CRUD {
 	/** Let people be asked to review a paper. */
 	abstract passCheck(submission: SubmissionID): Promise<Result>;
 	/** Send a paper back to its authors to correct, with a letter in Markdown. */
-	abstract returnSubmission(submission: SubmissionID, letter: string): Promise<Result>;
+	abstract returnSubmission(
+		submission: SubmissionID,
+		letter: string,
+		messages?: EmailMessages
+	): Promise<Result>;
 	/** What rejecting a paper would return and pay. Empty for anyone who can't reject it. */
 	abstract getRejectionShares(
 		submission: SubmissionID
@@ -1617,7 +1642,8 @@ export default abstract class CRUD {
 	abstract rejectSubmission(
 		submission: SubmissionID,
 		letter: string,
-		refund: DeskRejectRefund
+		refund: DeskRejectRefund,
+		messages?: EmailMessages
 	): Promise<Result<RejectionOutcome>>;
 	/** Save an author's changes to a returned paper, and return the next revision. */
 	abstract saveCorrections(
@@ -1642,10 +1668,15 @@ export default abstract class CRUD {
 	abstract decideAuthorChange(
 		change: AuthorChangeID,
 		approve: boolean,
-		response: string
+		response: string,
+		messages?: EmailMessages
 	): Promise<Result>;
 	/** Remove someone who says they didn't write a paper, or keep them listed. For its editors. */
-	abstract settleDisowned(person: SubmissionPersonID, remove: boolean): Promise<Result>;
+	abstract settleDisowned(
+		person: SubmissionPersonID,
+		remove: boolean,
+		messages?: EmailMessages
+	): Promise<Result>;
 	/** Take a paper out of review. For any of its authors, and it can't be undone. */
 	abstract withdrawSubmission(submission: SubmissionID): Promise<Result<WithdrawnTokens>>;
 	/** The authors' answers to the venue's questions, those the viewer may read. */

@@ -33,3 +33,8 @@ export function isPast(date: string, now: Date = new Date()): boolean {
 export function showDay(date: string, locale?: string): string {
 	return new Date(date).toLocaleDateString(locale, { timeZone: 'UTC', dateStyle: 'medium' });
 }
+
+/** A due date as the database writes it in an email, which is always in English. */
+export function emailDay(date: string): string {
+	return new Date(date).toLocaleDateString('en-US', { timeZone: 'UTC', dateStyle: 'long' });
+}

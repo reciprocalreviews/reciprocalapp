@@ -3,8 +3,10 @@
 	import AuthorList from '#lib/components/AuthorList.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
+	import { opens } from '#lib/components/opens.js';
 	import Row from '#lib/components/Row.svelte';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
+	import SendEmail from '#lib/components/SendEmail.svelte';
 	import Status from '#lib/components/Status.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import {
@@ -13,6 +15,15 @@
 		type ListedAuthor,
 		type SubmissionPerson
 	} from '#lib/data/CRUD.js';
+	import {
+		authorInvitedNotice,
+		authorsNotice,
+		listedNotice,
+		type EmailVenue,
+		type Notice,
+		type PaperMail,
+		type PaperNames
+	} from '#lib/data/paperMail.js';
 	import { listChanges, listProblems } from '#lib/data/submissionDraft.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
@@ -29,7 +40,10 @@
 		isAuthor,
 		decides,
 		open,
-		nameOf
+		nameOf,
+		mail,
+		venue,
+		names
 	}: {
 		submission: SubmissionID;
 		people: SubmissionPerson[];
@@ -43,6 +57,10 @@
 		/** Whether its authors can still change */
 		open: boolean;
 		nameOf: (scholar: ScholarID | null) => string;
+		/** What the emails about it say */
+		mail: PaperMail | null;
+		venue: EmailVenue;
+		names: PaperNames;
 	} = $props();
 
 	const db = getDB();
@@ -58,6 +76,36 @@
 	let started = $state<ListedAuthor[]>([]);
 	let reason = $state('');
 	let response = $state('');
+	/** The answer about to be given, while the editor sees the emails it sends. */
+	let deciding = $state<'approve' | 'decline'>();
+
+	/** Who hears of an approved change: the paper's authors, and whoever leaves or joins them. As
+	 * public._apply_authors sends them. */
+	function approvalNotices(change: AuthorChange): Notice[] {
+		const { added, removed } = listChanges(change.previous, change.people);
+		const addressed = change.people.filter(
+			({ id, email }) =>
+				id !== null && change.previous.some((before) => before.id === id && before.email !== email)
+		);
+		const invited = [...added, ...addressed].some((person) => person.scholar === null);
+		return [
+			authorsNotice('AuthorChangeApproved', names),
+			...(removed.some(({ id }) => !people.some((person) => person.id === id && person.disowned))
+				? [authorsNotice('AuthorRemoved', names)]
+				: []),
+			...(added.some((person) => person.scholar !== null)
+				? [listedNotice(names, nameOf(change.proposer))]
+				: []),
+			...(invited
+				? [
+						authorInvitedNotice(
+							names,
+							nameOf(people.find((person) => person.submitted)?.scholar ?? null)
+						)
+					]
+				: [])
+		];
+	}
 
 	const proposed = $derived(
 		(editing ?? []).map(({ payment: _, id, ...person }) => ({ ...person, id: id ?? null }))
@@ -147,24 +195,42 @@
 							: undefined}
 					testid="author-change-response"
 				/>
-				<Row>
-					<Button
-						strings={(l) => l.page.submission.authorChanges.approve}
-						active={response.length <= 2000}
-						testid="author-change-approve"
-						action={async () => {
-							await handle(db().decideAuthorChange(pending.id, true, response));
+				{#if deciding === undefined}
+					<Row>
+						<Button
+							strings={opens((l) => l.page.submission.authorChanges.approve)}
+							active={response.length <= 2000}
+							testid="author-change-approve"
+							action={() => {
+								deciding = 'approve';
+							}}
+						/>
+						<Button
+							strings={opens((l) => l.page.submission.authorChanges.decline)}
+							active={response.length <= 2000}
+							testid="author-change-decline"
+							action={() => {
+								deciding = 'decline';
+							}}
+						/>
+					</Row>
+				{:else}
+					{@const approving = deciding === 'approve'}
+					<SendEmail
+						notices={approving
+							? approvalNotices(pending)
+							: [authorsNotice('AuthorChangeDeclined', names)]}
+						{mail}
+						{venue}
+						strings={(l) => l.page.submission.authorChanges[approving ? 'approve' : 'decline']}
+						action={(messages) =>
+							handle(db().decideAuthorChange(pending.id, approving, response, messages))}
+						close={() => {
+							deciding = undefined;
 						}}
+						testid="author-change-{deciding}"
 					/>
-					<Button
-						strings={(l) => l.page.submission.authorChanges.decline}
-						active={response.length <= 2000}
-						testid="author-change-decline"
-						action={async () => {
-							await handle(db().decideAuthorChange(pending.id, false, response));
-						}}
-					/>
-				</Row>
+				{/if}
 			{/if}
 		{:else if isAuthor}
 			<Row>

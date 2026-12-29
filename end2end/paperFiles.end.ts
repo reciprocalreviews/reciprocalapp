@@ -114,7 +114,7 @@ test.describe('files of a submitted paper', () => {
 		await editor.getByTestId('paper-file-check').click();
 		await expect(editor.getByTestId('paper-file-report-0-summary')).toContainText('check this PDF');
 		await editor.getByTestId('allow-new-files').click();
-		await editor.getByRole('button', { name: 'Let the authors change a file' }).click();
+		await editor.getByTestId('allow-new-files-confirm').click();
 		await expect(editor.getByTestId('files-status')).toContainText('can upload one new file');
 		await page.reload();
 		await page.waitForLoadState('networkidle');

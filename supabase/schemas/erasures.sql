@@ -154,7 +154,8 @@ begin
 	update public.emails
 	set
 		email = _placeholder,
-		args = '[]'::jsonb
+		args = '[]'::jsonb,
+		wording = null
 	where event in (
 		'AuthorInvited', 'SubmissionWithdrawn', 'AuthorRemoved',
 		'ReviewInvitedByEmail', 'ReviewReminderByEmail', 'ReviewInvitationCancelled'
@@ -184,9 +185,12 @@ begin
 	delete from public.review_invitation_links l using public.review_invitations i
 	where i.id = l.invitation and (i.scholar = _scholar or i.email = lower(_old_email));
 	update public.review_invitations
-	set note = '', name = '', email = null, status = case when status = 'invited' then 'cancelled' else status end
+	set note = '', name = '', email = null, reminder = null, reminder_writer = null,
+		status = case when status = 'invited' then 'cancelled' else status end
 	where scholar = _scholar or email = lower(_old_email);
 	update public.review_invitations set inviter = null where inviter = _scholar;
+	update public.review_invitations set reminder_writer = null where reminder_writer = _scholar;
+	delete from public.email_authors where scholar = _scholar;
 
 	-- Requests to change a paper's authors keep the list before and after: their entry in each goes,
 	-- and so does the reason they wrote for any of their own.
@@ -261,6 +265,7 @@ begin
 		subject = null,
 		message = null,
 		args = '[]'::jsonb,
+		wording = null,
 		-- Mail addressed TO this scholar may also have copied others and named a third
 		-- party as its reply address. Neither belongs to the erased scholar, but both are
 		-- contents of a message whose contents are being destroyed.
@@ -436,7 +441,7 @@ begin
 			from public.author_change_requests q where q.proposer = _target),
 		'submission_letters', (select coalesce(jsonb_agg(to_jsonb(l)), '[]'::jsonb) from public.submission_letters l where l.writer = _target),
 		-- Not who invited them, which the invitation didn't say.
-		'review_invitations', (select coalesce(jsonb_agg(to_jsonb(i) - 'inviter'), '[]'::jsonb)
+		'review_invitations', (select coalesce(jsonb_agg(to_jsonb(i) - 'inviter' - 'reminder' - 'reminder_writer' - 'reminder_off'), '[]'::jsonb)
 			from public.review_invitations i where i.scholar = _target or i.email = lower(_target_email)),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.

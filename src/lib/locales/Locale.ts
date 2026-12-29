@@ -1342,6 +1342,11 @@ export type LocaleText = {
 				answerBy: string;
 				/** Takes `{date}`. After `answerBy`. */
 				reminded: string;
+				/** Takes `{date}`. In place of `reminded` until then. */
+				remindOn: string;
+				remindOff: string;
+				/** Marks a reminder someone changed. */
+				reworded: string;
 				/** Who an emailed invitation was sent to, once accepted. Takes `{name}`. */
 				invitedAs: string;
 			};
@@ -1648,6 +1653,10 @@ export type LocaleText = {
 				inviteAuthor: ButtonText;
 				/** To someone invited to review by address. */
 				inviteAgain: ButtonText;
+				editReminder: ButtonText;
+				saveReminder: ButtonText;
+				stopReminder: ButtonText;
+				sendReminder: ButtonText;
 				/** A listed co-author says they didn't write the paper. */
 				disclaim: ConfirmButtonText;
 				/** An editor's answers to someone who says so. */
@@ -3740,6 +3749,19 @@ export type LocaleText = {
 	component: {
 		/** The rich text editor, which can switch to Markdown. */
 		/** An email as its reader would see it */
+		emailNotice: {
+			/** Before the name of the email */
+			sends: string;
+			changed: string;
+			edit: ButtonText;
+			done: ButtonText;
+			undo: ButtonText;
+			once: string;
+			fixed: string;
+			tokens: string;
+			unknown: string;
+			close: ButtonText;
+		};
 		emailPreview: { subject: string; message: string; loading: string };
 		richText: {
 			/** The choice between the two ways to write */
@@ -4037,6 +4059,11 @@ export type LocaleText = {
 		InviteeIncomplete: string;
 		/** RR082 */
 		TooManyInvitees: string;
+		SetReminder: string;
+		/** RR084 */
+		ReminderGone: string;
+		/** RR083 */
+		MessageInvalid: string;
 		/** RR070: the paper is at another stage than the page showed. */
 		PaperMovedOn: string;
 		/** RR071: someone is assigned to review it, so it can't be returned. */

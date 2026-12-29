@@ -174,7 +174,7 @@ test.describe.serial('inviting reviewers', () => {
 		await expect(page.getByTestId('assignment-due')).toContainText(`${Number(due.slice(8))}`);
 		await expect(page.getByTestId('return-paper')).toHaveCount(0);
 		await page.getByTestId('remove-from-paper').click();
-		await page.getByRole('button', { name: 'Remove them from this paper?' }).click();
+		await page.getByTestId('remove-from-paper-confirm').click();
 		await expect(page.getByTestId('assignment-due')).toHaveCount(0);
 		await reviewer.reload();
 		await expect(reviewer.getByTestId('paper-file-0')).toHaveCount(0);
@@ -235,7 +235,7 @@ test.describe.serial('inviting reviewers', () => {
 		const first = invite(paper, REVIEWER.id);
 		await open(page, EDITOR.email, at(paper));
 		await page.getByTestId('cancel-invitation').click();
-		await page.getByRole('button', { name: 'Cancel this invitation?' }).click();
+		await page.getByTestId('cancel-invitation-confirm').click();
 		await expect(page.getByTestId('invitee')).toHaveCount(0);
 
 		const second = invite(paper, REVIEWER.id);
@@ -310,6 +310,7 @@ test.describe.serial('inviting reviewers', () => {
 		const first = emailedLink('una@else.example');
 		sql(`update public.review_invitation_links set created_at = now() - interval '1 hour'`);
 		await page.getByTestId('invite-again').click();
+		await page.getByTestId('invite-again-confirm').click();
 		await expect.poll(() => emailedLink('una@else.example')).not.toBe(first);
 
 		const una = await (await browser.newContext()).newPage();
@@ -394,6 +395,74 @@ test.describe.serial('inviting reviewers', () => {
 		await expect(page.getByTestId('invitation-abstract')).toBeVisible();
 	});
 
+	test('an editor changes one invitation, and the next is as usual', async ({ page }) => {
+		test.slow();
+		const paper = submit('One of a kind');
+		pass(paper);
+		const wording = (email: string) =>
+			sql(
+				`select coalesce(wording->>'subject', 'ours') from public.emails where event = 'ReviewInvited' and email = '${email}' and args->>0 = 'One of a kind'`
+			);
+		await open(page, EDITOR.email, at(paper));
+		await page.getByTestId('new-assignment-role').selectOption({ label: 'Reviewer' });
+		await page.getByTestId('new-assignment-scholar').fill(REVIEWER.email);
+		await page.getByTestId('new-assignment-scholar').blur();
+		// What they will get, filled in.
+		await expect(page.getByTestId('notice-preview')).toContainText('One of a kind');
+		await page.getByTestId('notice-edit').click();
+		await page.getByTestId('email-subject').fill('');
+		await expect(page.getByTestId('invite-reviewer')).toBeDisabled();
+		await page.getByTestId('email-subject').fill('A favor: {paper}');
+		await expect(page.getByTestId('email-preview')).toContainText('A favor: One of a kind');
+		await page.getByTestId('notice-done').click();
+		await expect(page.getByTestId('notice-changed')).toBeVisible();
+		await page.getByTestId('invite-reviewer').click();
+		await expect(page.getByTestId('invitee')).toHaveCount(1);
+		expect(wording(REVIEWER.email)).toBe('A favor: {paper}');
+
+		await page.getByTestId('new-assignment-scholar').fill(OUTSIDER.email);
+		await page.getByTestId('new-assignment-scholar').blur();
+		await expect(page.getByTestId('notice-preview')).toContainText('Can you review');
+		await expect(page.getByTestId('notice-changed')).toHaveCount(0);
+		await page.getByTestId('invite-reviewer').click();
+		await expect(page.getByTestId('invitee')).toHaveCount(2);
+		expect(wording(OUTSIDER.email)).toBe('ours');
+	});
+
+	test('an editor changes one reminder and turns another off', async ({ page }) => {
+		test.slow();
+		const paper = submit('Gentle nudges');
+		pass(paper);
+		invite(paper, REVIEWER.id);
+		invite(paper, OUTSIDER.id);
+		await open(page, EDITOR.email, at(paper));
+		const reviewer = page.getByTestId('invitee').filter({ hasText: REVIEWER.name });
+		const outsider = page.getByTestId('invitee').filter({ hasText: OUTSIDER.name });
+		await expect(reviewer.getByTestId('reminder')).toContainText('reminder goes out');
+		await reviewer.getByTestId('edit-reminder').click();
+		await page.getByTestId('notice-edit').click();
+		await page.getByTestId('email-subject').fill('Still hoping, {paper}');
+		await page.getByTestId('save-reminder-confirm').click();
+		await expect(reviewer.getByTestId('reminder')).toContainText('reworded');
+		await outsider.getByTestId('toggle-reminder').click();
+		await expect(outsider.getByTestId('reminder')).toContainText('no reminder');
+		// Opening it again starts from what was saved.
+		await reviewer.getByTestId('edit-reminder').click();
+		await expect(page.getByTestId('notice-preview')).toContainText('Still hoping, Gentle nudges');
+		await page.getByTestId('send-email-close').click();
+		await expect(reviewer.getByTestId('edit-reminder')).toBeFocused();
+
+		sql(
+			`update public.review_invitations set created_at = now() - interval '9 days', reply_by = now() + interval '1 day' where submission = '${paper}'`
+		);
+		sql(`select private.remind_invitees()`);
+		expect(
+			sql(
+				`select string_agg(email || ' ' || (wording->>'subject'), ',') from public.emails where event = 'ReviewReminder' and args->>0 = 'Gentle nudges'`
+			)
+		).toBe(`${REVIEWER.email} Still hoping, {paper}`);
+	});
+
 	test('a volunteer whose offer is accepted confirms before opening files', async ({
 		page,
 		browser
@@ -406,6 +475,8 @@ test.describe.serial('inviting reviewers', () => {
 		);
 		await open(page, EDITOR.email, at(paper));
 		await page.getByTestId('accept-offer').click();
+		await expect(page.getByTestId('notice-preview')).toContainText('Offered to review');
+		await page.getByTestId('accept-offer-confirm').click();
 		await expect(page.getByTestId('unconfirmed')).toBeVisible();
 		expect(
 			sql(

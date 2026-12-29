@@ -335,6 +335,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"email_authors": {
+                  Row: {
+                    "email": string,"scholar": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email": string,"scholar": string
+                  }
+                  Update: {
+                    "email"?: string,"scholar"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_authors_email_fkey"
+      columns: ["email"]
+isOneToOne: true
+      referencedRelation: "emails"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_authors_scholar_fkey"
+      columns: ["scholar"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"email_templates": {
                   Row: {
                     "event": string,"template": string
@@ -673,19 +699,25 @@ isOneToOne: false
                   ]
                 },"review_invitations": {
                   Row: {
-                    "answered_at": string | null,"created_at": string,"due_at": string,"email": string | null,"id": string,"inviter": string | null,"name": string,"note": string,"reminded_at": string | null,"reply_by": string,"role": string,"scholar": string | null,"status": Database["public"]['Enums']["review_invitation_status"],"submission": string
+                    "answered_at": string | null,"created_at": string,"due_at": string,"email": string | null,"id": string,"inviter": string | null,"name": string,"note": string,"reminded_at": string | null,"reminder": Json | null,"reminder_off": boolean,"reminder_writer": string | null,"reply_by": string,"role": string,"scholar": string | null,"status": Database["public"]['Enums']["review_invitation_status"],"submission": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"created_at"?: string,"due_at": string,"email"?: string | null,"id"?: string,"inviter"?: string | null,"name"?: string,"note"?: string,"reminded_at"?: string | null,"reply_by": string,"role": string,"scholar"?: string | null,"status"?: Database["public"]['Enums']["review_invitation_status"],"submission": string
+                    "answered_at"?: string | null,"created_at"?: string,"due_at": string,"email"?: string | null,"id"?: string,"inviter"?: string | null,"name"?: string,"note"?: string,"reminded_at"?: string | null,"reminder"?: Json | null,"reminder_off"?: boolean,"reminder_writer"?: string | null,"reply_by": string,"role": string,"scholar"?: string | null,"status"?: Database["public"]['Enums']["review_invitation_status"],"submission": string
                   }
                   Update: {
-                    "answered_at"?: string | null,"created_at"?: string,"due_at"?: string,"email"?: string | null,"id"?: string,"inviter"?: string | null,"name"?: string,"note"?: string,"reminded_at"?: string | null,"reply_by"?: string,"role"?: string,"scholar"?: string | null,"status"?: Database["public"]['Enums']["review_invitation_status"],"submission"?: string
+                    "answered_at"?: string | null,"created_at"?: string,"due_at"?: string,"email"?: string | null,"id"?: string,"inviter"?: string | null,"name"?: string,"note"?: string,"reminded_at"?: string | null,"reminder"?: Json | null,"reminder_off"?: boolean,"reminder_writer"?: string | null,"reply_by"?: string,"role"?: string,"scholar"?: string | null,"status"?: Database["public"]['Enums']["review_invitation_status"],"submission"?: string
                   }
                   Relationships: [
                     {
       foreignKeyName: "review_invitations_inviter_fkey"
       columns: ["inviter"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_invitations_reminder_writer_fkey"
+      columns: ["reminder_writer"]
 isOneToOne: false
       referencedRelation: "scholars"
       referencedColumns: ["id"]
@@ -1461,6 +1493,9 @@ isOneToOne: false
 "_checked_authors":
 { Args: { "_people": Json,"_submission": string }; Returns: Json
                            },
+"_checked_message":
+{ Args: { "_message": Json }; Returns: Json
+                           },
 "_choose_editor":
 { Args: { "_authors": (string)[],"_submission": string,"_venue": string }; Returns: {
               "role": string,"scholar": string
@@ -1533,6 +1568,9 @@ isOneToOne: false
 "_merge_step":
 { Args: { "_budget": number,"_exchange": string }; Returns: boolean
                            },
+"_message_for":
+{ Args: { "_event": string }; Returns: Json
+                           },
 "_move_tokens":
 { Args: { "_amount": number,"_currency": string,"_from_scholar": string,"_from_venue": string,"_mint_creator"?: string,"_mint_purpose"?: string,"_mint_shortfall"?: boolean,"_shortfall_message"?: string,"_to_scholar": string,"_to_venue": string }; Returns: (string)[]
                            },
@@ -1567,6 +1605,9 @@ isOneToOne: false
                            },
 "_refund_authors":
 { Args: { "_by": string,"_keep": number,"_pay": boolean,"_purpose": string,"_reason": string,"_submission": string }; Returns: Json
+                           },
+"_remind_at":
+{ Args: { "_created_at": string,"_reply_by": string }; Returns: string
                            },
 "_reply_by":
 { Args: { "_submission": string }; Returns: string
@@ -1604,6 +1645,9 @@ isOneToOne: false
 "_tell_inviter":
 { Args: { "_event": string,"_inviter": string,"_role": string,"_submission": string }; Returns: undefined
                            },
+"_use_messages":
+{ Args: { "_allowed": (string)[],"_messages": Json,"_writer": string }; Returns: undefined
+                           },
 "_venue_cover":
 { Args: { "_venue": string }; Returns: {
               "scholar": string
@@ -1620,6 +1664,9 @@ isOneToOne: false
                            },
 "accept_authorship":
 { Args: { "_token": string }; Returns: Json
+                           },
+"accept_offer":
+{ Args: { "_assignment": string,"_messages"?: Json }; Returns: undefined
                            },
 "accept_role_invite":
 { Args: { "_expertise"?: string,"_papers"?: number,"_response": Database["public"]['Enums']["invited"],"_volunteer_id": string }; Returns: Json
@@ -1639,7 +1686,7 @@ isOneToOne: false
 { Args: { "_name": string,"_role": string,"_scholar": string,"_venue": string }; Returns: Json
                            },
 "allow_new_files":
-{ Args: { "_allow": boolean,"_submission": string }; Returns: undefined
+{ Args: { "_allow": boolean,"_messages"?: Json,"_submission": string }; Returns: undefined
                            },
 "answer_emailed_invitation":
 { Args: { "_answer": Database["public"]['Enums']["review_invitation_status"],"_note": string,"_token": string }; Returns: Json
@@ -1718,7 +1765,7 @@ isOneToOne: false
 { Args: { "_request": string }; Returns: undefined
                            },
 "cancel_invitation":
-{ Args: { "_invitation": string }; Returns: undefined
+{ Args: { "_invitation": string,"_messages"?: Json }; Returns: undefined
                            },
 "check_file_upload":
 { Args: { "_file": string }; Returns: {
@@ -1818,7 +1865,7 @@ isOneToOne: false
             }[]
                            },
 "decide_author_change":
-{ Args: { "_approve": boolean,"_request": string,"_response": string }; Returns: undefined
+{ Args: { "_approve": boolean,"_messages"?: Json,"_request": string,"_response": string }; Returns: undefined
                            },
 "decline_authorship":
 { Args: { "_token": string }; Returns: Json
@@ -1884,16 +1931,16 @@ isOneToOne: false
 { Args: { "_scholar": string }; Returns: Json
                            },
 "invite_again":
-{ Args: { "_invitation": string }; Returns: undefined
+{ Args: { "_invitation": string,"_messages"?: Json }; Returns: undefined
                            },
 "invite_author":
 { Args: { "_person": string }; Returns: undefined
                            },
 "invite_by_email":
-{ Args: { "_due_at": string,"_email": string,"_name": string,"_role": string,"_submission": string }; Returns: string
+{ Args: { "_due_at": string,"_email": string,"_messages"?: Json,"_name": string,"_role": string,"_submission": string }; Returns: string
                            },
 "invite_to_review":
-{ Args: { "_due_at": string,"_role": string,"_scholar": string,"_submission": string }; Returns: string
+{ Args: { "_due_at": string,"_messages"?: Json,"_role": string,"_scholar": string,"_submission": string }; Returns: string
                            },
 "is_recused":
 { Args: { "_submission": string }; Returns: boolean
@@ -2002,6 +2049,11 @@ isOneToOne: false
               "checked_at": string,"checker": string,"revision": number,"ticked": (string)[]
             }[]
                            },
+"paper_email_wording":
+{ Args: { "_submission": string }; Returns: {
+              "body": string,"subject": string,"template": string
+            }[]
+                           },
 "paper_files":
 { Args: { "_submission": string }; Returns: {
               "alternative": boolean,"audience": Database["public"]['Enums']["submission_question_audience"],"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"kind_name": string,"name": string,"original_name": string,"ready_at": string,"since_assigned": boolean,"size": number,"version": number
@@ -2009,13 +2061,16 @@ isOneToOne: false
                            },
 "paper_invitations":
 { Args: { "_submission": string }; Returns: {
-              "created_at": string,"delivery": string,"due_at": string,"email": string,"id": string,"name": string,"note": string,"reminded_at": string,"reply_by": string,"role": string,"scholar": string,"status": Database["public"]['Enums']["review_invitation_status"]
+              "created_at": string,"delivery": string,"due_at": string,"email": string,"id": string,"name": string,"note": string,"remind_at": string,"reminded_at": string,"reminder": Json,"reminder_off": boolean,"reply_by": string,"role": string,"scholar": string,"status": Database["public"]['Enums']["review_invitation_status"]
             }[]
                            },
 "paper_letters":
 { Args: { "_submission": string }; Returns: {
               "body": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["submission_letter_kind"],"writer": string
             }[]
+                           },
+"paper_reply_to":
+{ Args: { "_submission": string }; Returns: string
                            },
 "pass_check":
 { Args: { "_submission": string }; Returns: undefined
@@ -2081,7 +2136,7 @@ isOneToOne: false
 { Args: { "_file": string }; Returns: undefined
                            },
 "reject_submission":
-{ Args: { "_letter": string,"_mint_purpose_template": string,"_payment_purpose_template": string,"_refund": Database["public"]['Enums']["desk_reject_refund"],"_submission": string }; Returns: Json
+{ Args: { "_letter": string,"_messages"?: Json,"_mint_purpose_template": string,"_payment_purpose_template": string,"_refund": Database["public"]['Enums']["desk_reject_refund"],"_submission": string }; Returns: Json
                            },
 "rejection_quote":
 { Args: { "_submission": string }; Returns: {
@@ -2095,7 +2150,7 @@ isOneToOne: false
 { Args: { "_kind": string }; Returns: undefined
                            },
 "remove_from_paper":
-{ Args: { "_assignment": string }; Returns: undefined
+{ Args: { "_assignment": string,"_messages"?: Json }; Returns: undefined
                            },
 "remove_volunteer":
 { Args: { "_volunteer_id": string }; Returns: Json
@@ -2125,7 +2180,7 @@ isOneToOne: false
 { Args: { "_template": string,"_venue": string }; Returns: undefined
                            },
 "return_submission":
-{ Args: { "_letter": string,"_submission": string }; Returns: undefined
+{ Args: { "_letter": string,"_messages"?: Json,"_submission": string }; Returns: undefined
                            },
 "review_invitation":
 { Args: { "_invitation": string }; Returns: Json
@@ -2164,6 +2219,9 @@ isOneToOne: false
 "send_back":
 { Args: { "_revision": number,"_submission": string }; Returns: undefined
                            },
+"set_reminder":
+{ Args: { "_invitation": string,"_message": Json,"_send": boolean }; Returns: undefined
+                           },
 "set_steward":
 { Args: { "_scholar": string,"_steward": boolean }; Returns: Json
                            },
@@ -2180,7 +2238,7 @@ isOneToOne: false
 { Args: { "_hosts": boolean,"_venue": string }; Returns: undefined
                            },
 "settle_disowned":
-{ Args: { "_person": string,"_remove": boolean }; Returns: undefined
+{ Args: { "_messages"?: Json,"_person": string,"_remove": boolean }; Returns: undefined
                            },
 "site_origin":
 { Args: Record<PropertyKey, never>; Returns: string
