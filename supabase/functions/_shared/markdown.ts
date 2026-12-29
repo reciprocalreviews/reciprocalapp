@@ -106,6 +106,11 @@ export function renderMarkdown(markdown: string, under: number): string {
 	return renderTokens(tokens);
 }
 
+/** An empty line of text, for a caller to `push` tokens onto. */
+export function startInline(): StateInline {
+	return new md.inline.State('', md, {}, []);
+}
+
 /** Tokens as HTML, for a caller that changed them first. */
 export function renderTokens(tokens: Token[]): string {
 	return md.renderer.render(tokens, md.options, {});

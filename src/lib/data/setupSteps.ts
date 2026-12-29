@@ -13,6 +13,7 @@ export const SETUP_STEPS = [
 	{ id: 'roles', anchor: 'roles' },
 	{ id: 'tokens', anchor: 'compensation' },
 	{ id: 'reviewing', anchor: 'reviewing' },
+	{ id: 'emails', anchor: 'emails' },
 	{ id: 'connect', anchor: 'connect' },
 	{ id: 'activate', anchor: 'status' }
 ] as const;
@@ -27,7 +28,6 @@ const SECTIONS: Record<string, SetupStep> = {
 	'file-kinds': 'reviewing',
 	'check-items': 'reviewing',
 	invitations: 'reviewing',
-	emails: 'reviewing',
 	visibility: 'reviewing',
 	'preference-levels': 'reviewing',
 	'decline-reasons': 'reviewing',

@@ -10,10 +10,13 @@ import {
 	namesIn,
 	renderEmail,
 	unknownNames,
+	venueEmailFor,
 	VenueEmailEvents,
 	VenueEmailGroups,
 	VenueEmails,
 	type Email,
+	type EmailType,
+	type VenueEmail,
 	type VenueEmailType
 } from './templates';
 import { renderWording } from './wording';
@@ -22,38 +25,77 @@ import { wordingSeedSQL } from './wordingSeeds';
 const TEMPLATES = Object.keys(VenueEmails).filter(isVenueEmail);
 const LINK = `https://reciprocal.reviews/invitation/${'a'.repeat(64)}`;
 
+const LIST = JSON.stringify({
+	path: 'v',
+	more: 1,
+	items: [
+		{
+			id: '11111111-1111-4111-8111-111111111111',
+			externalid: 'X-1',
+			title: 'T',
+			requests: [{ scholar: 'S', role: 'R' }]
+		}
+	]
+});
+
 /** A distinct value for each argument, and a real link where one goes. */
 const sample = (event: keyof typeof Emails) => {
-	const { urlArgs = [] }: Email = Emails[event];
-	return Array.from({ length: 8 }, (_, i) => (urlArgs.includes(i + 1) ? LINK : `value${i + 1}`));
+	const { urlArgs = [], compensationListArgs = [] }: Email = Emails[event];
+	const template = venueEmailFor(event);
+	const { links = {} }: Partial<VenueEmail> = template ? VenueEmails[template] : {};
+	return Array.from({ length: 8 }, (_, i) => {
+		if (urlArgs.includes(i + 1)) return LINK;
+		if (compensationListArgs.includes(i + 1)) return LIST;
+		const link = Object.values(links).find(({ arg }) => arg === i + 1);
+		return link?.to === 'mail' ? `person${i + 1}@example.org` : `value${i + 1}`;
+	});
 };
 const text = (html: string) => htmlToText(html).split('\n').filter(Boolean);
 const invite = (body: string, args = sample('ReviewInvited'), subject = 'Hello') =>
 	renderWording('ReviewInvited', args, { subject, body });
 
 describe('the emails a venue can reword', () => {
-	test.each(VenueEmailEvents)('$event says the same in our own wording', ({ event, template }) => {
-		const args = sample(event);
-		const ours = renderEmail(event, args);
-		const theirs = renderWording(event, args, defaultWording(template));
-		expect(theirs.subject).toBe(ours.subject);
-		const body = renderBrandedEmail(ours.subject, ours.message);
-		const reworded = renderBrandedEmail(theirs.subject, { html: theirs.bodyHtml });
-		// The fixed lines follow the rest, so the order may differ and nothing else.
-		expect(text(reworded.html).sort()).toEqual(text(body.html).sort());
-	});
+	test.each(
+		VenueEmailEvents.flatMap((row) => [
+			{ ...row, paymentFree: false },
+			{ ...row, paymentFree: true }
+		])
+	)(
+		'$event says the same in our own wording (pays nothing: $paymentFree)',
+		({ event, template, paymentFree }) => {
+			const args = sample(event);
+			const context = { venue: 'A Venue', reviewSystemURL: 'https://system.example', paymentFree };
+			const ours = renderEmail(event, args, undefined, context);
+			const wording = defaultWording(template, paymentFree);
+			const theirs = renderWording(event, args, wording, undefined, context);
+			expect(theirs.subject).toBe(ours.subject);
+			const body = renderBrandedEmail(ours.subject, ours.message);
+			const reworded = renderBrandedEmail(theirs.subject, { html: theirs.bodyHtml });
+			// A fixed line in the middle moves to the end, so the order may differ and nothing else.
+			expect(text(reworded.html).sort()).toEqual(text(body.html).sort());
+			// Including where each link goes.
+			const links = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).sort();
+			expect(links(reworded.html)).toEqual(links(body.html));
+		}
+	);
 
 	test.each(TEMPLATES)('%s names every value its wording uses', (template) => {
-		const { subject, body } = defaultWording(template);
-		expect(body.trim()).not.toBe('');
-		expect(unknownNames(template, `${subject}\n${body}`)).toEqual([]);
+		for (const paymentFree of [false, true]) {
+			const { subject, body } = defaultWording(template, paymentFree);
+			expect(body.trim()).not.toBe('');
+			expect(unknownNames(template, `${subject}\n${body}`)).toEqual([]);
+			expect(`${subject}\n${body}`).not.toMatch(/[<>$]|\{null\}/);
+		}
 		expect(new Set(namesIn(template)).size).toBe(namesIn(template).length);
 	});
 
-	test.each(VenueEmailEvents)('$event keeps its button and its facts', ({ event }) => {
+	test.each(VenueEmailEvents)('$event keeps its button and its facts', ({ event, template }) => {
 		const { paragraphs, omitWhenBlank = [] }: Email = Emails[event];
+		const { keep = {} }: VenueEmail = VenueEmails[template];
 		for (const paragraph of paragraphs)
-			if (
+			// Those a venue can move are added back if its wording leaves them out.
+			if (Object.values(keep).includes(paragraph)) expect(isFixed(event, paragraph)).toBe(false);
+			else if (
 				paragraph.startsWith('<rr-button') ||
 				omitWhenBlank.some((n) => paragraph.includes(`$${n}`))
 			)
@@ -85,6 +127,60 @@ describe('the emails a venue can reword', () => {
 });
 
 describe('a venue’s wording', () => {
+	const says = (event: EmailType, body: string, args = sample(event)) =>
+		renderWording(event, args, { subject: 's', body }, undefined, { venue: 'A Venue' }).bodyHtml;
+
+	test('links a person to the address the email gives, and to nothing else', () => {
+		const said = (address: string) =>
+			says('AssignmentApproved', 'From {assigner}.', ['Ada', address, 'R', 'v', 'id', 'P']);
+		expect(said('ada@example.org')).toContain('From <a href="mailto:ada@example.org"');
+		for (const address of [
+			'',
+			'Ada',
+			'a@b.org?bcc=x@y.org',
+			'a@b.org,x@y.org',
+			'https://evil.example'
+		])
+			expect(said(address)).toContain('From Ada.');
+		// Inside a link somebody typed, a name is only text, and the link still says where it goes.
+		const inside = says('AssignmentApproved', '[{assigner}](https://evil.example)');
+		expect(inside.match(/<a /g)).toHaveLength(1 + 2);
+		expect(inside).toContain('</a> (evil.example)');
+	});
+
+	test('can name its venue in any email', () => {
+		expect(namesIn('ThanksShared')).toEqual(['venue']);
+		expect(says('ThanksShared', 'Thanks from {venue}.')).toContain('Thanks from A Venue.');
+	});
+
+	test('keeps what opens an email above its own message', () => {
+		const said = text(says('ThanksReceived', 'We agree.', ['You were kind', 'v', 'id']));
+		expect(said.indexOf('We agree.')).toBeGreaterThan(said.indexOf('"You were kind"'));
+	});
+
+	test('names the paper once, wherever the venue puts it', () => {
+		const args = ['Ada', 'ada@uni.edu', 'Reviewer', 'tok', 'id', 'T-1: On Reviewing'];
+		const times = (body: string) =>
+			renderWording('AssignmentApproved', args, { subject: 's', body }).bodyHtml.split(
+				'T-1: On Reviewing'
+			).length - 1;
+		expect(times('Please review {paper}.')).toBe(1);
+		expect(times('Please review.')).toBe(1);
+		expect(defaultWording('AssignmentApproved').body).toMatch(/\*\*\{paper\}\*\*$/);
+	});
+
+	test('says an amount that it left out, and only then', () => {
+		expect(says('WorkCompensated', 'Thanks!')).toContain('You were paid value2 tokens.');
+		expect(says('WorkCompensated', 'Enjoy your {tokens}!')).not.toContain('You were paid');
+	});
+
+	test.each(VenueEmailEvents)('$event has a line for every name it must say', ({ template }) => {
+		const { keep = {}, names, links = {} }: VenueEmail = VenueEmails[template];
+		for (const name of [...Object.keys(keep), ...Object.keys(links)]) expect(names).toContain(name);
+		for (const name of Object.keys(keep))
+			expect(keep[name]).toContain(`$${names.indexOf(name) + 1}`);
+	});
+
 	test('can be formatted, and puts values where it names them', () => {
 		const { bodyHtml, subject } = invite(
 			'Dear colleague,\n\n**{paper}** needs:\n\n1. rigor\n2. *care*',
@@ -146,7 +242,7 @@ describe('a venue’s wording', () => {
 // and put the same block in a new migration, since only migrations run on reset.
 test.each([
 	'supabase/schemas/venue_email_templates.sql',
-	'supabase/migrations/20270113000000_more_time_and_attention.sql'
+	'supabase/migrations/20270114000000_word_every_email.sql'
 ])('%s lists the emails that can be reworded', (file) => {
 	// The rows, not the text, because Prettier reformats the committed copy.
 	const rows = (sql: string) =>

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
 import { SEED, settingsPath, sql } from './test-utils';
 
-// An admin wording the venue's emails (#295). Who may, and which emails take the wording, are the
+// An admin wording the venue's emails (#295, #328). Who may, and which emails take the wording, are the
 // database's rules (supabase/tests/rls/venue_email_templates_rls.sql).
 const VENUE = SEED.hostingVenue;
 
@@ -13,9 +13,13 @@ async function settings(page: Page) {
 		`select s.email from public.scholars s join public.venues v on s.id = v.admins[1] where v.id = '${VENUE.id}'`
 	);
 	await login(admin, page, page.context());
-	await page.goto(settingsPath('reviewing', VENUE.path));
+	await page.goto(settingsPath('emails', VENUE.path));
 	await page.waitForLoadState('networkidle');
 }
+
+/** Emails are listed under who receives them and what they're about, closed at first. */
+const open = (page: Page, topic: string) =>
+	page.getByTestId(`emails-${topic}`).locator('summary').click();
 
 test.describe.serial("wording a venue's emails", () => {
 	test.beforeAll(clean);
@@ -23,6 +27,8 @@ test.describe.serial("wording a venue's emails", () => {
 
 	test('an admin changes one, sees it as it will arrive, and saves it', async ({ page }) => {
 		await settings(page);
+		await expect(page.getByTestId('email-edit-ReviewInvited')).toBeHidden();
+		await open(page, 'reviewers-reviewing');
 		await expect(page.getByTestId('email-changed-ReviewInvited')).toHaveCount(0);
 		await page.getByTestId('email-edit-ReviewInvited').click();
 		await expect(page.getByTestId('email-save')).toBeDisabled();
@@ -65,6 +71,7 @@ test.describe.serial("wording a venue's emails", () => {
 		page
 	}) => {
 		await settings(page);
+		await open(page, 'reviewers-reviewing');
 		await page.getByTestId('email-edit-ReviewInvited').click();
 		await expect(page.getByTestId('email-subject')).toHaveValue('Please review {paper}');
 		await page.getByTestId('email-subject').fill('Please review {title}');
@@ -78,6 +85,7 @@ test.describe.serial("wording a venue's emails", () => {
 
 	test('the value goes where the cursor is in rich text', async ({ page }) => {
 		await settings(page);
+		await open(page, 'authors-reviewing');
 		await page.getByTestId('email-edit-PaperReturned').click();
 		await expect(page.getByTestId('email-body-tool-bold')).toBeVisible();
 		await page.getByTestId('email-body').press('ControlOrMeta+a');
@@ -92,10 +100,75 @@ test.describe.serial("wording a venue's emails", () => {
 
 	test("and going back to our wording forgets the venue's", async ({ page }) => {
 		await settings(page);
+		await open(page, 'reviewers-reviewing');
 		await page.getByTestId('email-edit-ReviewInvited').click();
 		await page.getByTestId('email-reset').click();
 		await page.getByTestId('email-reset').click();
 		await expect(page.getByTestId('email-changed-ReviewInvited')).toHaveCount(0);
 		expect(sql(`select count(*) from public.venue_email_templates`)).toBe('0');
+	});
+});
+
+test.describe.serial('at a venue that reviews elsewhere', () => {
+	const paper = SEED.submissions.tok001;
+	const offerer = SEED.scholars.r4;
+	const theirs = `submission = '${paper.id}' and scholar = '${offerer.id}'`;
+	const tidy = () => {
+		sql(`delete from public.venue_email_templates where venueid = '${SEED.venue}'`);
+		sql(`update public.assignments set approved = false where ${theirs}`);
+		sql(
+			`delete from public.emails where event = 'AssignmentApproved' and scholar = '${offerer.id}'`
+		);
+	};
+	test.beforeAll(tidy);
+	test.afterAll(tidy);
+
+	test('an admin words the email about being assigned', async ({ page, context }) => {
+		await login(SEED.scholars.editor.email, page, context);
+		await page.goto(settingsPath('emails'));
+		await page.waitForLoadState('networkidle');
+
+		// It has no use for the emails about reviewing here, and nothing is changed to filter by.
+		await expect(page.getByTestId('emails-reviewers-assignments')).toBeVisible();
+		await expect(page.getByTestId('emails-reviewers-reviewing')).toHaveCount(0);
+		await expect(page.getByTestId('emails-only-changed')).toHaveCount(0);
+
+		await open(page, 'reviewers-assignments');
+		await page.getByTestId('email-edit-AssignmentApproved').click();
+		await page.getByTestId('email-subject').fill('{paper} is yours');
+		await page.getByTestId('email-body-markdown').check();
+		await page.getByTestId('email-body').fill('{assigner} chose you as {role}.');
+		const message = page.getByTestId('email-preview').frameLocator('iframe').locator('body');
+		// Who assigned them can be written to, and where the manuscript is can't be left out.
+		await expect(message.locator('a[href^="mailto:"]').first()).toBeVisible();
+		await expect(message).toContainText('reviewing system');
+		await page.getByTestId('email-save').click();
+		await expect(page.getByTestId('email-changed-AssignmentApproved')).toBeVisible();
+
+		// The filter lists only what this venue changed.
+		await page.getByTestId('emails-only-changed').click();
+		await expect(page.getByTestId('email-edit-AssignmentApproved')).toBeVisible();
+		await expect(page.locator('[data-testid^="email-edit-"]')).toHaveCount(1);
+	});
+
+	test('and the next person assigned gets it', async ({ page, context }) => {
+		await login(SEED.scholars.ae.email, page, context);
+		await page.goto(`/venue/${SEED.venuePath}/submission/${paper.id}`);
+		await page.waitForLoadState('networkidle');
+		await page
+			.getByRole('row')
+			.filter({ hasText: offerer.name })
+			.getByRole('button', { name: 'Accept this offer for compensation' })
+			.click();
+		await page
+			.getByRole('button', { name: 'I confirm this is assigned in the reviewing system' })
+			.click();
+		await expect
+			.poll(() =>
+				sql(
+					`select wording->>'subject' || '|' || (wording->>'body') from public.emails where event = 'AssignmentApproved' and scholar = '${offerer.id}'`
+				)
+			)
+			.toBe('{paper} is yours|{assigner} chose you as {role}.');
 	});
 });

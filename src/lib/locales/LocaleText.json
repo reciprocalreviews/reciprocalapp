@@ -7597,6 +7597,9 @@
                     "connect": {
                       "type": "string"
                     },
+                    "emails": {
+                      "type": "string"
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -7619,6 +7622,7 @@
                     "roles",
                     "tokens",
                     "reviewing",
+                    "emails",
                     "connect",
                     "activate"
                   ],
@@ -15044,6 +15048,10 @@
                   "description": "Marks an email the venue worded itself",
                   "type": "string"
                 },
+                "changedCount": {
+                  "description": "Beside a topic: {count} is how many of its emails the venue changed",
+                  "type": "string"
+                },
                 "email": {
                   "additionalProperties": false,
                   "description": "What each is called, and when it is sent",
@@ -15065,6 +15073,54 @@
                       "type": "object"
                     },
                     "AccessibleVersionRequested": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AssignmentApproved": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AssignmentClosedUnpaid": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "AssignmentRemoved": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -15240,6 +15296,102 @@
                       ],
                       "type": "object"
                     },
+                    "CallForVolunteers": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ClaimDeclined": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "CompensationChanged": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "CompensationPending": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "CompensationRequested": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ConflictDeclared": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "DueDateChanged": {
                       "additionalProperties": false,
                       "properties": {
@@ -15288,6 +15440,38 @@
                       ],
                       "type": "object"
                     },
+                    "InviteAccepted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "InviteDeclined": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "NewFileVersion": {
                       "additionalProperties": false,
                       "properties": {
@@ -15305,6 +15489,54 @@
                       "type": "object"
                     },
                     "NewFilesAllowed": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "NewOffer": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "NewVolunteer": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "OfferDeclined": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -15528,7 +15760,583 @@
                       ],
                       "type": "object"
                     },
+                    "RoleDeleted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "RoleEnrolled": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "RoleInvite": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "RolePriorityChanged": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "RoleRemoved": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionAssignedEditor": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionChargeNudge": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionCharged": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionClaimed": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionDone": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionEditorConflicted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionHandedOff": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionIDChanged": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionNeedsEditor": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionRefunded": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "SubmissionWithdrawn": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionsAssigned": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionsAssignedEditor": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionsNeedEditors": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "SubmissionsReady": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ThanksDeclined": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ThanksPendingReview": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ThanksReceived": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ThanksShared": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "TokensMinted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "TokensReceived": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "TransactionApproved": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "TransactionDeclinedVenue": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "UnmatchedNameJoined": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "VenueAddressChanged": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "VenueAdminAdded": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "VenueAdminRemoved": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "VenueDeactivated": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "VenueOutOfTokens": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "VenueReactivated": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "VolunteerPaused": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "VolunteerResumed": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -15591,6 +16399,22 @@
                         "when"
                       ],
                       "type": "object"
+                    },
+                    "WorkCompensated": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -15627,7 +16451,58 @@
                     "AuthorIsAssigned",
                     "WithdrawalClosed",
                     "WithdrawalToClose",
-                    "RefundNeedsApproval"
+                    "RefundNeedsApproval",
+                    "AssignmentApproved",
+                    "SubmissionsAssigned",
+                    "SubmissionsAssignedEditor",
+                    "SubmissionAssignedEditor",
+                    "SubmissionHandedOff",
+                    "AssignmentRemoved",
+                    "OfferDeclined",
+                    "CallForVolunteers",
+                    "RoleInvite",
+                    "RoleEnrolled",
+                    "RoleRemoved",
+                    "RoleDeleted",
+                    "RolePriorityChanged",
+                    "WorkCompensated",
+                    "AssignmentClosedUnpaid",
+                    "ClaimDeclined",
+                    "CompensationChanged",
+                    "TokensReceived",
+                    "ThanksReceived",
+                    "SubmissionDone",
+                    "ThanksShared",
+                    "ThanksDeclined",
+                    "SubmissionCharged",
+                    "SubmissionChargeNudge",
+                    "SubmissionRefunded",
+                    "SubmissionNeedsEditor",
+                    "SubmissionsNeedEditors",
+                    "SubmissionEditorConflicted",
+                    "SubmissionClaimed",
+                    "NewOffer",
+                    "ConflictDeclared",
+                    "SubmissionIDChanged",
+                    "SubmissionsReady",
+                    "UnmatchedNameJoined",
+                    "NewVolunteer",
+                    "InviteAccepted",
+                    "InviteDeclined",
+                    "VolunteerPaused",
+                    "VolunteerResumed",
+                    "CompensationRequested",
+                    "CompensationPending",
+                    "TransactionApproved",
+                    "TransactionDeclinedVenue",
+                    "TokensMinted",
+                    "VenueOutOfTokens",
+                    "ThanksPendingReview",
+                    "VenueAdminAdded",
+                    "VenueAdminRemoved",
+                    "VenueDeactivated",
+                    "VenueReactivated",
+                    "VenueAddressChanged"
                   ],
                   "type": "object"
                 },
@@ -15728,20 +16603,66 @@
                 "names": {
                   "type": "string"
                 },
+                "noneChanged": {
+                  "type": "string"
+                },
+                "onlyChanged": {
+                  "description": "Leaves out the emails a venue hasn't changed",
+                  "type": "string"
+                },
+                "paying": {
+                  "description": "On an email that reads differently at a venue that pays",
+                  "type": "string"
+                },
                 "preview": {
                   "additionalProperties": false,
                   "properties": {
-                    "account": {
-                      "type": "string"
-                    },
                     "header": {
-                      "type": "string"
-                    },
-                    "noAccount": {
                       "type": "string"
                     },
                     "note": {
                       "type": "string"
+                    },
+                    "quote": {
+                      "description": "Where someone's own words go, such as a reason",
+                      "type": "string"
+                    },
+                    "sentTo": {
+                      "additionalProperties": false,
+                      "description": "Who each of several emails with the same wording goes to",
+                      "properties": {
+                        "CompensationRequested": {
+                          "type": "string"
+                        },
+                        "CompensationRequestedToAdmins": {
+                          "type": "string"
+                        },
+                        "CompensationRequestedToEditors": {
+                          "type": "string"
+                        },
+                        "ReviewInvited": {
+                          "type": "string"
+                        },
+                        "ReviewInvitedByEmail": {
+                          "type": "string"
+                        },
+                        "ReviewReminder": {
+                          "type": "string"
+                        },
+                        "ReviewReminderByEmail": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ReviewInvited",
+                        "ReviewInvitedByEmail",
+                        "ReviewReminder",
+                        "ReviewReminderByEmail",
+                        "CompensationRequested",
+                        "CompensationRequestedToEditors",
+                        "CompensationRequestedToAdmins"
+                      ],
+                      "type": "object"
                     },
                     "version": {
                       "$ref": "#/definitions/OptionsText"
@@ -15751,8 +16672,8 @@
                     "header",
                     "note",
                     "version",
-                    "account",
-                    "noAccount"
+                    "sentTo",
+                    "quote"
                   ],
                   "type": "object"
                 },
@@ -15763,13 +16684,55 @@
                     "answer date": {
                       "type": "string"
                     },
+                    "approver": {
+                      "type": "string"
+                    },
+                    "approving role": {
+                      "type": "string"
+                    },
+                    "assigner": {
+                      "type": "string"
+                    },
                     "author": {
+                      "type": "string"
+                    },
+                    "charge": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "decliner": {
                       "type": "string"
                     },
                     "due date": {
                       "type": "string"
                     },
+                    "editor": {
+                      "type": "string"
+                    },
+                    "giver": {
+                      "type": "string"
+                    },
                     "manuscript": {
+                      "type": "string"
+                    },
+                    "matches": {
+                      "type": "string"
+                    },
+                    "new ID": {
+                      "type": "string"
+                    },
+                    "new address": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "old ID": {
+                      "type": "string"
+                    },
+                    "old address": {
                       "type": "string"
                     },
                     "orcid": {
@@ -15778,7 +16741,31 @@
                     "paper": {
                       "type": "string"
                     },
+                    "purpose": {
+                      "type": "string"
+                    },
                     "role": {
+                      "type": "string"
+                    },
+                    "scholar": {
+                      "type": "string"
+                    },
+                    "sender": {
+                      "type": "string"
+                    },
+                    "sender role": {
+                      "type": "string"
+                    },
+                    "shortfall": {
+                      "type": "string"
+                    },
+                    "tokens": {
+                      "type": "string"
+                    },
+                    "top role": {
+                      "type": "string"
+                    },
+                    "volunteer": {
                       "type": "string"
                     }
                   },
@@ -15789,12 +16776,66 @@
                     "answer date",
                     "author",
                     "orcid",
-                    "manuscript"
+                    "manuscript",
+                    "number",
+                    "assigner",
+                    "editor",
+                    "sender",
+                    "sender role",
+                    "tokens",
+                    "currency",
+                    "giver",
+                    "charge",
+                    "scholar",
+                    "matches",
+                    "approving role",
+                    "volunteer",
+                    "top role",
+                    "old ID",
+                    "new ID",
+                    "purpose",
+                    "approver",
+                    "decliner",
+                    "shortfall",
+                    "new address",
+                    "old address"
                   ],
                   "type": "object"
                 },
                 "tip": {
                   "type": "string"
+                },
+                "topic": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "assignments": {
+                      "type": "string"
+                    },
+                    "payments": {
+                      "type": "string"
+                    },
+                    "reviewing": {
+                      "type": "string"
+                    },
+                    "thanks": {
+                      "type": "string"
+                    },
+                    "venue": {
+                      "type": "string"
+                    },
+                    "volunteering": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reviewing",
+                    "assignments",
+                    "volunteering",
+                    "payments",
+                    "thanks",
+                    "venue"
+                  ],
+                  "type": "object"
                 },
                 "unknown": {
                   "description": "{names} are the ones we don't know",
@@ -15805,6 +16846,11 @@
                 "header",
                 "tip",
                 "group",
+                "topic",
+                "changedCount",
+                "onlyChanged",
+                "noneChanged",
+                "paying",
                 "changed",
                 "email",
                 "field",

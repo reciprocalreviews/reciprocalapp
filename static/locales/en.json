@@ -2353,6 +2353,7 @@
 				"roles": "Roles",
 				"tokens": "Tokens",
 				"reviewing": "Reviewing",
+				"emails": "Emails",
 				"connect": "Connect",
 				"activate": "Activate"
 			},
@@ -4138,11 +4139,11 @@
 		},
 		"venueEmails": {
 			"header": "Emails",
-			"tip": "Change what the venue's emails about reviewing say. A change applies to emails sent from then on.",
+			"tip": "Change what the emails sent for this venue say. A change applies to emails sent from then on. Emails from your own reviewing system aren't affected.",
 			"group": {
-				"reviewers": "To reviewers",
+				"reviewers": "To volunteers and reviewers",
 				"authors": "To authors",
-				"editors": "To editors and admins"
+				"editors": "To editors, admins and minters"
 			},
 			"changed": "Changed",
 			"email": {
@@ -4281,6 +4282,210 @@
 				"RefundNeedsApproval": {
 					"name": "Refund needs approval",
 					"when": "When the venue can't yet cover a refund, to its admins."
+				},
+				"AssignmentApproved": {
+					"name": "Assigned to a submission",
+					"when": "When someone is assigned, or their offer is approved."
+				},
+				"SubmissionsAssigned": {
+					"name": "Assigned to several submissions",
+					"when": "When someone is assigned from a list, once for all of them."
+				},
+				"SubmissionsAssignedEditor": {
+					"name": "Assigned to imported submissions",
+					"when": "When an import assigns someone, or an unmatched name is matched to them."
+				},
+				"SubmissionAssignedEditor": {
+					"name": "New submission to edit",
+					"when": "When a new submission is assigned to an editor automatically."
+				},
+				"SubmissionHandedOff": {
+					"name": "Submission handed over",
+					"when": "When an editor has a conflict and the submission goes to another."
+				},
+				"AssignmentRemoved": {
+					"name": "Removed from a submission",
+					"when": "When someone's assignment is taken back."
+				},
+				"OfferDeclined": {
+					"name": "Offer to review declined",
+					"when": "When an offer to review is declined. The reason always follows."
+				},
+				"CallForVolunteers": {
+					"name": "Call for volunteers",
+					"when": "When someone who runs a role asks its volunteers for help. What they wrote always comes first."
+				},
+				"RoleInvite": {
+					"name": "Invitation to a role",
+					"when": "When someone is invited to volunteer in a role."
+				},
+				"RoleEnrolled": {
+					"name": "Added to a role",
+					"when": "When someone who already agreed is added to a role."
+				},
+				"RoleRemoved": {
+					"name": "Removed from a role",
+					"when": "When a volunteer is marked inactive."
+				},
+				"RoleDeleted": {
+					"name": "Role deleted",
+					"when": "When a role is deleted, to everyone in it."
+				},
+				"RolePriorityChanged": {
+					"name": "Role is now the top one",
+					"when": "When a role becomes the venue's top role, to everyone in it."
+				},
+				"WorkCompensated": {
+					"name": "Paid for work",
+					"when": "When someone's work is marked complete and paid."
+				},
+				"AssignmentClosedUnpaid": {
+					"name": "Closed without payment",
+					"when": "When a submission is closed out and someone's work on it is recorded as not done."
+				},
+				"ClaimDeclined": {
+					"name": "Compensation request declined",
+					"when": "When a request to be paid is declined. The reason always follows."
+				},
+				"CompensationChanged": {
+					"name": "Compensation changed",
+					"when": "When what a role pays changes, to everyone in it."
+				},
+				"TokensReceived": {
+					"name": "Tokens received",
+					"when": "When the venue gives someone tokens."
+				},
+				"ThanksReceived": {
+					"name": "Thanks from an author",
+					"when": "When an author's note of thanks is shared. The note always comes first."
+				},
+				"SubmissionDone": {
+					"name": "Reviewing is complete",
+					"when": "When a submission is marked done, to its authors."
+				},
+				"ThanksShared": {
+					"name": "Note of thanks shared",
+					"when": "When an author's note is shared with the reviewers."
+				},
+				"ThanksDeclined": {
+					"name": "Note of thanks not shared",
+					"when": "When an author's note isn't approved. The reason always follows."
+				},
+				"SubmissionCharged": {
+					"name": "Charge to approve",
+					"when": "When a submission is recorded, to each co-author with a share to pay."
+				},
+				"SubmissionChargeNudge": {
+					"name": "Reminder of a charge",
+					"when": "When an admin reminds an author who hasn't approved their share."
+				},
+				"SubmissionRefunded": {
+					"name": "Submission removed and refunded",
+					"when": "When a submission is removed from the venue, to everyone who paid."
+				},
+				"SubmissionNeedsEditor": {
+					"name": "New submission needs an editor",
+					"when": "When a new submission has no editor."
+				},
+				"SubmissionsNeedEditors": {
+					"name": "Submissions need editors",
+					"when": "When imported submissions have no editor, and in reminders."
+				},
+				"SubmissionEditorConflicted": {
+					"name": "Editor has a conflict",
+					"when": "When an editor has a conflict and nobody could take over automatically."
+				},
+				"SubmissionClaimed": {
+					"name": "Submission claimed",
+					"when": "When an editor takes on a submission that needed one, to the others."
+				},
+				"NewOffer": {
+					"name": "Offer to review",
+					"when": "When a volunteer offers to review, to whoever approves it. What they wrote always comes first."
+				},
+				"ConflictDeclared": {
+					"name": "Conflict declared",
+					"when": "When a scholar declares a conflict with a submission."
+				},
+				"SubmissionIDChanged": {
+					"name": "Manuscript ID changed",
+					"when": "When a submission's manuscript ID changes, to everyone handling it."
+				},
+				"SubmissionsReady": {
+					"name": "Ready to mark done",
+					"when": "In reminders, when everyone else on a submission has been paid."
+				},
+				"UnmatchedNameJoined": {
+					"name": "Imported person may have joined",
+					"when": "When someone joins whose name matches one an import couldn't find."
+				},
+				"NewVolunteer": {
+					"name": "New volunteer",
+					"when": "When someone volunteers for a role, as one email to everyone in the top role."
+				},
+				"InviteAccepted": {
+					"name": "Role accepted",
+					"when": "When someone accepts an invitation to a role."
+				},
+				"InviteDeclined": {
+					"name": "Role declined",
+					"when": "When someone declines an invitation to a role."
+				},
+				"VolunteerPaused": {
+					"name": "Volunteer paused",
+					"when": "When a volunteer becomes unavailable."
+				},
+				"VolunteerResumed": {
+					"name": "Volunteer resumed",
+					"when": "When a volunteer becomes available again."
+				},
+				"CompensationRequested": {
+					"name": "Compensation requested",
+					"when": "When someone asks to be paid for their work. Their note and why this person was asked always follow."
+				},
+				"CompensationPending": {
+					"name": "Compensation requests waiting",
+					"when": "In reminders. The list of requests always comes first."
+				},
+				"TransactionApproved": {
+					"name": "Transaction approved",
+					"when": "When a transaction with the venue is approved, to whoever proposed it."
+				},
+				"TransactionDeclinedVenue": {
+					"name": "Transaction declined",
+					"when": "When a transaction with the venue is declined, to whoever proposed it. The reason always follows."
+				},
+				"TokensMinted": {
+					"name": "Tokens minted",
+					"when": "When new tokens are minted for the venue, to its admins and the currency's minters."
+				},
+				"VenueOutOfTokens": {
+					"name": "Not enough tokens",
+					"when": "When the venue can't cover a payment, to the currency's minters."
+				},
+				"ThanksPendingReview": {
+					"name": "Note of thanks to check",
+					"when": "When an author writes a note that has to be checked before it's shared."
+				},
+				"VenueAdminAdded": {
+					"name": "New admin",
+					"when": "When someone becomes an admin of the venue."
+				},
+				"VenueAdminRemoved": {
+					"name": "No longer an admin",
+					"when": "When someone is removed as an admin."
+				},
+				"VenueDeactivated": {
+					"name": "Venue switched off",
+					"when": "When the venue stops being active. The message it shows always follows."
+				},
+				"VenueReactivated": {
+					"name": "Venue switched on",
+					"when": "When the venue becomes active again."
+				},
+				"VenueAddressChanged": {
+					"name": "Web address changed",
+					"when": "When the venue's address on Reciprocal Reviews changes. The old and new addresses always come first."
 				}
 			},
 			"field": {
@@ -4327,12 +4532,20 @@
 			},
 			"preview": {
 				"header": "Preview",
-				"note": "With made-up details. The button and the lines after your message are always included.",
+				"note": "With made-up details. The button, and the lines we add before or after your message, are always included.",
 				"version": {
 					"label": "sent to"
 				},
-				"account": "Someone with an account",
-				"noAccount": "Someone without an account"
+				"sentTo": {
+					"ReviewInvited": "Someone with an account",
+					"ReviewInvitedByEmail": "Someone without an account",
+					"ReviewReminder": "Someone with an account",
+					"ReviewReminderByEmail": "Someone without an account",
+					"CompensationRequested": "Whoever approves the role",
+					"CompensationRequestedToEditors": "The submission's editor, when nobody approves it",
+					"CompensationRequestedToAdmins": "An admin, when it has no editor either"
+				},
+				"quote": "What the person wrote goes here."
 			},
 			"sample": {
 				"paper": "How People Learn to Review",
@@ -4341,8 +4554,42 @@
 				"answer date": "February 22, 2027",
 				"author": "Sam Rivera",
 				"orcid": "0000-0000-0000-0000",
-				"manuscript": "PAPER-2027-12"
-			}
+				"manuscript": "PAPER-2027-12",
+				"number": "3",
+				"assigner": "Alex Chen",
+				"editor": "Alex Chen",
+				"sender": "Alex Chen",
+				"sender role": "Editor",
+				"tokens": "10",
+				"currency": "Review",
+				"giver": "Alex Chen",
+				"charge": "Submission of PAPER-2027-12",
+				"scholar": "Sam Rivera",
+				"matches": "Sam Rivera (Reviewer, 2 submissions)",
+				"approving role": "Associate Editor",
+				"volunteer": "Sam Rivera",
+				"top role": "Editor",
+				"old ID": "PAPER-2027-12",
+				"new ID": "PAPER-2027-13",
+				"purpose": "Payment for reviewing",
+				"approver": "Alex Chen",
+				"decliner": "Alex Chen",
+				"shortfall": "5",
+				"new address": "new-address",
+				"old address": "old-address"
+			},
+			"topic": {
+				"reviewing": "Papers reviewed here",
+				"assignments": "Submissions and assignments",
+				"volunteering": "Volunteering",
+				"payments": "Tokens and payments",
+				"thanks": "Finishing and thanks",
+				"venue": "Running the venue"
+			},
+			"changedCount": "{count} changed",
+			"onlyChanged": "Only show emails this venue changed",
+			"noneChanged": "This venue hasn't changed any emails.",
+			"paying": "Your wording is sent whether or not the venue pays for reviewing. If that changes, check that this still reads correctly."
 		},
 		"submissionQuestions": {
 			"header": "Questions for authors",
