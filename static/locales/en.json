@@ -1696,7 +1696,7 @@
 				},
 				"cancelInvitation": {
 					"tip": "Take back this invitation, and tell them",
-					"label": "Cancel",
+					"label": "Cancel invitation",
 					"warn": "Cancel this invitation?"
 				},
 				"removeFromPaper": {
@@ -1725,6 +1725,22 @@
 					"tip": "Assign this person past the most they said they would take at a time",
 					"label": "Assign",
 					"warn": "Assign them past their limit?"
+				},
+				"editReminder": {
+					"tip": "Change what this reminder says",
+					"label": "Edit reminder"
+				},
+				"saveReminder": {
+					"tip": "Remind them with this message",
+					"label": "Save reminder"
+				},
+				"stopReminder": {
+					"tip": "Don't remind this person",
+					"label": "Don't send"
+				},
+				"sendReminder": {
+					"tip": "Remind this person after all",
+					"label": "Send it"
 				}
 			},
 			"field": {
@@ -1978,7 +1994,10 @@
 				"dueBy": "due {date}",
 				"answerBy": "asked to answer by {date}",
 				"reminded": "reminded {date}",
-				"invitedAs": "invited as {name}"
+				"invitedAs": "invited as {name}",
+				"remindOn": "reminder goes out {date}",
+				"remindOff": "no reminder will be sent",
+				"reworded": "reworded"
 			},
 			"answers": {
 				"agreed": "Agreed",
@@ -4621,6 +4640,30 @@
 			"subject": "Subject",
 			"message": "Preview of the email",
 			"loading": "Loading the preview…"
+		},
+		"emailNotice": {
+			"sends": "This sends:",
+			"changed": "Changed",
+			"edit": {
+				"tip": "Change this email before it's sent",
+				"label": "Edit"
+			},
+			"done": {
+				"tip": "Go back to the preview, keeping your changes",
+				"label": "Done"
+			},
+			"undo": {
+				"tip": "Discard your changes to this email",
+				"label": "Use the usual wording"
+			},
+			"once": "This changes only this email. Everyone it goes to can read it, so don't name reviewers or hidden authors.",
+			"fixed": "The button and the lines after your message are always included.",
+			"tokens": "Each author is also told what happens to the tokens they paid.",
+			"unknown": "We couldn't load this email, so it will be sent in the venue's usual wording.",
+			"close": {
+				"tip": "Close without sending anything",
+				"label": "Never mind"
+			}
 		}
 	},
 	"error": {
@@ -4941,6 +4984,9 @@
 		"InvitationAnswered": "This invitation has already been answered or cancelled. Reload to see where it stands.",
 		"CannotEmailLinks": "This site isn't set up to email links, so only people with accounts can be invited.",
 		"InviteeIncomplete": "Someone without an account needs a name and one email address.",
-		"TooManyInvitees": "This paper has had 50 invitations by email, which is the most it can have. You can still invite people who have accounts."
+		"TooManyInvitees": "This paper has had 50 invitations by email, which is the most it can have. You can still invite people who have accounts.",
+		"SetReminder": "Unable to change this reminder.",
+		"ReminderGone": "This reminder has already gone out, or the date to answer has passed.",
+		"MessageInvalid": "An email needs a subject of up to 200 characters and a message of up to 10,000."
 	}
 }

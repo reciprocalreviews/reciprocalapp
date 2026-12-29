@@ -11,12 +11,20 @@
 	import Feedback from '#lib/components/Feedback.svelte';
 	import FileUpload from '#lib/components/FileUpload.svelte';
 	import Note from '#lib/components/Note.svelte';
+	import { opens } from '#lib/components/opens.js';
 	import PDFReport from '#lib/components/PDFReport.svelte';
 	import Row from '#lib/components/Row.svelte';
+	import SendEmail from '#lib/components/SendEmail.svelte';
 	import Status from '#lib/components/Status.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
 	import { accessibleLimits, fileSize, formatOf } from '#lib/data/fileKinds.js';
 	import { fetchFile } from '#lib/data/fileTransfer.js';
+	import {
+		authorsNotice,
+		type EmailVenue,
+		type PaperMail,
+		type PaperNames
+	} from '#lib/data/paperMail.js';
 	import { PDFCheck } from '#lib/data/PDFCheck.svelte.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
@@ -35,7 +43,10 @@
 		isAuthor,
 		decides,
 		authors,
-		reports
+		reports,
+		mail,
+		venue,
+		names
 	}: {
 		submission: SubmissionID;
 		/** Latest first within each kind */
@@ -55,7 +66,14 @@
 		authors: string[];
 		/** What the venue makes of the reports on authors' PDFs */
 		reports: PDFReportSetting;
+		/** What the emails about it say */
+		mail: PaperMail | null;
+		venue: EmailVenue;
+		names: PaperNames;
 	} = $props();
+
+	/** Whether an editor is seeing the email that allowing a new file sends. */
+	let allowing = $state(false);
 
 	const db = getDB();
 	const locale = getLocaleContext();
@@ -306,14 +324,30 @@
 			</span>
 			<Button
 				small
-				strings={(l) =>
-					status === 'locked' ? l.page.submission.files.allow : l.page.submission.files.stop}
+				strings={status === 'locked'
+					? opens((l) => l.page.submission.files.allow)
+					: (l) => l.page.submission.files.stop}
+				active={!allowing}
 				testid="allow-new-files"
 				action={async () => {
-					await handle(db().allowNewFiles(submission, status === 'locked'));
+					if (status === 'locked') allowing = true;
+					else await handle(db().allowNewFiles(submission, false));
 				}}
 			/>
 		</Row>
+		{#if allowing}
+			<SendEmail
+				notices={[authorsNotice('NewFilesAllowed', names)]}
+				{mail}
+				{venue}
+				strings={(l) => l.page.submission.files.allow}
+				action={(messages) => handle(db().allowNewFiles(submission, true, messages))}
+				close={() => {
+					allowing = false;
+				}}
+				testid="allow-new-files"
+			/>
+		{/if}
 	{/if}
 {/if}
 

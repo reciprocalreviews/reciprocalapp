@@ -1,15 +1,12 @@
 <script lang="ts">
 	import type { VenueEmailTemplateRow, VenueRow } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
-	import EmailPreview from '#lib/components/EmailPreview.svelte';
 	import Options from '#lib/components/Options.svelte';
-	import RichTextField from '#lib/components/RichTextField.svelte';
 	import Row from '#lib/components/Row.svelte';
 	import Tag from '#lib/components/Tag.svelte';
-	import TextField from '#lib/components/TextField.svelte';
-	import Tip from '#lib/components/Tip.svelte';
+	import WordingEditor from '#lib/components/WordingEditor.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
-	import type { LocaleText } from '#lib/locales/Locale.js';
+	import { validBody, validSubject } from '#lib/data/paperMail.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
@@ -18,8 +15,6 @@
 		defaultWording,
 		Emails,
 		isVenueEmail,
-		namesIn,
-		unknownNames,
 		VenueEmailGroups,
 		VenueEmails,
 		type Email,
@@ -59,19 +54,9 @@
 	/** Which version of a shared wording to preview */
 	let version = $state<EmailType>();
 
-	let field = $state<RichTextField>();
 	let section = $state<HTMLElement>();
 
 	const changed = $derived(subject !== before.subject || body !== before.body);
-	const unknown = $derived(editing ? unknownNames(editing, `${subject}\n${body}`) : []);
-
-	/** The database's rules, venue_email_templates_subject_check and _body_check. */
-	const fits = (value: string, most: number) =>
-		value.trim().length > 0 && value.trim().length <= most;
-	const goodSubject = (value: string) =>
-		fits(value, 200) ? undefined : (l: LocaleText) => l.view.venueEmails.field.subject.invalid;
-	const goodBody = (value: string) =>
-		fits(value, 10000) ? undefined : (l: LocaleText) => l.view.venueEmails.field.body.invalid;
 
 	function edit(template: VenueEmailType) {
 		before = wordingOf(template);
@@ -129,77 +114,35 @@
 					</div>
 					{#if editing === template}
 						<div class="editor">
-							<TextField
-								bind:text={subject}
-								strings={(l) => l.view.venueEmails.field.subject}
-								valid={goodSubject}
-								stretch
-								testid="email-subject"
-							/>
-							<RichTextField
-								bind:this={field}
-								bind:text={body}
-								strings={(l) => l.view.venueEmails.field.body}
-								under={1}
-								valid={goodBody}
-								testid="email-body"
-							/>
-							<div class="names" role="group" aria-label={text.insert.label}>
-								<span>{text.insert.label}:</span>
-								{#each namesIn(template) as name (name)}
-									<Button
-										small
-										background={false}
-										strings={() => ({
-											label: `{${name}}`,
-											tip: text.insert.tip.replace('{name}', `{${name}}`)
-										})}
-										action={() => field?.insert(`{${name}}`)}
-										testid="email-insert-{name.replace(' ', '-')}"
-									/>
-								{/each}
-								<Tip border={false}>{text.names}</Tip>
-							</div>
-							<div role="status">
-								{#if unknown.length > 0}
-									<Tip>
-										<span data-testid="email-unknown">
-											{text.unknown.replace(
-												'{names}',
-												unknown.map((name) => `{${name}}`).join(', ')
-											)}
-										</span>
-									</Tip>
-								{/if}
-							</div>
-							<h5>{text.preview.header}</h5>
-							<Tip border={false}>{text.preview.note}</Tip>
-							{#each about(template).also ?? [] as other (other)}
-								<Options
-									strings={(l) => l.view.venueEmails.preview.version}
-									options={[
-										{ value: template, label: text.preview.account },
-										{ value: other, label: text.preview.noAccount }
-									]}
-									value={version}
-									onChange={(value) => (version = value === other ? other : template)}
-									testid="email-version"
-								/>
-							{/each}
-							<EmailPreview
+							<WordingEditor
+								{template}
 								event={version ?? template}
 								args={sample(template, version ?? template)}
-								wording={{ subject, body }}
+								bind:subject
+								bind:body
 								venue={{ title: venue.short_title || venue.title, url: window.location.origin }}
 								{replyTo}
-								testid="email-preview"
-							/>
+								note={text.preview.note}
+							>
+								{#each about(template).also ?? [] as other (other)}
+									<Options
+										strings={(l) => l.view.venueEmails.preview.version}
+										options={[
+											{ value: template, label: text.preview.account },
+											{ value: other, label: text.preview.noAccount }
+										]}
+										value={version}
+										onChange={(value) => (version = value === other ? other : template)}
+										testid="email-version"
+									/>
+								{/each}
+							</WordingEditor>
 							<Row>
 								<Button
 									strings={(l) => l.view.venueEmails.button.save}
 									active={changed &&
-										goodSubject(subject) === undefined &&
-										goodBody(body) === undefined}
+										validSubject(subject) === undefined &&
+										validBody(body) === undefined}
 									action={async () => {
 										// On failure, handle() says why, and the wording stays here to try again.
 										if (
@@ -244,8 +187,7 @@
 		gap: var(--spacing);
 	}
 
-	h4,
-	h5 {
+	h4 {
 		margin: 0;
 	}
 
@@ -277,13 +219,5 @@
 
 	.editor {
 		padding: var(--spacing) 0;
-	}
-
-	.names {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: var(--spacing-half);
-		font-size: var(--small-font-size);
 	}
 </style>

@@ -101,6 +101,7 @@ import {
 	type VenueEmailType,
 	type Wording
 } from '../../email/templates';
+import type { EmailMessages, PaperMail } from './paperMail.js';
 import type Locale from '../locales/Locale';
 import CRUD, {
 	type BulkImportResult,
@@ -397,7 +398,8 @@ const INVITATION_ERRORS: Record<string, keyof Locale['error']> = {
 	RR054: 'InviteAuthorTooSoon',
 	RR080: 'CannotEmailLinks',
 	RR081: 'InviteeIncomplete',
-	RR082: 'TooManyInvitees'
+	RR082: 'TooManyInvitees',
+	RR084: 'ReminderGone'
 };
 
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
@@ -405,6 +407,8 @@ const INVITATION_ERRORS: Record<string, keyof Locale['error']> = {
  * `SupabaseCRUD.error`, so every write that can hit the rule reports it, including writes
  * added later. */
 const RULE_ERRORS: Record<string, keyof Locale['error']> = {
+	/** An email someone changed before sending it is empty or too long. */
+	RR083: 'MessageInvalid',
 	/** An inactive venue takes no new work (#42). */
 	RR028: 'VenueInactive',
 	/** A venue that hosts reviewing takes no papers recorded from another system (#59). */
@@ -4590,10 +4594,15 @@ export default class SupabaseCRUD extends CRUD {
 		return {};
 	}
 
-	async allowNewFiles(submission: SubmissionID, allow: boolean): Promise<Result> {
+	async allowNewFiles(
+		submission: SubmissionID,
+		allow: boolean,
+		messages?: EmailMessages
+	): Promise<Result> {
 		const { error } = await this.client.rpc('allow_new_files', {
 			_submission: submission,
-			_allow: allow
+			_allow: allow,
+			_messages: messages
 		});
 		return this.errorOrEmpty('AllowNewFiles', error);
 	}
@@ -4970,32 +4979,6 @@ export default class SupabaseCRUD extends CRUD {
 
 		// Notify the assigned
 		let notified: Notification[] | undefined;
-		// On a paper reviewed here there is no other system to look in, but there is something to
-		// confirm before its files open.
-		if (approved && role.priority > 0) {
-			const { data: paper } = await this.client
-				.from('submissions')
-				.select('hosted, title')
-				.eq('id', assignment.submission)
-				.maybeSingle();
-			if (paper?.hosted)
-				return {
-					data: undefined,
-					notified: (
-						await this.emailScholars(
-							[assignment.scholar],
-							'ReviewOfferAccepted',
-							[
-								paper.title,
-								role.name,
-								await this.venuePathOf(assignment.venue),
-								assignment.submission
-							],
-							assignment.venue
-						)
-					).notified
-				};
-		}
 		const scholar = await this.getScholar(approver);
 		if (scholar) {
 			const emailResult = await this.emailScholars(
@@ -5813,13 +5796,15 @@ export default class SupabaseCRUD extends CRUD {
 		submission: SubmissionID,
 		role: RoleID,
 		scholar: ScholarID,
-		due: string
+		due: string,
+		messages?: EmailMessages
 	): Promise<Result> {
 		const { error } = await this.client.rpc('invite_to_review', {
 			_submission: submission,
 			_role: role,
 			_scholar: scholar,
-			_due_at: due
+			_due_at: due,
+			_messages: messages
 		});
 		return error ? rpcError(this, error, 'InviteToReview', INVITATION_ERRORS) : {};
 	}
@@ -5829,20 +5814,25 @@ export default class SupabaseCRUD extends CRUD {
 		role: RoleID,
 		name: string,
 		email: string,
-		due: string
+		due: string,
+		messages?: EmailMessages
 	): Promise<Result> {
 		const { error } = await this.client.rpc('invite_by_email', {
 			_submission: submission,
 			_role: role,
 			_name: name,
 			_email: email,
-			_due_at: due
+			_due_at: due,
+			_messages: messages
 		});
 		return error ? rpcError(this, error, 'InviteToReview', INVITATION_ERRORS) : {};
 	}
 
-	async inviteAgain(invitation: ReviewInvitationID): Promise<Result> {
-		const { error } = await this.client.rpc('invite_again', { _invitation: invitation });
+	async inviteAgain(invitation: ReviewInvitationID, messages?: EmailMessages): Promise<Result> {
+		const { error } = await this.client.rpc('invite_again', {
+			_invitation: invitation,
+			_messages: messages
+		});
 		return error ? rpcError(this, error, 'InviteToReview', INVITATION_ERRORS) : {};
 	}
 
@@ -5855,8 +5845,14 @@ export default class SupabaseCRUD extends CRUD {
 		);
 	}
 
-	async cancelInvitation(invitation: ReviewInvitationID): Promise<Result> {
-		const { error } = await this.client.rpc('cancel_invitation', { _invitation: invitation });
+	async cancelInvitation(
+		invitation: ReviewInvitationID,
+		messages?: EmailMessages
+	): Promise<Result> {
+		const { error } = await this.client.rpc('cancel_invitation', {
+			_invitation: invitation,
+			_messages: messages
+		});
 		return error ? rpcError(this, error, 'CancelInvitation', INVITATION_ERRORS) : {};
 	}
 
@@ -5914,8 +5910,44 @@ export default class SupabaseCRUD extends CRUD {
 		return error ? rpcError(this, error, 'ConfirmAssignment', INVITATION_ERRORS) : {};
 	}
 
-	async removeFromPaper(assignment: AssignmentID): Promise<Result> {
-		const { error } = await this.client.rpc('remove_from_paper', { _assignment: assignment });
+	async acceptOffer(assignment: AssignmentID, messages?: EmailMessages): Promise<Result> {
+		const { error } = await this.client.rpc('accept_offer', {
+			_assignment: assignment,
+			_messages: messages
+		});
+		return error ? rpcError(this, error, 'ApproveAssignment', INVITATION_ERRORS) : {};
+	}
+
+	async setReminder(
+		invitation: ReviewInvitationID,
+		send: boolean,
+		message: Wording | null
+	): Promise<Result> {
+		const { error } = await this.client.rpc('set_reminder', {
+			_invitation: invitation,
+			_send: send,
+			_message: message
+		});
+		return error ? rpcError(this, error, 'SetReminder', INVITATION_ERRORS) : {};
+	}
+
+	async getPaperMail(submission: SubmissionID): Promise<ReadResult<PaperMail | null>> {
+		const [wordings, replyTo] = await Promise.all([
+			this.client.rpc('paper_email_wording', { _submission: submission }),
+			this.client.rpc('paper_reply_to', { _submission: submission })
+		]);
+		const error = wordings.error ?? replyTo.error;
+		if (error) return { data: null, ...this.error('LoadEmailTemplates', error) };
+		return {
+			data: { wordings: wordings.data ?? [], replyTo: replyTo.data?.split(', ') ?? [] }
+		};
+	}
+
+	async removeFromPaper(assignment: AssignmentID, messages?: EmailMessages): Promise<Result> {
+		const { error } = await this.client.rpc('remove_from_paper', {
+			_assignment: assignment,
+			_messages: messages
+		});
 		return error ? rpcError(this, error, 'RemoveFromPaper', INVITATION_ERRORS) : {};
 	}
 
@@ -5937,10 +5969,15 @@ export default class SupabaseCRUD extends CRUD {
 		return error ? rpcError(this, error, 'CheckPaper', PAPER_CHECK_ERRORS) : {};
 	}
 
-	async returnSubmission(submission: SubmissionID, letter: string): Promise<Result> {
+	async returnSubmission(
+		submission: SubmissionID,
+		letter: string,
+		messages?: EmailMessages
+	): Promise<Result> {
 		const { error } = await this.client.rpc('return_submission', {
 			_submission: submission,
-			_letter: letter
+			_letter: letter,
+			_messages: messages
 		});
 		return error ? rpcError(this, error, 'ReturnPaper', PAPER_CHECK_ERRORS) : {};
 	}
@@ -5955,14 +5992,16 @@ export default class SupabaseCRUD extends CRUD {
 	async rejectSubmission(
 		submission: SubmissionID,
 		letter: string,
-		refund: DeskRejectRefund
+		refund: DeskRejectRefund,
+		messages?: EmailMessages
 	): Promise<Result<RejectionOutcome>> {
 		const { data, error } = await this.client.rpc('reject_submission', {
 			_submission: submission,
 			_letter: letter,
 			_refund: refund,
 			_payment_purpose_template: this.locale.view.transactions.purposeTemplate.compensation,
-			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint
+			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint,
+			_messages: messages
 		});
 		if (error) return rpcError(this, error, 'RejectPaper', PAPER_CHECK_ERRORS);
 
@@ -6059,20 +6098,27 @@ export default class SupabaseCRUD extends CRUD {
 	async decideAuthorChange(
 		change: AuthorChangeID,
 		approve: boolean,
-		response: string
+		response: string,
+		messages?: EmailMessages
 	): Promise<Result> {
 		const { error } = await this.client.rpc('decide_author_change', {
 			_request: change,
 			_approve: approve,
-			_response: response
+			_response: response,
+			_messages: messages
 		});
 		return error ? rpcError(this, error, 'DecideAuthorChange', AUTHOR_CHANGE_ERRORS) : {};
 	}
 
-	async settleDisowned(person: SubmissionPersonID, remove: boolean): Promise<Result> {
+	async settleDisowned(
+		person: SubmissionPersonID,
+		remove: boolean,
+		messages?: EmailMessages
+	): Promise<Result> {
 		const { error } = await this.client.rpc('settle_disowned', {
 			_person: person,
-			_remove: remove
+			_remove: remove,
+			_messages: messages
 		});
 		return error ? rpcError(this, error, 'DecideAuthorChange', AUTHOR_CHANGE_ERRORS) : {};
 	}

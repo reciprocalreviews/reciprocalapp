@@ -276,7 +276,11 @@ execute on function public.pass_check (uuid) to authenticated;
 -- return_submission: send a paper back to its authors with a letter saying what to correct. It
 -- closes to volunteers and has to be checked again. Refused once anyone below the top role is
 -- assigned (RR071), because by then it needs a decision.
-create or replace function public.return_submission (_submission uuid, _letter text) returns void language plpgsql security definer
+create or replace function public.return_submission (
+	_submission uuid,
+	_letter text,
+	_messages jsonb default null
+) returns void language plpgsql security definer
 set
 	search_path='' as $$
 begin
@@ -301,21 +305,23 @@ begin
 	values (_submission, 'returned', btrim(_letter, E' \t\n\r'), (select auth.uid()));
 	update public.submissions set stage = 'returned', offers_closed = true where id = _submission;
 	update public.submission_checks set checked_at = null, checker = null where submission = _submission;
+	perform public._use_messages(_messages, array['PaperReturned'], (select auth.uid()));
 	perform public._tell_authors(_submission, 'PaperReturned', null, '');
+	perform public._use_messages(null, '{}', null);
 end;
 $$;
 
-alter function public.return_submission (uuid, text) OWNER to "postgres";
+alter function public.return_submission (uuid, text, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.return_submission (uuid, text)
+execute on function public.return_submission (uuid, text, jsonb)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.return_submission (uuid, text) to authenticated;
+execute on function public.return_submission (uuid, text, jsonb) to authenticated;
 
 --------------------------------------
 -- Correcting
@@ -534,7 +540,8 @@ create or replace function public.reject_submission (
 	_letter text,
 	_refund public.desk_reject_refund,
 	_payment_purpose_template text,
-	_mint_purpose_template text
+	_mint_purpose_template text,
+	_messages jsonb default null
 ) returns jsonb language plpgsql security definer
 set
 	search_path='' as $$
@@ -616,6 +623,7 @@ begin
 		where sc.id = any (_v.admins) and sc.email is not null
 			and (sc.id = any (_s.authors) or not public._is_recused(_submission, sc.id));
 	end if;
+	perform public._use_messages(_messages, array['PaperRejected'], (select auth.uid()));
 	insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
 	select 'PaperRejected', sc.id, null, _v.id, sc.email, null, null,
 		jsonb_build_array(
@@ -626,6 +634,7 @@ begin
 		)
 	from public.scholars sc
 	where sc.id = any (_s.authors) and sc.email is not null;
+	perform public._use_messages(null, '{}', null);
 	-- Whoever was handling it, when someone else rejected it.
 	insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
 	select distinct on (sc.id) 'PaperRejectedByOther', sc.id, null::uuid, _v.id, sc.email, null, null,
@@ -650,14 +659,35 @@ begin
 end;
 $$;
 
-alter function public.reject_submission (uuid, text, public.desk_reject_refund, text, text) OWNER to "postgres";
+alter function public.reject_submission (
+	uuid,
+	text,
+	public.desk_reject_refund,
+	text,
+	text,
+	jsonb
+) OWNER to "postgres";
 
 revoke
-execute on function public.reject_submission (uuid, text, public.desk_reject_refund, text, text)
+execute on function public.reject_submission (
+	uuid,
+	text,
+	public.desk_reject_refund,
+	text,
+	text,
+	jsonb
+)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.reject_submission (uuid, text, public.desk_reject_refund, text, text) to authenticated;
+execute on function public.reject_submission (
+	uuid,
+	text,
+	public.desk_reject_refund,
+	text,
+	text,
+	jsonb
+) to authenticated;

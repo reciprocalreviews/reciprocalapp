@@ -83,7 +83,12 @@ test.describe.serial('changing and withdrawing a submitted paper', () => {
 		await expect(editor.getByTestId('author-change')).toContainText('No longer listed: Rae Viewer');
 		await editor.getByTestId('author-change-response').fill('Agreed.');
 		await editor.getByTestId('author-change-approve').click();
-		await editor.getByRole('button', { name: "Change this paper's authors?" }).click();
+		// Everyone it emails: the authors, whoever is removed, and whoever joins.
+		for (const email of ['AuthorChangeApproved', 'AuthorRemoved', 'AuthorInvited'])
+			await expect(editor.getByTestId(`notice-${email}`)).toBeVisible();
+		await editor.getByTestId('notice-AuthorRemoved').locator('summary').click();
+		await expect(editor.getByTestId('notice-preview')).toContainText('no longer listed');
+		await editor.getByTestId('author-change-approve-confirm').click();
 		await expect(editor.getByTestId('author-without-account')).toContainText('Newly Added');
 		await expect(editor.getByTestId('author-change-alert')).toHaveCount(0);
 
@@ -99,7 +104,7 @@ test.describe.serial('changing and withdrawing a submitted paper', () => {
 		await open(page, EDITOR.email, paper);
 		await expect(page.getByTestId('author-disowned')).toContainText(COAUTHOR.name);
 		await page.getByTestId('remove-disowned').click();
-		await page.getByRole('button', { name: 'Remove them as an author?' }).click();
+		await page.getByTestId('remove-disowned-confirm').click();
 		await expect(page.getByTestId('author-disowned')).toHaveCount(0);
 		expect(sql(`select cardinality(authors) from public.submissions where id = '${paper}'`)).toBe(
 			'1'

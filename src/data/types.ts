@@ -88,13 +88,15 @@ type PaperInvitationRow = Database['public']['Functions']['paper_invitations']['
  * from an emailed link has a `scholar` and the `name` it was sent to. */
 export type PaperInvitation = Omit<
 	PaperInvitationRow,
-	'scholar' | 'email' | 'reminded_at' | 'delivery'
+	'scholar' | 'email' | 'reminded_at' | 'delivery' | 'remind_at'
 > & {
 	scholar: ScholarID | null;
 	/** Empty when an account was invited */
 	name: string;
 	email: string | null;
 	reminded_at: string | null;
+	/** When a reminder goes, or would if it weren't off. Null once there is none left to send. */
+	remind_at: string | null;
 	/** Whether the latest email to the address arrived */
 	delivery: string | null;
 };

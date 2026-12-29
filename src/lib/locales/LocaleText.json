@@ -171,9 +171,58 @@
               ],
               "type": "object"
             },
-            "emailPreview": {
+            "emailNotice": {
               "additionalProperties": false,
               "description": "An email as its reader would see it",
+              "properties": {
+                "changed": {
+                  "type": "string"
+                },
+                "close": {
+                  "$ref": "#/definitions/ButtonText"
+                },
+                "done": {
+                  "$ref": "#/definitions/ButtonText"
+                },
+                "edit": {
+                  "$ref": "#/definitions/ButtonText"
+                },
+                "fixed": {
+                  "type": "string"
+                },
+                "once": {
+                  "type": "string"
+                },
+                "sends": {
+                  "description": "Before the name of the email",
+                  "type": "string"
+                },
+                "tokens": {
+                  "type": "string"
+                },
+                "undo": {
+                  "$ref": "#/definitions/ButtonText"
+                },
+                "unknown": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sends",
+                "changed",
+                "edit",
+                "done",
+                "undo",
+                "once",
+                "fixed",
+                "tokens",
+                "unknown",
+                "close"
+              ],
+              "type": "object"
+            },
+            "emailPreview": {
+              "additionalProperties": false,
               "properties": {
                 "loading": {
                   "type": "string"
@@ -545,6 +594,7 @@
             }
           },
           "required": [
+            "emailNotice",
             "emailPreview",
             "richText",
             "prose",
@@ -1229,6 +1279,10 @@
               "description": "RR042: another merger involving one of the two currencies is under way.",
               "type": "string"
             },
+            "MessageInvalid": {
+              "description": "RR083",
+              "type": "string"
+            },
             "MintTokens": {
               "type": "string"
             },
@@ -1329,6 +1383,10 @@
             "RejectPaper": {
               "type": "string"
             },
+            "ReminderGone": {
+              "description": "RR084",
+              "type": "string"
+            },
             "RemoveFile": {
               "type": "string"
             },
@@ -1383,6 +1441,9 @@
               "type": "string"
             },
             "SendBack": {
+              "type": "string"
+            },
+            "SetReminder": {
               "type": "string"
             },
             "SetSubmissionsOpenToVolunteers": {
@@ -1756,6 +1817,9 @@
             "CannotEmailLinks",
             "InviteeIncomplete",
             "TooManyInvitees",
+            "SetReminder",
+            "ReminderGone",
+            "MessageInvalid",
             "PaperMovedOn",
             "PaperHasReviewers",
             "PaperNotChecked",
@@ -7973,6 +8037,9 @@
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "A listed co-author says they didn't write the paper."
                     },
+                    "editReminder": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "invite": {
                       "$ref": "#/definitions/ButtonText",
                       "description": "On papers reviewed here, where reviewers are invited and nothing is assigned elsewhere."
@@ -8015,9 +8082,18 @@
                     "removeFromPaper": {
                       "$ref": "#/definitions/ConfirmButtonText"
                     },
+                    "saveReminder": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "sendReminder": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "stepDown": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "The seated editor declares a conflict with the submission, which steps them down and hands it on. Takes `{role}`. Confirmed, because it cannot be undone from here."
+                    },
+                    "stopReminder": {
+                      "$ref": "#/definitions/ButtonText"
                     },
                     "unassign": {
                       "$ref": "#/definitions/ConfirmButtonText"
@@ -8043,6 +8119,10 @@
                     "markDone",
                     "inviteAuthor",
                     "inviteAgain",
+                    "editReminder",
+                    "saveReminder",
+                    "stopReminder",
+                    "sendReminder",
                     "disclaim",
                     "removeDisowned",
                     "keepDisowned",
@@ -8126,8 +8206,19 @@
                     "proposesToPay": {
                       "type": "string"
                     },
+                    "remindOff": {
+                      "type": "string"
+                    },
+                    "remindOn": {
+                      "description": "Takes `{date}`. In place of `reminded` until then.",
+                      "type": "string"
+                    },
                     "reminded": {
                       "description": "Takes `{date}`. After `answerBy`.",
+                      "type": "string"
+                    },
+                    "reworded": {
+                      "description": "Marks a reminder someone changed.",
                       "type": "string"
                     },
                     "you": {
@@ -8152,6 +8243,9 @@
                     "dueBy",
                     "answerBy",
                     "reminded",
+                    "remindOn",
+                    "remindOff",
+                    "reworded",
                     "invitedAs"
                   ],
                   "type": "object"

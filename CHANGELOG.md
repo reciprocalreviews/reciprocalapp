@@ -11,6 +11,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **Editors invite reviewers, who accept or decline here.** People see the abstract, due date and venue's policies first, and a paper's files open to them only once they say they have no conflict and will keep it confidential (#295).
 - **Editors can invite reviewers who have no account, and everyone is reminded once.** People invited by name and email get a link where they can decline without an account, or sign in with ORCID to accept (#295).
 - **Venues can reword the emails sent about reviewing papers.** In venue settings, admins edit each email's subject and message with a preview of what people will receive, and can return to our wording at any time (#295).
+- **Editors see each email about a paper before it's sent, and can change it.** They can also reword or turn off the reminder an invited reviewer would get (#295).
 
 ### Fixed
 

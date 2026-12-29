@@ -459,7 +459,12 @@ execute on function public.cancel_author_change (uuid) to authenticated;
 
 -- decide_author_change: an editor of the paper approves or declines a request. Never someone it
 -- would make an author.
-create or replace function public.decide_author_change (_request uuid, _approve boolean, _response text) returns void language plpgsql security definer
+create or replace function public.decide_author_change (
+	_request uuid,
+	_approve boolean,
+	_response text,
+	_messages jsonb default null
+) returns void language plpgsql security definer
 set
 	search_path='' as $$
 declare
@@ -482,6 +487,7 @@ begin
 		raise exception 'This request would make you an author, so another editor must decide it' using errcode = '42501';
 	end if;
 
+	perform public._use_messages(_messages, array['AuthorChangeApproved','AuthorChangeDeclined','AuthorRemoved','AuthorListed','AuthorInvited'], (select auth.uid()));
 	if _approve then
 		_list := public._checked_authors(_submission, _r.people);
 		_r.previous := public._author_list(_submission);
@@ -492,6 +498,7 @@ begin
 	else
 		perform public._tell_authors(_submission, 'AuthorChangeDeclined', null, '');
 	end if;
+	perform public._use_messages(null, '{}', null);
 	update public.author_change_requests
 	set status = case when _approve then 'approved'::public.author_change_status else 'declined' end,
 		previous = _r.previous, people = coalesce(_list, _r.people),
@@ -500,21 +507,25 @@ begin
 end;
 $$;
 
-alter function public.decide_author_change (uuid, boolean, text) OWNER to "postgres";
+alter function public.decide_author_change (uuid, boolean, text, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.decide_author_change (uuid, boolean, text)
+execute on function public.decide_author_change (uuid, boolean, text, jsonb)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.decide_author_change (uuid, boolean, text) to authenticated;
+execute on function public.decide_author_change (uuid, boolean, text, jsonb) to authenticated;
 
 -- settle_disowned: an editor answers someone who says they did not write a paper, by removing them,
 -- which is logged like any other change, or by keeping them listed.
-create or replace function public.settle_disowned (_person uuid, _remove boolean) returns void language plpgsql security definer
+create or replace function public.settle_disowned (
+	_person uuid,
+	_remove boolean,
+	_messages jsonb default null
+) returns void language plpgsql security definer
 set
 	search_path='' as $$
 declare
@@ -540,21 +551,23 @@ begin
 	from jsonb_array_elements(_previous) with ordinality as p
 	where p.value ->> 'id' <> _person::text;
 	_list := public._checked_authors(_submission, _list);
+	perform public._use_messages(_messages, array['AuthorChangeApproved'], (select auth.uid()));
 	perform public._apply_authors(_submission, _list, null);
 	insert into public.author_change_requests (submission, proposer, previous, people, status, decider, decided_at)
 	values (_submission, _caller, _previous, public._author_list(_submission), 'approved', _caller, now());
 	perform public._tell_authors(_submission, 'AuthorChangeApproved', null, '');
+	perform public._use_messages(null, '{}', null);
 end;
 $$;
 
-alter function public.settle_disowned (uuid, boolean) OWNER to "postgres";
+alter function public.settle_disowned (uuid, boolean, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.settle_disowned (uuid, boolean)
+execute on function public.settle_disowned (uuid, boolean, jsonb)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.settle_disowned (uuid, boolean) to authenticated;
+execute on function public.settle_disowned (uuid, boolean, jsonb) to authenticated;

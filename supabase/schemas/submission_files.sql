@@ -503,7 +503,11 @@ grant
 execute on function public.start_version_upload (uuid, uuid, text, bigint, boolean) to authenticated;
 
 -- Let a paper's authors send one new file although a reviewer is assigned, or stop letting them.
-create or replace function public.allow_new_files (_submission uuid, _allow boolean) returns void language plpgsql security definer
+create or replace function public.allow_new_files (
+	_submission uuid,
+	_allow boolean,
+	_messages jsonb default null
+) returns void language plpgsql security definer
 set
 	search_path='' as $function$
 begin
@@ -517,22 +521,24 @@ begin
 	end if;
 	update public.submissions set new_files_allowed = _allow where id = _submission;
 	if _allow then
+	perform public._use_messages(_messages, array['NewFilesAllowed'], (select auth.uid()));
 		perform public._tell_authors(_submission, 'NewFilesAllowed', null, '');
+	perform public._use_messages(null, '{}', null);
 	end if;
 end;
 $function$;
 
-alter function public.allow_new_files (uuid, boolean) OWNER to "postgres";
+alter function public.allow_new_files (uuid, boolean, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.allow_new_files (uuid, boolean)
+execute on function public.allow_new_files (uuid, boolean, jsonb)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.allow_new_files (uuid, boolean) to authenticated;
+execute on function public.allow_new_files (uuid, boolean, jsonb) to authenticated;
 
 -- What the caller's unfinished upload said it would be, for the edge function to compare with
 -- what arrived.

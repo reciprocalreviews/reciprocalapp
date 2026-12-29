@@ -47,6 +47,11 @@ create table if not exists public.review_invitations (
 	answered_at timestamp with time zone default null,
 	-- When they were reminded, which happens once
 	reminded_at timestamp with time zone default null,
+	-- Whether not to remind them, and the subject and message to remind them with if someone wrote
+	-- one for them in place of the venue's
+	reminder_off boolean not null default false,
+	reminder jsonb default null,
+	reminder_writer uuid default null references public.scholars (id) on delete set null,
 	-- An open invitation is to an account or to an address
 	constraint review_invitations_invitee_check check (
 		status<>'invited'
@@ -72,6 +77,8 @@ create index review_invitations_scholar_index on public.review_invitations using
 create index review_invitations_role_index on public.review_invitations using btree (role);
 
 create index review_invitations_inviter_index on public.review_invitations using btree (inviter);
+
+create index review_invitations_reminder_writer_index on public.review_invitations using btree (reminder_writer);
 
 --------------------------------------
 -- Security
@@ -357,7 +364,8 @@ create or replace function public.invite_to_review (
 	_submission uuid,
 	_role uuid,
 	_scholar uuid,
-	_due_at timestamp with time zone
+	_due_at timestamp with time zone,
+	_messages jsonb default null
 ) returns uuid language plpgsql security definer
 set
 	search_path='' as $$
@@ -382,22 +390,24 @@ begin
 	insert into public.review_invitations (submission, role, scholar, inviter, reply_by, due_at)
 	values (_submission, _role, _scholar, (select auth.uid()), public._reply_by(_submission), _due_at)
 	returning id into _id;
+	perform public._use_messages(_messages, array['ReviewInvited'], (select auth.uid()));
 	perform public._write_to_invitee(_id, 'ReviewInvited');
+	perform public._use_messages(null, '{}', null);
 	return _id;
 end;
 $$;
 
-alter function public.invite_to_review (uuid, uuid, uuid, timestamp with time zone) OWNER to "postgres";
+alter function public.invite_to_review (uuid, uuid, uuid, timestamp with time zone, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.invite_to_review (uuid, uuid, uuid, timestamp with time zone)
+execute on function public.invite_to_review (uuid, uuid, uuid, timestamp with time zone, jsonb)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.invite_to_review (uuid, uuid, uuid, timestamp with time zone) to authenticated;
+execute on function public.invite_to_review (uuid, uuid, uuid, timestamp with time zone, jsonb) to authenticated;
 
 -- invite_by_email: ask someone without an account, by name and address. If the address turns out to
 -- be an account's, that account is invited instead. Refuses an address listed among the paper's
@@ -407,7 +417,8 @@ create or replace function public.invite_by_email (
 	_role uuid,
 	_name text,
 	_email text,
-	_due_at timestamp with time zone
+	_due_at timestamp with time zone,
+	_messages jsonb default null
 ) returns uuid language plpgsql security definer
 set
 	search_path='' as $$
@@ -420,7 +431,7 @@ begin
 	perform public._check_inviting(_submission, _role, _due_at);
 	select sc.id into _scholar from public.scholars sc where lower(sc.email) = _address order by sc.id limit 1;
 	if found then
-		return public.invite_to_review(_submission, _role, _scholar, _due_at);
+		return public.invite_to_review(_submission, _role, _scholar, _due_at, _messages);
 	end if;
 	if _called = '' or char_length(_called) > 200 or char_length(_address) > 320
 		or _address !~ '^[^@\s,]+@[^@\s,]+\.[^@\s,]+$' then
@@ -448,29 +459,52 @@ begin
 	insert into public.review_invitations (submission, role, name, email, inviter, reply_by, due_at)
 	values (_submission, _role, _called, _address, (select auth.uid()), public._reply_by(_submission), _due_at)
 	returning id into _id;
+	perform public._use_messages(_messages, array['ReviewInvited'], (select auth.uid()));
 	-- An invitation nobody receives is worse than none.
 	if not public._write_to_invitee(_id, 'ReviewInvited') then
 		raise exception 'This site cannot email links' using errcode = 'RR080';
 	end if;
+	perform public._use_messages(null, '{}', null);
 	return _id;
 end;
 $$;
 
-alter function public.invite_by_email (uuid, uuid, text, text, timestamp with time zone) OWNER to "postgres";
+alter function public.invite_by_email (
+	uuid,
+	uuid,
+	text,
+	text,
+	timestamp with time zone,
+	jsonb
+) OWNER to "postgres";
 
 revoke
-execute on function public.invite_by_email (uuid, uuid, text, text, timestamp with time zone)
+execute on function public.invite_by_email (
+	uuid,
+	uuid,
+	text,
+	text,
+	timestamp with time zone,
+	jsonb
+)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.invite_by_email (uuid, uuid, text, text, timestamp with time zone) to authenticated;
+execute on function public.invite_by_email (
+	uuid,
+	uuid,
+	text,
+	text,
+	timestamp with time zone,
+	jsonb
+) to authenticated;
 
 -- invite_again: email someone without an account another link, if the first went astray. The earlier
 -- ones keep working.
-create or replace function public.invite_again (_invitation uuid) returns void language plpgsql security definer
+create or replace function public.invite_again (_invitation uuid, _messages jsonb default null) returns void language plpgsql security definer
 set
 	search_path='' as $$
 declare
@@ -492,28 +526,58 @@ begin
 	) then
 		raise exception 'They were emailed less than a minute ago' using errcode = 'RR054';
 	end if;
+	perform public._use_messages(_messages, array['ReviewInvited'], (select auth.uid()));
 	if not public._write_to_invitee(_invitation, 'ReviewInvited') then
 		raise exception 'This site cannot email links' using errcode = 'RR080';
 	end if;
+	perform public._use_messages(null, '{}', null);
 end;
 $$;
 
-alter function public.invite_again (uuid) OWNER to "postgres";
+alter function public.invite_again (uuid, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.invite_again (uuid)
+execute on function public.invite_again (uuid, jsonb)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.invite_again (uuid) to authenticated;
+execute on function public.invite_again (uuid, jsonb) to authenticated;
+
+-- _remind_at: when someone who hasn't answered is reminded: two days before an answer is wanted, or
+-- halfway there if they had less than four days.
+create or replace function public._remind_at (
+	_created_at timestamp with time zone,
+	_reply_by timestamp with time zone
+) returns timestamp with time zone language sql stable
+set
+	search_path='' as $$
+	select _reply_by - least(interval '2 days', (_reply_by - _created_at) / 2);
+$$;
+
+alter function public._remind_at (
+	timestamp with time zone,
+	timestamp with time zone
+) OWNER to "postgres";
+
+revoke
+execute on function public._remind_at (
+	timestamp with time zone,
+	timestamp with time zone
+)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
 
 -- The invitations to review a paper that whoever assigns those roles needs to see: the latest to
 -- each person, unless it was cancelled or accepted, which makes it an assignment. One that was
 -- accepted from an emailed link is still listed, for the name it was sent to, because the account
--- that accepted may not be that person's.
+-- that accepted may not be that person's. `remind_at` is null once there is
+-- no reminder left to send, and says when it would have gone if it was turned off.
 create or replace function public.paper_invitations (_submission uuid) returns table (
 	id uuid,
 	role uuid,
@@ -526,7 +590,10 @@ create or replace function public.paper_invitations (_submission uuid) returns t
 	reply_by timestamp with time zone,
 	due_at timestamp with time zone,
 	reminded_at timestamp with time zone,
-	delivery text
+	delivery text,
+	remind_at timestamp with time zone,
+	reminder_off boolean,
+	reminder jsonb
 ) language sql security definer stable
 set
 	search_path='' as $$
@@ -538,7 +605,11 @@ set
 			where k.invitation = l.id and l.status = 'invited'
 			order by k.created_at desc
 			limit 1
-		)
+		),
+		case when l.status = 'invited' and l.reminded_at is null and l.reply_by > now()
+			then public._remind_at(l.created_at, l.reply_by) end,
+		l.reminder_off,
+		l.reminder
 	from (
 		select distinct on (i.role, coalesce(i.scholar::text, i.email)) i.*
 		from public.review_invitations i
@@ -563,7 +634,7 @@ grant
 execute on function public.paper_invitations (uuid) to authenticated;
 
 -- cancel_invitation: take back an unanswered invitation.
-create or replace function public.cancel_invitation (_invitation uuid) returns void language plpgsql security definer
+create or replace function public.cancel_invitation (_invitation uuid, _messages jsonb default null) returns void language plpgsql security definer
 set
 	search_path='' as $$
 declare
@@ -576,21 +647,23 @@ begin
 	if _i.status <> 'invited' then
 		raise exception 'This invitation has been answered' using errcode = 'RR079';
 	end if;
+	perform public._use_messages(_messages, array['ReviewInvitationCancelled'], (select auth.uid()));
 	perform public._cancel_invitations(array[_invitation]);
+	perform public._use_messages(null, '{}', null);
 end;
 $$;
 
-alter function public.cancel_invitation (uuid) OWNER to "postgres";
+alter function public.cancel_invitation (uuid, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.cancel_invitation (uuid)
+execute on function public.cancel_invitation (uuid, jsonb)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.cancel_invitation (uuid) to authenticated;
+execute on function public.cancel_invitation (uuid, jsonb) to authenticated;
 
 --------------------------------------
 -- Answering
@@ -927,30 +1000,31 @@ authenticated;
 
 --------------------------------------
 -- Reminding
--- Remind people who haven't answered, once: two days before an answer is wanted, or halfway there if
--- they had less than four days. Someone invited by address gets a new link. Nobody is reminded after
--- the date, or about a paper they turn out to have a conflict with. Run hourly by the
+-- Remind people who haven't answered, once (_remind_at), unless that was turned off
+-- (set_reminder). Someone invited by address gets a new link. Nobody is reminded after the date, or about a paper they turn out to have a conflict with. Run hourly by the
 -- `remind-invitees` cron job, so that someone given a day isn't missed.
 create or replace function private.remind_invitees () returns void language plpgsql security definer
 set
 	search_path='' as $$
 declare
-	_id uuid;
+	_i public.review_invitations;
 begin
-	for _id in
-		select i.id from public.review_invitations i
-		where i.status = 'invited' and i.reminded_at is null and i.reply_by > now()
-			and now() >= i.reply_by - least(interval '2 days', (i.reply_by - i.created_at) / 2)
+	for _i in
+		select i.* from public.review_invitations i
+		where i.status = 'invited' and i.reminded_at is null and not i.reminder_off and i.reply_by > now()
+			and now() >= public._remind_at(i.created_at, i.reply_by)
 			and not public._is_recused(i.submission, i.scholar)
 		order by i.reply_by
 		for update skip locked
 	loop
-		if public._write_to_invitee(_id, 'ReviewReminder') then
-			update public.review_invitations set reminded_at = now() where id = _id;
+		perform public._use_messages(jsonb_build_object('ReviewReminder', _i.reminder), array['ReviewReminder'], _i.reminder_writer);
+		if public._write_to_invitee(_i.id, 'ReviewReminder') then
+			update public.review_invitations set reminded_at = now() where id = _i.id;
 		else
-			raise warning 'remind_invitees: nothing could be sent for invitation %', _id;
+			raise warning 'remind_invitees: nothing could be sent for invitation %', _i.id;
 		end if;
 	end loop;
+	perform public._use_messages(null, '{}', null);
 end;
 $$;
 
@@ -964,8 +1038,91 @@ from
 	authenticated,
 	service_role;
 
+-- set_reminder: what to remind someone with, null for the venue's usual reminder, and whether to at
+-- all. For whoever could cancel the invitation, until it is sent.
+create or replace function public.set_reminder (_invitation uuid, _send boolean, _message jsonb) returns void language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_i public.review_invitations;
+begin
+	select * into _i from public.review_invitations where id = _invitation for update;
+	if not found or not public.can_approve_assignment(_i.submission, _i.role) then
+		raise exception 'You cannot change this reminder' using errcode = '42501';
+	end if;
+	if _i.status <> 'invited' then
+		raise exception 'This invitation has been answered' using errcode = 'RR079';
+	end if;
+	if _i.reminded_at is not null or _i.reply_by <= now() then
+		raise exception 'There is no reminder left to change' using errcode = 'RR084';
+	end if;
+	update public.review_invitations
+	set reminder_off = not coalesce(_send, true), reminder = public._checked_message(_message),
+		reminder_writer = case when public._checked_message(_message) is not null then (select auth.uid()) end
+	where id = _invitation;
+end;
+$$;
+
+alter function public.set_reminder (uuid, boolean, jsonb) OWNER to "postgres";
+
+revoke
+execute on function public.set_reminder (uuid, boolean, jsonb)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.set_reminder (uuid, boolean, jsonb) to authenticated;
+
 --------------------------------------
 -- After assigning
+-- accept_offer: assign someone who offered to take a role on a paper reviewed here, or had been
+-- declined, and tell them there is something to confirm before its files open. The rules on
+-- approving an assignment are the table's triggers.
+create or replace function public.accept_offer (_assignment uuid, _messages jsonb default null) returns void language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_a public.assignments;
+begin
+	select * into _a from public.assignments where id = _assignment for update;
+	if not found or not public.can_approve_assignment(_a.submission, _a.role) then
+		raise exception 'You cannot approve this assignment' using errcode = '42501';
+	end if;
+	if _a.approved or _a.completed or not exists (
+		select from public.submissions s
+		join public.roles r on r.id = _a.role
+		where s.id = _a.submission and s.hosted and r.priority > 0
+	) then
+		raise exception 'This paper has moved on since' using errcode = 'RR070';
+	end if;
+	update public.assignments set approved = true where id = _assignment;
+	perform public._use_messages(_messages, array['ReviewOfferAccepted'], (select auth.uid()));
+	insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
+	select 'ReviewOfferAccepted', sc.id, null, v.id, sc.email, null, null,
+		jsonb_build_array(s.title, r.name, coalesce(v.slug, v.id::text), s.id::text)
+	from public.scholars sc
+	join public.submissions s on s.id = _a.submission
+	join public.venues v on v.id = s.venue
+	join public.roles r on r.id = _a.role
+	where sc.id = _a.scholar and sc.email is not null;
+	perform public._use_messages(null, '{}', null);
+end;
+$$;
+
+alter function public.accept_offer (uuid, jsonb) OWNER to "postgres";
+
+revoke
+execute on function public.accept_offer (uuid, jsonb)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.accept_offer (uuid, jsonb) to authenticated;
+
 -- confirm_assignment: someone whose offer to review was approved says that they have no conflict and
 -- will keep the paper confidential, which opens its files to them, or that they do have one, which
 -- takes them off it. Someone who accepted an invitation has already said so.
@@ -1016,7 +1173,7 @@ execute on function public.confirm_assignment (uuid, boolean) to authenticated;
 
 -- remove_from_paper: take someone who hasn't been paid off a paper reviewed here. They can be
 -- invited again, but not put back without being asked.
-create or replace function public.remove_from_paper (_assignment uuid) returns void language plpgsql security definer
+create or replace function public.remove_from_paper (_assignment uuid, _messages jsonb default null) returns void language plpgsql security definer
 set
 	search_path='' as $$
 declare
@@ -1030,6 +1187,7 @@ begin
 		or (select r.priority from public.roles r where r.id = _a.role) = 0 then
 		raise exception 'This paper has moved on since' using errcode = 'RR070';
 	end if;
+	perform public._use_messages(_messages, array['RemovedFromPaper'], (select auth.uid()));
 	delete from public.assignments where id = _assignment;
 	update public.review_invitations set status = 'cancelled'
 	where submission = _a.submission and role = _a.role and scholar = _a.scholar and status = 'accepted';
@@ -1041,17 +1199,18 @@ begin
 	join public.venues v on v.id = s.venue
 	join public.roles r on r.id = _a.role
 	where sc.id = _a.scholar and sc.email is not null and sc.id is distinct from (select auth.uid());
+	perform public._use_messages(null, '{}', null);
 end;
 $$;
 
-alter function public.remove_from_paper (uuid) OWNER to "postgres";
+alter function public.remove_from_paper (uuid, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.remove_from_paper (uuid)
+execute on function public.remove_from_paper (uuid, jsonb)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.remove_from_paper (uuid) to authenticated;
+execute on function public.remove_from_paper (uuid, jsonb) to authenticated;

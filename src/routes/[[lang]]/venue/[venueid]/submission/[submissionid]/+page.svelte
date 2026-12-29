@@ -17,6 +17,7 @@
 	import Checkbox from '#lib/components/Checkbox.svelte';
 	import DateField from '#lib/components/DateField.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
+	import EmailNotice from '#lib/components/EmailNotice.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import AuthorChanges from './AuthorChanges.svelte';
@@ -37,6 +38,7 @@
 	} from '#lib/components/Labels.js';
 	import Link from '#lib/components/Link.svelte';
 	import LoadIndicator from '#lib/components/LoadIndicator.svelte';
+	import { opens } from '#lib/components/opens.js';
 	import Options from '#lib/components/Options.svelte';
 	import Page from '#lib/components/Page.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
@@ -48,6 +50,7 @@
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import ScholarPreview from '#lib/components/ScholarPreview.svelte';
 	import { ScholarSearch } from '#lib/components/ScholarSearch.svelte.js';
+	import SendEmail from '#lib/components/SendEmail.svelte';
 	import Status from '#lib/components/Status.svelte';
 	import Subheader from '#lib/components/Subheader.svelte';
 	import Table from '#lib/components/Table.svelte';
@@ -62,6 +65,18 @@
 	import { getDB, NullUUID, type SubmissionPerson } from '#lib/data/CRUD.js';
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
 	import { dayIn, endOfDay, isPast, showDay, validDueDay } from '#lib/data/invitation.js';
+	import {
+		authorsNotice,
+		cancelledNotice,
+		changedMessages,
+		invitationNotice,
+		messagesReady,
+		offerNotice,
+		readWording,
+		removedNotice,
+		type EmailMessages,
+		type PaperNames
+	} from '#lib/data/paperMail.js';
 	import { newShare, shareOf, sharers } from '#lib/data/compensationShare.js';
 	import {
 		sortAssignees as sortAssigneesBy,
@@ -102,6 +117,8 @@
 		letters,
 		/** The venue's questions, for an author correcting it */
 		questions,
+		/** How the venue words its emails about this paper, for whoever sends them */
+		mail,
 		/** Whether its review is waiting for its authors to pay */
 		awaitingPayment,
 		/** The previous submission, if there is one */
@@ -647,6 +664,37 @@
 			? newAssignmentScholar.trim()
 			: undefined
 	);
+	/** What the emails about this paper take, and how the venue appears in them. */
+	const paperNames = $derived<PaperNames>({
+		paper: submission?.title ?? '',
+		venue: venue?.title ?? '',
+		origin: page.url.origin
+	});
+	const emailVenue = $derived({
+		title: venue?.short_title || venue?.title || '',
+		url: `${page.url.origin}/venue/${venuePath}`
+	});
+
+	/** The invitation about to be sent, if it was changed: for whoever is chosen, and nobody else. */
+	let inviteMessages = $state<EmailMessages>({});
+	const invitee = $derived(newAssignmentSearch.id ?? inviteAddress);
+	$effect(() => {
+		void invitee;
+		inviteMessages = {};
+	});
+
+	/** The row whose email is being shown before it is sent, and what sends it. */
+	let sending = $state<{
+		id: string;
+		what: 'cancel' | 'again' | 'reminder' | 'remove' | 'accept';
+	}>();
+	const send = (id: string, what: NonNullable<typeof sending>['what']) => {
+		sending = { id, what };
+	};
+	const doneSending = () => {
+		sending = undefined;
+	};
+
 	const validInviteeName = (name: string) => name.trim() !== '' && name.trim().length <= 200;
 
 	/** The mirrored record for whoever the field has just resolved to.
@@ -1106,11 +1154,10 @@
 									{:else}
 										<Button
 											small
-											strings={(l) => l.page.submission.button.removeDisowned}
+											strings={opens((l) => l.page.submission.button.removeDisowned)}
+											active={sending?.id !== person.id}
 											testid="remove-disowned"
-											action={async () => {
-												await handle(db().settleDisowned(person.id, true));
-											}}
+											action={() => send(person.id, 'remove')}
 										/>
 									{/if}
 									<Button
@@ -1122,6 +1169,17 @@
 										}}
 									/>
 								</span>
+								{#if sending?.id === person.id}
+									<SendEmail
+										notices={[authorsNotice('AuthorChangeApproved', paperNames)]}
+										{mail}
+										venue={emailVenue}
+										strings={(l) => l.page.submission.button.removeDisowned}
+										action={(messages) => handle(db().settleDisowned(person.id, true, messages))}
+										close={doneSending}
+										testid="remove-disowned"
+									/>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -1321,6 +1379,9 @@
 				refund={venue.desk_reject_refund}
 				returnable={completionBlockers.length === 0 && alreadyPaid.length === 0}
 				invited={invitations.filter((i) => i.status === 'invited').length}
+				{mail}
+				venue={emailVenue}
+				names={paperNames}
 			/>
 		{/if}
 		{#if letters.length > 0}
@@ -1448,6 +1509,9 @@
 					decides={handlesAuthors}
 					open={underReview}
 					nameOf={authorName}
+					{mail}
+					venue={emailVenue}
+					names={paperNames}
 				/>
 			{/if}
 		</div>
@@ -1470,6 +1534,9 @@
 					{isAuthor}
 					decides={handlesAuthors}
 					reports={venue.pdf_reports}
+					{mail}
+					venue={emailVenue}
+					names={paperNames}
 					authors={[...(authors ?? []), ...people].map(({ name }) => name ?? '')}
 				/>
 			{/if}
@@ -1723,12 +1790,30 @@
 						max={dayIn(365)}
 						testid="invite-due"
 					/>
+					{#if invitee !== undefined && validDueDay(newAssignmentDue)}
+						<EmailNotice
+							notices={[
+								invitationNotice(
+									'ReviewInvited',
+									paperNames,
+									newRole?.name ?? '',
+									newAssignmentSearch.id === undefined,
+									endOfDay(newAssignmentDue),
+									endOfDay(dayIn(venue.reply_days))
+								)
+							]}
+							{mail}
+							venue={emailVenue}
+							bind:messages={inviteMessages}
+						/>
+					{/if}
 					<Button
 						testid="invite-reviewer"
 						strings={(l) => l.page.submission.button.invite}
 						active={(newAssignmentSearch.id !== undefined ||
 							(inviteAddress !== undefined && validInviteeName(newAssignmentName))) &&
 							validDueDay(newAssignmentDue) &&
+							messagesReady(inviteMessages) &&
 							!awaitingPayment &&
 							!unchecked &&
 							!returned &&
@@ -1736,16 +1821,24 @@
 						action={async () => {
 							if (newRole === undefined) return;
 							const due = endOfDay(newAssignmentDue);
+							const messages = mail === null ? {} : changedMessages(mail, inviteMessages);
 							const inviting =
 								newAssignmentSearch.id !== undefined
-									? db().inviteToReview(submission.id, newRole.id, newAssignmentSearch.id, due)
+									? db().inviteToReview(
+											submission.id,
+											newRole.id,
+											newAssignmentSearch.id,
+											due,
+											messages
+										)
 									: inviteAddress !== undefined
 										? db().inviteByEmail(
 												submission.id,
 												newRole.id,
 												newAssignmentName,
 												inviteAddress,
-												due
+												due,
+												messages
 											)
 										: undefined;
 							if (inviting === undefined) return;
@@ -1754,6 +1847,7 @@
 							if (invited === false) return;
 							newAssignmentScholar = '';
 							newAssignmentName = '';
+							inviteMessages = {};
 							newAssignmentSearch.reset();
 						}}
 					/>
@@ -1966,8 +2060,9 @@
 											{#if invites(role)}
 												<Button
 													testid="remove-from-paper"
-													strings={(l) => l.page.submission.button.removeFromPaper}
-													action={() => handle(db().removeFromPaper(assignment.id))}
+													strings={opens((l) => l.page.submission.button.removeFromPaper)}
+													active={sending?.id !== assignment.id}
+													action={() => send(assignment.id, 'remove')}
 												/>
 											{:else}
 												<Button
@@ -2006,6 +2101,21 @@
 							{/if}
 						</td>
 					</tr>
+					{#if sending?.id === assignment.id && sending.what === 'remove'}
+						<tr>
+							<td colspan={canSeeBalances ? 6 : 5}>
+								<SendEmail
+									notices={[removedNotice(paperNames, role.name)]}
+									{mail}
+									venue={emailVenue}
+									strings={(l) => l.page.submission.button.removeFromPaper}
+									action={(messages) => handle(db().removeFromPaper(assignment.id, messages))}
+									close={doneSending}
+									testid="remove-from-paper"
+								/>
+							</td>
+						</tr>
+					{/if}
 				{:else}
 					{#if volunteered.length === 0 && invitees.length === 0 && (declined.length === 0 || !isApprover)}
 						<tr><td>{role.name}</td><td colspan="5">{EmptyLabel}</td></tr>
@@ -2016,6 +2126,7 @@
 				     whoever assigns the role is told of them. -->
 				{#each invitees as invitation (invitation.id)}
 					{@const state = invitation.status}
+					{@const reminder = readWording(invitation.reminder)}
 					<tr
 						data-testid="invitee"
 						data-status={state}
@@ -2062,8 +2173,45 @@
 													path={(l) => l.page.submission.cell.reminded}
 													inputs={{ date: showDay(invitation.reminded_at) }}
 												/>
+											</span>{:else if invitation.remind_at !== null}, <span data-testid="reminder">
+												{invitation.reminder_off
+													? locale().page.submission.cell.remindOff
+													: locale().page.submission.cell.remindOn.replace(
+															'{date}',
+															showDay(invitation.remind_at)
+														)}{#if !invitation.reminder_off && reminder !== null}{' '}({locale()
+														.page.submission.cell.reworded}){/if}
 											</span>{/if}
 									</em>
+									{#if invitation.reminded_at === null && invitation.remind_at !== null}
+										<Row>
+											{#if !invitation.reminder_off}
+												<Button
+													small
+													background={false}
+													testid="edit-reminder"
+													strings={(l) => l.page.submission.button.editReminder}
+													active={sending?.id !== invitation.id}
+													action={() => send(invitation.id, 'reminder')}
+												/>
+											{/if}
+											<Button
+												small
+												background={false}
+												testid="toggle-reminder"
+												strings={(l) =>
+													invitation.reminder_off
+														? l.page.submission.button.sendReminder
+														: l.page.submission.button.stopReminder}
+												active={sending?.id !== invitation.id}
+												action={async () => {
+													await handle(
+														db().setReminder(invitation.id, invitation.reminder_off, reminder)
+													);
+												}}
+											/>
+										</Row>
+									{/if}
 									{#if invitation.delivery === 'failed'}
 										<Status
 											good={false}
@@ -2098,24 +2246,73 @@
 									{#if invitation.email !== null}
 										<Button
 											testid="invite-again"
-											strings={(l) => l.page.submission.button.inviteAgain}
-											action={async () => {
-												await handle(
-													db().inviteAgain(invitation.id),
-													locale().page.submission.feedback.invitedAgain
-												);
-											}}
+											strings={opens((l) => l.page.submission.button.inviteAgain)}
+											active={sending?.id !== invitation.id}
+											action={() => send(invitation.id, 'again')}
 										/>
 									{/if}
 									<Button
 										testid="cancel-invitation"
-										strings={(l) => l.page.submission.button.cancelInvitation}
-										action={() => handle(db().cancelInvitation(invitation.id))}
+										strings={opens((l) => l.page.submission.button.cancelInvitation)}
+										active={sending?.id !== invitation.id}
+										action={() => send(invitation.id, 'cancel')}
 									/>
 								</Row>
 							{:else}{EmptyLabel}{/if}
 						</td>
 					</tr>
+					{#if sending?.id === invitation.id && state === 'invited'}
+						{@const { what } = sending}
+						{@const byEmail = invitation.email !== null}
+						<tr>
+							<td colspan={canSeeBalances ? 6 : 5}>
+								<SendEmail
+									notices={[
+										what === 'cancel'
+											? cancelledNotice(paperNames, role.name)
+											: invitationNotice(
+													what === 'reminder' ? 'ReviewReminder' : 'ReviewInvited',
+													paperNames,
+													role.name,
+													byEmail,
+													invitation.due_at,
+													invitation.reply_by
+												)
+									]}
+									{mail}
+									venue={emailVenue}
+									strings={(l) =>
+										l.page.submission.button[
+											what === 'cancel'
+												? 'cancelInvitation'
+												: what === 'reminder'
+													? 'saveReminder'
+													: 'inviteAgain'
+										]}
+									start={what === 'reminder' && reminder !== null
+										? { ReviewReminder: reminder }
+										: {}}
+									action={(messages) =>
+										what === 'cancel'
+											? handle(db().cancelInvitation(invitation.id, messages))
+											: what === 'reminder'
+												? handle(
+														db().setReminder(invitation.id, true, messages.ReviewReminder ?? null)
+													)
+												: handle(
+														db().inviteAgain(invitation.id, messages),
+														locale().page.submission.feedback.invitedAgain
+													)}
+									close={doneSending}
+									testid={what === 'cancel'
+										? 'cancel-invitation'
+										: what === 'reminder'
+											? 'save-reminder'
+											: 'invite-again'}
+								/>
+							</td>
+						</tr>
+					{/if}
 					{#if invitation.note}
 						<tr class="declined-reason-row" data-testid="invitee-note">
 							<td></td>
@@ -2178,15 +2375,19 @@
 									{:else if assignment.offer}
 										<Button
 											testid="accept-offer"
-											strings={submission.hosted
-												? overCap
-													? (l) => l.page.submission.button.acceptOfferOverCap
-													: (l) => l.page.submission.button.acceptOffer
+											strings={invites(role)
+												? opens((l) =>
+														overCap
+															? l.page.submission.button.acceptOfferOverCap
+															: l.page.submission.button.acceptOffer
+													)
 												: overCap
 													? (l) => l.page.submission.button.approveAnyway
 													: (l) => l.page.submission.button.approveOffer}
+											active={sending?.id !== assignment.id}
 											action={() => {
 												if (!scholar) return null;
+												if (invites(role)) return send(assignment.id, 'accept');
 												return handle(db().approveAssignment(assignment, true, role, scholar.id));
 											}}
 										/>
@@ -2203,6 +2404,22 @@
 								{/if}
 							</td>
 						</tr>
+						{#if sending?.id === assignment.id && sending.what === 'accept'}
+							<tr>
+								<td colspan={canSeeBalances ? 6 : 5}>
+									<SendEmail
+										notices={[offerNotice(paperNames, role.name)]}
+										{mail}
+										venue={emailVenue}
+										strings={(l) =>
+											l.page.submission.button[overCap ? 'acceptOfferOverCap' : 'acceptOffer']}
+										action={(messages) => handle(db().acceptOffer(assignment.id, messages))}
+										close={doneSending}
+										testid="accept-offer"
+									/>
+								</td>
+							</tr>
+						{/if}
 						{#if decliningID === assignment.id}
 							<tr>
 								<td colspan={canSeeBalances ? 6 : 5}>
@@ -2312,12 +2529,14 @@
 									{:else}
 										<Button
 											testid="approve-declined-offer"
-											strings={(l) =>
-												submission.hosted
-													? l.page.submission.button.acceptDeclined
-													: l.page.submission.button.approveDeclined}
+											strings={invites(role)
+												? opens((l) => l.page.submission.button.acceptDeclined)
+												: (l) => l.page.submission.button.approveDeclined}
+											active={sending?.id !== assignment.id}
 											action={() =>
-												handle(db().approveAssignment(assignment, true, role, scholar.id))}
+												invites(role)
+													? send(assignment.id, 'accept')
+													: handle(db().approveAssignment(assignment, true, role, scholar.id))}
 										/>
 									{/if}
 								</Row>
@@ -2326,6 +2545,21 @@
 								{/if}
 							</td>
 						</tr>
+						{#if sending?.id === assignment.id && sending.what === 'accept'}
+							<tr>
+								<td colspan={canSeeBalances ? 6 : 5}>
+									<SendEmail
+										notices={[offerNotice(paperNames, role.name)]}
+										{mail}
+										venue={emailVenue}
+										strings={(l) => l.page.submission.button.acceptDeclined}
+										action={(messages) => handle(db().acceptOffer(assignment.id, messages))}
+										close={doneSending}
+										testid="approve-declined-offer"
+									/>
+								</td>
+							</tr>
+						{/if}
 						<!-- The reason gets a row of its own, spanning the table, so a long
 						     explanation doesn't widen the Scholar column and reflow every row. -->
 						<tr class="declined-reason-row" data-testid="declined-offer-reason">
