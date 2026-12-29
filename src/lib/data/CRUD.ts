@@ -57,6 +57,8 @@ import {
 	type PaperFile,
 	type PaperFilesStatus,
 	type DeskRejectRefund,
+	type AttentionRow,
+	type ExtensionRequest,
 	type PaperInvitation,
 	type PendingInvitation,
 	type ReviewInvitationID,
@@ -909,6 +911,8 @@ export default abstract class CRUD {
 	abstract editRoleMaxOffers(id: RoleID, max: number | null): Promise<Result>;
 	/** How many days someone in this role usually has to review a paper reviewed here. */
 	abstract editRoleDueDays(id: RoleID, days: number): Promise<Result>;
+	/** How many people a paper reviewed here needs in this role, below which its editors are told. */
+	abstract editRolePeopleNeeded(id: RoleID, people: number): Promise<Result>;
 	/** Who may see this role's volunteers. Inert while the role is invite-only or at
 	 * priority 0 — see the volunteers SELECT policy for why those are exempt. */
 	abstract editRoleVolunteerVisibility(
@@ -1616,6 +1620,29 @@ export default abstract class CRUD {
 	/** Say that the viewer, whose offer to review was approved, has no conflict with the paper, which
 	 * opens its files to them, or that they have one, which takes them off it. */
 	abstract confirmAssignment(submission: SubmissionID, conflicted: boolean): Promise<Result>;
+	/** Ask whoever assigned the viewer to a paper for a later due date. Asking again before they
+	 * answer changes what is asked for. */
+	abstract requestExtension(assignment: AssignmentID, due: string, reason: string): Promise<Result>;
+	/** Change when someone's work on a paper is due, which also agrees to any request for more time. */
+	abstract setDueDate(
+		assignment: AssignmentID,
+		due: string,
+		messages?: EmailMessages
+	): Promise<Result>;
+	/** Leave the due date as it is. */
+	abstract declineExtension(
+		request: ExtensionRequest['id'],
+		messages?: EmailMessages
+	): Promise<Result>;
+	/** Requests for more time on a paper: the viewer's own, or those they can answer. */
+	abstract getPaperExtensions(
+		submission: SubmissionID
+	): Promise<ReadResult<ExtensionRequest[] | null>>;
+	/** What papers reviewed here need from the viewer: at this venue, or, given null, on every paper
+	 * they hold a seat on that would be a task for them. */
+	abstract getPapersNeedingAttention(
+		venue: VenueID | null
+	): Promise<ReadResult<AttentionRow[] | null>>;
 	/** Take someone off a paper reviewed here. */
 	abstract removeFromPaper(assignment: AssignmentID, messages?: EmailMessages): Promise<Result>;
 	/** Assign someone who offered to review a paper reviewed here, or had been declined. */

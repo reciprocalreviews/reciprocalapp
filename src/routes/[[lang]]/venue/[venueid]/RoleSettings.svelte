@@ -119,6 +119,16 @@
 			change={(value) => handle(db().editRoleDueDays(role.id, value))}
 			testid="role-due-days-{role.name}"
 		/>
+		<Slider
+			min={0}
+			max={10}
+			value={role.people_needed}
+			step={1}
+			strings={(l) => l.view.roles.slider.peopleNeeded}
+			immediately={false}
+			change={(value) => handle(db().editRolePeopleNeeded(role.id, value))}
+			testid="role-people-needed-{role.name}"
+		/>
 	{/if}
 
 	{#if role.takes_offers}

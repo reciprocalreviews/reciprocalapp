@@ -41,7 +41,9 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: viewerConflicts },
 		// Who has been asked to review a paper reviewed here. The database answers only whoever
 		// assigns them.
-		{ data: foundInvitations }
+		{ data: foundInvitations },
+		// Requests for more time, likewise, and the viewer's own.
+		{ data: foundExtensions }
 	] = await Promise.all([
 		db.getSubmission(submissionid),
 		db.getSubmissionAssignments(submissionid),
@@ -54,7 +56,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		db.getVenuePreferenceLevels(venueid),
 		db.getVenueDeclineReasons(venueid),
 		scholar === null ? { data: [] } : db.getScholarConflicts(scholar.id),
-		scholar === null ? { data: [] } : db.getPaperInvitations(submissionid)
+		scholar === null ? { data: [] } : db.getPaperInvitations(submissionid),
+		scholar === null ? { data: [] } : db.getPaperExtensions(submissionid)
 	]);
 
 	// A submission the viewer can't see, or that isn't there, leaves nothing to show, so
@@ -67,6 +70,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 	const unmatched = submission === null ? [] : foundUnmatched;
 	const roles = venue === null ? null : venueRoles;
 	const invitations = submission === null ? [] : (foundInvitations ?? []);
+	const extensions = submission === null ? [] : (foundExtensions ?? []);
 
 	const submissionHasEditor =
 		submissionEditors === null || submission === null
@@ -204,6 +208,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		transactions,
 		assignments,
 		invitations,
+		extensions,
 		submissionHasEditor,
 		volunteers,
 		roles,

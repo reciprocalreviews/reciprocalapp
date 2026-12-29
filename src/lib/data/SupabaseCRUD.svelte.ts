@@ -46,6 +46,8 @@ import type {
 	PaperFile,
 	PaperFilesStatus,
 	DeskRejectRefund,
+	AttentionRow,
+	ExtensionRequest,
 	PaperInvitation,
 	PendingInvitation,
 	ReviewInvitationID,
@@ -399,7 +401,8 @@ const INVITATION_ERRORS: Record<string, keyof Locale['error']> = {
 	RR080: 'CannotEmailLinks',
 	RR081: 'InviteeIncomplete',
 	RR082: 'TooManyInvitees',
-	RR084: 'ReminderGone'
+	RR084: 'ReminderGone',
+	RR085: 'DueDateNotLater'
 };
 
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
@@ -2864,6 +2867,10 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editRoleDueDays(id: RoleID, days: number): Promise<Result> {
 		return this.updateRole(id, { due_days: days }, 'EditRoleDueDays');
+	}
+
+	async editRolePeopleNeeded(id: RoleID, people: number): Promise<Result> {
+		return this.updateRole(id, { people_needed: people }, 'EditRolePeopleNeeded');
 	}
 
 	async editRoleVolunteerVisibility(id: RoleID, visibility: VolunteerVisibility): Promise<Result> {
@@ -5941,6 +5948,57 @@ export default class SupabaseCRUD extends CRUD {
 		return {
 			data: { wordings: wordings.data ?? [], replyTo: replyTo.data?.split(', ') ?? [] }
 		};
+	}
+
+	async requestExtension(assignment: AssignmentID, due: string, reason: string): Promise<Result> {
+		const { error } = await this.client.rpc('request_extension', {
+			_assignment: assignment,
+			_due_at: due,
+			_reason: reason
+		});
+		return error ? rpcError(this, error, 'RequestExtension', INVITATION_ERRORS) : {};
+	}
+
+	async setDueDate(
+		assignment: AssignmentID,
+		due: string,
+		messages?: EmailMessages
+	): Promise<Result> {
+		const { error } = await this.client.rpc('set_due_date', {
+			_assignment: assignment,
+			_due_at: due,
+			_messages: messages
+		});
+		return error ? rpcError(this, error, 'SetDueDate', INVITATION_ERRORS) : {};
+	}
+
+	async declineExtension(
+		request: ExtensionRequest['id'],
+		messages?: EmailMessages
+	): Promise<Result> {
+		const { error } = await this.client.rpc('decline_extension', {
+			_request: request,
+			_messages: messages
+		});
+		return error ? rpcError(this, error, 'SetDueDate', INVITATION_ERRORS) : {};
+	}
+
+	async getPaperExtensions(
+		submission: SubmissionID
+	): Promise<ReadResult<ExtensionRequest[] | null>> {
+		return this.rows(
+			'LoadExtensions',
+			this.client.rpc('paper_extensions', { _submission: submission })
+		);
+	}
+
+	async getPapersNeedingAttention(
+		venue: VenueID | null
+	): Promise<ReadResult<AttentionRow[] | null>> {
+		return this.rows(
+			'LoadAttention',
+			this.client.rpc('papers_needing_attention', { _venue: venue ?? undefined })
+		);
 	}
 
 	async removeFromPaper(assignment: AssignmentID, messages?: EmailMessages): Promise<Result> {

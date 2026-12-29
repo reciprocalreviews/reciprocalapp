@@ -36,6 +36,7 @@
 	import { eligibleEditors, presetEditor } from '#lib/data/chooseEditor.js';
 	import isRoleApprover from '#lib/data/isRoleApprover.js';
 	import venueApprover from '#lib/data/isVenueApprover.js';
+	import { describeNeed, needsByPaper } from '#lib/data/attention.js';
 	import { submissionsView } from '#lib/data/sortSubmissions.js';
 	import { pastedSearch, readSearch } from '#lib/data/searchQuery.js';
 	import {
@@ -88,7 +89,9 @@
 		/** Names of scholars referenced as authors or assigned reviewers, for the filter */
 		scholars,
 		/** How many assignments from imports this viewer could match */
-		unmatchedCount
+		unmatchedCount,
+		/** What papers reviewed here need, that this viewer can act on */
+		attention
 	} = $derived(data);
 
 	/** A payment-free venue has no currency, so its submissions have nothing to
@@ -254,6 +257,9 @@
 	/** Narrow the list to submissions nobody is editing yet — the editorial round's
 	 * first question, and the one the list could not answer before. */
 	let needsEditorOnly = $state(false);
+	/** Narrow it to papers that need something. */
+	let attentionOnly = $state(false);
+	const needs = $derived(needsByPaper(attention));
 
 	/** Active or done submissions. The mode lives in the URL, so the load fetches only
 	 * that state and the choice survives a reload or a shared link; this follows it,
@@ -323,6 +329,7 @@
 			filter: reading.kind === 'text' ? filter : '',
 			// Done submissions never need an editor, so the filter only applies to active ones.
 			needsEditorOnly: needsEditorOnly && !done,
+			attentionOnly: attentionOnly && needs.size > 0 ? new Set(needs.keys()) : null,
 			idList: reading.kind === 'ids' ? new Set(reading.ids) : null,
 			idListMode: exceptList ? 'except' : 'only',
 			statusOnly: exceptList ? (done ? 'done' : 'reviewing') : null,
@@ -1001,6 +1008,14 @@
 					label={(l) => l.page.submissions.checkbox.needsEditor.replace('{role}', editorRoleName)}
 					bind:on={needsEditorOnly}
 				/>
+				{#if needs.size > 0}
+					<Checkbox
+						testid="submissions-attention-filter"
+						label={(l) =>
+							l.page.submissions.checkbox.attention.replace('{count}', String(needs.size))}
+						bind:on={attentionOnly}
+					/>
+				{/if}
 			{/if}
 		</div>
 
@@ -1401,6 +1416,16 @@
 										{:else if submission.stage === 'returned'}
 											<Status neutral label={(l) => l.page.submissions.status.returned} />
 										{/if}
+										{#each needs.get(submission.id) ?? [] as need (need.need + need.role)}
+											<!-- What its stage says already is said above. -->
+											{#if need.role !== null}
+												<Status
+													good={false}
+													testid="need-{need.need}"
+													label={(l) => describeNeed(need, l)}
+												/>
+											{/if}
+										{/each}
 										<!-- Nobody holds the editor role on this one, so no assignment on it can
 										     be approved and it cannot be marked done. Shown next to the status
 										     because it is a fact about the submission's progress, not about the

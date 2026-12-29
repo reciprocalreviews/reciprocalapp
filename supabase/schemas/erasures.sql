@@ -192,6 +192,10 @@ begin
 	update public.review_invitations set reminder_writer = null where reminder_writer = _scholar;
 	delete from public.email_authors where scholar = _scholar;
 
+	-- Why they asked for more time.
+	update public.extension_requests e set reason = '' from public.assignments a
+	where a.id = e.assignment and a.scholar = _scholar;
+
 	-- Requests to change a paper's authors keep the list before and after: their entry in each goes,
 	-- and so does the reason they wrote for any of their own.
 	update public.author_change_requests r
@@ -444,6 +448,8 @@ begin
 		'review_invitations', (select coalesce(jsonb_agg(to_jsonb(i) - 'inviter' - 'reminder' - 'reminder_writer' - 'reminder_off'), '[]'::jsonb)
 			from public.review_invitations i where i.scholar = _target or i.email = lower(_target_email)),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
+		'extension_requests', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)
+			from public.extension_requests e join public.assignments a on a.id = e.assignment where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.
 		'offer_expertise', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)
 			from public.offer_expertise e join public.assignments a on a.id = e.assignment where a.scholar = _target),

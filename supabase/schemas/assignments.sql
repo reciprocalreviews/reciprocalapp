@@ -853,6 +853,8 @@ execute on function public.venue_submission_editors (uuid) to authenticated;
 --                     can never disagree about whether a paper can be closed.
 --    Anything between the two -- reviewers seated and working -- is waiting on the reviewers,
 --    not on the editor, and drops off.
+--    A paper reviewed here is never 'unstaffed': public.papers_needing_attention says what one
+--    needs. One that was withdrawn or rejected is 'ready', since all that is left is closing it.
 --
 -- SECURITY DEFINER is load-bearing here rather than habitual, and for the same reason as
 -- submission_has_editor above: whether a submission is waiting on its editor is an aggregate
@@ -892,6 +894,7 @@ set
 		m.priority,
 		case
 			when m.priority > 0 then 'assigned'
+			when s.stage in ('withdrawn', 'rejected') then 'ready'
 			when not exists (
 				select 1
 				from public.assignments o
@@ -914,6 +917,12 @@ set
 					and not o.completed
 					and orr.priority > 0
 			)
+			and (not s.hosted or s.stage in ('withdrawn', 'rejected') or exists (
+				select 1
+				from public.assignments o
+				join public.roles orr on orr.id = o.role
+				where o.submission = m.submission and o.approved and orr.priority > 0
+			))
 		)
 	order by s.created_at desc, m.assignment;
 $$;
@@ -1916,7 +1925,9 @@ execute on function public.decline_offer (uuid, text, uuid) to authenticated;
 -- way, which any approver may approve and pay in one step (complete_assignment) or
 -- decline with a reason (decline_offer). Filing one requires being an accepted volunteer
 -- in the role -- active or not, since this is past work -- and not an author of the
--- submission. A claim cannot be filed in a priority-0 role: an editor seat carries
+-- submission. On a paper reviewed here only someone assigned in the role can ask, and anyone
+-- else is told there is no such submission, so guessing IDs can't show that one exists.
+-- A claim cannot be filed in a priority-0 role: an editor seat carries
 -- authority over the submission, and editors are paid by marking it done.
 --
 -- Returns the submission and who to tell: the scholar seated in the role's approving
@@ -1950,7 +1961,11 @@ begin
 
 	select s.id into _submission
 	from public.submissions s
-	where s.venue = _venue and s.externalid = btrim(coalesce(_externalid, ''));
+	where s.venue = _venue and s.externalid = btrim(coalesce(_externalid, ''))
+		and (not s.hosted or exists (
+			select 1 from public.assignments a
+			where a.submission = s.id and a.role = _role and a.scholar = _caller and a.approved
+		));
 	if _submission is null then
 		raise exception 'No submission with that manuscript ID at this venue'
 			using errcode = 'RR020';

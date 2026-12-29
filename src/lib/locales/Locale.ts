@@ -938,6 +938,8 @@ export type LocaleText = {
 			checkbox: {
 				/** Narrows the list to submissions with no editor. */
 				needsEditor: string;
+				/** Narrows it to papers reviewed here that need something. Takes `{count}`. */
+				attention: string;
 			};
 			/** The list shows one state at a time: submissions still being reviewed
 			 * (the default), or done ones. */
@@ -1339,6 +1341,8 @@ export type LocaleText = {
 				compensationOnly: string;
 				/** Takes `{date}`. */
 				dueBy: string;
+				/** After whether someone's request for more time was answered. Takes `{date}`. */
+				askedUntil: string;
 				answerBy: string;
 				/** Takes `{date}`. After `answerBy`. */
 				reminded: string;
@@ -1549,6 +1553,8 @@ export type LocaleText = {
 				completionInsufficient: string;
 				/** Shown when the caller isn't an approved priority-0 editor. */
 				completionNotEditor: string;
+				/** After asking for more time. */
+				askedForTime: string;
 				/** Shown after a successful completion before notifications. */
 				completionSucceeded: string;
 				/** Nobody holds the venue's editor role on this submission yet, so nothing on it
@@ -1654,6 +1660,13 @@ export type LocaleText = {
 				/** To someone invited to review by address. */
 				inviteAgain: ButtonText;
 				editReminder: ButtonText;
+				/** Someone asks for more time to finish a review, or changes what they asked for. */
+				askForTime: ButtonText;
+				changeAskForTime: ButtonText;
+				sendAskForTime: ButtonText;
+				/** An editor's answers, and what changes a date nobody asked about. */
+				changeDue: ConfirmButtonText;
+				declineExtension: ConfirmButtonText;
 				saveReminder: ButtonText;
 				stopReminder: ButtonText;
 				sendReminder: ButtonText;
@@ -1703,6 +1716,8 @@ export type LocaleText = {
 				newAssignment: TextFieldText & { invalid: string };
 				/** Of someone invited to review by address. */
 				inviteeName: TextFieldText & { invalid: string };
+				newDue: TextFieldText & { invalid: string };
+				extensionReason: TextFieldText & { invalid: string };
 				due: TextFieldText & { invalid: string };
 				declineReason: TextFieldText & { invalid: string };
 				note: TextFieldText;
@@ -1729,6 +1744,9 @@ export type LocaleText = {
 				unconfirmed: string;
 				/** Assigned, and the due date has passed. */
 				pastDue: string;
+				/** Assigned, and waiting to hear about, or refused, more time. */
+				askedForTime: string;
+				timeDeclined: string;
 				/** Invited, and the date to answer by has passed. They still can. */
 				noAnswer: string;
 				/** Our email to someone without an account failed. */
@@ -3643,6 +3661,8 @@ export type LocaleText = {
 				/** The most submissions each volunteer may volunteer for in the role. */
 				maxOffers: SliderText;
 				dueDays: SliderText;
+				/** Fewer than this many people in the role flags a paper. */
+				peopleNeeded: SliderText;
 			};
 			options: {
 				approver: OptionsText;
@@ -3696,6 +3716,15 @@ export type LocaleText = {
 				loadNote: string;
 			};
 		};
+		/** What a paper reviewed here needs. Those about a role take `{role}` and `{count}`. */
+		attention: {
+			check: string;
+			returned: string;
+			more_time: string;
+			unanswered: string;
+			past_due: string;
+			too_few: string;
+		};
 		tasks: {
 			button: {
 				accept: ButtonText;
@@ -3713,6 +3742,8 @@ export type LocaleText = {
 					invitation: string;
 					/** Followed by a link to it. */
 					reviewInvitation: string;
+					/** Followed by a paper and what it needs, from `view.attention`. */
+					attention: string;
 					transaction: string;
 					pendingAssignment: string;
 					/** Completed work whose compensation awaits this approver. */
@@ -4037,6 +4068,13 @@ export type LocaleText = {
 		/** RR050: a co-author saved corrections since this page read them. */
 		CorrectionsChanged: string;
 		EditRoleDueDays: string;
+		EditRolePeopleNeeded: string;
+		RequestExtension: string;
+		SetDueDate: string;
+		LoadExtensions: string;
+		LoadAttention: string;
+		/** RR085 */
+		DueDateNotLater: string;
 		LoadInvitations: string;
 		InviteToReview: string;
 		CancelInvitation: string;

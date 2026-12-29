@@ -21,6 +21,7 @@ function role(id: string, priority: number, approver: string | null = null): Rol
 		desired_assignments: 1,
 		max_offers: null,
 		due_days: 28,
+		people_needed: 1,
 		volunteer_visibility: 'all'
 	};
 }

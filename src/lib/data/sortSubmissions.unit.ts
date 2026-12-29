@@ -31,6 +31,7 @@ function view(over: Partial<SubmissionsViewContext> = {}) {
 		transactions: [],
 		filter: '',
 		needsEditorOnly: false,
+		attentionOnly: null,
 		idList: null,
 		idListMode: 'only',
 		statusOnly: null,
@@ -416,6 +417,12 @@ describe('needsEditor', () => {
 				)
 			)
 		).toEqual(['s1']);
+	});
+
+	test('the attention filter keeps only the papers it is given', () => {
+		const rows = [sub({ id: 's1' }), sub({ id: 's2' })];
+		expect(ids(view({ attentionOnly: new Set(['s2']) }).sortedAndFiltered(rows))).toEqual(['s2']);
+		expect(ids(view({ attentionOnly: new Set() }).sortedAndFiltered(rows))).toEqual([]);
 	});
 });
 

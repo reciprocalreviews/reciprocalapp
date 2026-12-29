@@ -15,6 +15,7 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Checkbox from '#lib/components/Checkbox.svelte';
+	import AskForTime from '#lib/components/AskForTime.svelte';
 	import DateField from '#lib/components/DateField.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
 	import EmailNotice from '#lib/components/EmailNotice.svelte';
@@ -64,10 +65,11 @@
 	import canViewSubmission from '#lib/data/canViewSubmission.js';
 	import { getDB, NullUUID, type SubmissionPerson } from '#lib/data/CRUD.js';
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
-	import { dayIn, endOfDay, isPast, showDay, validDueDay } from '#lib/data/invitation.js';
+	import { dayIn, dayOf, endOfDay, isPast, showDay, validDueDay } from '#lib/data/invitation.js';
 	import {
 		authorsNotice,
 		cancelledNotice,
+		dueNotice,
 		changedMessages,
 		invitationNotice,
 		messagesReady,
@@ -133,6 +135,8 @@
 		assignments,
 		/** People asked to review a paper reviewed here who haven't accepted, for whoever assigns them */
 		invitations,
+		/** Requests for more time on it: the viewer's own, or those they can answer */
+		extensions,
 		/** Whether anyone holds the venue's editor role on this submission */
 		submissionHasEditor,
 		/** All balances of scholars */
@@ -686,8 +690,10 @@
 	/** The row whose email is being shown before it is sent, and what sends it. */
 	let sending = $state<{
 		id: string;
-		what: 'cancel' | 'again' | 'reminder' | 'remove' | 'accept';
+		what: 'cancel' | 'again' | 'reminder' | 'remove' | 'accept' | 'due' | 'decline' | 'ask';
 	}>();
+	/** The day being chosen while changing when someone's work is due. */
+	let changedDue = $state('');
 	const send = (id: string, what: NonNullable<typeof sending>['what']) => {
 		sending = { id, what };
 	};
@@ -1975,6 +1981,9 @@
 				{#each assigned as assignment}
 					{@const volunteer = getVolunteer(role.id, assignment.scholar)}
 					{@const overCap = atCap(loadOf(assignment.scholar, role.id))}
+					{@const request = extensions.find((e) => e.assignment === assignment.id)}
+					{@const hasDueDate =
+						assignment.approved && !assignment.completed && invites(role) && !done}
 					<tr>
 						<td>{role.name}</td>
 						<td class={!assignment.approved ? 'unapproved' : undefined}>
@@ -2033,6 +2042,27 @@
 											/>
 										</em>
 									{/if}
+									{#if request !== undefined}
+										<div data-testid="extension-request">
+											<Status
+												good={false}
+												neutral={request.status === 'declined'}
+												label={(l) =>
+													request.status === 'open'
+														? l.page.submission.status.askedForTime
+														: l.page.submission.status.timeDeclined}
+											/>
+											<em>
+												<Text
+													path={(l) => l.page.submission.cell.askedUntil}
+													inputs={{ date: showDay(request.due_at) }}
+												/>
+											</em>
+											{#if request.reason !== ''}
+												<blockquote class="decline-reason">{request.reason}</blockquote>
+											{/if}
+										</div>
+									{/if}
 									<!-- The notice that they asked to be paid links here, so the row says so. Only
 									     to those it concerns: whoever can answer it, and whoever asked. -->
 									{#if assignment.compensation_requested_at !== null && (isApprover || assignment.scholar === scholar.id)}
@@ -2057,6 +2087,28 @@
 								{#if isApprover}
 									{#if !assignment.completed}
 										{#if assignment.approved}
+											{#if hasDueDate}
+												{#if request?.status === 'open'}
+													<Button
+														testid="decline-extension"
+														strings={opens((l) => l.page.submission.button.declineExtension)}
+														active={sending?.id !== assignment.id}
+														action={() => send(assignment.id, 'decline')}
+													/>
+												{/if}
+												<Button
+													testid="change-due"
+													strings={opens((l) => l.page.submission.button.changeDue)}
+													active={sending?.id !== assignment.id}
+													action={() => {
+														// What they asked for, or what it is now, unless that has gone by.
+														const from =
+															request?.status === 'open' ? request.due_at : assignment.due_at;
+														changedDue = from === null || isPast(from) ? dayIn(7) : dayOf(from);
+														send(assignment.id, 'due');
+													}}
+												/>
+											{/if}
 											{#if invites(role)}
 												<Button
 													testid="remove-from-paper"
@@ -2092,6 +2144,16 @@
 											/>
 										{/if}
 									{/if}
+								{:else if assignment.scholar === scholar.id && hasDueDate && assignment.due_at !== null}
+									<Button
+										testid="ask-for-time"
+										strings={(l) =>
+											request?.status === 'open'
+												? l.page.submission.button.changeAskForTime
+												: l.page.submission.button.askForTime}
+										active={sending?.id !== assignment.id}
+										action={() => send(assignment.id, 'ask')}
+									/>
 								{:else}
 									{EmptyLabel}
 								{/if}
@@ -2101,6 +2163,65 @@
 							{/if}
 						</td>
 					</tr>
+					{#if sending?.id === assignment.id && sending.what === 'ask' && assignment.due_at !== null}
+						<tr>
+							<td colspan={canSeeBalances ? 6 : 5}>
+								<AskForTime
+									due={assignment.due_at}
+									request={request?.status === 'open' ? request : undefined}
+									ask={(due, reason) =>
+										handle(
+											db().requestExtension(assignment.id, due, reason),
+											locale().page.submission.feedback.askedForTime
+										)}
+									close={doneSending}
+								/>
+							</td>
+						</tr>
+					{:else if sending?.id === assignment.id && sending.what === 'due' && hasDueDate}
+						<tr>
+							<td colspan={canSeeBalances ? 6 : 5}>
+								<SendEmail
+									notices={validDueDay(changedDue)
+										? [dueNotice('DueDateChanged', paperNames, role.name, endOfDay(changedDue))]
+										: []}
+									{mail}
+									venue={emailVenue}
+									strings={(l) => l.page.submission.button.changeDue}
+									ready={validDueDay(changedDue)}
+									action={(messages) =>
+										handle(db().setDueDate(assignment.id, endOfDay(changedDue), messages))}
+									close={doneSending}
+									testid="change-due"
+								>
+									<DateField
+										bind:day={changedDue}
+										strings={(l) => l.page.submission.field.newDue}
+										valid={validDueDay}
+										min={dayIn(1)}
+										max={dayIn(365)}
+										testid="change-due-day"
+									/>
+								</SendEmail>
+							</td>
+						</tr>
+					{:else if sending?.id === assignment.id && sending.what === 'decline' && request?.status === 'open' && assignment.due_at !== null}
+						<tr>
+							<td colspan={canSeeBalances ? 6 : 5}>
+								<SendEmail
+									notices={[
+										dueNotice('ExtensionDeclined', paperNames, role.name, assignment.due_at)
+									]}
+									{mail}
+									venue={emailVenue}
+									strings={(l) => l.page.submission.button.declineExtension}
+									action={(messages) => handle(db().declineExtension(request.id, messages))}
+									close={doneSending}
+									testid="decline-extension"
+								/>
+							</td>
+						</tr>
+					{/if}
 					{#if sending?.id === assignment.id && sending.what === 'remove'}
 						<tr>
 							<td colspan={canSeeBalances ? 6 : 5}>
@@ -2672,7 +2793,7 @@
 	}
 
 	.decline-reason {
-		margin: 0;
+		margin: calc(var(--spacing) / 2) 0 0;
 		padding-inline-start: var(--spacing);
 		border-inline-start: 3px solid var(--inactive-color);
 		font-size: var(--small-font-size);

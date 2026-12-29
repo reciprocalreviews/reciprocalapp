@@ -19,6 +19,11 @@ export function endOfDay(day: string): string {
 	return `${day}T23:59:59.000Z`;
 }
 
+/** The day a due date falls on. */
+export function dayOf(date: string): string {
+	return new Date(date).toISOString().slice(0, 10);
+}
+
 /** Whether something can be due on this day: from tomorrow to a year away. */
 export function validDueDay(day: string, now: Date = new Date()): boolean {
 	return /^\d{4}-\d{2}-\d{2}$/.test(day) && day > dayIn(0, now) && day <= dayIn(365, now);

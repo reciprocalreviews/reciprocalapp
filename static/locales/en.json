@@ -1061,7 +1061,8 @@
 				}
 			},
 			"checkbox": {
-				"needsEditor": "Only show submissions with no {role} yet"
+				"needsEditor": "Only show submissions with no {role} yet",
+				"attention": "Only show submissions that need something ({count})"
 			},
 			"mode": {
 				"active": "Active",
@@ -1552,7 +1553,8 @@
 				"authorChange": "**An author asked to change who wrote this paper.** The request is under the list of authors.",
 				"rejected": "**The editors rejected this paper without review.**",
 				"rejectedToClose": "**This paper was rejected without review,** but the venue didn't have enough tokens to pay its editor. Once it does, mark it done.",
-				"invited": "Invited."
+				"invited": "Invited.",
+				"askedForTime": "The editors were asked for more time. The due date stays the same until they answer."
 			},
 			"button": {
 				"payMissedWork": {
@@ -1730,6 +1732,28 @@
 					"tip": "Change what this reminder says",
 					"label": "Edit reminder"
 				},
+				"askForTime": {
+					"tip": "Ask the editors for a later due date",
+					"label": "Ask for more time"
+				},
+				"changeAskForTime": {
+					"tip": "Change the date you asked for, or why",
+					"label": "Change request"
+				},
+				"sendAskForTime": {
+					"tip": "Send this request to the editors",
+					"label": "Ask"
+				},
+				"changeDue": {
+					"tip": "Change when this person's work is due, and tell them",
+					"label": "Change due date",
+					"warn": "When should their work be due?"
+				},
+				"declineExtension": {
+					"tip": "Leave the due date as it is, and tell them",
+					"label": "Decline request",
+					"warn": "Leave the due date as it is?"
+				},
 				"saveReminder": {
 					"tip": "Remind them with this message",
 					"label": "Save reminder"
@@ -1778,6 +1802,16 @@
 					"label": "their name",
 					"placeholder": "e.g., Ada Lovelace",
 					"invalid": "Add a name of at most 200 characters."
+				},
+				"newDue": {
+					"label": "new due date",
+					"placeholder": "",
+					"invalid": "Choose a later day within the next year."
+				},
+				"extensionReason": {
+					"label": "why (optional)",
+					"placeholder": "Anything that helps the editors decide",
+					"invalid": "Keep this under 1,000 characters."
 				}
 			},
 			"status": {
@@ -1802,6 +1836,8 @@
 				"conflicted": "Has a conflict",
 				"unconfirmed": "Hasn't confirmed",
 				"pastDue": "Past due",
+				"askedForTime": "Asked for more time",
+				"timeDeclined": "More time declined",
 				"noAnswer": "No answer yet",
 				"undelivered": "Email not delivered"
 			},
@@ -1992,6 +2028,7 @@
 				"notInvited": "not invited yet",
 				"disowned": "says they didn't write this",
 				"dueBy": "due {date}",
+				"askedUntil": "until {date}",
 				"answerBy": "asked to answer by {date}",
 				"reminded": "reminded {date}",
 				"invitedAs": "invited as {name}",
@@ -3770,6 +3807,9 @@
 				},
 				"dueDays": {
 					"label": "days to finish a paper reviewed here"
+				},
+				"peopleNeeded": {
+					"label": "people each paper reviewed here needs in this role. Editors are told when a paper has fewer."
 				}
 			},
 			"options": {
@@ -3844,7 +3884,8 @@
 					"outgoingTransaction": "Pending approval",
 					"exchange": "Exchange rate",
 					"merger": "Currency merger",
-					"reviewInvitation": "Invitation to review"
+					"reviewInvitation": "Invitation to review",
+					"attention": "Paper to look after"
 				},
 				"editor": {
 					"unstaffed": "needs reviewers",
@@ -4125,6 +4166,14 @@
 					"name": "Removed from a paper",
 					"when": "When an editor removes someone from a paper."
 				},
+				"DueDateChanged": {
+					"name": "Due date changed",
+					"when": "When an editor changes when someone's work is due, or agrees to give them more time."
+				},
+				"ExtensionDeclined": {
+					"name": "More time declined",
+					"when": "When an editor declines someone's request for more time."
+				},
 				"NewFileVersion": {
 					"name": "New file",
 					"when": "When authors upload a new file, to everyone assigned who can open it."
@@ -4204,6 +4253,10 @@
 				"ReviewerConflicted": {
 					"name": "Reviewer has a conflict",
 					"when": "When a volunteer turns out to have a conflict, to the paper's editor."
+				},
+				"ExtensionRequested": {
+					"name": "More time requested",
+					"when": "When someone asks for more time, to whoever invited them or the paper's editor."
 				},
 				"AuthorChangeRequested": {
 					"name": "Change of authors requested",
@@ -4442,6 +4495,14 @@
 				"invalid": "Use at most 20,000 characters.",
 				"none": "Nothing yet. People see this before they accept an invitation."
 			}
+		},
+		"attention": {
+			"check": "waiting for an editor's check",
+			"returned": "returned to authors",
+			"more_time": "{role}: {count} asked for more time",
+			"unanswered": "{role}: {count} didn't answer in time",
+			"past_due": "{role}: {count} past due",
+			"too_few": "{role}: {count} more needed"
 		}
 	},
 	"component": {
@@ -4971,6 +5032,12 @@
 		"SubmissionRejected": "This paper was rejected without review, so nothing more can be done with it.",
 		"EditorPayUnset": "This venue hasn't set what editors are paid for this type of submission. An admin has to set that first.",
 		"EditRoleDueDays": "Unable to change how long this role has",
+		"EditRolePeopleNeeded": "Unable to change how many people this role needs.",
+		"RequestExtension": "Unable to ask for more time.",
+		"SetDueDate": "Unable to change this due date.",
+		"LoadExtensions": "Unable to load requests for more time.",
+		"LoadAttention": "Unable to load what papers need.",
+		"DueDateNotLater": "Choose a date later than the one you have.",
 		"LoadInvitations": "Unable to load invitations.",
 		"InviteToReview": "Unable to invite this person.",
 		"CancelInvitation": "Unable to cancel this invitation.",
