@@ -495,4 +495,110 @@ test.describe.serial('inviting reviewers', () => {
 		await expect(page.getByTestId('assignment-due')).toBeVisible();
 		await expect(page.getByTestId('unconfirmed')).toHaveCount(0);
 	});
+
+	test('a reviewer asks for more time, and an editor declines, then agrees', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		const paper = submit('A longer study');
+		pass(paper);
+		const invitation = invite(paper, REVIEWER.id);
+		asScholar(REVIEWER.id, `select public.answer_invitation('${invitation}', 'accepted', '')`);
+		const due = () =>
+			sql(
+				`select (due_at at time zone 'UTC')::date from public.assignments where submission = '${paper}' and scholar = '${REVIEWER.id}'`
+			);
+		const day = (days: number) =>
+			new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+		const first = due();
+
+		await open(page, REVIEWER.email, at(paper));
+		await page.getByTestId('ask-for-time').click();
+		await page.getByTestId('ask-due').fill(day(5));
+		await expect(page.getByTestId('ask-for-time-send')).toBeDisabled();
+		await page.getByTestId('ask-due').fill(day(40));
+		await page.getByTestId('ask-reason').fill('My data arrived late.');
+		await page.getByTestId('ask-for-time-send').click();
+		await expect(page.getByTestId('extension-request')).toContainText('Asked for more time');
+		await expect(page.getByTestId('change-due')).toHaveCount(0);
+		expect(due()).toBe(first);
+
+		// The editor hears of it from their tasks and the venue's list.
+		const editor = await (await browser.newContext()).newPage();
+		await open(editor, EDITOR.email, `/scholar/${EDITOR.id}`);
+		const task = editor.getByTestId('attention').filter({ hasText: 'A longer study' });
+		await expect(task).toContainText('Reviewer: 1 asked for more time');
+		await task.getByRole('link').click();
+		await expect(editor.getByTestId('extension-request')).toContainText('My data arrived late.');
+		await editor.getByTestId('decline-extension').click();
+		await expect(editor.getByTestId('notice-preview')).toContainText('stays the same');
+		await editor.getByTestId('decline-extension-confirm').click();
+		await expect(editor.getByTestId('extension-request')).toContainText('More time declined');
+		expect(due()).toBe(first);
+
+		// Asking again, the editor gives them part of what they want.
+		await page.reload();
+		await page.waitForLoadState('networkidle');
+		await expect(page.getByTestId('extension-request')).toContainText('More time declined');
+		await page.getByTestId('ask-for-time').click();
+		await page.getByTestId('ask-due').fill(day(50));
+		await page.getByTestId('ask-for-time-send').click();
+		await expect(page.getByTestId('extension-request')).toContainText('Asked for more time');
+		await editor.reload();
+		await editor.waitForLoadState('networkidle');
+		await editor.getByTestId('change-due').click();
+		await expect(editor.getByTestId('change-due-day')).toHaveValue(day(50));
+		await editor.getByTestId('change-due-day').fill('');
+		await expect(editor.getByTestId('change-due-confirm')).toBeDisabled();
+		await editor.getByTestId('change-due-day').fill(day(30));
+		await expect(editor.getByTestId('notice-preview')).toContainText('New due date');
+		await editor.getByTestId('change-due-confirm').click();
+		await expect(editor.getByTestId('extension-request')).toHaveCount(0);
+		await expect.poll(due).toBe(day(30));
+		expect(
+			sql(
+				`select string_agg(event, ',' order by event) from public.emails where args->>0 = 'A longer study' and event in ('ExtensionRequested', 'ExtensionDeclined', 'DueDateChanged')`
+			)
+		).toBe('DueDateChanged,ExtensionDeclined,ExtensionRequested,ExtensionRequested');
+	});
+
+	test('the list says which papers need something', async ({ page }) => {
+		test.slow();
+		const late = submit('Overdue review');
+		pass(late);
+		asScholar(
+			REVIEWER.id,
+			`select public.answer_invitation('${invite(late, REVIEWER.id)}', 'accepted', '')`
+		);
+		invite(late, OUTSIDER.id);
+		sql(
+			`update public.assignments set due_at = now() - interval '1 day' where submission = '${late}' and scholar = '${REVIEWER.id}'`
+		);
+		sql(
+			`update public.review_invitations set reply_by = now() - interval '1 day' where submission = '${late}' and status = 'invited'`
+		);
+		const fine = submit('All is well');
+		pass(fine);
+		invite(fine, REVIEWER.id);
+		pass(submit('Nobody asked'));
+		submit('Not checked yet');
+		await open(page, EDITOR.email, `/venue/${VENUE.path}/submissions`);
+		const row = (title: string) => page.getByRole('row').filter({ hasText: title });
+		await expect(row('Overdue review').getByTestId('need-past_due')).toContainText('1 past due');
+		await expect(row('Overdue review').getByTestId('need-unanswered')).toBeVisible();
+		await expect(row('Nobody asked').getByTestId('need-too_few')).toContainText('1 more needed');
+		await expect(row('All is well')).toBeVisible();
+		await page.getByTestId('submissions-attention-filter').click();
+		await expect(row('All is well')).toHaveCount(0);
+		await expect(row('Nobody asked')).toBeVisible();
+		await expect(row('Not checked yet')).toBeVisible();
+
+		// Whoever is reviewing one is told none of it.
+		await page.context().clearCookies();
+		await open(page, REVIEWER.email, `/venue/${VENUE.path}/submissions`);
+		await expect(row('Overdue review')).toBeVisible();
+		await expect(page.getByTestId('submissions-attention-filter')).toHaveCount(0);
+		await expect(page.locator('[data-testid^="need-"]')).toHaveCount(0);
+	});
 });

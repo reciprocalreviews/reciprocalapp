@@ -376,6 +376,8 @@ schema_paths = [
     # After submission_people.sql and author_changes.sql, whose helpers it calls.
     "./schemas/editor_checks.sql",
     "./schemas/review_invitations.sql",
+    # After review_invitations.sql, whose inviters it tells.
+    "./schemas/due_dates.sql",
     "./schemas/audit_log.sql",
     "./schemas/reconciliations.sql",
     "./schemas/erasures.sql",

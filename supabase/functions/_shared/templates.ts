@@ -573,6 +573,32 @@ export const Emails = {
 			'If you think this is a mistake, reply to this email.'
 		]
 	},
+	// $1 title, $2 venue title, $3 venue path, $4 submission id.
+	ExtensionRequested: {
+		subject: 'A reviewer of "$1" asked for more time',
+		paragraphs: [
+			'Someone reviewing "$1" at $2 asked for more time. The submission\'s page shows who, the date they asked for, and why if they said.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Answer the request</rr-button>'
+		]
+	},
+	// $1 title, $2 venue title, $3 role, $4 due date, $5 venue path, $6 submission id.
+	DueDateChanged: {
+		subject: 'New due date for "$1"',
+		paragraphs: [
+			'Your work on "$1" at $2 as $3 is now due by $4.',
+			"If that doesn't work for you, you can ask for another date on the submission's page.",
+			'<rr-button href="{origin}/venue/$5/submission/$6">Open the submission</rr-button>'
+		]
+	},
+	// Same arguments, with the due date that stays.
+	ExtensionDeclined: {
+		subject: 'The due date for "$1" stays the same',
+		paragraphs: [
+			'The editors of $2 can\'t give you more time for "$1". Your work on it as $3 is still due by $4.',
+			"If you can't finish by then, reply to this email to let them know.",
+			'<rr-button href="{origin}/venue/$5/submission/$6">Open the submission</rr-button>'
+		]
+	},
 	// $1 title, $2 role, $3 venue path, $4 submission id.
 	ReviewOfferAccepted: {
 		subject: 'Your offer to review "$1" was accepted',
@@ -1752,6 +1778,8 @@ export const VenueEmails = {
 	ReviewInvitationCancelled: { to: 'reviewers', names: ['paper', 'venue', 'role'] },
 	ReviewOfferAccepted: { to: 'reviewers', names: ['paper', 'role'] },
 	RemovedFromPaper: { to: 'reviewers', names: ['paper', 'venue', 'role'] },
+	DueDateChanged: { to: 'reviewers', names: ['paper', 'venue', 'role', 'due date'] },
+	ExtensionDeclined: { to: 'reviewers', names: ['paper', 'venue', 'role', 'due date'] },
 	NewFileVersion: { to: 'reviewers', names: ['paper', 'venue'] },
 	AccessibleVersionAdded: { to: 'reviewers', names: ['paper', 'venue'] },
 	WithdrawnAssignment: { to: 'reviewers', names: ['paper', 'venue'] },
@@ -1772,6 +1800,7 @@ export const VenueEmails = {
 	ReviewInvitationAccepted: { to: 'editors', names: ['paper', 'venue'] },
 	ReviewInvitationDeclined: { to: 'editors', names: ['paper', 'venue'] },
 	ReviewerConflicted: { to: 'editors', names: ['paper', 'venue'] },
+	ExtensionRequested: { to: 'editors', names: ['paper', 'venue'] },
 	AuthorChangeRequested: { to: 'editors', names: ['paper', 'venue'] },
 	AuthorDisowned: { to: 'editors', names: ['paper', 'venue'] },
 	AuthorIsAssigned: { to: 'editors', names: ['paper', 'venue'] },

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type {
+		AttentionRow,
 		CurrencyRow,
 		ExchangeTask,
 		PendingInvitation,
@@ -21,6 +22,7 @@
 	import Table from '#lib/components/Table.svelte';
 	import Tip from '#lib/components/Tip.svelte';
 	import VenueLink from '#lib/components/VenueLink.svelte';
+	import { describeNeed, needsByPaper } from '#lib/data/attention.js';
 	import { getDB } from '#lib/data/CRUD.js';
 	import { showDay } from '#lib/data/invitation.js';
 	import { venuePath } from '#lib/data/venuePath.js';
@@ -38,6 +40,7 @@
 		minting,
 		scholar,
 		tasks,
+		attention,
 		invitations,
 		approvals,
 		compensating
@@ -57,6 +60,8 @@
 		exchangeTasks: ExchangeTask[];
 		scholar: ScholarID;
 		tasks: ScholarTask[] | null;
+		/** What papers reviewed here need from them, as an editor or whoever assigns a role */
+		attention: AttentionRow[];
 		/** Papers they have been invited to review, soonest answer wanted first. */
 		invitations: PendingInvitation[];
 		approvals: AssignmentForApproval[] | null;
@@ -74,7 +79,7 @@
 
 <Subheader icon={TaskLabel} text={(l) => l.page.scholar.header.tasks}></Subheader>
 
-{#if invitedCommitments.length === 0 && invitations.length === 0 && (pending === null || pending.length === 0) && (outgoingPending === null || outgoingPending.length === 0) && exchangeTasks.length === 0 && (tasks === null || tasks.length === 0) && (approvals === null || approvals.length === 0) && (compensating === null || compensating.length === 0)}
+{#if invitedCommitments.length === 0 && invitations.length === 0 && attention.length === 0 && (pending === null || pending.length === 0) && (outgoingPending === null || outgoingPending.length === 0) && exchangeTasks.length === 0 && (tasks === null || tasks.length === 0) && (approvals === null || approvals.length === 0) && (compensating === null || compensating.length === 0)}
 	<Feedback text={(l) => l.page.scholar.feedback.noTasks}></Feedback>
 {:else}
 	<Tip><Text path={(l) => l.view.tasks.tip.tasks} /></Tip>
@@ -161,6 +166,19 @@
 						/>
 					</Link>
 					{locale().view.tasks.cell.exchangeAfter}
+				</td>
+			</tr>
+		{/each}
+
+		<!-- Papers reviewed here that are waiting on them, a row for each with everything it needs. -->
+		{#each needsByPaper(attention) as [submission, needs] (submission)}
+			<tr data-testid="attention">
+				<td>{locale().view.tasks.cell.kind.attention}</td>
+				<td>
+					<SubmissionLink
+						submission={{ id: submission, title: needs[0].title, venue: needs[0].venue }}
+					/>
+					{needs.map((need) => describeNeed(need, locale())).join('; ')}
 				</td>
 			</tr>
 		{/each}

@@ -56,6 +56,8 @@ export type SubmissionsViewContext = {
 	filter: string;
 	/** When true, show only submissions still waiting for an editor. */
 	needsEditorOnly: boolean;
+	/** Papers waiting on something the viewer can act on, or null to show the rest too. */
+	attentionOnly: ReadonlySet<string> | null;
 	/** Manuscript IDs pasted from the venue's reviewing system, or null for no list. With
 	 * `idListMode` 'only' the list shows just these; with 'except', everything else. */
 	idList: ReadonlySet<string> | null;
@@ -280,6 +282,7 @@ export function submissionsView(context: SubmissionsViewContext) {
 		const subs = submissions
 			.filter((sub) => trimmedFilter === '' || matchesFilter(sub))
 			.filter((sub) => !context.needsEditorOnly || needsEditor(sub))
+			.filter((sub) => context.attentionOnly === null || context.attentionOnly.has(sub.id))
 			.filter((sub) => inIDList(sub))
 			.filter((sub) => context.statusOnly === null || sub.status === context.statusOnly)
 			.filter(

@@ -98,7 +98,8 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 		{ data: volunteering },
 		{ data: transactions },
 		{ data: scholars },
-		{ data: venueEditors }
+		{ data: venueEditors },
+		{ data: attention }
 	] = await Promise.all([
 		// Admin? Get all the volunteers. Non-admin? Get all commitments that are active,
 		// approved, and a role for this venue.
@@ -113,7 +114,11 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 			? { data: null }
 			: db.getSubmissionCharges(submissions.map((submission) => submission.id)),
 		scholarIDs.length === 0 ? { data: [] } : db.getScholarNames(scholarIDs),
-		mightAssignEditors ? db.getVenueEditors(venueid) : { data: [] }
+		mightAssignEditors ? db.getVenueEditors(venueid) : { data: [] },
+		// What the papers reviewed here need. The database says so only to those who can act on it.
+		uid !== null && !done && (submissions ?? []).some((submission) => submission.hosted)
+			? db.getPapersNeedingAttention(venueid)
+			: { data: [] }
 	]);
 
 	// The viewer's offer limit in each role that takes offers they volunteer for, keyed by role.
@@ -164,6 +169,7 @@ export const load: PageLoad = async ({ parent, params, url }) => {
 		transactions,
 		conflicts,
 		editors: editors ?? [],
+		attention: attention ?? [],
 		editorConflicts: editorConflicts ?? [],
 		submissionTypes,
 		preferenceLevels,

@@ -43,6 +43,9 @@ create table if not exists public.roles (
 	-- How many days someone in this role usually has to review a paper reviewed here. Whoever
 	-- invites them can choose another date.
 	due_days integer not null default 28,
+	-- How many people a paper reviewed here needs in this role, below which its editors are told. Zero
+	-- for a role that a paper can go without.
+	people_needed integer not null default 1,
 	-- Who may see this role's volunteers, when the viewer neither holds the record
 	-- nor staffs the role. Inert in two cases, both of them status a person cannot
 	-- award themselves: an invite-only role, where the invitation IS the vetting,
@@ -62,6 +65,9 @@ add constraint "roles_max_offers_check" check (
 
 alter table only public.roles
 add constraint "roles_due_days_check" check (due_days between 1 and 365);
+
+alter table only public.roles
+add constraint "roles_people_needed_check" check (people_needed between 0 and 20);
 
 alter table only public.roles
 add constraint "roles_approver_fkey" foreign KEY ("approver") references public.roles (id) on delete set null;

@@ -9,7 +9,7 @@
 	import type LocaleText from '#lib/locales/Locale.js';
 	import type { ButtonText, ConfirmButtonText } from '#lib/locales/Locale.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import type { EmailVenue } from '../../email/emailShell';
 	import Button from './Button.svelte';
 	import EmailNotice from './EmailNotice.svelte';
@@ -23,6 +23,8 @@
 		venue,
 		strings,
 		start = {},
+		ready = true,
+		children,
 		action,
 		close,
 		testid
@@ -34,6 +36,10 @@
 		strings: (locale: LocaleText) => ButtonText | ConfirmButtonText;
 		/** What was already changed */
 		start?: EmailMessages;
+		/** Whether what `children` asks for has a good answer */
+		ready?: boolean;
+		/** Anything the action needs to know besides, above the email */
+		children?: Snippet;
 		/** Do it, with the emails that were changed. False if it failed, to leave this open. */
 		action: (messages: EmailMessages) => Promise<unknown>;
 		close: () => void;
@@ -71,11 +77,12 @@
 	data-testid="send-email"
 >
 	<p>{button.warn ?? button.tip}</p>
+	{@render children?.()}
 	<EmailNotice {notices} {mail} {venue} bind:messages />
 	<Row>
 		<Button
 			strings={() => ({ label: button.label, tip: button.tip })}
-			active={messagesReady(messages)}
+			active={ready && messagesReady(messages)}
 			action={async () => {
 				if ((await action(mail === null ? {} : changedMessages(mail, messages))) !== false) close();
 			}}

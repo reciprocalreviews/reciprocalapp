@@ -896,6 +896,10 @@
               "description": "RR078",
               "type": "string"
             },
+            "DueDateNotLater": {
+              "description": "RR085",
+              "type": "string"
+            },
             "DuplicateExternalID": {
               "type": "string"
             },
@@ -948,6 +952,9 @@
               "type": "string"
             },
             "EditRoleOfferLimit": {
+              "type": "string"
+            },
+            "EditRolePeopleNeeded": {
               "type": "string"
             },
             "EditRoleSharesCompensation": {
@@ -1158,6 +1165,9 @@
             "LoadAssignment": {
               "type": "string"
             },
+            "LoadAttention": {
+              "type": "string"
+            },
             "LoadAuthorChanges": {
               "type": "string"
             },
@@ -1189,6 +1199,9 @@
               "type": "string"
             },
             "LoadExchange": {
+              "type": "string"
+            },
+            "LoadExtensions": {
               "type": "string"
             },
             "LoadFileDownloads": {
@@ -1415,6 +1428,9 @@
             "RequestAccessibleVersion": {
               "type": "string"
             },
+            "RequestExtension": {
+              "type": "string"
+            },
             "RequestTokenReturn": {
               "type": "string"
             },
@@ -1441,6 +1457,9 @@
               "type": "string"
             },
             "SendBack": {
+              "type": "string"
+            },
+            "SetDueDate": {
               "type": "string"
             },
             "SetReminder": {
@@ -1803,6 +1822,12 @@
             "SendBack",
             "CorrectionsChanged",
             "EditRoleDueDays",
+            "EditRolePeopleNeeded",
+            "RequestExtension",
+            "SetDueDate",
+            "LoadExtensions",
+            "LoadAttention",
+            "DueDateNotLater",
             "LoadInvitations",
             "InviteToReview",
             "CancelInvitation",
@@ -7985,6 +8010,10 @@
                     "approveOffer": {
                       "$ref": "#/definitions/ConfirmButtonText"
                     },
+                    "askForTime": {
+                      "$ref": "#/definitions/ButtonText",
+                      "description": "Someone asks for more time to finish a review, or changes what they asked for."
+                    },
                     "assignHere": {
                       "$ref": "#/definitions/ButtonText"
                     },
@@ -7993,6 +8022,13 @@
                     },
                     "cancelInvitation": {
                       "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "changeAskForTime": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "changeDue": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "An editor's answers, and what changes a date nobody asked about."
                     },
                     "claimEditor": {
                       "$ref": "#/definitions/ButtonText",
@@ -8028,6 +8064,9 @@
                     "declineClaim": {
                       "$ref": "#/definitions/ButtonText",
                       "description": "Opens the reason form for declining a compensation claim."
+                    },
+                    "declineExtension": {
+                      "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "declineOffer": {
                       "$ref": "#/definitions/ButtonText",
@@ -8085,6 +8124,9 @@
                     "saveReminder": {
                       "$ref": "#/definitions/ButtonText"
                     },
+                    "sendAskForTime": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "sendReminder": {
                       "$ref": "#/definitions/ButtonText"
                     },
@@ -8120,6 +8162,11 @@
                     "inviteAuthor",
                     "inviteAgain",
                     "editReminder",
+                    "askForTime",
+                    "changeAskForTime",
+                    "sendAskForTime",
+                    "changeDue",
+                    "declineExtension",
                     "saveReminder",
                     "stopReminder",
                     "sendReminder",
@@ -8155,6 +8202,10 @@
                       "type": "string"
                     },
                     "answerBy": {
+                      "type": "string"
+                    },
+                    "askedUntil": {
+                      "description": "After whether someone's request for more time was answered. Takes `{date}`.",
                       "type": "string"
                     },
                     "compensationOnly": {
@@ -8241,6 +8292,7 @@
                     "declinedBy",
                     "compensationOnly",
                     "dueBy",
+                    "askedUntil",
                     "answerBy",
                     "reminded",
                     "remindOn",
@@ -8598,6 +8650,10 @@
                     "alreadyAssigned": {
                       "type": "string"
                     },
+                    "askedForTime": {
+                      "description": "After asking for more time.",
+                      "type": "string"
+                    },
                     "authorChange": {
                       "description": "To its editors: an author asked to change who wrote it.",
                       "type": "string"
@@ -8802,6 +8858,7 @@
                     "completionBlocked",
                     "completionInsufficient",
                     "completionNotEditor",
+                    "askedForTime",
                     "completionSucceeded",
                     "needsEditor",
                     "unmatched",
@@ -8883,6 +8940,28 @@
                       ],
                       "type": "object"
                     },
+                    "extensionReason": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
                     "externalID": {
                       "$ref": "#/definitions/NotedTextFieldText"
                     },
@@ -8931,6 +9010,28 @@
                       ],
                       "type": "object"
                     },
+                    "newDue": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
                     "note": {
                       "$ref": "#/definitions/TextFieldText"
                     },
@@ -8943,6 +9044,8 @@
                     "previousID",
                     "newAssignment",
                     "inviteeName",
+                    "newDue",
+                    "extensionReason",
                     "due",
                     "declineReason",
                     "note"
@@ -9242,6 +9345,10 @@
                 "status": {
                   "additionalProperties": false,
                   "properties": {
+                    "askedForTime": {
+                      "description": "Assigned, and waiting to hear about, or refused, more time.",
+                      "type": "string"
+                    },
                     "assigned": {
                       "type": "string"
                     },
@@ -9296,6 +9403,9 @@
                     "reviewing": {
                       "type": "string"
                     },
+                    "timeDeclined": {
+                      "type": "string"
+                    },
                     "toClose": {
                       "description": "In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled.",
                       "type": "string"
@@ -9342,6 +9452,8 @@
                     "conflicted",
                     "unconfirmed",
                     "pastDue",
+                    "askedForTime",
+                    "timeDeclined",
                     "noAnswer",
                     "undelivered",
                     "offersClosed",
@@ -10710,13 +10822,18 @@
                 "checkbox": {
                   "additionalProperties": false,
                   "properties": {
+                    "attention": {
+                      "description": "Narrows it to papers reviewed here that need something. Takes `{count}`.",
+                      "type": "string"
+                    },
                     "needsEditor": {
                       "description": "Narrows the list to submissions with no editor.",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "needsEditor"
+                    "needsEditor",
+                    "attention"
                   ],
                   "type": "object"
                 },
@@ -12623,6 +12740,39 @@
         "view": {
           "additionalProperties": false,
           "properties": {
+            "attention": {
+              "additionalProperties": false,
+              "description": "What a paper reviewed here needs. Those about a role take `{role}` and `{count}`.",
+              "properties": {
+                "check": {
+                  "type": "string"
+                },
+                "more_time": {
+                  "type": "string"
+                },
+                "past_due": {
+                  "type": "string"
+                },
+                "returned": {
+                  "type": "string"
+                },
+                "too_few": {
+                  "type": "string"
+                },
+                "unanswered": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "check",
+                "returned",
+                "more_time",
+                "unanswered",
+                "past_due",
+                "too_few"
+              ],
+              "type": "object"
+            },
             "checkItems": {
               "additionalProperties": false,
               "properties": {
@@ -14226,13 +14376,18 @@
                     "maxOffers": {
                       "$ref": "#/definitions/SliderText",
                       "description": "The most submissions each volunteer may volunteer for in the role."
+                    },
+                    "peopleNeeded": {
+                      "$ref": "#/definitions/SliderText",
+                      "description": "Fewer than this many people in the role flags a paper."
                     }
                   },
                   "required": [
                     "compensation",
                     "desiredAssignments",
                     "maxOffers",
-                    "dueDays"
+                    "dueDays",
+                    "peopleNeeded"
                   ],
                   "type": "object"
                 },
@@ -14507,6 +14662,10 @@
                     "kind": {
                       "additionalProperties": false,
                       "properties": {
+                        "attention": {
+                          "description": "Followed by a paper and what it needs, from `view.attention`.",
+                          "type": "string"
+                        },
                         "exchange": {
                           "description": "An exchange rate proposal awaiting this minter.",
                           "type": "string"
@@ -14539,6 +14698,7 @@
                       "required": [
                         "invitation",
                         "reviewInvitation",
+                        "attention",
                         "transaction",
                         "pendingAssignment",
                         "pendingCompensation",
@@ -15080,6 +15240,54 @@
                       ],
                       "type": "object"
                     },
+                    "DueDateChanged": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ExtensionDeclined": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ExtensionRequested": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "NewFileVersion": {
                       "additionalProperties": false,
                       "properties": {
@@ -15391,6 +15599,8 @@
                     "ReviewInvitationCancelled",
                     "ReviewOfferAccepted",
                     "RemovedFromPaper",
+                    "DueDateChanged",
+                    "ExtensionDeclined",
                     "NewFileVersion",
                     "AccessibleVersionAdded",
                     "WithdrawnAssignment",
@@ -15411,6 +15621,7 @@
                     "ReviewInvitationAccepted",
                     "ReviewInvitationDeclined",
                     "ReviewerConflicted",
+                    "ExtensionRequested",
                     "AuthorChangeRequested",
                     "AuthorDisowned",
                     "AuthorIsAssigned",
@@ -15621,6 +15832,7 @@
             "gift",
             "transactions",
             "roles",
+            "attention",
             "tasks",
             "commitments"
           ],

@@ -12,6 +12,12 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **Editors can invite reviewers who have no account, and everyone is reminded once.** People invited by name and email get a link where they can decline without an account, or sign in with ORCID to accept (#295).
 - **Venues can reword the emails sent about reviewing papers.** In venue settings, admins edit each email's subject and message with a preview of what people will receive, and can return to our wording at any time (#295).
 - **Editors see each email about a paper before it's sent, and can change it.** They can also reword or turn off the reminder an invited reviewer would get (#295).
+- **Reviewers can ask for more time.** They propose a date and say why, and an editor agrees, picks another date, or declines; editors can also change a due date at any time (#295).
+- **Editors see which papers need something.** The submissions page and their profile's tasks flag papers waiting for a check, late answers and late work, requests for more time, and roles with fewer people than the venue says each paper needs (#295).
+
+### Changed
+
+- **Asking to be paid for a paper reviewed here is only for people assigned to it.** Anyone else is told there is no submission with that ID (#295).
 
 ### Fixed
 

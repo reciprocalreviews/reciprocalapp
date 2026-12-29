@@ -101,6 +101,15 @@ export type PaperInvitation = Omit<
 	delivery: string | null;
 };
 export type ReviewInvitationID = PaperInvitation['id'];
+
+/** Someone's latest request for more time on a paper, unless it was agreed to */
+export type ExtensionRequest =
+	Database['public']['Functions']['paper_extensions']['Returns'][number];
+/** Something a paper reviewed here is waiting on. `role` is null for what isn't about a role. */
+export type AttentionRow = Omit<
+	Database['public']['Functions']['papers_needing_attention']['Returns'][number],
+	'role' | 'role_name'
+> & { role: string | null; role_name: string | null };
 /** An invitation waiting for the viewer's answer. */
 export type PendingInvitation =
 	Database['public']['Functions']['my_review_invitations']['Returns'][number];

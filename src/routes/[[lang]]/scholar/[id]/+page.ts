@@ -4,7 +4,7 @@ import type {
 	DraftSummary,
 	ScholarTask
 } from '#lib/data/SupabaseCRUD.svelte.js';
-import type { PendingInvitation, RoleID, SubmissionRow } from '#data/types.js';
+import type { AttentionRow, PendingInvitation, RoleID, SubmissionRow } from '#data/types.js';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ parent, params }) => {
@@ -114,6 +114,11 @@ export const load: PageLoad = async ({ parent, params }) => {
 	// trips building a table nobody sees. Same reasoning as the balances read above.
 	const { data: tasks } = viewingSelf ? await db.getScholarTasks() : { data: [] as ScholarTask[] };
 
+	// What papers they edit are waiting on them for.
+	const { data: attention } = viewingSelf
+		? await db.getPapersNeedingAttention(null)
+		: { data: [] as AttentionRow[] };
+
 	// Papers they have been invited to review and haven't answered for.
 	const { data: invitations } = viewingSelf
 		? await db.getMyReviewInvitations()
@@ -170,6 +175,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		rates: rates ?? [],
 		exchangeTasks,
 		tasks: tasks,
+		attention: attention ?? [],
 		invitations: invitations ?? [],
 		approvals: approvals,
 		compensating: compensating,
