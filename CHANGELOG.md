@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.15 - 2026-12-29
+
+### Changed
+
+- **Venues can reword every email they send, not only those about reviewing papers here.** They have their own step in venue settings, grouped by who receives them, and a venue that changes nothing keeps sending what it does now (#328).
+
 ## 0.7.14 - 2026-12-28
 
 ### Added

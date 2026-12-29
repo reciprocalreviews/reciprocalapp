@@ -114,7 +114,7 @@ function compensationRequestParagraphs(why: string): string[] {
 		'$4 requested compensation for their work as $5 on "$6".',
 		'Their note: "$3"',
 		"If this is a valid request, approve the assignment, evaluate their work, and if it meets your venue's standards, mark the work complete so they are compensated.",
-		why,
+		`{fixed}${why}`,
 		// More than one person may have been sent this, and it may be read days later.
 		'If someone else has already compensated them, the submission page will say so.',
 		'<rr-button href="{origin}/venue/$1/submission/$2">Open the submission</rr-button>'
@@ -165,16 +165,16 @@ function assignmentParagraphs({
 			editor || assigner === undefined
 				? []
 				: [
-						`{present:${assigner[1]}}If you can't find ${them} there, reply to <a href="mailto:$${assigner[1]}">$${assigner[0]}</a>, who assigned you.`,
-						`{blank:${assigner[1]}}If you can't find ${them} there, reply to this email to ask the venue.`
+						`{fixed}{present:${assigner[1]}}If you can't find ${them} there, reply to <a href="mailto:$${assigner[1]}">$${assigner[0]}</a>, who assigned you.`,
+						`{fixed}{blank:${assigner[1]}}If you can't find ${them} there, reply to this email to ask the venue.`
 					];
 		return [
 			...intro(pays),
-			`<strong>The ${many ? "manuscripts aren't" : "manuscript isn't"} in Reciprocal Reviews, which ${role}.</strong> ` +
+			`{fixed}<strong>The ${many ? "manuscripts aren't" : "manuscript isn't"} in Reciprocal Reviews, which ${role}.</strong> ` +
 				`${many ? "They're" : "It's"} in {venue}'s reviewing system, and that's where you do your work.`,
 			...ask,
 			REVIEWING_SYSTEM_BUTTON,
-			...(pays ? ['Once your work there is done, you can be compensated here.'] : []),
+			...(pays ? ['{fixed}Once your work there is done, you can be compensated here.'] : []),
 			`<rr-button href="{origin}${link}">See ${many ? `your ${record}s` : `the submission's ${record}`}</rr-button>`,
 			...(after === undefined ? [] : [after])
 		];
@@ -272,7 +272,7 @@ export const Emails = {
 		paragraphs: [
 			'<a href="mailto:$2">$1</a> removed you as $3 for this submission:',
 			'<rr-button href="{origin}/venue/$4/submission/$5">Open the submission</rr-button>',
-			"This changes only the record in Reciprocal Reviews. Check {venue}'s reviewing system to see whether you are still expected to do this work there.",
+			"{fixed}This changes only the record in Reciprocal Reviews. Check {venue}'s reviewing system to see whether you are still expected to do this work there.",
 			REVIEWING_SYSTEM_BUTTON
 		]
 	},
@@ -287,7 +287,7 @@ export const Emails = {
 	AssignmentClosedUnpaid: {
 		subject: 'Your $3 assignment was closed without payment',
 		paragraphs: [
-			'<a href="mailto:$2">$1</a> closed out "$4" at $5 and recorded your $3 work on it as not done, so your assignment was removed without payment.',
+			'{fixed}<a href="mailto:$2">$1</a> closed out "$4" at $5 and recorded your $3 work on it as not done, so your assignment was removed without payment.',
 			'If you did finish this work, reply to <a href="mailto:$2">$1</a> to sort it out.',
 			'<rr-button href="{origin}/venue/$6">Open the venue</rr-button>'
 		]
@@ -308,7 +308,7 @@ export const Emails = {
 		subject: 'Your offer to review "$4" was declined',
 		paragraphs: [
 			'<a href="mailto:$2">$1</a> declined your offer to serve as $3 on "$4", and explained:',
-			'"$5"',
+			'{fixed}"$5"',
 			'<rr-button href="{origin}/venue/$6/submission/$7">Open the submission</rr-button>'
 		]
 	},
@@ -320,7 +320,7 @@ export const Emails = {
 		subject: 'Your compensation request for "$4" was declined',
 		paragraphs: [
 			'<a href="mailto:$2">$1</a> declined your request for compensation as $3 on "$4", and explained:',
-			'"$5"',
+			'{fixed}"$5"',
 			'<rr-button href="{origin}/venue/$6">Open the venue</rr-button>'
 		]
 	},
@@ -353,7 +353,7 @@ export const Emails = {
 			'Their profile — reviewing status, availability, and what else they have taken on:',
 			'<rr-button href="{origin}/scholar/$4">See their profile</rr-button>',
 			'<rr-button href="{origin}/venue/$5/volunteers">See all volunteers</rr-button>',
-			'You and everyone else in the $6 role at $3 are copied on this message.'
+			'{fixed}You and everyone else in the $6 role at $3 are copied on this message.'
 		],
 		optional: true,
 		section: 'venues'
@@ -415,7 +415,7 @@ export const Emails = {
 		subject: 'A submission charge awaits your approval',
 		paragraphs: [
 			'You were listed as a paying author on the submission "$1" to $2, with a charge of $3 tokens.',
-			'The charge is only proposed — nothing moves until you approve it, and the editor may wait for every author to pay before proceeding with review. Review and approve it here:',
+			'{fixed}The charge is only proposed — nothing moves until you approve it, and the editor may wait for every author to pay before proceeding with review. Review and approve it here:',
 			'<rr-button href="{origin}/scholar/$4">Review the charge</rr-button>'
 		]
 	},
@@ -900,7 +900,7 @@ export const Emails = {
 		subject: 'Your transaction was approved',
 		paragraphs: [
 			'Your proposed transaction for <strong>$2</strong> $3 tokens — "$1" — was approved by <a href="mailto:$5">$4</a>.',
-			'The tokens have moved.',
+			'{fixed}The tokens have moved.',
 			'<rr-button href="$6">See the record</rr-button>'
 		],
 		// $6 is the whole link, built by the application from the page's own origin and the
@@ -913,7 +913,7 @@ export const Emails = {
 		subject: 'Your transaction was declined',
 		paragraphs: [
 			'Your proposed transaction for <strong>$2</strong> $3 tokens at <strong>$4</strong> — "$1" — was declined by <a href="mailto:$6">$5</a>.',
-			'Reason given: $7',
+			'{fixed}Reason given: $7',
 			'<rr-button href="$8">Review the transaction</rr-button>'
 		],
 		// $8 is the whole link, so it must stay clickable. Without this the
@@ -950,8 +950,8 @@ export const Emails = {
 	ThanksReceived: {
 		subject: 'You received thanks for your reviewing',
 		paragraphs: [
-			'An author of a submission you reviewed sent their thanks:',
-			'"$1"',
+			'{fixed}An author of a submission you reviewed sent their thanks:',
+			'{fixed}"$1"',
 			'Thank you for your reviewing work.',
 			'<rr-button href="{origin}/venue/$2/submission/$3">View the submission</rr-button>'
 		],
@@ -976,7 +976,7 @@ export const Emails = {
 		subject: 'Your thank-you note was not shared',
 		paragraphs: [
 			'The thank-you note you submitted for a submission was reviewed and not approved for sharing.',
-			'Reason given: $1',
+			'{fixed}Reason given: $1',
 			'<rr-button href="{origin}/venue/$2/submission/$3">Revise the note</rr-button>'
 		]
 	},
@@ -1055,7 +1055,7 @@ export const Emails = {
 		subject: 'Your payment for "$1" was returned',
 		paragraphs: [
 			'The editors removed "$1" ($2) from the venue on Reciprocal Reviews.',
-			'Whatever you paid for it has been returned to you: $3 tokens. Any charge on it still awaiting your approval was cancelled.',
+			'{fixed}Whatever you paid for it has been returned to you: $3 tokens. Any charge on it still awaiting your approval was cancelled.',
 			'<rr-button href="{origin}/venue/$4">Open the venue</rr-button>'
 		]
 	},
@@ -1065,8 +1065,8 @@ export const Emails = {
 	NewOffer: {
 		subject: 'A new offer to review "$1"',
 		paragraphs: [
-			'Someone offered to serve as $2 on "$1". Asked what they can evaluate on it, they wrote:',
-			'"$5"',
+			'{fixed}Someone offered to serve as $2 on "$1". Asked what they can evaluate on it, they wrote:',
+			'{fixed}"$5"',
 			'You can approve or decline the offer from the submission.',
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
 		],
@@ -1096,8 +1096,8 @@ export const Emails = {
 	CallForVolunteers: {
 		subject: 'Volunteers needed for $1',
 		paragraphs: [
-			'$2, $3 of $1, writes:',
-			'$4',
+			'{fixed}$2, $3 of $1, writes:',
+			'{fixed}$4',
 			'You are receiving this because you volunteer as $5 for $1. You can volunteer for the submissions that match your expertise.',
 			'<rr-button href="{origin}/venue/$6/submissions">Volunteer for submissions</rr-button>'
 		],
@@ -1156,7 +1156,7 @@ export const Emails = {
 		subject: 'You were added to the $1 role at $2',
 		paragraphs: [
 			'Someone who runs the $1 role at $2 added you to it, confirming that you had agreed. There was no invitation to accept.',
-			'Your profile shows what you now hold, and you can stop volunteering for it at any time:',
+			'{fixed}Your profile shows what you now hold, and you can stop volunteering for it at any time:',
 			'<rr-button href="{origin}/scholar/$4">See your profile</rr-button>',
 			'<rr-button href="{origin}/venue/$3">Open the venue</rr-button>'
 		]
@@ -1189,8 +1189,8 @@ export const Emails = {
 		subject: 'You received $1 $2 tokens',
 		paragraphs: [
 			'$3 transferred $1 $2 tokens to you.',
-			'For: "$4"',
-			'They are in your account now.',
+			'{fixed}For: "$4"',
+			'{fixed}They are in your account now.',
 			'<rr-button href="{origin}/scholar/$5">See your balance</rr-button>'
 		],
 		optional: true,
@@ -1486,7 +1486,7 @@ export const Emails = {
 		subject: '$1 is no longer active',
 		paragraphs: [
 			'$1 has been switched off on Reciprocal Reviews. It is not accepting submissions, and this is the message it is showing:',
-			'"$3"',
+			'{fixed}"$3"',
 			'<rr-button href="{origin}/venue/$2">Open the venue</rr-button>'
 		],
 		optional: true,
@@ -1555,7 +1555,7 @@ export const Emails = {
 	VenueAddressChanged: {
 		subject: 'The web address of $1 changed',
 		paragraphs: [
-			'The Reciprocal Reviews address of $1 changed from /venue/$3 to /venue/$2.',
+			'{fixed}The Reciprocal Reviews address of $1 changed from /venue/$3 to /venue/$2.',
 			"Any links you have already put into your reviewing platform's email templates point at the old address and will no longer resolve. The transaction templates on the venue page carry the new ones:",
 			'<rr-button href="{origin}/venue/$2">Open the venue</rr-button>'
 		]
@@ -1651,7 +1651,7 @@ export const Emails = {
 		subject: 'Your share of a submission charge is still waiting',
 		paragraphs: [
 			'An admin of $2 asked us to remind you that a $3-token charge awaits your approval: "$1".',
-			'Only you can approve a charge to your own tokens, and the editor may wait for every author to pay before review begins.',
+			'{fixed}Only you can approve a charge to your own tokens, and the editor may wait for every author to pay before review begins.',
 			'<rr-button href="{origin}/scholar/$4">Review the charge</rr-button>'
 		]
 		// Consequential, for the same reason as SubmissionChargeReminder.
@@ -1744,69 +1744,407 @@ export type OptionalEmailType = {
 /** Who an email a venue can reword goes to, in the order its settings list them. */
 export const VenueEmailGroups = ['reviewers', 'authors', 'editors'] as const;
 
+/** What it is about, in the order its settings list them. `reviewing` is for papers reviewed here. */
+export const VenueEmailTopics = [
+	'reviewing',
+	'assignments',
+	'volunteering',
+	'payments',
+	'thanks',
+	'venue'
+] as const;
+
 export type VenueEmail = {
 	to: (typeof VenueEmailGroups)[number];
+	topic: (typeof VenueEmailTopics)[number];
 	/**
 	 * What a venue calls each argument when it writes its own wording: `{paper}` for the first,
-	 * and so on. Null for one it can't use, such as an id that only makes sense in a link.
+	 * and so on. Null for one it can't use, such as an id that only makes sense in a link. Every
+	 * email also has `{venue}`, whether or not an argument gives it.
 	 */
 	names: (string | null)[];
 	/** Other emails with the same wording, and different fixed paragraphs. */
 	also?: EmailType[];
+	/** Names that link somewhere: to an address, or the venue's page, given by another argument. */
+	links?: Record<string, { to: 'mail' | 'venue'; arg: number }>;
+	/** What to say if a venue's wording leaves out a name its reader needs, such as an amount. */
+	keep?: Record<string, string>;
+	/** Arguments that quote what a person wrote, for a preview to say so. */
+	quotes?: number[];
 	/** Arguments a preview leaves blank, where at most one of several is ever given. */
 	unsaid?: number[];
 };
 
 /**
- * The emails a venue can reword (#59, #295): so far, those about papers reviewed here.
+ * The emails a venue can reword (#59, #295, #328): every one sent for a venue, except
+ * VolunteerDigest, TransactionsPending and SubmissionChargeReminder, which can cover several
+ * venues at once, and those about currencies.
  *
  * What it rewords is the subject and the paragraphs `isFixed` leaves. The others -- the button,
- * and what the reader needs to know whatever a venue would rather say -- always follow, in our
- * words. `public.email_templates` is a generated copy of the keys (src/email/wordingSeeds.ts).
+ * and what the reader needs to know whatever a venue would rather say -- stay in our words,
+ * before its message if they open the email and after it otherwise. `public.email_templates` is a
+ * generated copy of the keys (src/email/wordingSeeds.ts).
  */
 export const VenueEmails = {
 	ReviewInvited: {
 		to: 'reviewers',
+		topic: 'reviewing',
 		names: ['paper', 'venue', 'role', null, 'due date', 'answer date'],
 		also: ['ReviewInvitedByEmail']
 	},
 	ReviewReminder: {
 		to: 'reviewers',
+		topic: 'reviewing',
 		names: ['paper', 'venue', 'role', null, 'due date', 'answer date'],
 		also: ['ReviewReminderByEmail']
 	},
-	ReviewInvitationCancelled: { to: 'reviewers', names: ['paper', 'venue', 'role'] },
-	ReviewOfferAccepted: { to: 'reviewers', names: ['paper', 'role'] },
-	RemovedFromPaper: { to: 'reviewers', names: ['paper', 'venue', 'role'] },
-	DueDateChanged: { to: 'reviewers', names: ['paper', 'venue', 'role', 'due date'] },
-	ExtensionDeclined: { to: 'reviewers', names: ['paper', 'venue', 'role', 'due date'] },
-	NewFileVersion: { to: 'reviewers', names: ['paper', 'venue'] },
-	AccessibleVersionAdded: { to: 'reviewers', names: ['paper', 'venue'] },
-	WithdrawnAssignment: { to: 'reviewers', names: ['paper', 'venue'] },
-	AuthorListed: { to: 'authors', names: ['paper', 'venue', null, null, 'author'] },
-	AuthorInvited: { to: 'authors', names: [null, 'paper', 'venue', 'author'] },
-	AuthorLinked: { to: 'authors', names: ['paper', null, null, 'author', 'orcid'] },
-	PaperReturned: { to: 'authors', names: ['paper', 'venue'] },
-	PaperRejected: { to: 'authors', names: ['paper', 'venue'], unsaid: [6, 7] },
-	AuthorChangeProposed: { to: 'authors', names: ['paper', 'venue', null, null, 'author'] },
-	AuthorChangeApproved: { to: 'authors', names: ['paper', 'venue'] },
-	AuthorChangeDeclined: { to: 'authors', names: ['paper', 'venue'] },
-	AuthorRemoved: { to: 'authors', names: ['paper', 'venue'] },
-	NewFilesAllowed: { to: 'authors', names: ['paper', 'venue'] },
-	AccessibleVersionRequested: { to: 'authors', names: ['paper', 'venue'] },
-	SubmissionWithdrawn: { to: 'authors', names: ['paper', 'venue', 'author'], unsaid: [7, 8] },
-	PaperSentBack: { to: 'editors', names: ['paper', 'venue'] },
-	PaperRejectedByOther: { to: 'editors', names: ['paper', 'venue'] },
-	ReviewInvitationAccepted: { to: 'editors', names: ['paper', 'venue'] },
-	ReviewInvitationDeclined: { to: 'editors', names: ['paper', 'venue'] },
-	ReviewerConflicted: { to: 'editors', names: ['paper', 'venue'] },
-	ExtensionRequested: { to: 'editors', names: ['paper', 'venue'] },
-	AuthorChangeRequested: { to: 'editors', names: ['paper', 'venue'] },
-	AuthorDisowned: { to: 'editors', names: ['paper', 'venue'] },
-	AuthorIsAssigned: { to: 'editors', names: ['paper', 'venue'] },
-	WithdrawalClosed: { to: 'editors', names: ['paper', 'venue'] },
-	WithdrawalToClose: { to: 'editors', names: ['paper', 'venue'] },
-	RefundNeedsApproval: { to: 'editors', names: ['manuscript', 'venue'] }
+	ReviewInvitationCancelled: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue', 'role']
+	},
+	ReviewOfferAccepted: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'role'] },
+	RemovedFromPaper: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue', 'role'] },
+	DueDateChanged: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue', 'role', 'due date']
+	},
+	ExtensionDeclined: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue', 'role', 'due date']
+	},
+	NewFileVersion: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
+	AccessibleVersionAdded: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
+	WithdrawnAssignment: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
+	AuthorListed: {
+		to: 'authors',
+		topic: 'reviewing',
+		names: ['paper', 'venue', null, null, 'author']
+	},
+	AuthorInvited: { to: 'authors', topic: 'reviewing', names: [null, 'paper', 'venue', 'author'] },
+	AuthorLinked: {
+		to: 'authors',
+		topic: 'reviewing',
+		names: ['paper', null, null, 'author', 'orcid']
+	},
+	PaperReturned: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	PaperRejected: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'], unsaid: [6, 7] },
+	AuthorChangeProposed: {
+		to: 'authors',
+		topic: 'reviewing',
+		names: ['paper', 'venue', null, null, 'author']
+	},
+	AuthorChangeApproved: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	AuthorChangeDeclined: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	AuthorRemoved: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	NewFilesAllowed: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	AccessibleVersionRequested: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	SubmissionWithdrawn: {
+		to: 'authors',
+		topic: 'reviewing',
+		names: ['paper', 'venue', 'author'],
+		unsaid: [7, 8]
+	},
+	PaperSentBack: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	PaperRejectedByOther: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	ReviewInvitationAccepted: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	ReviewInvitationDeclined: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	ReviewerConflicted: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	ExtensionRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	AuthorChangeRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	AuthorDisowned: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	AuthorIsAssigned: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	WithdrawalClosed: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	WithdrawalToClose: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	RefundNeedsApproval: { to: 'editors', topic: 'reviewing', names: ['manuscript', 'venue'] },
+	AssignmentApproved: {
+		to: 'reviewers',
+		topic: 'assignments',
+		names: ['assigner', null, 'role', null, null, 'paper'],
+		links: { assigner: { to: 'mail', arg: 2 } },
+		keep: { paper: '<strong>$6</strong>' }
+	},
+	SubmissionsAssigned: {
+		to: 'reviewers',
+		topic: 'assignments',
+		names: ['number', 'venue', null, 'assigner', null],
+		links: { assigner: { to: 'mail', arg: 5 } }
+	},
+	SubmissionsAssignedEditor: {
+		to: 'reviewers',
+		topic: 'assignments',
+		names: ['number', 'venue', null, 'assigner', null],
+		links: { assigner: { to: 'mail', arg: 5 } }
+	},
+	SubmissionAssignedEditor: {
+		to: 'reviewers',
+		topic: 'assignments',
+		names: ['paper', 'venue']
+	},
+	SubmissionHandedOff: {
+		to: 'reviewers',
+		topic: 'assignments',
+		names: ['paper', 'venue']
+	},
+	AssignmentRemoved: {
+		to: 'reviewers',
+		topic: 'assignments',
+		names: ['editor', null, 'role'],
+		links: { editor: { to: 'mail', arg: 2 } }
+	},
+	OfferDeclined: {
+		quotes: [5],
+		to: 'reviewers',
+		topic: 'assignments',
+		names: ['editor', null, 'role', 'paper'],
+		links: { editor: { to: 'mail', arg: 2 } }
+	},
+	CallForVolunteers: {
+		quotes: [4],
+		to: 'reviewers',
+		topic: 'volunteering',
+		names: ['venue', 'sender', 'sender role', null, 'role']
+	},
+	RoleInvite: {
+		to: 'reviewers',
+		topic: 'volunteering',
+		names: ['role', null, 'venue'],
+		links: { venue: { to: 'venue', arg: 2 } }
+	},
+	RoleEnrolled: {
+		to: 'reviewers',
+		topic: 'volunteering',
+		names: ['role', 'venue']
+	},
+	RoleRemoved: {
+		to: 'reviewers',
+		topic: 'volunteering',
+		names: ['role', 'venue']
+	},
+	RoleDeleted: {
+		to: 'reviewers',
+		topic: 'volunteering',
+		names: ['role', 'venue']
+	},
+	RolePriorityChanged: {
+		to: 'reviewers',
+		topic: 'volunteering',
+		names: ['role', 'venue']
+	},
+	WorkCompensated: {
+		to: 'reviewers',
+		topic: 'payments',
+		names: ['role', 'tokens'],
+		keep: { tokens: 'You were paid $2 tokens.' }
+	},
+	AssignmentClosedUnpaid: {
+		to: 'reviewers',
+		topic: 'payments',
+		names: ['editor', null, 'role', 'paper', 'venue'],
+		links: { editor: { to: 'mail', arg: 2 } }
+	},
+	ClaimDeclined: {
+		quotes: [5],
+		to: 'reviewers',
+		topic: 'payments',
+		names: ['editor', null, 'role', 'paper'],
+		links: { editor: { to: 'mail', arg: 2 } }
+	},
+	CompensationChanged: {
+		to: 'reviewers',
+		topic: 'payments',
+		names: ['role', 'tokens', 'venue'],
+		keep: { tokens: 'It is now $2 tokens per submission.' }
+	},
+	TokensReceived: {
+		quotes: [4],
+		to: 'reviewers',
+		topic: 'payments',
+		names: ['tokens', 'currency', 'giver'],
+		keep: { tokens: 'You received $1 $2 tokens.' }
+	},
+	ThanksReceived: {
+		quotes: [1],
+		to: 'reviewers',
+		topic: 'thanks',
+		names: []
+	},
+	SubmissionDone: {
+		to: 'authors',
+		topic: 'thanks',
+		names: ['paper', 'venue']
+	},
+	ThanksShared: {
+		to: 'authors',
+		topic: 'thanks',
+		names: []
+	},
+	ThanksDeclined: {
+		quotes: [1],
+		to: 'authors',
+		topic: 'thanks',
+		names: []
+	},
+	SubmissionCharged: {
+		to: 'authors',
+		topic: 'payments',
+		names: ['paper', 'venue', 'tokens'],
+		keep: { tokens: 'Your share is $3 tokens.' }
+	},
+	SubmissionChargeNudge: {
+		to: 'authors',
+		topic: 'payments',
+		names: ['charge', 'venue', 'tokens'],
+		keep: { tokens: 'The charge is $3 tokens.' }
+	},
+	SubmissionRefunded: {
+		to: 'authors',
+		topic: 'payments',
+		names: ['paper', 'manuscript', 'tokens']
+	},
+	SubmissionNeedsEditor: {
+		to: 'editors',
+		topic: 'assignments',
+		names: ['paper', 'venue']
+	},
+	SubmissionsNeedEditors: {
+		to: 'editors',
+		topic: 'assignments',
+		names: ['number', 'venue']
+	},
+	SubmissionEditorConflicted: {
+		to: 'editors',
+		topic: 'assignments',
+		names: ['paper', 'venue']
+	},
+	SubmissionClaimed: {
+		to: 'editors',
+		topic: 'assignments',
+		names: ['paper', 'editor']
+	},
+	NewOffer: {
+		quotes: [5],
+		to: 'editors',
+		topic: 'assignments',
+		names: ['paper', 'role']
+	},
+	ConflictDeclared: {
+		to: 'editors',
+		topic: 'assignments',
+		names: ['paper']
+	},
+	SubmissionIDChanged: {
+		to: 'editors',
+		topic: 'assignments',
+		names: ['paper', 'editor', 'old ID', 'new ID']
+	},
+	SubmissionsReady: {
+		to: 'editors',
+		topic: 'assignments',
+		names: ['number', 'venue']
+	},
+	UnmatchedNameJoined: {
+		to: 'editors',
+		topic: 'assignments',
+		names: ['scholar', 'venue', null, null, 'matches']
+	},
+	NewVolunteer: {
+		to: 'editors',
+		topic: 'volunteering',
+		names: ['volunteer', 'role', 'venue', null, null, 'top role']
+	},
+	InviteAccepted: {
+		to: 'editors',
+		topic: 'volunteering',
+		names: ['volunteer', 'role', 'venue']
+	},
+	InviteDeclined: {
+		to: 'editors',
+		topic: 'volunteering',
+		names: ['volunteer', 'role', 'venue']
+	},
+	VolunteerPaused: {
+		to: 'editors',
+		topic: 'volunteering',
+		names: ['volunteer', 'role', 'venue']
+	},
+	VolunteerResumed: {
+		to: 'editors',
+		topic: 'volunteering',
+		names: ['volunteer', 'role', 'venue']
+	},
+	CompensationRequested: {
+		quotes: [3],
+		to: 'editors',
+		topic: 'payments',
+		names: [null, null, null, 'scholar', 'role', 'paper', 'approving role'],
+		also: ['CompensationRequestedToEditors', 'CompensationRequestedToAdmins']
+	},
+	CompensationPending: {
+		to: 'editors',
+		topic: 'payments',
+		names: [null, 'venue']
+	},
+	TransactionApproved: {
+		to: 'editors',
+		topic: 'payments',
+		names: ['purpose', 'tokens', 'currency', 'approver', null],
+		links: { approver: { to: 'mail', arg: 5 } },
+		keep: { tokens: 'It was for $2 $3 tokens.' }
+	},
+	TransactionDeclinedVenue: {
+		quotes: [7],
+		to: 'editors',
+		topic: 'payments',
+		names: ['purpose', 'tokens', 'currency', 'venue', 'decliner', null],
+		links: { decliner: { to: 'mail', arg: 6 } },
+		keep: { tokens: 'It was for $2 $3 tokens.' }
+	},
+	TokensMinted: {
+		to: 'editors',
+		topic: 'payments',
+		names: ['tokens', 'currency', 'venue'],
+		keep: { tokens: '$1 $2 tokens were minted.' }
+	},
+	VenueOutOfTokens: {
+		to: 'editors',
+		topic: 'payments',
+		names: ['tokens', 'role', 'shortfall', null, 'venue'],
+		keep: { shortfall: 'The venue is short $3 tokens.' }
+	},
+	ThanksPendingReview: {
+		to: 'editors',
+		topic: 'thanks',
+		names: []
+	},
+	VenueAdminAdded: {
+		to: 'editors',
+		topic: 'venue',
+		names: ['venue']
+	},
+	VenueAdminRemoved: {
+		to: 'editors',
+		topic: 'venue',
+		names: ['venue']
+	},
+	VenueDeactivated: {
+		quotes: [3],
+		to: 'editors',
+		topic: 'venue',
+		names: ['venue']
+	},
+	VenueReactivated: {
+		to: 'editors',
+		topic: 'venue',
+		names: ['venue']
+	},
+	VenueAddressChanged: {
+		to: 'editors',
+		topic: 'venue',
+		names: ['venue', 'new address', 'old address']
+	}
 } satisfies Partial<Record<EmailType, VenueEmail>>;
 
 export type VenueEmailType = keyof typeof VenueEmails;
@@ -1834,6 +2172,11 @@ export function isFixed(event: EmailType, paragraph: string): boolean {
 	if (template !== undefined && template !== event)
 		return isFixed(template, paragraph) || !Emails[template].paragraphs.includes(paragraph);
 	const { omitWhenBlank = [] }: Email = Emails[event];
+	if (template !== undefined) {
+		// Said only if the venue's wording leaves its name out, so it's the venue's to move.
+		const { keep = {} }: VenueEmail = VenueEmails[template];
+		if (Object.values(keep).includes(paragraph)) return false;
+	}
 	return (
 		paragraph.startsWith(FIXED) ||
 		paragraph.startsWith('<rr-button') ||
@@ -1846,21 +2189,30 @@ export function isFixed(event: EmailType, paragraph: string): boolean {
 export type Wording = { subject: string; body: string };
 
 /** Our own wording of an email, as a venue would write it. */
-export function defaultWording(template: VenueEmailType): Wording {
+export function defaultWording(template: VenueEmailType, paymentFree = false): Wording {
 	const { names }: VenueEmail = VenueEmails[template];
-	const { subject, paragraphs }: Email = Emails[template];
+	const { subject, paragraphs, unpaidParagraphs }: Email = Emails[template];
 	const named = (text: string) =>
-		text.replace(/\$(\d+)/g, (_, digits) => `{${names[Number(digits) - 1]}}`);
+		text
+			// A name that links somewhere carries its link with it (`links`).
+			.replace(/<a href="[^"]*">(\$\d+)<\/a>/g, '$1')
+			.replace(/<\/?strong>/g, '**')
+			.replace(/\$(\d+)/g, (_, digits) => `{${names[Number(digits) - 1]}}`);
 	return {
 		subject: named(subject),
-		body: named(paragraphs.filter((paragraph) => !isFixed(template, paragraph)).join('\n\n'))
+		body: named(
+			((paymentFree && unpaidParagraphs) || paragraphs)
+				.filter((paragraph) => !isFixed(template, paragraph))
+				.join('\n\n')
+		)
 	};
 }
 
 /** The names a venue can use in an email's wording. */
 export function namesIn(template: VenueEmailType): string[] {
 	const { names }: VenueEmail = VenueEmails[template];
-	return names.filter((name) => name !== null);
+	const own = names.filter((name) => name !== null);
+	return own.includes('venue') ? own : [...own, 'venue'];
 }
 
 /** What looks like a name in this text and isn't one, so would be sent as written. */
@@ -2222,8 +2574,8 @@ export function renderEmail(
 	args: string[],
 	origin: string = DEFAULT_ORIGIN,
 	context: EmailContext = {},
-	/** Which of its paragraphs to include. Every one, unless a venue words the rest itself. */
-	include: (paragraph: string) => boolean = () => true
+	/** Which paragraphs to include. All of them, unless a venue words some itself. */
+	choose: (paragraphs: string[]) => string[] = (paragraphs) => paragraphs
 ): { subject: string; message: string } {
 	// Get the email template.
 	const email: Email = Emails[template];
@@ -2237,10 +2589,9 @@ export function renderEmail(
 		? context.reviewSystemURL
 		: undefined;
 	const body = (context.paymentFree && email.unpaidParagraphs) || email.paragraphs;
-	const paragraphs = body
+	const paragraphs = choose(body)
 		.filter(
 			(paragraph) =>
-				include(paragraph) &&
 				(system !== undefined || !paragraph.includes('{system}')) &&
 				![...paragraph.matchAll(/\$(\d+)/g)].some((match) => blank.has(Number(match[1]))) &&
 				[...paragraph.matchAll(CONDITION)].every(

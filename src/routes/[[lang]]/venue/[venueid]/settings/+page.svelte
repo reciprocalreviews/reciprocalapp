@@ -524,10 +524,6 @@
 						<em><Text path={(l) => l.view.invitations.policies.none} /></em>
 					{/snippet}
 				</EditableProse>
-
-				<Subheader sub id="emails" icon={SettingsLabel} text={(l) => l.view.venueEmails.header} />
-				<Tip><Text path={(l) => l.view.venueEmails.tip} /></Tip>
-				<VenueEmails {venue} templates={emailTemplates} {replyTo} />
 			{/if}
 
 			<Subheader
@@ -645,6 +641,17 @@
 			<Card icon={VenueLabel} subheader strings={(l) => l.page.settings.card.relevantVenues}>
 				<Paragraph text={(l) => l.page.settings.paragraph.relevantVenuesDetails} />
 			</Card>
+		</section>
+
+		<section class="step" hidden={step !== 'emails'} data-testid="setup-emails">
+			<Subheader
+				id={anchorFor('emails')}
+				icon={SettingsLabel}
+				number={numberOf('emails')}
+				text={(l) => l.view.venueEmails.header}
+			/>
+			<Paragraph text={(l) => l.view.venueEmails.tip} />
+			<VenueEmails {venue} templates={emailTemplates} {replyTo} />
 		</section>
 
 		<section class="step" hidden={step !== 'connect'} data-testid="setup-connect">

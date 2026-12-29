@@ -1973,6 +1973,7 @@ export type LocaleText = {
 				roles: string;
 				tokens: string;
 				reviewing: string;
+				emails: string;
 				connect: string;
 				activate: string;
 			};
@@ -3262,6 +3263,14 @@ export type LocaleText = {
 			header: string;
 			tip: string;
 			group: Record<VenueEmail['to'], string>;
+			topic: Record<VenueEmail['topic'], string>;
+			/** Beside a topic: {count} is how many of its emails the venue changed */
+			changedCount: string;
+			/** Leaves out the emails a venue hasn't changed */
+			onlyChanged: string;
+			noneChanged: string;
+			/** On an email that reads differently at a venue that pays */
+			paying: string;
 			/** Marks an email the venue worded itself */
 			changed: string;
 			/** What each is called, and when it is sent */
@@ -3286,12 +3295,51 @@ export type LocaleText = {
 				header: string;
 				note: string;
 				version: OptionsText;
-				account: string;
-				noAccount: string;
+				/** Who each of several emails with the same wording goes to */
+				sentTo: Record<
+					| 'ReviewInvited'
+					| 'ReviewInvitedByEmail'
+					| 'ReviewReminder'
+					| 'ReviewReminderByEmail'
+					| 'CompensationRequested'
+					| 'CompensationRequestedToEditors'
+					| 'CompensationRequestedToAdmins',
+					string
+				>;
+				/** Where someone's own words go, such as a reason */
+				quote: string;
 			};
 			/** Made-up details for the preview. The names themselves are the same in every locale. */
 			sample: Record<
-				'paper' | 'role' | 'due date' | 'answer date' | 'author' | 'orcid' | 'manuscript',
+				| 'paper'
+				| 'role'
+				| 'due date'
+				| 'answer date'
+				| 'author'
+				| 'orcid'
+				| 'manuscript'
+				| 'number'
+				| 'assigner'
+				| 'editor'
+				| 'sender'
+				| 'sender role'
+				| 'tokens'
+				| 'currency'
+				| 'giver'
+				| 'charge'
+				| 'scholar'
+				| 'matches'
+				| 'approving role'
+				| 'volunteer'
+				| 'top role'
+				| 'old ID'
+				| 'new ID'
+				| 'purpose'
+				| 'approver'
+				| 'decliner'
+				| 'shortfall'
+				| 'new address'
+				| 'old address',
 				string
 			>;
 		};

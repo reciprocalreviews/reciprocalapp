@@ -52,14 +52,14 @@ export const load: PageLoad = async ({ parent, params }) => {
 		: { data: null };
 
 	// The emails it worded itself.
-	const { data: emailTemplates } = venue?.hosting_enabled
+	const { data: emailTemplates } = venue
 		? await db.getVenueEmailTemplates(venueid)
 		: { data: null };
 
 	// Where replies to them go: the addresses it chose, or else its first admin with a verified
 	// one, as public.venue_reply_to resolves it when they are sent.
 	const { data: adminEmails } =
-		venue?.hosting_enabled && venue.reply_emails.length === 0
+		venue && venue.reply_emails.length === 0
 			? await db.getScholarEmails(venue.admins)
 			: { data: null };
 	const adminEmail = venue?.admins

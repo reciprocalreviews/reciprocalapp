@@ -79,6 +79,18 @@ select tests.clear_authentication();
 select is(pg_temp.queued('ReviewInvited', :'ven'), null, 'the next email is in our wording');
 select is((select count(*)::int from public.emails where venue = :'ven' and wording ->> 'subject' = 'Second try'), 2, 'and the ones sent keep the wording they had');
 
+-- ---- Emails about anything else (#328) -------------------------------------------------
+select tests.authenticate_as(:'admin');
+select lives_ok(pg_temp.save(:'ven', 'AssignmentApproved', 'Yours', 'All yours.'), 'an admin of a venue that reviews elsewhere words an email');
+select lives_ok(pg_temp.save(:'ven', 'CompensationRequested', 'Asked', 'Please look.'), 'and one that goes to editors');
+select throws_ok(pg_temp.save(:'ven', 'CompensationRequestedToAdmins', 'x', 'x'), '22023', null, 'its versions share that wording');
+select throws_ok(pg_temp.save(:'ven', t, 'x', 'x'), '22023', null, t || ' stays in our words')
+	from unnest(array['VolunteerDigest', 'TransactionsPending', 'SubmissionChargeReminder', 'MergerPrices']) t;
+select tests.clear_authentication();
+select is(pg_temp.queued('AssignmentApproved', :'ven'), '{"subject": "Yours", "body": "All yours."}', 'the email takes the wording');
+select is(pg_temp.queued('CompensationRequestedToAdmins', :'ven'), '{"subject": "Asked", "body": "Please look."}', 'so does a version of it');
+select is(pg_temp.queued('AssignmentApproved', :'elsewhere'), null, 'but not at another venue');
+
 -- ---- Nothing sent by a caller can be a wording -----------------------------------------
 select tests.authenticate_as(:'admin');
 select throws_ok(format('insert into public.emails (event, venue, email, wording) values (''ReviewInvited'', %L, ''x@test.local'', ''{"subject":"x","body":"x"}'')', :'ven'), '42501', null, 'nobody inserts an email with a wording');
@@ -86,7 +98,7 @@ select ok(not exists (select from pg_proc where pronamespace = 'public'::regname
 
 -- ---- The record ------------------------------------------------------------------------
 select tests.clear_authentication();
-select is((select count(*)::int from public.audit_log where tbl = 'venue_email_templates' and actor = :'admin'), 3, 'each change is logged with who made it');
+select is((select count(*)::int from public.audit_log where tbl = 'venue_email_templates' and actor = :'admin'), 5, 'each change is logged with who made it');
 
 select * from finish();
 rollback;

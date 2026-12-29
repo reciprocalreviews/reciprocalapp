@@ -16,7 +16,7 @@ test('an admin moves through the setup steps with Next, Previous, tabs and Back'
 	await page.waitForLoadState('networkidle');
 
 	// Opens at the first step, with nowhere earlier to go and nothing else showing.
-	await expect(page.getByTestId('step-position')).toHaveText('Step 1 of 7');
+	await expect(page.getByTestId('step-position')).toHaveText('Step 1 of 8');
 	await expect(page.getByTestId('setup-name')).toBeVisible();
 	await expect(page.getByTestId('setup-plan')).toBeHidden();
 	await expect(page.getByTestId('step-previous')).toHaveCount(0);
@@ -27,7 +27,7 @@ test('an admin moves through the setup steps with Next, Previous, tabs and Back'
 
 	// The one at the foot of the step is hidden with it, so focus moves to the new heading.
 	await page.getByTestId('step-next-end').click();
-	await expect(page.getByTestId('step-position')).toHaveText('Step 3 of 7');
+	await expect(page.getByTestId('step-position')).toHaveText('Step 3 of 8');
 	await expect(page.getByTestId('setup-roles').getByRole('heading', { level: 2 })).toBeFocused();
 	await expect(page.getByTestId('step-position')).toBeInViewport();
 
@@ -48,7 +48,7 @@ test('an admin moves through the setup steps with Next, Previous, tabs and Back'
 test('a link to a step, or to a heading within one, opens that step', async ({ page }) => {
 	await page.goto(settingsPath('activate'));
 	await expect(page.getByTestId('inactive-checkbox')).toBeVisible();
-	await expect(page.getByTestId('step-position')).toHaveText('Step 7 of 7');
+	await expect(page.getByTestId('step-position')).toHaveText('Step 8 of 8');
 
 	// Decline reasons were once a step of their own, so links to them are out there. Left
 	// first, since changing only the hash would not load the page afresh.

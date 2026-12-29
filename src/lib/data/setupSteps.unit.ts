@@ -18,6 +18,7 @@ describe('stepForHash', () => {
 		expect(stepForHash('#hosting')).toBe('reviewing');
 		expect(stepForHash('#submission-questions')).toBe('reviewing');
 		expect(stepForHash('#visibility')).toBe('reviewing');
+		expect(stepForHash('#emails')).toBe('emails');
 		expect(stepForHash('#preference-levels')).toBe('reviewing');
 		expect(stepForHash('#decline-reasons')).toBe('reviewing');
 		expect(stepForHash('#templates')).toBe('connect');
