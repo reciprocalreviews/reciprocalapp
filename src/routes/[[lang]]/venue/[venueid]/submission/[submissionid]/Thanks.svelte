@@ -8,7 +8,19 @@
 	import Row from '#lib/components/Row.svelte';
 	import Subheader from '#lib/components/Subheader.svelte';
 	import TextField from '#lib/components/TextField.svelte';
+	import EmailNotice from '#lib/components/EmailNotice.svelte';
+	import { opens } from '#lib/components/opens.js';
+	import SendEmail from '#lib/components/SendEmail.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
+	import {
+		changedMessages,
+		messagesReady,
+		thanksNotices,
+		type EmailMessages,
+		type EmailVenue,
+		type PaperMail,
+		type PaperWork
+	} from '#lib/data/paperMail.js';
 	import { handle } from '#routes/feedback.svelte.js';
 
 	/** Author thank-you notes to reviewers (#22). This component renders three
@@ -24,7 +36,10 @@
 		isAuthor,
 		isAssigned,
 		isVetter,
-		done
+		done,
+		mail,
+		venue,
+		work
 	}: {
 		submission: SubmissionRow;
 		thanks: VisibleThanks[] | null;
@@ -32,6 +47,10 @@
 		isAssigned: boolean;
 		isVetter: boolean;
 		done: boolean;
+		/** What a vetter's emails take: how the venue words them, and what they are about */
+		mail: PaperMail | null;
+		venue: EmailVenue;
+		work: PaperWork;
 	} = $props();
 
 	const db = getDB();
@@ -48,6 +67,9 @@
 	let message = $state('');
 	let decliningID = $state<string | null>(null);
 	let declineReason = $state('');
+	let approvingID = $state<string | null>(null);
+	/** The email declining a note, if it was changed */
+	let messages = $state<EmailMessages>({});
 </script>
 
 <!-- Author view: once a submission is done, its authors may send one note of
@@ -104,8 +126,12 @@
 		<Row>
 			<Button
 				testid="thanks-approve"
-				strings={(l) => l.page.submission.thanks.button.approve}
-				action={() => handle(db().approveThanks(note.id))}
+				strings={opens((l) => l.page.submission.thanks.button.approve)}
+				active={approvingID !== note.id}
+				action={() => {
+					approvingID = note.id;
+					decliningID = null;
+				}}
 			/>
 			<Button
 				testid="thanks-decline"
@@ -113,11 +139,24 @@
 				active={decliningID !== note.id}
 				action={() => {
 					decliningID = note.id;
+					approvingID = null;
 					declineReason = '';
+					messages = {};
 					return undefined;
 				}}
 			/>
 		</Row>
+		{#if approvingID === note.id}
+			<SendEmail
+				notices={thanksNotices(note, work)}
+				{mail}
+				{venue}
+				strings={(l) => l.page.submission.thanks.button.approve}
+				action={(messages) => handle(db().approveThanks(note.id, messages))}
+				close={() => (approvingID = null)}
+				testid="thanks-approve"
+			/>
+		{/if}
 		{#if decliningID === note.id}
 			<Form>
 				<Paragraph text={(l) => l.page.submission.thanks.declineReasonPrompt} />
@@ -127,12 +166,27 @@
 					testid="thanks-decline-reason"
 					stretch
 				></TextField>
+				{#if declineReason.trim().length > 0}
+					<EmailNotice
+						notices={thanksNotices(note, work, declineReason)}
+						{mail}
+						{venue}
+						bind:messages
+					/>
+				{/if}
 				<Button
 					testid="thanks-decline-confirm"
 					strings={(l) => l.page.submission.thanks.button.declineConfirm}
-					active={declineReason.trim().length > 0}
+					active={declineReason.trim().length > 0 && messagesReady(messages)}
 					action={async () => {
-						await handle(db().declineThanks(note.id, declineReason));
+						const declined = await handle(
+							db().declineThanks(
+								note.id,
+								declineReason,
+								mail === null ? {} : changedMessages(mail, messages)
+							)
+						);
+						if (declined === false) return;
 						decliningID = null;
 						declineReason = '';
 					}}

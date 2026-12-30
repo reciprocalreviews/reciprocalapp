@@ -171,7 +171,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 			? db.getVenueSubmissionQuestions(submission.venue)
 			: { data: [] },
 		// For showing whoever handles it the emails they are about to send.
-		submission?.hosted && scholar !== null && !submission.authors.includes(scholar.id)
+		submission !== null && scholar !== null && !submission.authors.includes(scholar.id)
 			? db.getPaperMail(submission.id)
 			: { data: null }
 	]);

@@ -216,7 +216,14 @@ add table thanks;
 --                   or by the author themselves when the venue vetting is off.
 --   'vetters'    -> venue admins + priority-0 editors; the author notifies them.
 --   'author'     -> the note's author; a venue admin / editor notifies them.
-create or replace function public.queue_thanks_emails (_thanks_id uuid, _audience text) returns integer language plpgsql security definer
+--
+-- `_messages` is the email in words written for this once (#328). Only from someone vetting the
+-- note, and never its own author, whose words reach reviewers only as the note.
+create or replace function public.queue_thanks_emails (
+	_thanks_id uuid,
+	_audience text,
+	_messages jsonb default null
+) returns integer language plpgsql security definer
 set
 	search_path=public,
 	pg_temp as $function$
@@ -237,6 +244,23 @@ begin
 		raise exception 'Thank-you note not found';
 	end if;
 	select vet_thanks, coalesce(slug, id::text) into _vet, _path from public.venues where id = _t.venue;
+
+	if _messages is not null and (
+		public.is_recused(_t.submission)
+		or not (public.isAdmin(_t.venue) or public.isPriorityZero(_t.venue))
+	) then
+		raise exception 'You are not authorized to change this email' using errcode = '42501';
+	end if;
+	perform public._use_messages(
+		_messages,
+		case _audience
+			when 'recipients' then array['ThanksReceived']
+			when 'author_shared' then array['ThanksShared']
+			when 'author' then array['ThanksDeclined']
+			else '{}'
+		end,
+		_caller
+	);
 
 	if _audience = 'recipients' then
 		if _t.status <> 'approved' then
@@ -310,18 +334,19 @@ begin
 	end if;
 
 	get diagnostics _count = row_count;
+	perform public._use_messages(null, '{}', null);
 	return _count;
 end;
 $function$;
 
 revoke
-execute on function public.queue_thanks_emails (uuid, text)
+execute on function public.queue_thanks_emails (uuid, text, jsonb)
 from
 	public,
 	anon;
 
 grant
-execute on function public.queue_thanks_emails (uuid, text) to authenticated;
+execute on function public.queue_thanks_emails (uuid, text, jsonb) to authenticated;
 
 --------------------------------------
 -- RPCs (defined in migration 20260628000000_author_thanks.sql)

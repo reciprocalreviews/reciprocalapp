@@ -48,13 +48,15 @@ test('AE assigns two reviewer offers and volunteering closes', async ({ page, co
 
 	// Assign the first offer; it asks first, then one fewer pending, one more Unassign.
 	await page.getByRole('button', { name: APPROVE_OFFER_TIP }).first().click();
-	await page.getByRole('button', { name: ASSIGNED_THERE }).click();
+	await expect(page.getByTestId('send-email')).toContainText(ASSIGNED_THERE);
+	await page.getByTestId('accept-offer-confirm').click();
 	await expect(page.getByRole('button', { name: APPROVE_OFFER_TIP })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: UNASSIGN_TIP })).toHaveCount(2);
 
 	// Assign the remaining offer; no pending offers left, three Unassigns.
 	await page.getByRole('button', { name: APPROVE_OFFER_TIP }).first().click();
-	await page.getByRole('button', { name: ASSIGNED_THERE }).click();
+	await expect(page.getByTestId('send-email')).toContainText(ASSIGNED_THERE);
+	await page.getByTestId('accept-offer-confirm').click();
 	await expect(page.getByRole('button', { name: APPROVE_OFFER_TIP })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: UNASSIGN_TIP })).toHaveCount(3);
 
@@ -199,13 +201,12 @@ test('over-cap volunteer shows load indicator and requires confirm to assign', a
 		await expect(load).toHaveText('1 / 1, at their limit');
 		await expect(load).toHaveClass(/over-cap/);
 
-		// The approve button on the over-cap offer is now Button's warn-style
-		// confirm — its accessible name comes from the approveAnyway tip, not
-		// the regular approveOffer tip.
+		// The approve button on the over-cap offer is named by the approveAnyway tip, not the
+		// regular approveOffer tip.
 		const approveAnyway = offerRow.getByRole('button', { name: APPROVE_ANYWAY_TIP });
 		await expect(approveAnyway).toBeVisible();
 
-		// First click enters confirm mode; the assignment should NOT yet be approved.
+		// First click shows the email and asks; the assignment should NOT yet be approved.
 		await approveAnyway.click();
 		expect(
 			sql(
@@ -214,11 +215,10 @@ test('over-cap volunteer shows load indicator and requires confirm to assign', a
 		).toBe('false');
 
 		// Second click commits — assignment flips to approved.
-		await offerRow
-			.getByRole('button', {
-				name: 'I confirm this is assigned in the reviewing system, past their limit'
-			})
-			.click();
+		await expect(page.getByTestId('send-email')).toContainText(
+			'I confirm this is assigned in the reviewing system, past their limit'
+		);
+		await page.getByTestId('accept-offer-confirm').click();
 		await expect
 			.poll(() =>
 				sql(
@@ -333,7 +333,7 @@ test('AE declines an offer with a venue reason the volunteer sees, then assigns 
 			.getByTestId('declined-offer')
 			.getByRole('button', { name: ASSIGN_ANYWAY_TIP })
 			.click();
-		await page.getByTestId('declined-offer').getByRole('button', { name: ASSIGNED_THERE }).click();
+		await page.getByTestId('approve-declined-offer-confirm').click();
 		await expect.poll(offerState).toBe('true||false');
 
 		while ((await dismissButtons.count()) > 0) await dismissButtons.first().click();

@@ -1218,7 +1218,8 @@ create or replace function public.close_submission (
 	_pay uuid[],
 	_remove uuid[],
 	_payment_purpose_template text,
-	_mint_purpose_template text
+	_mint_purpose_template text,
+	_messages jsonb default null
 ) returns jsonb language plpgsql security definer
 set
 	search_path=public,
@@ -1240,6 +1241,7 @@ declare
     _payouts jsonb := '[]'::jsonb;
     _removed jsonb := '[]'::jsonb;
     _done jsonb;
+    _emailed jsonb;
 begin
     _caller := (select auth.uid());
     if _caller is null then
@@ -1367,9 +1369,32 @@ begin
             raise exception 'You are not authorized to remove this assignment';
         end if;
         delete from public.assignments where id = _assignment.id;
+        -- Told here, because once the seat is gone nothing shows that they had one, so
+        -- send_venue_email could not tell whether the caller may write to them. Not of one's own
+        -- seat. Null messages mean the caller tells them itself, as it did before #328.
+        _emailed := '[]'::jsonb;
+        if _messages is not null and _assignment.scholar <> _caller then
+            perform public._use_messages(
+                case when _messages ? 'AssignmentClosedUnpaid'
+                    then jsonb_build_object('AssignmentClosedUnpaid', _messages -> 'AssignmentClosedUnpaid')
+                    else '{}'::jsonb end,
+                array['AssignmentClosedUnpaid'], _caller
+            );
+            select public.queue_email(
+                'AssignmentClosedUnpaid',
+                array[
+                    coalesce(s.name, ''), coalesce(s.email, ''), _assignment.role_name,
+                    coalesce(_submission.title, ''), _venue.title, coalesce(_venue.slug, _venue.id::text)
+                ],
+                array[_assignment.scholar], null, _submission.venue, null
+            ) into _emailed
+            from public.scholars s where s.id = _caller;
+            perform public._use_messages(null, '{}', null);
+        end if;
         _removed := _removed || jsonb_build_object(
             'scholar_id', _assignment.scholar,
-            'role_name', _assignment.role_name
+            'role_name', _assignment.role_name,
+            'emailed', _emailed
         );
     end loop;
 
@@ -1412,13 +1437,13 @@ end;
 $function$;
 
 revoke
-execute on function public.close_submission (uuid, uuid[], uuid[], text, text)
+execute on function public.close_submission (uuid, uuid[], uuid[], text, text, jsonb)
 from
 	public,
 	anon;
 
 grant
-execute on function public.close_submission (uuid, uuid[], uuid[], text, text) to authenticated;
+execute on function public.close_submission (uuid, uuid[], uuid[], text, text, jsonb) to authenticated;
 
 --------------------------------------
 -- Bulk actions on a venue's submissions, chosen from the submissions list's selection.
@@ -1889,7 +1914,8 @@ from
 create or replace function public.refund_submissions (
 	_venue uuid,
 	_submissions uuid[],
-	_purpose_template text
+	_purpose_template text,
+	_messages jsonb default null
 ) returns jsonb language plpgsql security definer
 set
 	search_path to '' as $$
@@ -1908,6 +1934,8 @@ begin
 	end if;
 
 	select coalesce(v.slug, v.id::text) into _path from public.venues v where v.id = _venue;
+	-- One wording for every author told, written for this once (#328).
+	perform public._use_messages(_messages, array['SubmissionRefunded'], _caller);
 
 	for _id in select distinct x from unnest(_submissions) as x
 	loop
@@ -1972,18 +2000,19 @@ begin
 			'verdict', _verdict
 		);
 	end loop;
+	perform public._use_messages(null, '{}', null);
 
 	return jsonb_build_object('rows', _rows);
 end;
 $$;
 
-alter function public.refund_submissions (uuid, uuid[], text) OWNER to "postgres";
+alter function public.refund_submissions (uuid, uuid[], text, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.refund_submissions (uuid, uuid[], text)
+execute on function public.refund_submissions (uuid, uuid[], text, jsonb)
 from
 	public,
 	anon;
 
 grant
-execute on function public.refund_submissions (uuid, uuid[], text) to authenticated;
+execute on function public.refund_submissions (uuid, uuid[], text, jsonb) to authenticated;

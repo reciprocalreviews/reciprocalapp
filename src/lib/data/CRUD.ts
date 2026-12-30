@@ -618,7 +618,9 @@ export default abstract class CRUD {
 	 * structured information about blockers, insufficient funds, or success
 	 * via the notification facility. Reopening is forbidden by design. */
 	abstract markSubmissionDone(
-		submissionID: SubmissionID
+		submissionID: SubmissionID,
+		/** Emails to send in other words, this once */
+		messages?: EmailMessages
 	): Promise<Result<MarkSubmissionDoneOutcome>>;
 
 	/** Close a submission out: pay each assignment in `pay`, remove each in `remove`, and
@@ -627,12 +629,13 @@ export default abstract class CRUD {
 	 * editor decides about each one rather than waiting for its scholar to request
 	 * compensation. A short reserve pays nobody and proposes one mint for the whole
 	 * shortfall, as markSubmissionDone does. Each scholar removed is emailed, naming the
-	 * `closer`, so they can say so if the work was in fact done. */
+	 * caller, so they can say so if the work was in fact done. */
 	abstract closeSubmission(
 		submissionID: SubmissionID,
 		pay: AssignmentID[],
 		remove: AssignmentID[],
-		closer: ScholarID
+		/** Emails to send in other words, this once */
+		messages?: EmailMessages
 	): Promise<Result<MarkSubmissionDoneOutcome>>;
 
 	/** Close many submissions out at once, for a venue's admins and top-role holders,
@@ -659,7 +662,9 @@ export default abstract class CRUD {
 	 * has been paid for work on. Admins and top-role holders. */
 	abstract refundSubmissions(
 		venue: VenueID,
-		submissions: SubmissionID[]
+		submissions: SubmissionID[],
+		/** Emails to send in other words, this once */
+		messages?: EmailMessages
 	): Promise<Result<BulkSubmissionRow[]>>;
 
 	/** Delete submissions nothing has been charged or paid on. Admins and top-role holders. */
@@ -1199,7 +1204,9 @@ export default abstract class CRUD {
 		assignment: AssignmentRow,
 		approved: boolean,
 		role: RoleRow,
-		approver: ScholarID
+		approver: ScholarID,
+		/** Emails to send in other words, this once */
+		messages?: EmailMessages
 	): Promise<Result>;
 
 	/** Decline a pending offer, with the explanation the volunteer is owed. Declining is optional --
@@ -1210,7 +1217,9 @@ export default abstract class CRUD {
 		assignment: AssignmentRow,
 		reason: DeclineReasonRow | string,
 		role: RoleRow,
-		decliner: ScholarID
+		decliner: ScholarID,
+		/** Emails to send in other words, this once */
+		messages?: EmailMessages
 	): Promise<Result>;
 
 	/** Create a new assignment record. `preferenceid` is meaningful only on offers
@@ -1240,7 +1249,9 @@ export default abstract class CRUD {
 		role: RoleID,
 		approved?: boolean,
 		preferenceid?: PreferenceLevelID | null,
-		approver?: ScholarID | null
+		approver?: ScholarID | null,
+		/** Emails to send in other words, this once */
+		messages?: EmailMessages
 	): Promise<Result>;
 
 	/** Update the volunteer's preference level on an existing offer assignment. */
@@ -1262,14 +1273,20 @@ export default abstract class CRUD {
 	): Promise<Result>;
 
 	/** Create a new assignment record */
-	abstract completeAssignment(id: AssignmentID, completer: ScholarID): Promise<Result>;
+	abstract completeAssignment(
+		id: AssignmentID,
+		completer: ScholarID,
+		messages?: EmailMessages
+	): Promise<Result>;
 
 	/** On a done submission, record that a scholar did work in a role and pay them for it, in
 	 * one step. For work that was missed when the submission was closed. */
 	abstract payMissedWork(
 		submission: SubmissionID,
 		role: RoleID,
-		scholar: ScholarID
+		scholar: ScholarID,
+		/** Emails to send in other words, this once */
+		messages?: EmailMessages
 	): Promise<Result>;
 
 	abstract deleteAssignment(assignment: AssignmentID): Promise<Result>;
@@ -1564,6 +1581,13 @@ export default abstract class CRUD {
 	/** How the venue words its emails about this paper, and where replies go, for whoever edits it or
 	 * assigns people to it. Each action below that emails someone takes the ones reworded for it. */
 	abstract getPaperMail(submission: SubmissionID): Promise<ReadResult<PaperMail | null>>;
+	/** The same for emails that aren't about one paper. Admins only. */
+	abstract getVenueMail(venue: VenueID): Promise<ReadResult<PaperMail | null>>;
+	/** Whether an email would reach anyone: `about` is the submission, or the thank-you note or
+	 * charge it concerns. True when that can't be read. */
+	abstract emailReaches(event: EmailType, about: string, scholars?: ScholarID[]): Promise<boolean>;
+	/** Email whoever a venue charged that the charge awaits them. The venue's admins only. */
+	abstract remindPayer(transaction: TransactionID, messages?: EmailMessages): Promise<Result>;
 	/** Ask someone to take a role on a paper reviewed here, due on this date. */
 	abstract inviteToReview(
 		submission: SubmissionID,
@@ -1747,9 +1771,13 @@ export default abstract class CRUD {
 		message: string
 	): Promise<Result<{ status: ThanksStatus }>>;
 	/** A venue admin / editor approves a proposed thank-you note, delivering it. */
-	abstract approveThanks(id: ThanksID): Promise<Result<undefined>>;
+	abstract approveThanks(id: ThanksID, messages?: EmailMessages): Promise<Result<undefined>>;
 	/** A venue admin / editor declines a proposed thank-you note, with a reason. */
-	abstract declineThanks(id: ThanksID, reason: string): Promise<Result<undefined>>;
+	abstract declineThanks(
+		id: ThanksID,
+		reason: string,
+		messages?: EmailMessages
+	): Promise<Result<undefined>>;
 	/** Thank-you notes for a submission, filtered by RLS to what the viewer may
 	 * see (their own as author; all as a vetter; approved ones as a recipient). */
 	abstract getSubmissionThanks(

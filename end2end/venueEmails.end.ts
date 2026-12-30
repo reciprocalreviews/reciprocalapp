@@ -160,9 +160,7 @@ test.describe.serial('at a venue that reviews elsewhere', () => {
 			.filter({ hasText: offerer.name })
 			.getByRole('button', { name: 'Accept this offer for compensation' })
 			.click();
-		await page
-			.getByRole('button', { name: 'I confirm this is assigned in the reviewing system' })
-			.click();
+		await page.getByTestId('accept-offer-confirm').click();
 		await expect
 			.poll(() =>
 				sql(

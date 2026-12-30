@@ -8,7 +8,9 @@
 		type PaperMail
 	} from '#lib/data/paperMail.js';
 	import Text from '#lib/locales/Text.svelte';
+	import { getDB } from '#lib/data/CRUD.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
+	import { untrack } from 'svelte';
 	import type { EmailVenue } from '../../email/emailShell';
 	import { VenueEmails, type VenueEmail, type VenueEmailType } from '../../email/templates';
 	import Button from './Button.svelte';
@@ -46,11 +48,37 @@
 	/** Which are open, when there are several. One closed isn't drawn, as it would have no height. */
 	let open = $state<Partial<Record<VenueEmailType, boolean>>>({});
 
+	const db = getDB();
+	/** Which won't reach anyone, by what was asked. The page's data is replaced by every reload, so
+	 * this asks again only when the question changes. */
+	let unreached = $state<Record<string, boolean>>({});
+	const question = ({ event, about, to }: Notice) => JSON.stringify([event, about, to]);
+	const questions = $derived(
+		JSON.stringify(
+			emails.filter(({ notice }) => notice.about).map(({ notice }) => question(notice))
+		)
+	);
+	$effect(() => {
+		const asked: string[] = JSON.parse(questions);
+		for (const key of asked) {
+			if (untrack(() => unreached[key]) !== undefined) continue;
+			const [event, about, to] = JSON.parse(key);
+			void db()
+				.emailReaches(event, about, to)
+				.then((reaches) => (unreached[key] = !reaches));
+		}
+	});
+
 	const about = (template: VenueEmailType): VenueEmail => VenueEmails[template];
 </script>
 
 {#snippet email(mail: PaperMail, template: VenueEmailType, notice: Notice)}
 	{@const message = messages[template]}
+	{#if notice.each !== undefined && notice.each > 1}
+		<Tip border={false}>
+			<Text path={(l) => l.component.emailNotice.each} inputs={{ count: notice.each.toString() }} />
+		</Tip>
+	{/if}
 	{#if about(template).unsaid !== undefined}
 		<Tip border={false}>{text.tokens}</Tip>
 	{/if}
@@ -110,7 +138,14 @@
 		<Feedback text={(l) => l.component.emailNotice.unknown} />
 	{:else}
 		{#each emails as { template, notice } (template)}
-			{#if emails.length === 1}
+			{#if unreached[question(notice)]}
+				<p data-testid="notice-unreached">
+					<Text
+						path={(l) => l.component.emailNotice.unreached}
+						inputs={{ email: names[template].name }}
+					/>
+				</p>
+			{:else if emails.length === 1}
 				<p>
 					<strong><Text path={(l) => l.component.emailNotice.sends} /></strong>
 					{names[template].name}
