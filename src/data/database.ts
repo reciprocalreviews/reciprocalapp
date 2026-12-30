@@ -691,6 +691,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"review_answers": {
+                  Row: {
+                    "answer": string,"audience": Database["public"]['Enums']["review_audience"],"kind": Database["public"]['Enums']["review_question_kind"],"position": number,"prompt": string,"question": string,"rank": number | null,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer": string,"audience": Database["public"]['Enums']["review_audience"],"kind": Database["public"]['Enums']["review_question_kind"],"position": number,"prompt": string,"question": string,"rank"?: number | null,"version": string
+                  }
+                  Update: {
+                    "answer"?: string,"audience"?: Database["public"]['Enums']["review_audience"],"kind"?: Database["public"]['Enums']["review_question_kind"],"position"?: number,"prompt"?: string,"question"?: string,"rank"?: number | null,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_answers_version_fkey"
+      columns: ["version"]
+isOneToOne: false
+      referencedRelation: "review_versions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"review_invitation_links": {
                   Row: {
                     "created_at": string,"email_id": string | null,"id": string,"invitation": string,"token_hash": string
@@ -784,6 +804,64 @@ isOneToOne: false
       columns: ["venueid"]
 isOneToOne: false
       referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_versions": {
+                  Row: {
+                    "id": string,"review": string,"submitted_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"review": string,"submitted_at"?: string,"version": number
+                  }
+                  Update: {
+                    "id"?: string,"review"?: string,"submitted_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_versions_review_fkey"
+      columns: ["review"]
+isOneToOne: false
+      referencedRelation: "reviews"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reviews": {
+                  Row: {
+                    "assignment": string | null,"created_at": string,"draft": NonNullable<Json>,"form": NonNullable<Json>,"id": string,"revision": number,"role": string | null,"role_name": string,"scholar": string | null,"submission": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignment"?: string | null,"created_at"?: string,"draft"?: NonNullable<Json>,"form": NonNullable<Json>,"id"?: string,"revision"?: number,"role"?: string | null,"role_name": string,"scholar"?: string | null,"submission": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "assignment"?: string | null,"created_at"?: string,"draft"?: NonNullable<Json>,"form"?: NonNullable<Json>,"id"?: string,"revision"?: number,"role"?: string | null,"role_name"?: string,"scholar"?: string | null,"submission"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_assignment_fkey"
+      columns: ["assignment"]
+isOneToOne: false
+      referencedRelation: "assignments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_role_fkey"
+      columns: ["role"]
+isOneToOne: false
+      referencedRelation: "roles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_scholar_fkey"
+      columns: ["scholar"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_submission_fkey"
+      columns: ["submission"]
+isOneToOne: false
+      referencedRelation: "submissions"
       referencedColumns: ["id"]
     }
                   ]
@@ -1614,6 +1692,9 @@ isOneToOne: false
 "_live_currency":
 { Args: { "_currency": string }; Returns: string
                            },
+"_may_review":
+{ Args: { "_assignment": string }; Returns: boolean
+                           },
 "_merge_step":
 { Args: { "_budget": number,"_exchange": string }; Returns: boolean
                            },
@@ -1670,6 +1751,9 @@ isOneToOne: false
 "_rescale":
 { Args: { "_amount": number,"_from": number,"_to": number }; Returns: number
                            },
+"_review_form":
+{ Args: { "_role": string,"_submission": string }; Returns: Json
+                           },
 "_reviewing_seat":
 { Args: { "_assignment": string }; Returns: boolean
                            },
@@ -1690,6 +1774,9 @@ isOneToOne: false
                            },
 "_takes_new_file":
 { Args: { "_alternative": boolean,"_kind": string,"_submission": string }; Returns: boolean
+                           },
+"_tell_about_review":
+{ Args: { "_event": string,"_review": string }; Returns: undefined
                            },
 "_tell_authors":
 { Args: { "_event": string,"_except": string,"_name": string,"_submission": string }; Returns: undefined
@@ -2070,6 +2157,11 @@ isOneToOne: false
               "id": string,"reply_by": string,"role": string,"title": string,"venue": string
             }[]
                            },
+"my_reviews":
+{ Args: { "_submission": string }; Returns: {
+              "assignment": string,"draft": Json,"form": Json,"id": string,"open": boolean,"revision": number,"role_name": string,"submitted_at": string,"updated_at": string
+            }[]
+                           },
 "my_submissions":
 { Args: Record<PropertyKey, never>; Returns: {
               "abstract": string | null,
@@ -2152,6 +2244,11 @@ isOneToOne: false
                            },
 "paper_reply_to":
 { Args: { "_submission": string }; Returns: string
+                           },
+"paper_reviews":
+{ Args: { "_submission": string }; Returns: {
+              "answers": Json,"assignment": string,"id": string,"role": string,"role_name": string,"scholar": string,"submitted_at": string,"version": number
+            }[]
                            },
 "papers_needing_attention":
 { Args: { "_venue"?: string }; Returns: {
@@ -2283,6 +2380,11 @@ isOneToOne: false
 "save_email_template":
 { Args: { "_body": string,"_subject": string,"_template": string,"_venue": string }; Returns: undefined
                            },
+"save_review":
+{ Args: { "_answers": Json,"_review": string,"_revision": number }; Returns: {
+              "revision": number,"updated_at": string
+            }[]
+                           },
 "save_submission_draft":
 { Args: { "_abstract": string,"_answers": Json,"_draft": string,"_expertise": string,"_note": string,"_people"?: Json,"_previous"?: string,"_revision": number,"_submission_type"?: string,"_title": string }; Returns: {
               "revision": number,"updated_at": string
@@ -2350,6 +2452,9 @@ isOneToOne: false
 "start_file_upload":
 { Args: { "_alternative"?: boolean,"_draft": string,"_kind": string,"_name": string,"_size": number }; Returns: string
                            },
+"start_review":
+{ Args: { "_assignment": string }; Returns: string
+                           },
 "start_version_upload":
 { Args: { "_alternative"?: boolean,"_kind": string,"_name": string,"_size": number,"_submission": string }; Returns: string
                            },
@@ -2379,6 +2484,9 @@ isOneToOne: false
                            },
 "submit_draft":
 { Args: { "_draft": string,"_revision": number }; Returns: Json
+                           },
+"submit_review":
+{ Args: { "_review": string,"_revision": number }; Returns: number
                            },
 "take_balance_snapshot":
 { Args: { "_at"?: string }; Returns: number

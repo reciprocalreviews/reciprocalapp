@@ -27,6 +27,8 @@
 	import EditorCheck from './EditorCheck.svelte';
 	import Letters from './Letters.svelte';
 	import PaperFiles from './PaperFiles.svelte';
+	import Reviews from './Reviews.svelte';
+	import WriteReview from './WriteReview.svelte';
 	import Thanks from './Thanks.svelte';
 	import {
 		EditLabel,
@@ -89,6 +91,7 @@
 		removedNotice,
 		unassignedNotice
 	} from '#lib/data/paperMail.js';
+	import { formFor } from '#lib/data/reviewForm.js';
 	import { newShare, shareOf, sharers } from '#lib/data/compensationShare.js';
 	import {
 		sortAssignees as sortAssigneesBy,
@@ -133,6 +136,12 @@
 		questions,
 		/** How the venue words its emails about this paper, for whoever sends them */
 		mail: wording,
+		/** The submitted reviews they may read */
+		reviews,
+		/** Their own, submitted or not */
+		myReviews,
+		/** What the venue asks its reviewers, which says which roles write a review */
+		reviewQuestions,
 		/** Whether its review is waiting for its authors to pay */
 		awaitingPayment,
 		/** The previous submission, if there is one */
@@ -183,6 +192,8 @@
 	 * which is the case the two error breadcrumbs below are for — they render a dead link
 	 * rather than none so the page keeps its shape. */
 	const venuePath = $derived(venue === null ? '' : toVenuePath(venue));
+	/** This paper's own address */
+	let paperPath = $derived(`/venue/${venuePath}/submission/${submission?.id ?? ''}`);
 
 	function nameOf(scholarID: string): string {
 		return assignmentScholars.find((s) => s.id === scholarID)?.name ?? '';
@@ -623,6 +634,35 @@
 	let toConfirm = $derived(
 		underReview && !isRecused && (scholarAssignments ?? []).some(unconfirmed)
 	);
+
+	/** Reviews the viewer has yet to submit: for each role they hold here that has a form, once they
+	 * have said they have no conflict. _may_review() decides. */
+	let owed = $derived(
+		submission === null || !underReview || isRecused || submission.stage !== 'checked'
+			? []
+			: (scholarAssignments ?? []).flatMap((assignment) => {
+					const role = roles?.find((r) => r.id === assignment.role);
+					if (role === undefined || role.priority === 0 || assignment.confirmed_at === null)
+						return [];
+					const review = myReviews.find((r) => r.assignment === assignment.id);
+					if (review ? review.submitted_at !== null : !writesReview(role.id)) return [];
+					return [{ assignment, role, started: review !== undefined }];
+				})
+	);
+	/** Those they started and can no longer submit. */
+	let unsent = $derived(myReviews.filter((r) => r.submitted_at === null && !r.open));
+
+	/** Whether people in a role are asked to write a review of this paper. */
+	const writesReview = (role: RoleID) =>
+		submission !== null &&
+		formFor(
+			reviewQuestions.filter((q) => q.roleid === role),
+			submission.submission_type
+		).length > 0;
+
+	/** Whether someone submitted their review, as far as the viewer may know. */
+	const hasReviewed = (assignment: AssignmentRow) =>
+		reviews.some((r) => r.assignment === assignment.id);
 
 	/** Roles for which the current scholar can approve assignments on this
 	 * submission, computed via the shared canApproveAssignment helper. */
@@ -1301,6 +1341,30 @@
 			{#if toConfirm}
 				<ConfirmAssignment submission={submission.id} policies={venue.reviewing_policies} />
 			{/if}
+			{#each owed as { assignment, role, started } (assignment.id)}
+				<WriteReview
+					assignment={assignment.id}
+					role={role.name}
+					due={assignment.due_at}
+					{started}
+					paper={paperPath}
+				/>
+			{/each}
+			{#each unsent as review (review.id)}
+				<Alert
+					tone="info"
+					text={(l) => l.page.submission.reviews.unsent}
+					inputs={{ role: review.role_name }}
+					testid="review-unsent"
+				>
+					{#snippet action()}
+						<Button
+							strings={(l) => l.page.submission.reviews.button.read}
+							action={() => goto(`${paperPath}/review/${review.id}`)}
+						/>
+					{/snippet}
+				</Alert>
+			{/each}
 
 			{#if awaitingPayment}
 				<Alert
@@ -1833,6 +1897,11 @@
 			{/if}
 		{/if}
 
+		{#if reviews.length > 0}
+			<Subheader icon={EditLabel} text={(l) => l.page.submission.reviews.header}></Subheader>
+			<Reviews {reviews} mine={myReviews} viewer={scholar.id} paper={paperPath} />
+		{/if}
+
 		<Subheader icon={EditLabel} text={(l) => l.page.submission.header.assignments}></Subheader>
 
 		<!-- Assigning here only records the work for compensation. Approvers kept assuming it
@@ -2212,7 +2281,11 @@
 					{@const overCap = atCap(loadOf(assignment.scholar, role.id))}
 					{@const request = extensions.find((e) => e.assignment === assignment.id)}
 					{@const hasDueDate =
-						assignment.approved && !assignment.completed && invites(role) && !done}
+						assignment.approved &&
+						!assignment.completed &&
+						invites(role) &&
+						!done &&
+						!hasReviewed(assignment)}
 					<tr>
 						<td>{role.name}</td>
 						<td class={!assignment.approved ? 'unapproved' : undefined}>
@@ -2255,7 +2328,7 @@
 											/>
 										</em>
 									{/if}
-									{#if assignment.due_at !== null && !done}
+									{#if assignment.due_at !== null && !done && !hasReviewed(assignment)}
 										<!-- Between whoever is late and whoever can do something about it. -->
 										{#if isPast(assignment.due_at) && (isApprover || assignment.scholar === scholar.id)}
 											<Status
@@ -2298,7 +2371,10 @@
 										<Status
 											good={false}
 											testid="compensation-requested"
-											label={(l) => l.page.submission.status.claim}
+											label={(l) =>
+												hasReviewed(assignment)
+													? l.page.submission.status.reviewSubmitted
+													: l.page.submission.status.claim}
 										/>
 									{/if}
 								{:else}

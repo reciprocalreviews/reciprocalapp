@@ -1971,6 +1971,10 @@ begin
 			using errcode = 'RR020';
 	end if;
 
+	if public._review_form(_submission, _role) <> '[]'::jsonb then
+		raise exception 'Submitting a review is how to ask in this role' using errcode = 'RR092';
+	end if;
+
 	select r.priority into _priority
 	from public.roles r
 	where r.id = _role and r.venueid = _venue;

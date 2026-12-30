@@ -109,7 +109,10 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: checkItems },
 		{ data: letters },
 		{ data: questions },
-		{ data: mail }
+		{ data: mail },
+		{ data: reviews },
+		{ data: myReviews },
+		{ data: reviewQuestions }
 	] = await Promise.all([
 		submission === null ? { data: null } : db.getScholarsByIDs(submission.authors),
 		// Prefer the explicit on-platform link (submission.previous FK); fall back to the
@@ -173,7 +176,14 @@ export const load: PageLoad = async ({ parent, params }) => {
 		// For showing whoever handles it the emails they are about to send.
 		submission !== null && scholar !== null && !submission.authors.includes(scholar.id)
 			? db.getPaperMail(submission.id)
-			: { data: null }
+			: { data: null },
+		// The database returns only the reviews the viewer may read, and never says others exist.
+		submission?.hosted && scholar !== null ? db.getPaperReviews(submission.id) : { data: [] },
+		submission?.hosted && scholar !== null ? db.getMyReviews(submission.id) : { data: [] },
+		// Which roles write one.
+		submission?.hosted && scholar !== null
+			? db.getVenueReviewQuestions(submission.venue)
+			: { data: [] }
 	]);
 
 	// Wave 3: the token balances of each volunteer and each assignee in the venue's currency,
@@ -203,6 +213,9 @@ export const load: PageLoad = async ({ parent, params }) => {
 		letters: letters ?? [],
 		questions: questions ?? [],
 		mail,
+		reviews: reviews ?? [],
+		myReviews: myReviews ?? [],
+		reviewQuestions: reviewQuestions ?? [],
 		awaitingPayment,
 		previous: previous !== null && previous.length > 0 ? previous[0] : null,
 		transactions,

@@ -192,6 +192,12 @@ begin
 	update public.review_invitations set reminder_writer = null where reminder_writer = _scholar;
 	delete from public.email_authors where scholar = _scholar;
 
+	-- A review they never submitted, which nobody else has read, goes. One they did is part of how the
+	-- paper was decided, so it stays without their name, and without what they changed since.
+	delete from public.reviews r
+	where r.scholar = _scholar and not exists (select from public.review_versions v where v.review = r.id);
+	update public.reviews set scholar = null, draft = '{}'::jsonb where scholar = _scholar;
+
 	-- Why they asked for more time.
 	update public.extension_requests e set reason = '' from public.assignments a
 	where a.id = e.assignment and a.scholar = _scholar;
@@ -448,6 +454,17 @@ begin
 		'review_invitations', (select coalesce(jsonb_agg(to_jsonb(i) - 'inviter' - 'reminder' - 'reminder_writer' - 'reminder_off'), '[]'::jsonb)
 			from public.review_invitations i where i.scholar = _target or i.email = lower(_target_email)),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
+		-- Only their writer may read what they haven't submitted, as with drafts of papers.
+		'reviews', (select coalesce(jsonb_agg(
+				case when _target = _caller then to_jsonb(r) else to_jsonb(r) - 'draft' end || jsonb_build_object('submitted', (
+					select coalesce(jsonb_agg(to_jsonb(v) || jsonb_build_object('answers', (
+						select jsonb_agg(to_jsonb(w) - 'version' order by w.position) from public.review_answers w where w.version = v.id
+					)) order by v.version), '[]'::jsonb)
+					from public.review_versions v where v.review = r.id
+				))
+			), '[]'::jsonb)
+			from public.reviews r where r.scholar = _target
+				and (_target = _caller or exists (select from public.review_versions v where v.review = r.id))),
 		'extension_requests', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)
 			from public.extension_requests e join public.assignments a on a.id = e.assignment where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.

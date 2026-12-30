@@ -778,6 +778,9 @@
             "CompensationNotEligible": {
               "type": "string"
             },
+            "CompensationReviewFirst": {
+              "type": "string"
+            },
             "CompensationSubmissionNotFound": {
               "type": "string"
             },
@@ -1272,6 +1275,9 @@
             "LoadReviewQuestion": {
               "type": "string"
             },
+            "LoadReviews": {
+              "type": "string"
+            },
             "LoadRole": {
               "type": "string"
             },
@@ -1472,11 +1478,29 @@
             "ReturnPaper": {
               "type": "string"
             },
+            "ReviewChanged": {
+              "type": "string"
+            },
+            "ReviewClosed": {
+              "type": "string"
+            },
+            "ReviewGone": {
+              "type": "string"
+            },
+            "ReviewIncomplete": {
+              "type": "string"
+            },
+            "ReviewNoForm": {
+              "type": "string"
+            },
             "ReviewersAreInvited": {
               "description": "RR075: on a paper reviewed here, reviewers are invited.",
               "type": "string"
             },
             "SaveCorrections": {
+              "type": "string"
+            },
+            "SaveReview": {
               "type": "string"
             },
             "SaveSubmissionDraft": {
@@ -1498,6 +1522,9 @@
               "type": "string"
             },
             "SetSubmissionsOpenToVolunteers": {
+              "type": "string"
+            },
+            "StartReview": {
               "type": "string"
             },
             "SubmissionDraftChanged": {
@@ -1535,6 +1562,9 @@
               "type": "string"
             },
             "SubmitDraft": {
+              "type": "string"
+            },
+            "SubmitReview": {
               "type": "string"
             },
             "TooManyInvitees": {
@@ -1862,6 +1892,16 @@
             "RequestExtension",
             "SetDueDate",
             "LoadExtensions",
+            "LoadReviews",
+            "StartReview",
+            "SaveReview",
+            "SubmitReview",
+            "ReviewChanged",
+            "ReviewClosed",
+            "ReviewNoForm",
+            "ReviewGone",
+            "ReviewIncomplete",
+            "CompensationReviewFirst",
             "LoadAttention",
             "DueDateNotLater",
             "LoadInvitations",
@@ -6304,6 +6344,176 @@
               ],
               "type": "object"
             },
+            "review": {
+              "additionalProperties": false,
+              "description": "A reviewer writing their review of a paper.",
+              "properties": {
+                "asRole": {
+                  "description": "Takes `{role}`.",
+                  "type": "string"
+                },
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "back": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "check": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "resubmit": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "submit": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "check",
+                    "submit",
+                    "resubmit",
+                    "back"
+                  ],
+                  "type": "object"
+                },
+                "changed": {
+                  "type": "string"
+                },
+                "check": {
+                  "additionalProperties": false,
+                  "description": "The whole review, before it is submitted.",
+                  "properties": {
+                    "header": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "note"
+                  ],
+                  "type": "object"
+                },
+                "closed": {
+                  "description": "In place of the form, once it can't be submitted or revised.",
+                  "type": "string"
+                },
+                "due": {
+                  "description": "Each takes `{date}`.",
+                  "type": "string"
+                },
+                "empty": {
+                  "type": "string"
+                },
+                "feedback": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "revised": {
+                      "type": "string"
+                    },
+                    "submitted": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "submitted",
+                    "revised"
+                  ],
+                  "type": "object"
+                },
+                "intro": {
+                  "description": "Who can see it, and that it saves itself. Takes `{title}`.",
+                  "type": "string"
+                },
+                "leave": {
+                  "description": "Asked when leaving with words that could not be saved.",
+                  "type": "string"
+                },
+                "notFound": {
+                  "type": "string"
+                },
+                "notLoggedIn": {
+                  "type": "string"
+                },
+                "notSubmitted": {
+                  "type": "string"
+                },
+                "paper": {
+                  "type": "string"
+                },
+                "pastDue": {
+                  "type": "string"
+                },
+                "policies": {
+                  "type": "string"
+                },
+                "problem": {
+                  "additionalProperties": false,
+                  "description": "Each takes `{question}`.",
+                  "properties": {
+                    "notAChoice": {
+                      "type": "string"
+                    },
+                    "tooLong": {
+                      "type": "string"
+                    },
+                    "unanswered": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "unanswered",
+                    "tooLong",
+                    "notAChoice"
+                  ],
+                  "type": "object"
+                },
+                "remaining": {
+                  "type": "string"
+                },
+                "revising": {
+                  "description": "Instead, once it has been submitted.",
+                  "type": "string"
+                },
+                "submitted": {
+                  "description": "Each takes `{date}`.",
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "unchanged": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "intro",
+                "revising",
+                "asRole",
+                "due",
+                "pastDue",
+                "paper",
+                "policies",
+                "submitted",
+                "changed",
+                "closed",
+                "notSubmitted",
+                "notFound",
+                "notLoggedIn",
+                "leave",
+                "remaining",
+                "problem",
+                "empty",
+                "unchanged",
+                "check",
+                "button",
+                "feedback"
+              ],
+              "type": "object"
+            },
             "scholar": {
               "additionalProperties": false,
               "properties": {
@@ -9395,6 +9605,89 @@
                   ],
                   "type": "object"
                 },
+                "reviews": {
+                  "additionalProperties": false,
+                  "description": "Reviews of a paper reviewed here.",
+                  "properties": {
+                    "button": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "continue": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "read": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "revise": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "start": {
+                          "$ref": "#/definitions/ButtonText"
+                        }
+                      },
+                      "required": [
+                        "start",
+                        "continue",
+                        "revise",
+                        "read"
+                      ],
+                      "type": "object"
+                    },
+                    "by": {
+                      "type": "string"
+                    },
+                    "continue": {
+                      "description": "To one who has, likewise.",
+                      "type": "string"
+                    },
+                    "continueDue": {
+                      "type": "string"
+                    },
+                    "erased": {
+                      "type": "string"
+                    },
+                    "header": {
+                      "type": "string"
+                    },
+                    "revised": {
+                      "type": "string"
+                    },
+                    "submitted": {
+                      "description": "Each takes `{date}`.",
+                      "type": "string"
+                    },
+                    "unsent": {
+                      "description": "To one who never submitted theirs, and no longer can. Takes `{role}`.",
+                      "type": "string"
+                    },
+                    "write": {
+                      "description": "To a reviewer who hasn't started. Takes `{role}`, and `{date}` if there is one.",
+                      "type": "string"
+                    },
+                    "writeDue": {
+                      "type": "string"
+                    },
+                    "yours": {
+                      "description": "After a review's role: whose it is.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "write",
+                    "writeDue",
+                    "continue",
+                    "continueDue",
+                    "unsent",
+                    "yours",
+                    "by",
+                    "erased",
+                    "submitted",
+                    "revised",
+                    "button"
+                  ],
+                  "type": "object"
+                },
                 "status": {
                   "additionalProperties": false,
                   "properties": {
@@ -9442,7 +9735,6 @@
                       "type": "string"
                     },
                     "pastDue": {
-                      "description": "Assigned, and the due date has passed.",
                       "type": "string"
                     },
                     "rejected": {
@@ -9451,6 +9743,10 @@
                     },
                     "returned": {
                       "description": "With its authors, to correct.",
+                      "type": "string"
+                    },
+                    "reviewSubmitted": {
+                      "description": "In place of `claim` when what they did was submit a review.",
                       "type": "string"
                     },
                     "reviewing": {
@@ -9504,6 +9800,7 @@
                     "cantReview",
                     "conflicted",
                     "unconfirmed",
+                    "reviewSubmitted",
                     "pastDue",
                     "askedForTime",
                     "timeDeclined",
@@ -9662,6 +9959,7 @@
                 "subtitle",
                 "tip",
                 "confirm",
+                "reviews",
                 "cell",
                 "check",
                 "letters",
@@ -9687,7 +9985,6 @@
             },
             "submissionDraft": {
               "additionalProperties": false,
-              "description": "Writing up a paper for a venue that reviews papers here (#59).",
               "properties": {
                 "audience": {
                   "additionalProperties": false,
@@ -12713,6 +13010,7 @@
             "proposal",
             "volunteers",
             "venueTransactions",
+            "review",
             "submissionDraft",
             "newSubmission",
             "bulkImport",
@@ -16247,6 +16545,38 @@
                       ],
                       "type": "object"
                     },
+                    "ReviewRevised": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewSubmitted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "ReviewerConflicted": {
                       "additionalProperties": false,
                       "properties": {
@@ -16949,6 +17279,8 @@
                     "ReviewInvitationDeclined",
                     "ReviewerConflicted",
                     "ExtensionRequested",
+                    "ReviewSubmitted",
+                    "ReviewRevised",
                     "AuthorChangeRequested",
                     "AuthorDisowned",
                     "AuthorIsAssigned",
