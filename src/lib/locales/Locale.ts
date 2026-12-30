@@ -493,6 +493,40 @@ export type LocaleText = {
 			};
 		};
 		/** Writing up a paper for a venue that reviews papers here (#59). */
+		/** A reviewer writing their review of a paper. */
+		review: {
+			title: string;
+			/** Who can see it, and that it saves itself. Takes `{title}`. */
+			intro: string;
+			/** Instead, once it has been submitted. */
+			revising: string;
+			/** Takes `{role}`. */
+			asRole: string;
+			/** Each takes `{date}`. */
+			due: string;
+			pastDue: string;
+			paper: string;
+			policies: string;
+			/** Each takes `{date}`. */
+			submitted: string;
+			changed: string;
+			/** In place of the form, once it can't be submitted or revised. */
+			closed: string;
+			notSubmitted: string;
+			notFound: string;
+			notLoggedIn: string;
+			/** Asked when leaving with words that could not be saved. */
+			leave: string;
+			remaining: string;
+			/** Each takes `{question}`. */
+			problem: { unanswered: string; tooLong: string; notAChoice: string };
+			empty: string;
+			unchanged: string;
+			/** The whole review, before it is submitted. */
+			check: { header: string; note: string };
+			button: { check: ButtonText; submit: ButtonText; resubmit: ButtonText; back: ButtonText };
+			feedback: { submitted: string; revised: string };
+		};
 		submissionDraft: {
 			title: string;
 			/** Who can see a draft, and that it saves itself. */
@@ -1318,6 +1352,26 @@ export type LocaleText = {
 			};
 			/** To someone whose offer to review was accepted, before its files open to them. */
 			confirm: { text: string; policies: string; agree: ButtonText; conflict: ConfirmButtonText };
+			/** Reviews of a paper reviewed here. */
+			reviews: {
+				header: string;
+				/** To a reviewer who hasn't started. Takes `{role}`, and `{date}` if there is one. */
+				write: string;
+				writeDue: string;
+				/** To one who has, likewise. */
+				continue: string;
+				continueDue: string;
+				/** To one who never submitted theirs, and no longer can. Takes `{role}`. */
+				unsent: string;
+				/** After a review's role: whose it is. */
+				yours: string;
+				by: string;
+				erased: string;
+				/** Each takes `{date}`. */
+				submitted: string;
+				revised: string;
+				button: { start: ButtonText; continue: ButtonText; revise: ButtonText; read: ButtonText };
+			};
 			cell: {
 				proposesToPay: string;
 				paid: string;
@@ -1743,6 +1797,8 @@ export type LocaleText = {
 				/** Their offer was accepted, and they haven't said they have no conflict. */
 				unconfirmed: string;
 				/** Assigned, and the due date has passed. */
+				/** In place of `claim` when what they did was submit a review. */
+				reviewSubmitted: string;
 				pastDue: string;
 				/** Assigned, and waiting to hear about, or refused, more time. */
 				askedForTime: string;
@@ -4194,6 +4250,16 @@ export type LocaleText = {
 		RequestExtension: string;
 		SetDueDate: string;
 		LoadExtensions: string;
+		LoadReviews: string;
+		StartReview: string;
+		SaveReview: string;
+		SubmitReview: string;
+		ReviewChanged: string;
+		ReviewClosed: string;
+		ReviewNoForm: string;
+		ReviewGone: string;
+		ReviewIncomplete: string;
+		CompensationReviewFirst: string;
 		LoadAttention: string;
 		/** RR085 */
 		DueDateNotLater: string;

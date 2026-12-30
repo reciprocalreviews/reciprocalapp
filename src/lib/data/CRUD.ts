@@ -1,3 +1,4 @@
+import type { MyReview, SubmittedReview } from './review.js';
 import type { Database } from '#data/database.js';
 import type {
 	CurrencyFlow,
@@ -1720,6 +1721,21 @@ export default abstract class CRUD {
 	abstract getPaperExtensions(
 		submission: SubmissionID
 	): Promise<ReadResult<ExtensionRequest[] | null>>;
+	/** Start the viewer's review for an assignment, or find the one they have. Returns its id. */
+	abstract startReview(assignment: AssignmentID): Promise<Result<string>>;
+	/** Save what the viewer has written, given the revision it was edited from. `stale` when another
+	 * save has happened since, in which case nothing was written. */
+	abstract saveReview(
+		id: string,
+		revision: number,
+		answers: Record<string, string>
+	): Promise<Result<Pick<MyReview, 'revision' | 'updated_at'> | 'stale'>>;
+	/** Submit the viewer's review as saved at this revision, or revise it. Returns its version. */
+	abstract submitReview(id: string, revision: number): Promise<Result<number>>;
+	/** The viewer's own reviews of a paper, including what they haven't submitted. */
+	abstract getMyReviews(submission: SubmissionID): Promise<ReadResult<MyReview[] | null>>;
+	/** The submitted reviews of a paper that the viewer may read. */
+	abstract getPaperReviews(submission: SubmissionID): Promise<ReadResult<SubmittedReview[] | null>>;
 	/** What papers reviewed here need from the viewer: at this venue, or, given null, on every paper
 	 * they hold a seat on that would be a task for them. */
 	abstract getPapersNeedingAttention(

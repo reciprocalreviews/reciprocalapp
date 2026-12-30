@@ -581,6 +581,22 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submission/$4">Answer the request</rr-button>'
 		]
 	},
+	// To whoever answers for the reviewer's role, with the same arguments. Neither says who wrote the
+	// review, or anything it says.
+	ReviewSubmitted: {
+		subject: 'A review of "$1" was submitted',
+		paragraphs: [
+			'Someone finished reviewing "$1" at $2. You can read their review on the submission\'s page.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Read the review</rr-button>'
+		]
+	},
+	ReviewRevised: {
+		subject: 'A review of "$1" was revised',
+		paragraphs: [
+			'Someone changed the review of "$1" they submitted to $2. The submission\'s page shows the latest version.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Read the review</rr-button>'
+		]
+	},
 	// $1 title, $2 venue title, $3 role, $4 due date, $5 venue path, $6 submission id.
 	DueDateChanged: {
 		subject: 'New due date for "$1"',
@@ -1853,6 +1869,8 @@ export const VenueEmails = {
 	ReviewInvitationDeclined: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewerConflicted: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ExtensionRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	ReviewSubmitted: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	ReviewRevised: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorChangeRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorDisowned: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorIsAssigned: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },

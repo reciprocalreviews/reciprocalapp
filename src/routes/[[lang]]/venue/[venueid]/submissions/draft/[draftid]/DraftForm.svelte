@@ -20,6 +20,7 @@
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import Slider from '#lib/components/Slider.svelte';
 	import TextField from '#lib/components/TextField.svelte';
+	import SaveStatus from '#lib/components/SaveStatus.svelte';
 	import { Autosave, type AutosaveStatus } from '#lib/data/autosave.js';
 	import { getDB } from '#lib/data/CRUD.js';
 	import type { SubmitterFunds } from '#lib/data/conversions.js';
@@ -210,10 +211,6 @@
 		text.length <= limit ? undefined : () => tooLongText(limit);
 	const tooLongText = (limit: number) =>
 		locale().page.submissionDraft.tooLong.replace('{limit}', limit.toLocaleString());
-
-	const savedTime = $derived(
-		new Date(savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-	);
 </script>
 
 <svelte:document
@@ -432,38 +429,17 @@
 	/>
 </div>
 
-<!-- Follows the form down the page, since the change being saved is wherever the author is. -->
-<div
-	class="status"
-	role="status"
-	data-testid="draft-status"
-	data-status={tooLong ? 'long' : status}
->
-	{#if status === 'stale'}
-		<Text path={(l) => l.page.submissionDraft.status.stale} />
-		<Button
-			strings={(l) => l.page.submissionDraft.button.reload}
-			testid="draft-reload"
-			action={() => {
-				leaving = true;
-				location.reload();
-			}}
-		/>
-	{:else if tooLong}
-		<Text path={(l) => l.page.submissionDraft.status.tooLong} />
-	{:else if status === 'failed'}
-		<Text path={(l) => l.page.submissionDraft.status.failed} />
-		<Button
-			strings={(l) => l.page.submissionDraft.button.retry}
-			testid="draft-retry"
-			action={() => autosave.flush()}
-		/>
-	{:else if status === 'saved'}
-		<Text path={(l) => l.page.submissionDraft.status.saved} inputs={{ time: savedTime }} />
-	{:else}
-		<Text path={(l) => l.page.submissionDraft.status.saving} />
-	{/if}
-</div>
+<SaveStatus
+	{status}
+	{savedAt}
+	{tooLong}
+	retry={() => autosave.flush()}
+	reload={() => {
+		leaving = true;
+		location.reload();
+	}}
+	testid="draft"
+/>
 
 <style>
 	.wide {
@@ -480,18 +456,5 @@
 
 	.problems ul {
 		margin-block-start: var(--spacing-half);
-	}
-
-	.status {
-		position: sticky;
-		bottom: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--spacing);
-		padding: var(--spacing);
-		background: var(--background-color);
-		border-top: var(--border-width) solid var(--border-color);
-		font-size: var(--small-font-size);
 	}
 </style>

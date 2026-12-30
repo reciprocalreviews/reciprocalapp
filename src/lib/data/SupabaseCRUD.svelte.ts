@@ -1,3 +1,9 @@
+import {
+	parseMyReview,
+	parseSubmittedReview,
+	type MyReview,
+	type SubmittedReview
+} from './review.js';
 import type { NewReviewQuestion } from './reviewForm.js';
 import { parseListed, type Corrections, type DraftFields } from './submissionDraft.js';
 import {
@@ -423,6 +429,14 @@ const INVITATION_ERRORS: Record<string, keyof Locale['error']> = {
 	RR082: 'TooManyInvitees',
 	RR084: 'ReminderGone',
 	RR085: 'DueDateNotLater'
+};
+
+const REVIEW_ERRORS: Record<string, keyof Locale['error']> = {
+	RR050: 'ReviewChanged',
+	RR088: 'ReviewClosed',
+	RR089: 'ReviewNoForm',
+	RR090: 'ReviewGone',
+	RR091: 'ReviewIncomplete'
 };
 
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
@@ -3979,7 +3993,8 @@ export default class SupabaseCRUD extends CRUD {
 				RR021: 'CompensationAlreadyPaid',
 				RR022: 'CompensationDeclined',
 				RR023: 'CompensationEditorRole',
-				RR024: 'CompensationNotEligible'
+				RR024: 'CompensationNotEligible',
+				RR092: 'CompensationReviewFirst'
 			});
 
 		const submission = stringField(data, 'submission');
@@ -6160,6 +6175,47 @@ export default class SupabaseCRUD extends CRUD {
 			'LoadExtensions',
 			this.client.rpc('paper_extensions', { _submission: submission })
 		);
+	}
+
+	async startReview(assignment: AssignmentID): Promise<Result<string>> {
+		const { data, error } = await this.client.rpc('start_review', { _assignment: assignment });
+		return error ? rpcError(this, error, 'StartReview', REVIEW_ERRORS) : { data };
+	}
+
+	async saveReview(
+		id: string,
+		revision: number,
+		answers: Record<string, string>
+	): Promise<Result<Pick<MyReview, 'revision' | 'updated_at'> | 'stale'>> {
+		const { data, error } = await this.client
+			.rpc('save_review', { _review: id, _revision: revision, _answers: answers })
+			.single();
+		if (error?.code === 'RR050') return { data: 'stale' };
+		return error ? rpcError(this, error, 'SaveReview', REVIEW_ERRORS) : { data };
+	}
+
+	async submitReview(id: string, revision: number): Promise<Result<number>> {
+		const { data, error } = await this.client.rpc('submit_review', {
+			_review: id,
+			_revision: revision
+		});
+		return error ? rpcError(this, error, 'SubmitReview', REVIEW_ERRORS) : { data };
+	}
+
+	async getMyReviews(submission: SubmissionID): Promise<ReadResult<MyReview[] | null>> {
+		const { data, ...rest } = await this.rows(
+			'LoadReviews',
+			this.client.rpc('my_reviews', { _submission: submission })
+		);
+		return { ...rest, data: data?.map(parseMyReview) ?? null };
+	}
+
+	async getPaperReviews(submission: SubmissionID): Promise<ReadResult<SubmittedReview[] | null>> {
+		const { data, ...rest } = await this.rows(
+			'LoadReviews',
+			this.client.rpc('paper_reviews', { _submission: submission })
+		);
+		return { ...rest, data: data?.map(parseSubmittedReview) ?? null };
 	}
 
 	async getPapersNeedingAttention(

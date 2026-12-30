@@ -774,6 +774,57 @@
 				"questionsChanged": "This venue just changed its questions. Check your answers, then submit again."
 			}
 		},
+		"review": {
+			"title": "Your review",
+			"intro": "Your review of **{title}** saves as you type. Only you can see it until you submit it.",
+			"revising": "Your changes to your review of **{title}** save as you type.",
+			"asRole": "You're reviewing as **{role}**.",
+			"due": "It's due **{date}**.",
+			"pastDue": "It was due **{date}**. You can still submit it.",
+			"paper": "Open the paper",
+			"policies": "What this venue asks of reviewers",
+			"submitted": "You submitted this review on **{date}**. You can still revise it while the paper is under review.",
+			"changed": "You've made changes since you submitted this review on **{date}**. Nobody else sees them until you submit it again.",
+			"closed": "You can't submit or change this review now, because the paper is no longer under review or you're no longer assigned to it.",
+			"notSubmitted": "This is what you had written. It was never submitted, and only you can see it.",
+			"notFound": "This review doesn't exist, or isn't yours.",
+			"notLoggedIn": "[Log in](/login) to see your review.",
+			"leave": "Your latest changes aren't saved. Leave anyway?",
+			"remaining": "Before you can submit:",
+			"problem": {
+				"unanswered": "Answer “{question}”",
+				"tooLong": "Shorten your answer to “{question}”",
+				"notAChoice": "Choose an answer to “{question}”"
+			},
+			"empty": "Answer at least one question.",
+			"unchanged": "Nothing has changed since you submitted it.",
+			"check": {
+				"header": "Check your review",
+				"note": "This is everything you're about to submit, and who will read each answer. You can revise it later, while the paper is under review."
+			},
+			"button": {
+				"check": {
+					"label": "Check and submit",
+					"tip": "See your whole review before submitting it"
+				},
+				"submit": {
+					"label": "Submit review",
+					"tip": "Send this review to the editors"
+				},
+				"resubmit": {
+					"label": "Submit changes",
+					"tip": "Send the editors this version of your review"
+				},
+				"back": {
+					"label": "Keep editing",
+					"tip": "Go back to your review without submitting it"
+				}
+			},
+			"feedback": {
+				"submitted": "Your review was submitted. Thank you!",
+				"revised": "Your changes were submitted."
+			}
+		},
 		"newSubmission": {
 			"title": "Pay for a submission",
 			"titleFree": "Register a submission",
@@ -1839,7 +1890,8 @@
 				"askedForTime": "Asked for more time",
 				"timeDeclined": "More time declined",
 				"noAnswer": "No answer yet",
-				"undelivered": "Email not delivered"
+				"undelivered": "Email not delivered",
+				"reviewSubmitted": "Review submitted"
 			},
 			"closeOut": {
 				"pay": "Work done, pay",
@@ -2181,6 +2233,37 @@
 					"tip": "Tell the editors, and stop reviewing this paper",
 					"label": "I have a conflict",
 					"warn": "Say you have a conflict? You'll be taken off this paper."
+				}
+			},
+			"reviews": {
+				"header": "Reviews",
+				"write": "**You're assigned to review this paper as {role}.** Read its files below, then write your review here.",
+				"writeDue": "**You're assigned to review this paper as {role}, by {date}.** Read its files below, then write your review here.",
+				"continue": "**You haven't submitted your review as {role} yet.**",
+				"continueDue": "**You haven't submitted your review as {role} yet.** It's due {date}.",
+				"unsent": "You started a review as {role}, but it wasn't submitted. Only you can see it.",
+				"yours": "your review",
+				"by": "by",
+				"submitted": "submitted {date}",
+				"revised": "revised {date}",
+				"erased": "someone who deleted their account",
+				"button": {
+					"start": {
+						"label": "Write your review",
+						"tip": "Start your review of this paper"
+					},
+					"continue": {
+						"label": "Continue your review",
+						"tip": "Go back to the review you started"
+					},
+					"revise": {
+						"label": "Revise your review",
+						"tip": "Change the review you submitted"
+					},
+					"read": {
+						"label": "Read what you wrote",
+						"tip": "See the review you started"
+					}
 				}
 			}
 		},
@@ -4281,6 +4364,14 @@
 					"name": "More time requested",
 					"when": "When someone asks for more time, to whoever invited them or the paper's editor."
 				},
+				"ReviewSubmitted": {
+					"name": "Review submitted",
+					"when": "When someone submits a review, to whoever assigns their role on the paper, whoever invited them, or its editor."
+				},
+				"ReviewRevised": {
+					"name": "Review revised",
+					"when": "When someone changes a review they already submitted, to the same people."
+				},
 				"AuthorChangeRequested": {
 					"name": "Change of authors requested",
 					"when": "When an author asks to change the list, to the paper's editor."
@@ -5445,6 +5536,16 @@
 		"RequestExtension": "Unable to ask for more time.",
 		"SetDueDate": "Unable to change this due date.",
 		"LoadExtensions": "Unable to load requests for more time.",
+		"LoadReviews": "Unable to load reviews.",
+		"StartReview": "Unable to start your review.",
+		"SaveReview": "Unable to save your review.",
+		"SubmitReview": "Unable to submit your review.",
+		"ReviewChanged": "Your review was changed in another tab or device. Reload to see it, then submit again.",
+		"ReviewClosed": "You can't review this paper now. It may no longer be under review, or you may no longer be assigned to it.",
+		"ReviewNoForm": "This venue has no review form for your role yet.",
+		"ReviewGone": "This review doesn't exist, or isn't yours.",
+		"ReviewIncomplete": "Your review isn't complete. Check that every required question is answered and nothing is over its word limit.",
+		"CompensationReviewFirst": "This paper is reviewed here, so submit your review on its page instead. That also asks for your compensation.",
 		"LoadAttention": "Unable to load what papers need.",
 		"DueDateNotLater": "Choose a date later than the one you have.",
 		"LoadInvitations": "Unable to load invitations.",

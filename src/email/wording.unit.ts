@@ -242,7 +242,7 @@ describe('a venue’s wording', () => {
 // and put the same block in a new migration, since only migrations run on reset.
 test.each([
 	'supabase/schemas/venue_email_templates.sql',
-	'supabase/migrations/20270114000000_word_every_email.sql'
+	'supabase/migrations/20270118000000_reviews.sql'
 ])('%s lists the emails that can be reworded', (file) => {
 	// The rows, not the text, because Prettier reformats the committed copy.
 	const rows = (sql: string) =>

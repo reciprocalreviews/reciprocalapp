@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ReviewQuestionRow } from '#data/types.js';
+	import type { FormQuestion } from '#lib/data/review.js';
 	import { asButtons, countWords } from '#lib/data/reviewForm.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import Options from './Options.svelte';
@@ -13,7 +13,7 @@
 		under
 	}: {
 		/** The ones asked about this paper, in order */
-		questions: ReviewQuestionRow[];
+		questions: FormQuestion[];
 		/** By question id. Nothing is chosen until the reviewer does, and an answer taken back is gone. */
 		answers: Record<string, string>;
 		/** The level of the heading the form sits beneath */
@@ -24,19 +24,19 @@
 	const locale = getLocaleContext();
 	const text = $derived(locale().view.reviewForms.answer);
 
-	const promptOf = (question: ReviewQuestionRow) =>
+	const promptOf = (question: FormQuestion) =>
 		question.required ? question.prompt : `${question.prompt} ${text.optional}`;
 	/** The guidance and who will read the answer, which every question says. */
-	const noteOf = (question: ReviewQuestionRow) =>
+	const noteOf = (question: FormQuestion) =>
 		[question.help, text.audience[question.audience]].filter((part) => part !== '').join(' ');
 
-	function answer(question: ReviewQuestionRow, value: string | undefined) {
+	function answer(question: FormQuestion, value: string | undefined) {
 		if (value === undefined) delete answers[question.id];
 		else answers[question.id] = value;
 	}
 
 	/** What there is to pick from in one question */
-	const picks = (question: ReviewQuestionRow) =>
+	const picks = (question: FormQuestion) =>
 		question.options.map((option) => ({ value: option, label: option }));
 </script>
 
