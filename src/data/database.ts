@@ -1802,7 +1802,7 @@ isOneToOne: false
 { Args: { "_submission": string }; Returns: undefined
                            },
 "close_submission":
-{ Args: { "_mint_purpose_template": string,"_pay": (string)[],"_payment_purpose_template": string,"_remove": (string)[],"_submission_id": string }; Returns: Json
+{ Args: { "_messages"?: Json,"_mint_purpose_template": string,"_pay": (string)[],"_payment_purpose_template": string,"_remove": (string)[],"_submission_id": string }; Returns: Json
                            },
 "close_submissions":
 { Args: { "_mint_purpose_template": string,"_pay_editors": boolean,"_payment_purpose_template": string,"_submissions": (string)[],"_venue": string }; Returns: Json
@@ -1922,6 +1922,9 @@ isOneToOne: false
 { Args: { "_draft": string }; Returns: {
               "acknowledged": boolean,"alternative": boolean,"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"original_name": string,"ready_at": string,"size": number
             }[]
+                           },
+"email_reaches":
+{ Args: { "_about": string,"_event": string,"_scholars"?: (string)[] }; Returns: boolean
                            },
 "emailed_invitation":
 { Args: { "_token": string }; Returns: Json
@@ -2158,7 +2161,7 @@ isOneToOne: false
 { Args: { "_args"?: (string)[],"_event": string }; Returns: undefined
                            },
 "queue_thanks_emails":
-{ Args: { "_audience": string,"_thanks_id": string }; Returns: number
+{ Args: { "_audience": string,"_messages"?: Json,"_thanks_id": string }; Returns: number
                            },
 "queue_volunteer_digest":
 { Args: { "_args": (string)[],"_fingerprint": string,"_min_interval"?: string,"_scholar": string,"_venue"?: string }; Returns: number
@@ -2170,7 +2173,7 @@ isOneToOne: false
 { Args: { "_since"?: string }; Returns: Json
                            },
 "refund_submissions":
-{ Args: { "_purpose_template": string,"_submissions": (string)[],"_venue": string }; Returns: Json
+{ Args: { "_messages"?: Json,"_purpose_template": string,"_submissions": (string)[],"_venue": string }; Returns: Json
                            },
 "reject_file_upload":
 { Args: { "_file": string }; Returns: undefined
@@ -2182,6 +2185,9 @@ isOneToOne: false
 { Args: { "_submission": string }; Returns: {
               "amount": number,"is_editor": boolean,"kept": number,"scholar": string
             }[]
+                           },
+"remind_payer":
+{ Args: { "_messages"?: Json,"_transaction": string }; Returns: Json
                            },
 "remove_draft_file":
 { Args: { "_file": string }; Returns: undefined
@@ -2261,6 +2267,9 @@ isOneToOne: false
                            },
 "send_back":
 { Args: { "_revision": number,"_submission": string }; Returns: undefined
+                           },
+"send_venue_email":
+{ Args: { "_args": (string)[],"_event": string,"_messages": Json,"_scholars": (string)[],"_submission": string }; Returns: Json
                            },
 "set_due_date":
 { Args: { "_assignment": string,"_due_at": string,"_messages"?: Json }; Returns: undefined

@@ -184,6 +184,10 @@
                 "done": {
                   "$ref": "#/definitions/ButtonText"
                 },
+                "each": {
+                  "description": "When several people get it, each with their own details. {count} is how many.",
+                  "type": "string"
+                },
                 "edit": {
                   "$ref": "#/definitions/ButtonText"
                 },
@@ -205,6 +209,10 @@
                 },
                 "unknown": {
                   "type": "string"
+                },
+                "unreached": {
+                  "description": "In place of an email nobody would get. {email} is its name.",
+                  "type": "string"
                 }
               },
               "required": [
@@ -214,6 +222,8 @@
                 "done",
                 "undo",
                 "once",
+                "each",
+                "unreached",
                 "fixed",
                 "tokens",
                 "unknown",

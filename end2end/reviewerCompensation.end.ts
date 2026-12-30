@@ -28,11 +28,11 @@ test('AE compensates a reviewer and tokens transfer immediately', async ({ page,
 	const completeButton = page.getByTestId('complete-assignment').first();
 	await expect(completeButton).toBeVisible();
 
-	// First click flips the button into confirm mode; second click runs the
-	// transfer via the complete_assignment RPC. The Button component forwards
-	// the same testid to its confirm-stage button.
+	// The first click shows the email it will send; the second runs the transfer via the
+	// complete_assignment RPC.
 	await completeButton.click();
-	await page.getByTestId('complete-assignment').first().click();
+	await expect(page.getByTestId('notice-preview')).toBeVisible();
+	await page.getByTestId('complete-assignment-confirm').click();
 
 	// A success feedback banner confirms the transfer succeeded and the
 	// scholar was notified.
@@ -74,7 +74,7 @@ test('when the venue is out of tokens, Complete surfaces an error and queues a p
 		await page.waitForLoadState('networkidle');
 
 		await page.getByTestId('complete-assignment').first().click();
-		await page.getByTestId('complete-assignment').first().click();
+		await page.getByTestId('complete-assignment-confirm').click();
 
 		// An error feedback banner should appear telling the user a mint was
 		// proposed and the minter was notified.

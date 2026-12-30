@@ -103,7 +103,7 @@ import {
 	type VenueEmailType,
 	type Wording
 } from '../../email/templates';
-import type { EmailMessages, PaperMail } from './paperMail.js';
+import { messageFor, only, type EmailMessages, type PaperMail } from './paperMail.js';
 import type Locale from '../locales/Locale';
 import CRUD, {
 	type BulkImportResult,
@@ -189,6 +189,19 @@ export function isCompleteAssignmentResult(value: unknown): value is CompleteAss
 	return value.status === 'transferred' || value.status === 'insufficient';
 }
 
+/** Someone an email was queued to, as the functions that queue one return them. */
+type Recipient = { name: string | null; email: string };
+
+function isRecipient(value: unknown): value is Recipient {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'email' in value &&
+		typeof value.email === 'string' &&
+		(!('name' in value) || value.name === null || typeof value.name === 'string')
+	);
+}
+
 /** Shape of the JSONB returned by the mark_submission_done Postgres RPC. */
 type MarkSubmissionDonePayout = {
 	transaction_id: TransactionID;
@@ -206,7 +219,7 @@ type MarkSubmissionDoneResult =
 			total_amount: number;
 			payouts: MarkSubmissionDonePayout[];
 			/** Only from close_submission: the seats it removed as not done. */
-			removed?: { scholar_id: ScholarID; role_name: string }[];
+			removed?: { scholar_id: ScholarID; role_name: string; emailed?: Recipient[] }[];
 	  }
 	| {
 			status: 'blocked';
@@ -3425,17 +3438,20 @@ export default class SupabaseCRUD extends CRUD {
 		return this.errorOrEmpty('UpdateSubmissionOffersClosed', error);
 	}
 
-	markSubmissionDone(submissionID: SubmissionID): Promise<Result<MarkSubmissionDoneOutcome>> {
-		return this.finishSubmission(submissionID);
+	markSubmissionDone(
+		submissionID: SubmissionID,
+		messages: EmailMessages = {}
+	): Promise<Result<MarkSubmissionDoneOutcome>> {
+		return this.finishSubmission(submissionID, messages);
 	}
 
 	closeSubmission(
 		submissionID: SubmissionID,
 		pay: AssignmentID[],
 		remove: AssignmentID[],
-		closer: ScholarID
+		messages: EmailMessages = {}
 	): Promise<Result<MarkSubmissionDoneOutcome>> {
-		return this.finishSubmission(submissionID, { pay, remove, closer });
+		return this.finishSubmission(submissionID, messages, { pay, remove });
 	}
 
 	/** Mark a submission done, first settling its outstanding assignments when `settle` says
@@ -3443,7 +3459,8 @@ export default class SupabaseCRUD extends CRUD {
 	 * so the notices that follow are the same either way. */
 	private async finishSubmission(
 		submissionID: SubmissionID,
-		settle?: { pay: AssignmentID[]; remove: AssignmentID[]; closer: ScholarID }
+		messages: EmailMessages,
+		settle?: { pay: AssignmentID[]; remove: AssignmentID[] }
 	): Promise<Result<MarkSubmissionDoneOutcome>> {
 		// Read the authors and title before the RPC, so the notice below can name the paper.
 		// The authors come through withAuthors (#254): whoever may close a submission is
@@ -3474,6 +3491,8 @@ export default class SupabaseCRUD extends CRUD {
 						_submission_id: submissionID,
 						_pay: settle.pay,
 						_remove: settle.remove,
+						// Never left out, which would mean telling those removed from here.
+						_messages: only(messages, 'AssignmentClosedUnpaid'),
 						...templates
 					});
 		if (error) return this.error('MarkSubmissionDoneRPC', error);
@@ -3515,9 +3534,21 @@ export default class SupabaseCRUD extends CRUD {
 						venueTitle: submission.venues?.title ?? ''
 					},
 			data.payouts,
-			settle === undefined ? [] : (data.removed ?? []),
-			settle?.closer ?? null
+			[],
+			null,
+			messages
 		);
+
+		// The database tells those removed as it removes them, and says whom it reached.
+		for (const { emailed, role_name } of data.removed ?? [])
+			notifications.push(
+				...(await this.emailed(
+					'AssignmentClosedUnpaid',
+					['', '', role_name, submission?.title ?? '', submission?.venues?.title ?? '', ''],
+					emailed,
+					messageFor(messages, 'AssignmentClosedUnpaid')
+				))
+			);
 
 		return {
 			data: {
@@ -3561,7 +3592,8 @@ export default class SupabaseCRUD extends CRUD {
 		submission: { title: string; authors: ScholarID[]; venueTitle: string } | null,
 		payouts: { scholar_id: ScholarID; role_name: string; amount: number }[],
 		removed: { scholar_id: ScholarID; role_name: string }[],
-		closer: ScholarID | null
+		closer: ScholarID | null,
+		messages: EmailMessages = {}
 	): Promise<Notification[]> {
 		const notifications: Notification[] = [];
 		// Resolved once rather than per payout: every message here is about the same venue.
@@ -3570,11 +3602,13 @@ export default class SupabaseCRUD extends CRUD {
 		// Each payee individually, with their actual payout amount and role, so each gets a
 		// per-recipient banner via handle().
 		for (const payout of payouts) {
-			const result = await this.emailScholars(
+			const result = await this.emailAbout(
+				submissionID,
 				[payout.scholar_id],
 				'WorkCompensated',
 				[payout.role_name, payout.amount.toString(), donePath, submissionID],
-				venue
+				venue,
+				messages
 			);
 			if (result.notified) notifications.push(...result.notified);
 		}
@@ -3608,11 +3642,13 @@ export default class SupabaseCRUD extends CRUD {
 		// done submission the precondition for thanking its reviewers, so without this the
 		// thank-you feature had no trigger at all.
 		if (submission !== null && submission.authors.length > 0)
-			await this.emailScholars(
+			await this.emailAbout(
+				submissionID,
 				submission.authors,
 				'SubmissionDone',
 				[submission.title, submission.venueTitle, donePath, submissionID],
-				venue
+				venue,
+				messages
 			);
 
 		return notifications;
@@ -3715,14 +3751,16 @@ export default class SupabaseCRUD extends CRUD {
 
 	async refundSubmissions(
 		venue: VenueID,
-		submissions: SubmissionID[]
+		submissions: SubmissionID[],
+		messages: EmailMessages = {}
 	): Promise<Result<BulkSubmissionRow[]>> {
 		// The RPC returns each payment as its own transaction, declines charges still awaiting
 		// approval, emails every author charged, and deletes the submission, all at once.
 		const { data, error } = await this.client.rpc('refund_submissions', {
 			_venue: venue,
 			_submissions: submissions,
-			_purpose_template: this.locale.view.transactions.purposeTemplate.refund
+			_purpose_template: this.locale.view.transactions.purposeTemplate.refund,
+			_messages: messages
 		});
 		if (error) return this.error('RefundSubmissions', error);
 		const rows = parseBulkRows(data);
@@ -3819,9 +3857,15 @@ export default class SupabaseCRUD extends CRUD {
 	 * the rest of the email pipeline. */
 	private async queueThanksEmails(
 		thanksID: ThanksID,
-		audience: 'recipients' | 'vetters' | 'author' | 'author_shared'
+		audience: 'recipients' | 'vetters' | 'author' | 'author_shared',
+		/** The email, if it was changed */
+		messages?: EmailMessages
 	) {
-		await this.client.rpc('queue_thanks_emails', { _thanks_id: thanksID, _audience: audience });
+		await this.client.rpc('queue_thanks_emails', {
+			_thanks_id: thanksID,
+			_audience: audience,
+			_messages: messages
+		});
 	}
 
 	async proposeThanks(
@@ -3844,24 +3888,28 @@ export default class SupabaseCRUD extends CRUD {
 		return { error: undefined, data: { status } };
 	}
 
-	async approveThanks(id: ThanksID): Promise<Result<undefined>> {
+	async approveThanks(id: ThanksID, messages: EmailMessages = {}): Promise<Result<undefined>> {
 		// The RPC authorizes (venue admin / editor) and flips the note to approved,
 		// returning the venue, submission, and note text so we can render and
 		// deliver the note to its (server-resolved) reviewers.
 		const { error } = await this.client.rpc('approve_thanks', { _id: id });
 		if (error) return this.error('ApproveThanks', error);
-		await this.queueThanksEmails(id, 'recipients');
+		await this.queueThanksEmails(id, 'recipients', only(messages, 'ThanksReceived'));
 		// And tell the author it was shared. declineThanks has always written back to them;
 		// the approve path did not, so the one outcome an author was never told about was
 		// the one they were hoping for.
-		await this.queueThanksEmails(id, 'author_shared');
+		await this.queueThanksEmails(id, 'author_shared', only(messages, 'ThanksShared'));
 		return { error: undefined, data: undefined };
 	}
 
-	async declineThanks(id: ThanksID, reason: string): Promise<Result<undefined>> {
+	async declineThanks(
+		id: ThanksID,
+		reason: string,
+		messages: EmailMessages = {}
+	): Promise<Result<undefined>> {
 		const { error } = await this.client.rpc('decline_thanks', { _id: id, _reason: reason });
 		if (error) return this.error('DeclineThanks', error);
-		await this.queueThanksEmails(id, 'author');
+		await this.queueThanksEmails(id, 'author', only(messages, 'ThanksDeclined'));
 		return { error: undefined, data: undefined };
 	}
 
@@ -4886,7 +4934,8 @@ export default class SupabaseCRUD extends CRUD {
 		roleid: RoleID,
 		approved: boolean = false,
 		preferenceid: PreferenceLevelID | null = null,
-		approver: ScholarID | null = null
+		approver: ScholarID | null = null,
+		messages: EmailMessages = {}
 	): Promise<Result> {
 		const { data: role, error: roleError } = await this.client
 			.from('roles')
@@ -4955,7 +5004,8 @@ export default class SupabaseCRUD extends CRUD {
 		const assigner = await this.getScholar(approver);
 		if (assigner === null) return { data: undefined };
 
-		const { notified } = await this.emailScholars(
+		const { notified } = await this.emailAbout(
+			submission,
 			[scholar],
 			'AssignmentApproved',
 			[
@@ -4966,7 +5016,8 @@ export default class SupabaseCRUD extends CRUD {
 				submission,
 				await this.submissionLabelOf(submission)
 			],
-			role.venueid
+			role.venueid,
+			messages
 		);
 		return { data: undefined, notified };
 	}
@@ -4975,7 +5026,8 @@ export default class SupabaseCRUD extends CRUD {
 		assignment: AssignmentRow,
 		approved: boolean,
 		role: RoleRow,
-		approver: ScholarID
+		approver: ScholarID,
+		messages: EmailMessages = {}
 	): Promise<Result> {
 		const { error: assignmentError } = await this.client
 			.from('assignments')
@@ -4988,7 +5040,8 @@ export default class SupabaseCRUD extends CRUD {
 		let notified: Notification[] | undefined;
 		const scholar = await this.getScholar(approver);
 		if (scholar) {
-			const emailResult = await this.emailScholars(
+			const emailResult = await this.emailAbout(
+				assignment.submission,
 				[assignment.scholar],
 				approved ? 'AssignmentApproved' : 'AssignmentRemoved',
 				[
@@ -5000,7 +5053,8 @@ export default class SupabaseCRUD extends CRUD {
 					// Only the assignment names it: they need the ID to find the manuscript.
 					...(approved ? [await this.submissionLabelOf(assignment.submission)] : [])
 				],
-				assignment.venue
+				assignment.venue,
+				messages
 			);
 			notified = emailResult.notified;
 		}
@@ -5012,7 +5066,8 @@ export default class SupabaseCRUD extends CRUD {
 		assignment: AssignmentRow,
 		reason: DeclineReasonRow | string,
 		role: RoleRow,
-		decliner: ScholarID
+		decliner: ScholarID,
+		messages: EmailMessages = {}
 	): Promise<Result> {
 		// The RPC authorizes (the same rule as approving), checks the offer is still pending,
 		// and records who declined and why. The email is sent here, as approveAssignment's is,
@@ -5032,7 +5087,8 @@ export default class SupabaseCRUD extends CRUD {
 		// A claim (a compensation request with no offer behind it) is declined the same way,
 		// but the news is about a request for payment, not an offer.
 		const template = assignment.offer ? 'OfferDeclined' : 'ClaimDeclined';
-		const { notified } = await this.emailScholars(
+		const { notified } = await this.emailAbout(
+			assignment.submission,
 			[assignment.scholar],
 			template,
 			[
@@ -5044,7 +5100,8 @@ export default class SupabaseCRUD extends CRUD {
 				await this.venuePathOf(assignment.venue),
 				assignment.submission
 			],
-			assignment.venue
+			assignment.venue,
+			messages
 		);
 		return { data: undefined, notified };
 	}
@@ -5057,7 +5114,11 @@ export default class SupabaseCRUD extends CRUD {
 		return this.errorOrEmpty('UpdateAssignmentPreference', error);
 	}
 
-	async completeAssignment(assignment: AssignmentID, _completer: ScholarID): Promise<Result> {
+	async completeAssignment(
+		assignment: AssignmentID,
+		_completer: ScholarID,
+		messages: EmailMessages = {}
+	): Promise<Result> {
 		// Authorization, fund-check, token transfer, transaction insert, and
 		// assignment update are all atomic inside the complete_assignment RPC.
 		// The application layer only dispatches notifications based on the
@@ -5068,10 +5129,15 @@ export default class SupabaseCRUD extends CRUD {
 			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint
 		});
 		if (error) return this.error('CompleteAssignmentRPC', error);
-		return this.afterCompensation(data);
+		return this.afterCompensation(data, messages);
 	}
 
-	async payMissedWork(submission: SubmissionID, role: RoleID, scholar: ScholarID): Promise<Result> {
+	async payMissedWork(
+		submission: SubmissionID,
+		role: RoleID,
+		scholar: ScholarID,
+		messages: EmailMessages = {}
+	): Promise<Result> {
 		// Recording the work and paying for it are one RPC, which ends in complete_assignment,
 		// so it answers in the same shape. No assignment email: the work is already done.
 		const { data, error } = await this.client.rpc('pay_missed_work', {
@@ -5087,12 +5153,12 @@ export default class SupabaseCRUD extends CRUD {
 				RR023: 'CompensationEditorRole',
 				RR033: 'PayMissedWorkNotAllowed'
 			});
-		return this.afterCompensation(data);
+		return this.afterCompensation(data, messages);
 	}
 
 	/** What follows a compensation attempt: on a shortfall, tell the minters about the mint
 	 * the RPC proposed; on payment, tell the scholar. */
-	private async afterCompensation(data: unknown): Promise<Result> {
+	private async afterCompensation(data: unknown, messages: EmailMessages): Promise<Result> {
 		// Supabase types JSONB-returning RPCs as `Json`, so we narrow at the
 		// boundary with runtime-checked type predicates. That gives us a
 		// typed `data` without a TypeScript cast (no `as` keyword), and it
@@ -5127,7 +5193,8 @@ export default class SupabaseCRUD extends CRUD {
 		}
 
 		// Tokens have moved. Tell the scholar.
-		return this.emailScholars(
+		return this.emailAbout(
+			data.submission_id,
 			[data.scholar_id],
 			'WorkCompensated',
 			[
@@ -5136,7 +5203,8 @@ export default class SupabaseCRUD extends CRUD {
 				await this.venuePathOf(data.venue_id),
 				data.submission_id
 			],
-			data.venue_id
+			data.venue_id,
+			messages
 		);
 	}
 
@@ -5950,6 +6018,44 @@ export default class SupabaseCRUD extends CRUD {
 		};
 	}
 
+	async getVenueMail(venue: VenueID): Promise<ReadResult<PaperMail | null>> {
+		const [wordings, replyTo] = await Promise.all([
+			this.getVenueEmailTemplates(venue),
+			this.client.rpc('venue_reply_to', { _venue: venue })
+		]);
+		if (wordings.data === null) return { data: null, error: wordings.error };
+		return {
+			data: { wordings: wordings.data, replyTo: replyTo.data?.split(', ') ?? [] }
+		};
+	}
+
+	async emailReaches(event: EmailType, about: string, scholars?: ScholarID[]): Promise<boolean> {
+		const { data, error } = await this.client.rpc('email_reaches', {
+			_event: event,
+			_about: about,
+			_scholars: scholars
+		});
+		// Only a hint, so when it can't be read the email is shown as usual.
+		return error !== null || data !== false;
+	}
+
+	async remindPayer(transaction: TransactionID, messages: EmailMessages = {}): Promise<Result> {
+		const { data, error } = await this.client.rpc('remind_payer', {
+			_transaction: transaction,
+			_messages: messages
+		});
+		if (error) return this.error('EmailScholar', error);
+		return {
+			data: undefined,
+			notified: await this.emailed(
+				'SubmissionChargeNudge',
+				['', '', '', ''],
+				data,
+				messageFor(messages, 'SubmissionChargeNudge')
+			)
+		};
+	}
+
 	async requestExtension(assignment: AssignmentID, due: string, reason: string): Promise<Result> {
 		const { error } = await this.client.rpc('request_extension', {
 			_assignment: assignment,
@@ -6364,31 +6470,64 @@ export default class SupabaseCRUD extends CRUD {
 			_submission: target.submission ?? undefined
 		});
 		if (error) return this.error('EmailScholar', error);
+		return { data: undefined, notified: await this.emailed(template, args, data) };
+	}
 
-		const { subject } = renderEmail(template, args);
-		const recipients = Array.isArray(data) ? (data as { name?: string; email: string }[]) : [];
+	/** Email people about their part in a submission: in the words written for this once, if
+	 * there are any, and otherwise as the venue does. */
+	private async emailAbout(
+		submission: SubmissionID,
+		scholars: ScholarID[],
+		template: EmailType,
+		args: string[],
+		venue: VenueID,
+		messages: EmailMessages
+	): Promise<Result> {
+		const message = messageFor(messages, template);
+		if (message === undefined) return this.emailScholars(scholars, template, args, venue);
+		const { data, error } = await this.client.rpc('send_venue_email', {
+			_event: template,
+			_args: args,
+			_scholars: scholars,
+			_submission: submission,
+			_messages: only(messages, template)
+		});
+		if (error) return this.error('EmailScholar', error);
+		return { data: undefined, notified: await this.emailed(template, args, data, message) };
+	}
+
+	/** What to say about each email just queued, from the recipients the database returns. */
+	private async emailed(
+		template: EmailType,
+		args: string[],
+		data: unknown,
+		message?: Wording
+	): Promise<Notification[]> {
+		// Loaded only for a changed email, because it brings the Markdown parser with it.
+		const { subject } =
+			message === undefined
+				? renderEmail(template, args)
+				: (await import('../../email/wording')).renderWording(template, args, message);
+		const recipients = Array.isArray(data) ? data.filter(isRecipient) : [];
 		const notificationTemplate = this.locale.notification.emailed;
 		// The plural, for when this batch collapses. `{count}` is deliberately left in it: how
 		// many entries the group ends up with is not knowable here, because inviteToRole reaches
 		// this method once per invitee and each call sees a single recipient.
 		const manyTemplate = this.locale.notification.emailedMany;
-		return {
-			data: undefined,
-			notified: recipients.map((recipient) => ({
-				message: notificationTemplate
-					.replace('{recipient}', recipient.name?.trim() ? recipient.name : recipient.email)
-					.replace('{subject}', subject),
-				// Everyone reached by one send is one piece of news, so the banners collapse once
-				// there are more than a few. Keyed by TEMPLATE rather than by call, which is what
-				// makes inviteToRole's loop of single-recipient sends collapse too: fifty pasted
-				// invitees are fifty separate calls here, each returning one notification, and they
-				// are recognizable as one batch only by sharing this key.
-				group: template,
-				collapsed: manyTemplate
-					.replace('{recipient}', recipient.name?.trim() ? recipient.name : recipient.email)
-					.replace('{subject}', subject)
-			}))
-		};
+		return recipients.map((recipient) => ({
+			message: notificationTemplate
+				.replace('{recipient}', recipient.name?.trim() ? recipient.name : recipient.email)
+				.replace('{subject}', subject),
+			// Everyone reached by one send is one piece of news, so the banners collapse once
+			// there are more than a few. Keyed by TEMPLATE rather than by call, which is what
+			// makes inviteToRole's loop of single-recipient sends collapse too: fifty pasted
+			// invitees are fifty separate calls here, each returning one notification, and they
+			// are recognizable as one batch only by sharing this key.
+			group: template,
+			collapsed: manyTemplate
+				.replace('{recipient}', recipient.name?.trim() ? recipient.name : recipient.email)
+				.replace('{subject}', subject)
+		}));
 	}
 
 	/**

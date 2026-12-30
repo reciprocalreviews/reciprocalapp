@@ -67,17 +67,27 @@
 	import Loads, { atCap, type Load } from '#lib/data/load.js';
 	import { dayIn, dayOf, endOfDay, isPast, showDay, validDueDay } from '#lib/data/invitation.js';
 	import {
+		assignedNotice,
 		authorsNotice,
 		cancelledNotice,
-		dueNotice,
 		changedMessages,
+		closingNotices,
+		declinedNotice,
+		dueNotice,
+		type EmailMessages,
 		invitationNotice,
 		messagesReady,
+		type Notice,
 		offerNotice,
+		paidNotice,
+		type PaperMail,
+		type PaperNames,
+		type PaperWork,
+		type Payment,
 		readWording,
+		refundedNotice,
 		removedNotice,
-		type EmailMessages,
-		type PaperNames
+		unassignedNotice
 	} from '#lib/data/paperMail.js';
 	import { newShare, shareOf, sharers } from '#lib/data/compensationShare.js';
 	import {
@@ -86,10 +96,12 @@
 	} from '#lib/data/sortAssignees.js';
 	import Scholar from '#lib/data/Scholar.svelte.js';
 	import type LocaleText from '#lib/locales/Locale.js';
+	import type { ButtonText, ConfirmButtonText } from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { validEmail, validORCID } from '#lib/validation.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { addError, addFeedback, handle } from '#routes/feedback.svelte.js';
+	import { submissionLabel } from '../../../../../../email/templates';
 	import { type PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -120,7 +132,7 @@
 		/** The venue's questions, for an author correcting it */
 		questions,
 		/** How the venue words its emails about this paper, for whoever sends them */
-		mail,
+		mail: wording,
 		/** Whether its review is waiting for its authors to pay */
 		awaitingPayment,
 		/** The previous submission, if there is one */
@@ -223,6 +235,7 @@
 
 	function openDecline(id: string) {
 		decliningID = id;
+		declineMessages = {};
 		declineChoice = '';
 		declineReason = '';
 		return undefined;
@@ -674,6 +687,66 @@
 		venue: venue?.title ?? '',
 		origin: page.url.origin
 	});
+	const mail = $derived<PaperMail | null>(
+		wording === null ? null : { ...wording, paymentFree: venue?.payment_free === true }
+	);
+	const work = $derived<PaperWork>({
+		id: submission?.id ?? '',
+		title: submission?.title ?? '',
+		label: submission === null ? '' : submissionLabel(submission.externalid, submission.title),
+		venue: venue?.title ?? '',
+		path: venuePath,
+		by: { name: scholar?.name ?? '', email: scholar?.email ?? '' }
+	});
+	const roleName = (role: RoleID) => roles?.find((r) => r.id === role)?.name ?? '';
+	const paymentOf = (assignment: AssignmentRow): Payment => ({
+		scholar: assignment.scholar,
+		role: roleName(assignment.role),
+		amount: payFor(assignment)
+	});
+	/** What finishing this paper sends, given the choices about any work not yet paid. */
+	const finishing = $derived(
+		closingNotices(
+			work,
+			[
+				...completionBlockers.filter((a) => closeOutChoice(a.id) === 'pay').map(paymentOf),
+				// Its editors are only told when they are paid something.
+				...(editorPayout > 0
+					? (assignments ?? [])
+							.filter(
+								(a) =>
+									a.approved &&
+									!a.completed &&
+									roles?.some((r) => r.id === a.role && r.priority === 0)
+							)
+							.map(paymentOf)
+					: [])
+			],
+			completionBlockers
+				.filter((a) => closeOutChoice(a.id) === 'remove' && a.scholar !== scholar?.id)
+				.map((a) => ({ scholar: a.scholar, role: roleName(a.role) })),
+			submission?.authors ?? []
+		)
+	);
+	/** What refunding this paper sends, to each author with a charge that isn't declined. */
+	const refunding = $derived(
+		submission === null
+			? []
+			: refundedNotice(
+					work,
+					submission.externalid,
+					submission.authors.flatMap((scholar, index) =>
+						submission.transactions[index] !== NullUUID &&
+						authorTransactions?.[index]?.status !== 'declined'
+							? [{ scholar, amount: submission.payments[index] }]
+							: []
+					)
+				)
+	);
+	/** Whether finishing or refunding the paper is being confirmed, with the emails it sends. */
+	let confirming = $state<'finish' | 'refund'>();
+	/** The email declining an offer or request, if it was changed */
+	let declineMessages = $state<EmailMessages>({});
 	const emailVenue = $derived({
 		title: venue?.short_title || venue?.title || '',
 		url: `${page.url.origin}/venue/${venuePath}`
@@ -684,19 +757,42 @@
 	const invitee = $derived(newAssignmentSearch.id ?? inviteAddress);
 	$effect(() => {
 		void invitee;
+		void newAssignmentRole;
 		inviteMessages = {};
 	});
+
+	const changedHere = () => (mail === null ? {} : changedMessages(mail, inviteMessages));
 
 	/** The row whose email is being shown before it is sent, and what sends it. */
 	let sending = $state<{
 		id: string;
-		what: 'cancel' | 'again' | 'reminder' | 'remove' | 'accept' | 'due' | 'decline' | 'ask';
+		what:
+			| 'cancel'
+			| 'again'
+			| 'reminder'
+			| 'remove'
+			| 'accept'
+			| 'due'
+			| 'decline'
+			| 'ask'
+			| 'assign'
+			| 'unassign'
+			| 'pay';
 	}>();
 	/** The day being chosen while changing when someone's work is due. */
 	let changedDue = $state('');
 	const send = (id: string, what: NonNullable<typeof sending>['what']) => {
 		sending = { id, what };
 	};
+	/** Assigning someone who has agreed, here or in the venue's own reviewing system */
+	const assignStrings = (overCap: boolean) => (l: LocaleText) =>
+		submission?.hosted
+			? overCap
+				? l.page.submission.button.assignHereOverCap
+				: l.page.submission.button.assignHere
+			: overCap
+				? l.page.submission.button.approveAnywayAgreed
+				: l.page.submission.button.approve;
 	const doneSending = () => {
 		sending = undefined;
 	};
@@ -847,6 +943,56 @@
 		return balanceByScholar.get(scholar) ?? 0;
 	}
 </script>
+
+<!-- Under a row, the email its button is about to send. -->
+{#snippet sendRow(
+	notices: Notice[],
+	strings: (l: LocaleText) => ButtonText | ConfirmButtonText,
+	action: (messages: EmailMessages) => Promise<unknown>,
+	testid: string
+)}
+	<tr>
+		<td colspan={canSeeBalances ? 6 : 5}>
+			<SendEmail
+				{notices}
+				{mail}
+				venue={emailVenue}
+				{strings}
+				{action}
+				close={doneSending}
+				{testid}
+			/>
+		</td>
+	</tr>
+{/snippet}
+
+{#snippet assignRow(
+	assignment: AssignmentRow,
+	role: RoleRow,
+	strings: (l: LocaleText) => ButtonText | ConfirmButtonText,
+	testid: string
+)}
+	{@render sendRow(
+		[assignedNotice(work, role.name, assignment.scholar)],
+		strings,
+		(messages) =>
+			handle(db().approveAssignment(assignment, true, role, scholar?.id ?? '', messages)),
+		testid
+	)}
+{/snippet}
+
+{#snippet payRow(
+	assignment: AssignmentRow,
+	strings: (l: LocaleText) => ButtonText | ConfirmButtonText,
+	testid: string
+)}
+	{@render sendRow(
+		paidNotice(work, [paymentOf(assignment)]),
+		strings,
+		(messages) => handle(db().completeAssignment(assignment.id, scholar?.id ?? '', messages)),
+		testid
+	)}
+{/snippet}
 
 <!-- Under any row whose buttons include Assign: the same reminder as above the table, in
      brief, where the approver's eye is when they click. -->
@@ -1035,9 +1181,12 @@
 			     the editor says what to do about each assignment. -->
 			{#if isEditor && !done && completionBlockers.length === 0}
 				<Button
-					strings={(l) => l.page.submission.button.markDone}
+					strings={opens((l) => l.page.submission.button.markDone)}
 					testid="mark-submission-done"
-					action={async () => noteCompletion(await handle(db().markSubmissionDone(submission.id)))}
+					active={confirming !== 'finish'}
+					action={() => {
+						confirming = 'finish';
+					}}
 				/>
 			{/if}
 			<!-- For a submission that should not be here but was paid for: authors get their
@@ -1045,18 +1194,10 @@
 			{#if canRefund}
 				<Button
 					testid="refund-submission"
-					strings={(l) => l.page.submission.button.refund}
-					action={async () => {
-						// Not through handle(): it reloads the page's data after a write, and this
-						// submission no longer exists, so the page flashed "not found" before leaving.
-						const { data: rows, error } = await db().refundSubmissions(venue.id, [submission.id]);
-						if (error) return addError(error);
-						const row = rows?.[0];
-						if (row?.verdict === 'refunded') {
-							addFeedback(locale().page.submission.feedback.refunded, 'success');
-							await goto(`/venue/${venuePath}/submissions`);
-						} else if (row !== undefined)
-							addFeedback(locale().page.submissions.bulk.verdict[row.verdict], 'error');
+					strings={opens((l) => l.page.submission.button.refund)}
+					active={confirming !== 'refund'}
+					action={() => {
+						confirming = 'refund';
 					}}
 				/>
 			{/if}
@@ -1090,6 +1231,49 @@
 							db().declareConflict(scholar.id, submission.id, ''),
 							locale().page.submission.feedback.steppedDown
 						)}
+				/>
+			{/if}
+			{#if confirming === 'finish' && isEditor && !done && completionBlockers.length === 0}
+				<SendEmail
+					notices={finishing}
+					{mail}
+					venue={emailVenue}
+					strings={(l) => l.page.submission.button.markDone}
+					action={async (messages) => {
+						const outcome = await handle(db().markSubmissionDone(submission.id, messages));
+						noteCompletion(outcome);
+						return outcome;
+					}}
+					close={() => (confirming = undefined)}
+					testid="mark-submission-done"
+				/>
+			{:else if confirming === 'refund' && canRefund}
+				<SendEmail
+					notices={refunding}
+					{mail}
+					venue={emailVenue}
+					strings={(l) => l.page.submission.button.refund}
+					action={async (messages) => {
+						// Not through handle(): it reloads the page's data after a write, and this
+						// submission no longer exists, so the page flashed "not found" before leaving.
+						const { data: rows, error } = await db().refundSubmissions(
+							venue.id,
+							[submission.id],
+							messages
+						);
+						if (error) {
+							addError(error);
+							return false;
+						}
+						const row = rows?.[0];
+						if (row?.verdict === 'refunded') {
+							addFeedback(locale().page.submission.feedback.refunded, 'success');
+							await goto(`/venue/${venuePath}/submissions`);
+						} else if (row !== undefined)
+							addFeedback(locale().page.submissions.bulk.verdict[row.verdict], 'error');
+					}}
+					close={() => (confirming = undefined)}
+					testid="refund-submission"
 				/>
 			{/if}
 		{/snippet}
@@ -1325,13 +1509,15 @@
 						</p>
 					{/if}
 					{#snippet action()}
-						<Button
-							strings={(l) => l.page.submission.button.closeOut}
-							testid="close-out"
-							active={undecided.length === 0}
-							action={async () =>
-								noteCompletion(
-									await handle(
+						{#if confirming === 'finish'}
+							<SendEmail
+								notices={finishing}
+								{mail}
+								venue={emailVenue}
+								strings={(l) => l.page.submission.button.closeOut}
+								ready={undecided.length === 0}
+								action={async (messages) => {
+									const outcome = await handle(
 										db().closeSubmission(
 											submission.id,
 											completionBlockers
@@ -1340,11 +1526,25 @@
 											completionBlockers
 												.filter((a) => closeOutChoice(a.id) === 'remove')
 												.map((a) => a.id),
-											scholar!.id
+											messages
 										)
-									)
-								)}
-						/>
+									);
+									noteCompletion(outcome);
+									return outcome;
+								}}
+								close={() => (confirming = undefined)}
+								testid="close-out"
+							/>
+						{:else}
+							<Button
+								strings={opens((l) => l.page.submission.button.closeOut)}
+								testid="close-out"
+								active={undecided.length === 0}
+								action={() => {
+									confirming = 'finish';
+								}}
+							/>
+						{/if}
 					{/snippet}
 				</Alert>
 			{/if}
@@ -1734,6 +1934,20 @@
 					/>
 				{/if}
 				{#if done}
+					{#if newRole !== undefined && newAssignmentSearch.id !== undefined}
+						<EmailNotice
+							notices={paidNotice(work, [
+								{
+									scholar: newAssignmentSearch.id,
+									role: newRole.name,
+									amount: payForNew(newRole.id, newAssignmentSearch.id).min
+								}
+							])}
+							{mail}
+							venue={emailVenue}
+							bind:messages={inviteMessages}
+						/>
+					{/if}
 					<Row>
 						<Button
 							testid="pay-missed-work"
@@ -1741,6 +1955,7 @@
 								? (l) => l.page.submission.button.recordMissedWork
 								: (l) => l.page.submission.button.payMissedWork}
 							active={!newAssignmentSubmitting &&
+								messagesReady(inviteMessages) &&
 								newAssignmentRole !== undefined &&
 								newAssignmentSearch.id !== undefined}
 							action={async () => {
@@ -1748,7 +1963,10 @@
 								const scholarID = newAssignmentSearch.id;
 								if (roleID === undefined || scholarID === undefined) return undefined;
 								newAssignmentSubmitting = true;
-								return handle(db().payMissedWork(submission.id, roleID, scholarID)).then(() => {
+								return handle(
+									db().payMissedWork(submission.id, roleID, scholarID, changedHere())
+								).then(() => {
+									inviteMessages = {};
 									newAssignmentRole = undefined;
 									newAssignmentScholar = '';
 									newAssignmentSearch.reset();
@@ -1827,7 +2045,7 @@
 						action={async () => {
 							if (newRole === undefined) return;
 							const due = endOfDay(newAssignmentDue);
-							const messages = mail === null ? {} : changedMessages(mail, inviteMessages);
+							const messages = changedHere();
 							const inviting =
 								newAssignmentSearch.id !== undefined
 									? db().inviteToReview(
@@ -1858,6 +2076,14 @@
 						}}
 					/>
 				{:else}
+					{#if newRole !== undefined && newAssignmentSearch.id !== undefined && newAssignmentSearch.id !== scholar.id}
+						<EmailNotice
+							notices={[assignedNotice(work, newRole.name, newAssignmentSearch.id)]}
+							{mail}
+							venue={emailVenue}
+							bind:messages={inviteMessages}
+						/>
+					{/if}
 					<Button
 						testid="new-assignment"
 						strings={submission.hosted
@@ -1874,6 +2100,7 @@
 									? (l) => l.page.submission.button.createAssignmentOverCap
 									: (l) => l.page.submission.button.createAssignment}
 						active={!newAssignmentSubmitting &&
+							messagesReady(inviteMessages) &&
 							newAssignmentRole !== undefined &&
 							newAssignmentSearch.id !== undefined}
 						action={async () => {
@@ -1907,9 +2134,11 @@
 									role.id,
 									true,
 									null,
-									scholar?.id ?? null
+									scholar?.id ?? null,
+									changedHere()
 								)
 							).then(() => {
+								inviteMessages = {};
 								newAssignmentRole = undefined;
 								newAssignmentScholar = '';
 								// Otherwise the field clears but stays resolved to the scholar just
@@ -2118,29 +2347,26 @@
 												/>
 											{:else}
 												<Button
-													strings={(l) => l.page.submission.button.unassign}
-													action={() =>
-														handle(db().approveAssignment(assignment, false, role, scholar.id))}
+													testid="unassign"
+													strings={opens((l) => l.page.submission.button.unassign)}
+													active={sending?.id !== assignment.id}
+													action={() => send(assignment.id, 'unassign')}
 												/>
 											{/if}
 											{#if !assignment.completed}
 												<Button
-													strings={(l) => l.page.submission.button.complete}
+													strings={opens((l) => l.page.submission.button.complete)}
 													testid="complete-assignment"
-													action={() => handle(db().completeAssignment(assignment.id, scholar.id))}
+													active={sending?.id !== assignment.id}
+													action={() => send(assignment.id, 'pay')}
 												/>
 											{/if}
 										{:else}
 											<Button
-												strings={submission.hosted
-													? overCap
-														? (l) => l.page.submission.button.assignHereOverCap
-														: (l) => l.page.submission.button.assignHere
-													: overCap
-														? (l) => l.page.submission.button.approveAnywayAgreed
-														: (l) => l.page.submission.button.approve}
-												action={() =>
-													handle(db().approveAssignment(assignment, true, role, scholar.id))}
+												testid="approve-assignment"
+												strings={opens(assignStrings(overCap))}
+												active={sending?.id !== assignment.id}
+												action={() => send(assignment.id, 'assign')}
 											/>
 										{/if}
 									{/if}
@@ -2221,6 +2447,23 @@
 								/>
 							</td>
 						</tr>
+					{/if}
+					{#if sending?.id === assignment.id && sending.what === 'pay'}
+						{@render payRow(
+							assignment,
+							(l) => l.page.submission.button.complete,
+							'complete-assignment'
+						)}
+					{:else if sending?.id === assignment.id && sending.what === 'assign'}
+						{@render assignRow(assignment, role, assignStrings(overCap), 'approve-assignment')}
+					{:else if sending?.id === assignment.id && sending.what === 'unassign'}
+						{@render sendRow(
+							[unassignedNotice(work, role.name, assignment.scholar)],
+							(l) => l.page.submission.button.unassign,
+							(messages) =>
+								handle(db().approveAssignment(assignment, false, role, scholar.id, messages)),
+							'unassign'
+						)}
 					{/if}
 					{#if sending?.id === assignment.id && sending.what === 'remove'}
 						<tr>
@@ -2484,39 +2727,49 @@
 										     are one decision. -->
 										<Button
 											testid="pay-claim"
-											strings={(l) => l.page.submission.button.payClaim}
-											action={() => handle(db().completeAssignment(assignment.id, scholar.id))}
+											strings={opens((l) => l.page.submission.button.payClaim)}
+											active={sending?.id !== assignment.id}
+											action={() => {
+												decliningID = null;
+												send(assignment.id, 'pay');
+											}}
 										/>
 										<Button
 											testid="decline-offer"
 											strings={(l) => l.page.submission.button.declineClaim}
 											active={decliningID !== assignment.id}
-											action={() => openDecline(assignment.id)}
+											action={() => {
+												doneSending();
+												return openDecline(assignment.id);
+											}}
 										/>
 									{:else if assignment.offer}
 										<Button
 											testid="accept-offer"
-											strings={invites(role)
-												? opens((l) =>
-														overCap
-															? l.page.submission.button.acceptOfferOverCap
-															: l.page.submission.button.acceptOffer
-													)
-												: overCap
-													? (l) => l.page.submission.button.approveAnyway
-													: (l) => l.page.submission.button.approveOffer}
+											strings={opens((l) =>
+												invites(role)
+													? overCap
+														? l.page.submission.button.acceptOfferOverCap
+														: l.page.submission.button.acceptOffer
+													: overCap
+														? l.page.submission.button.approveAnyway
+														: l.page.submission.button.approveOffer
+											)}
 											active={sending?.id !== assignment.id}
 											action={() => {
 												if (!scholar) return null;
-												if (invites(role)) return send(assignment.id, 'accept');
-												return handle(db().approveAssignment(assignment, true, role, scholar.id));
+												decliningID = null;
+												send(assignment.id, invites(role) ? 'accept' : 'assign');
 											}}
 										/>
 										<Button
 											testid="decline-offer"
 											strings={(l) => l.page.submission.button.declineOffer}
 											active={decliningID !== assignment.id}
-											action={() => openDecline(assignment.id)}
+											action={() => {
+												doneSending();
+												return openDecline(assignment.id);
+											}}
 										/>
 									{/if}
 								</Row>
@@ -2540,6 +2793,15 @@
 									/>
 								</td>
 							</tr>
+						{:else if sending?.id === assignment.id && sending.what === 'assign'}
+							{@render assignRow(
+								assignment,
+								role,
+								(l) => l.page.submission.button[overCap ? 'approveAnyway' : 'approveOffer'],
+								'accept-offer'
+							)}
+						{:else if sending?.id === assignment.id && sending.what === 'pay'}
+							{@render payRow(assignment, (l) => l.page.submission.button.payClaim, 'pay-claim')}
 						{/if}
 						{#if decliningID === assignment.id}
 							<tr>
@@ -2584,13 +2846,31 @@
 												></TextField>
 											</div>
 										{/if}
+										{#if declineReady}
+											<EmailNotice
+												notices={[
+													declinedNotice(
+														isClaim(assignment) ? 'ClaimDeclined' : 'OfferDeclined',
+														work,
+														role.name,
+														assignment.scholar,
+														writingOwnReason
+															? declineReason.trim()
+															: (chosenDeclineReason?.text ?? '')
+													)
+												]}
+												{mail}
+												venue={emailVenue}
+												bind:messages={declineMessages}
+											/>
+										{/if}
 										<Button
 											testid="decline-offer-confirm"
 											strings={(l) =>
 												isClaim(assignment)
 													? l.page.submission.button.confirmDeclineClaim
 													: l.page.submission.button.confirmDecline}
-											active={declineReady}
+											active={declineReady && messagesReady(declineMessages)}
 											action={async () => {
 												const result = await handle(
 													db().declineOffer(
@@ -2599,7 +2879,8 @@
 															? declineReason
 															: chosenDeclineReason,
 														role,
-														scholar.id
+														scholar.id,
+														mail === null ? {} : changedMessages(mail, declineMessages)
 													)
 												);
 												if (result !== false) {
@@ -2644,20 +2925,20 @@
 										     paying for it, not just assigning them. -->
 										<Button
 											testid="pay-declined-claim"
-											strings={(l) => l.page.submission.button.approveDeclinedClaim}
-											action={() => handle(db().completeAssignment(assignment.id, scholar.id))}
+											strings={opens((l) => l.page.submission.button.approveDeclinedClaim)}
+											active={sending?.id !== assignment.id}
+											action={() => send(assignment.id, 'pay')}
 										/>
 									{:else}
 										<Button
 											testid="approve-declined-offer"
-											strings={invites(role)
-												? opens((l) => l.page.submission.button.acceptDeclined)
-												: (l) => l.page.submission.button.approveDeclined}
-											active={sending?.id !== assignment.id}
-											action={() =>
+											strings={opens((l) =>
 												invites(role)
-													? send(assignment.id, 'accept')
-													: handle(db().approveAssignment(assignment, true, role, scholar.id))}
+													? l.page.submission.button.acceptDeclined
+													: l.page.submission.button.approveDeclined
+											)}
+											active={sending?.id !== assignment.id}
+											action={() => send(assignment.id, invites(role) ? 'accept' : 'assign')}
 										/>
 									{/if}
 								</Row>
@@ -2680,6 +2961,19 @@
 									/>
 								</td>
 							</tr>
+						{:else if sending?.id === assignment.id && sending.what === 'assign'}
+							{@render assignRow(
+								assignment,
+								role,
+								(l) => l.page.submission.button.approveDeclined,
+								'approve-declined-offer'
+							)}
+						{:else if sending?.id === assignment.id && sending.what === 'pay'}
+							{@render payRow(
+								assignment,
+								(l) => l.page.submission.button.approveDeclinedClaim,
+								'pay-declined-claim'
+							)}
 						{/if}
 						<!-- The reason gets a row of its own, spanning the table, so a long
 						     explanation doesn't widen the Scholar column and reflow every row. -->
@@ -2712,6 +3006,9 @@
 				{isAuthor}
 				{isAssigned}
 				isVetter={isAdmin || (isEditor ?? false)}
+				{mail}
+				venue={emailVenue}
+				{work}
 				{done}
 			/>
 		{/if}

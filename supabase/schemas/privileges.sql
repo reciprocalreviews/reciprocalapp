@@ -283,7 +283,8 @@ execute on function public.close_submission (
 	_pay uuid[],
 	_remove uuid[],
 	_payment_purpose_template text,
-	_mint_purpose_template text
+	_mint_purpose_template text,
+	_messages jsonb
 )
 from
 	service_role;
@@ -487,7 +488,7 @@ from
 	service_role;
 
 revoke
-execute on function public.queue_thanks_emails (_thanks_id uuid, _audience text)
+execute on function public.queue_thanks_emails (_thanks_id uuid, _audience text, _messages jsonb)
 from
 	service_role;
 
@@ -495,7 +496,8 @@ revoke
 execute on function public.refund_submissions (
 	_venue uuid,
 	_submissions uuid[],
-	_purpose_template text
+	_purpose_template text,
+	_messages jsonb
 )
 from
 	service_role;

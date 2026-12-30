@@ -1,7 +1,9 @@
 <script lang="ts">
-	import type { CurrencyRow, ScholarID, VenueRow } from '#data/types.js';
+	import type { CurrencyRow, VenueRow } from '#data/types.js';
 	import { getDB } from '#lib/data/CRUD.js';
 	import type { TransactionListRow } from '#lib/data/SupabaseCRUD.svelte.js';
+	import { chargeNotice, type EmailMessages, type PaperMail } from '#lib/data/paperMail.js';
+	import { venuePath } from '#lib/data/venuePath.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { getAuth } from '../../routes/Auth.svelte';
@@ -9,7 +11,9 @@
 	import Button from './Button.svelte';
 	import Feedback from './Feedback.svelte';
 	import Note from './Note.svelte';
+	import { opens } from './opens';
 	import ScholarLink from './ScholarLink.svelte';
+	import SendEmail from './SendEmail.svelte';
 	import Status from './Status.svelte';
 	import Table from './Table.svelte';
 	import Tokens from './Tokens.svelte';
@@ -86,17 +90,19 @@
 	/** Email the payer of a charge to the viewer's venue that the charge awaits them. Only
 	 * the payer can approve spending their own tokens (approve_transaction), so this is all a
 	 * venue admin can do about it besides waiting for the scheduled reminder. */
-	async function remind(transaction: TransactionListRow, payer: ScholarID, venue: VenueRow) {
-		const id = transaction.id;
-		const result = await handle(
-			db().emailScholars(
-				[payer],
-				'SubmissionChargeNudge',
-				[transaction.purpose, venue.title, transaction.amount.toString(), payer],
-				venue.id
-			)
-		);
+	let reminding = $state.raw<{ id: TransactionListRow['id']; mail: PaperMail | null }>();
+	async function openReminder(transaction: TransactionListRow, venue: VenueRow) {
+		// Read when asked for, since few of the charges listed are ever reminded about.
+		const { data } = await db().getVenueMail(venue.id);
+		reminding = {
+			id: transaction.id,
+			mail: data === null ? null : { ...data, paymentFree: venue.payment_free }
+		};
+	}
+	async function remind(id: TransactionListRow['id'], messages: EmailMessages) {
+		const result = await handle(db().remindPayer(id, messages));
 		if (result !== false) reminded = new Set([...reminded, id]);
+		return result;
 	}
 	let decidedIDs = $derived(new Set(decided.map((t) => t.id)));
 	let pinnedRows = $derived(decided.filter((d) => !pageRows.some((t) => t.id === d.id)));
@@ -305,9 +311,10 @@
 						</div>
 					{:else}
 						<Button
-							strings={(l) => l.view.transactions.button.remind}
+							strings={opens((l) => l.view.transactions.button.remind)}
+							active={reminding?.id !== transaction.id}
 							testid={testid + '-' + index + '-remind'}
-							action={() => remind(transaction, payer, payee)}
+							action={() => openReminder(transaction, payee)}
 						/>
 					{/if}
 				{/if}
@@ -318,6 +325,24 @@
 			{/if}
 		</td>
 	</tr>
+	{#if reminding?.id === transaction.id && remindable && payee !== undefined}
+		<tr>
+			<td colspan="8">
+				<SendEmail
+					notices={[chargeNotice(transaction, payee.title, payer)]}
+					mail={reminding.mail}
+					venue={{
+						title: payee.short_title || payee.title,
+						url: `${window.location.origin}/venue/${venuePath(payee)}`
+					}}
+					strings={(l) => l.view.transactions.button.remind}
+					action={(messages) => remind(transaction.id, messages)}
+					close={() => (reminding = undefined)}
+					testid={testid + '-' + index + '-remind'}
+				/>
+			</td>
+		</tr>
+	{/if}
 {/snippet}
 
 {#if allTransactions.length === 0}

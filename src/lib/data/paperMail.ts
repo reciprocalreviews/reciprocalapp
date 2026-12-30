@@ -1,3 +1,4 @@
+import type { ScholarID, SubmissionID } from '#data/types.js';
 import type { LocaleText } from '#lib/locales/Locale.js';
 import type { EmailVenue } from '../../email/emailShell';
 import {
@@ -16,10 +17,21 @@ export type PaperMail = {
 	wordings: { template: string; subject: string; body: string }[];
 	/** Where replies go */
 	replyTo: string[];
+	/** Whether the venue pays nothing, when our own wording leaves pay out */
+	paymentFree?: boolean;
 };
 
 /** An email about to be sent, with its details in the order it takes them. */
-export type Notice = { event: EmailType; args: string[] };
+export type Notice = {
+	event: EmailType;
+	args: string[];
+	/** What it is about, and who it goes to, for finding out whether it would reach anyone: see
+	 * CRUD.emailReaches. Left out for emails that always do. */
+	about?: string;
+	to?: ScholarID[];
+	/** How many people get it with details of their own, when `args` has only the first one's */
+	each?: number;
+};
 
 /** Emails someone reworded, by whose wording it is. */
 export type EmailMessages = Partial<Record<VenueEmailType, Wording>>;
@@ -27,7 +39,22 @@ export type EmailMessages = Partial<Record<VenueEmailType, Wording>>;
 /** How the venue words an email: its own way, or ours. */
 export function usualWording(mail: PaperMail, template: VenueEmailType): Wording {
 	const row = mail.wordings.find((row) => row.template === template);
-	return row ? { subject: row.subject, body: row.body } : defaultWording(template);
+	return row
+		? { subject: row.subject, body: row.body }
+		: defaultWording(template, mail.paymentFree);
+}
+
+/** The changed wording of one email, if it was changed. */
+export function messageFor(messages: EmailMessages, event: EmailType): Wording | undefined {
+	const template = venueEmailFor(event);
+	return template === undefined ? undefined : messages[template];
+}
+
+/** Only this email's change, for an action whose steps each take only their own. */
+export function only(messages: EmailMessages, template: EmailType): EmailMessages {
+	const name = venueEmailFor(template);
+	const message = messageFor(messages, template);
+	return name === undefined || message === undefined ? {} : { [name]: message };
 }
 
 /** The emails that differ from how the venue words them, which is all that is sent along. */
@@ -130,5 +157,144 @@ export const authorInvitedNotice = (
 	{ paper, venue, origin }: PaperNames,
 	submitter: string
 ): Notice => ({ event: 'AuthorInvited', args: [origin, paper, venue, submitter] });
+
+/** Someone acting on a paper, as its emails name them. */
+export type Actor = { name: string; email: string };
+/** What the emails about work on any paper take: the paper, its ID and page, and who is acting. */
+export type PaperWork = {
+	id: SubmissionID;
+	title: string;
+	/** Its manuscript ID and title */
+	label: string;
+	venue: string;
+	/** The venue's part of its address */
+	path: string;
+	by: Actor;
+};
+
+export const assignedNotice = (paper: PaperWork, role: string, to: ScholarID): Notice => ({
+	event: 'AssignmentApproved',
+	args: [paper.by.name, paper.by.email, role, paper.path, paper.id, paper.label],
+	about: paper.id,
+	to: [to]
+});
+export const unassignedNotice = (paper: PaperWork, role: string, to: ScholarID): Notice => ({
+	event: 'AssignmentRemoved',
+	args: [paper.by.name, paper.by.email, role, paper.path, paper.id],
+	about: paper.id,
+	to: [to]
+});
+/** Declining an offer, or a request to be paid, for a reason. */
+export const declinedNotice = (
+	event: 'OfferDeclined' | 'ClaimDeclined',
+	paper: PaperWork,
+	role: string,
+	to: ScholarID,
+	reason: string
+): Notice => ({
+	event,
+	args: [paper.by.name, paper.by.email, role, paper.title, reason, paper.path, paper.id],
+	about: paper.id,
+	to: [to]
+});
+
+/** Someone's work, and what it pays. */
+export type Payment = { scholar: ScholarID; role: string; amount: number };
+/** Everyone paid, in one notice since they share its wording. */
+export const paidNotice = (paper: PaperWork, payments: Payment[]): Notice[] =>
+	payments.length === 0
+		? []
+		: [
+				{
+					event: 'WorkCompensated',
+					args: [payments[0].role, payments[0].amount.toString(), paper.path, paper.id],
+					about: paper.id,
+					to: payments.map(({ scholar }) => scholar),
+					each: payments.length
+				}
+			];
+/** What closing a paper sends: to whoever is paid, whoever is removed, and its authors. */
+export const closingNotices = (
+	paper: PaperWork,
+	payments: Payment[],
+	removed: Omit<Payment, 'amount'>[],
+	authors: ScholarID[]
+): Notice[] => [
+	...paidNotice(paper, payments),
+	...(removed.length === 0
+		? []
+		: [
+				{
+					event: 'AssignmentClosedUnpaid' as const,
+					args: [
+						paper.by.name,
+						paper.by.email,
+						removed[0].role,
+						paper.title,
+						paper.venue,
+						paper.path
+					],
+					about: paper.id,
+					to: removed.map(({ scholar }) => scholar),
+					each: removed.length
+				}
+			]),
+	...(authors.length === 0
+		? []
+		: [
+				{
+					event: 'SubmissionDone' as const,
+					args: [paper.title, paper.venue, paper.path, paper.id],
+					about: paper.id,
+					to: authors
+				}
+			])
+];
+export const refundedNotice = (
+	paper: PaperWork,
+	externalID: string,
+	payments: Omit<Payment, 'role'>[]
+): Notice[] =>
+	payments.length === 0
+		? []
+		: [
+				{
+					event: 'SubmissionRefunded',
+					args: [
+						paper.title.trim() || 'a submission',
+						externalID,
+						payments[0].amount.toString(),
+						paper.path
+					],
+					about: paper.id,
+					to: payments.map(({ scholar }) => scholar),
+					each: payments.length
+				}
+			];
+
+/** What answering a thank-you note sends. */
+export const thanksNotices = (
+	note: { id: string; message: string },
+	paper: PaperWork,
+	/** Why it is declined, or undefined to approve it */
+	reason?: string
+): Notice[] =>
+	reason === undefined
+		? [
+				{ event: 'ThanksReceived', args: [note.message, paper.path, paper.id], about: note.id },
+				{ event: 'ThanksShared', args: [paper.path, paper.id], about: note.id }
+			]
+		: [{ event: 'ThanksDeclined', args: [reason, paper.path, paper.id], about: note.id }];
+
+/** Reminding someone of a charge they haven't answered. */
+export const chargeNotice = (
+	charge: { id: string; purpose: string; amount: number },
+	venue: string,
+	payer: ScholarID
+): Notice => ({
+	event: 'SubmissionChargeNudge',
+	args: [charge.purpose, venue, charge.amount.toString(), payer],
+	about: charge.id
+});
 
 export type { EmailVenue };

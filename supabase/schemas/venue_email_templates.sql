@@ -351,6 +351,181 @@ from
 grant
 execute on function public.paper_reply_to (uuid) to authenticated;
 
+-- send_venue_email: email people about their part in a paper, in words written for this once (#328).
+--
+-- For the emails that an editor's action has the app queue after it. public.queue_email takes no
+-- message because it doesn't ask who is calling or whom they write to; this asks both, and then
+-- queues through it, so that verified addresses, silenced notices and replies work the same.
+--
+-- About someone's work on the paper, the caller must be able to assign it, and the work must be in
+-- the state the email describes. About the paper being done, they must edit it, and write only to
+-- its authors.
+create or replace function public.send_venue_email (
+	_event text,
+	_args text[],
+	_scholars uuid[],
+	_submission uuid,
+	_messages jsonb
+) returns jsonb language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_s public.submissions;
+	_allowed boolean;
+	_sent jsonb;
+begin
+	select * into _s from public.submissions where id = _submission;
+	if _event in (
+		'AssignmentApproved', 'AssignmentRemoved', 'OfferDeclined', 'ClaimDeclined', 'WorkCompensated'
+	) then
+		select bool_and(exists (
+			select from public.assignments a
+			where a.submission = _submission and a.scholar = who
+				and case _event
+					when 'AssignmentApproved' then a.approved
+					when 'AssignmentRemoved' then not a.approved
+					when 'WorkCompensated' then a.completed
+					else a.declined_at is not null
+				end
+				and public.can_approve_assignment(_submission, a.role)
+		)) into _allowed
+		from unnest(_scholars) who;
+	elsif _event = 'SubmissionDone' then
+		_allowed := _s.status = 'done' and _scholars <@ _s.authors and public._edits_submission(_submission);
+	else
+		raise exception 'The email % cannot be sent this way', _event using errcode = '22023';
+	end if;
+	if _allowed is not true then
+		raise exception 'You cannot email these people about this submission' using errcode = '42501';
+	end if;
+
+	perform public._use_messages(
+		_messages, array(select t.template from public.email_templates t where t.event = _event), (select auth.uid())
+	);
+	_sent := public.queue_email(_event, _args, _scholars, null, _s.venue, null);
+	perform public._use_messages(null, '{}', null);
+	return _sent;
+end;
+$$;
+
+alter function public.send_venue_email (text, text[], uuid[], uuid, jsonb) OWNER to "postgres";
+
+revoke
+execute on function public.send_venue_email (text, text[], uuid[], uuid, jsonb)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.send_venue_email (text, text[], uuid[], uuid, jsonb) to authenticated;
+
+-- remind_payer: email whoever was charged by a venue that the charge awaits them, which is all its
+-- admins can do about one, since nobody else may approve spending someone's tokens.
+create or replace function public.remind_payer (_transaction uuid, _messages jsonb default null) returns jsonb language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_t public.transactions;
+	_sent jsonb;
+begin
+	select * into _t from public.transactions where id = _transaction;
+	if _t.to_venue is null or _t.from_scholar is null or not public.isAdmin(_t.to_venue)
+		or (_t.submission is not null and public.is_recused(_t.submission)) then
+		raise exception 'You cannot send a reminder of this charge' using errcode = '42501';
+	end if;
+	if _t.status <> 'proposed' then
+		raise exception 'This charge has already been answered' using errcode = 'RR086';
+	end if;
+
+	perform public._use_messages(_messages, array['SubmissionChargeNudge'], (select auth.uid()));
+	_sent := public.queue_email(
+		'SubmissionChargeNudge',
+		array[
+			_t.purpose,
+			(select v.title from public.venues v where v.id = _t.to_venue),
+			cardinality(_t.tokens)::text,
+			_t.from_scholar::text
+		],
+		array[_t.from_scholar], null, _t.to_venue, null
+	);
+	perform public._use_messages(null, '{}', null);
+	return _sent;
+end;
+$$;
+
+alter function public.remind_payer (uuid, jsonb) OWNER to "postgres";
+
+revoke
+execute on function public.remind_payer (uuid, jsonb)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.remind_payer (uuid, jsonb) to authenticated;
+
+-- email_reaches: whether an email would reach anyone, so that whoever is about to send it isn't
+-- shown one that won't go. People without a verified address get none, nor do those who silenced
+-- it. It says only whether, not who or why, and only to those who could send it.
+--
+-- `_about` is the thank-you note, for those; the charge, for a reminder of one; and otherwise the
+-- submission, with `_scholars` the people it would go to.
+create or replace function public.email_reaches (
+	_event text,
+	_about uuid,
+	_scholars uuid[] default null
+) returns boolean language plpgsql security definer stable
+set
+	search_path='' as $$
+declare
+	_allowed boolean;
+	_to uuid[] := _scholars;
+begin
+	if _event in ('ThanksReceived', 'ThanksShared', 'ThanksDeclined') then
+		select
+			public.isAdmin(t.venue) or public.isPriorityZero(t.venue),
+			case when _event = 'ThanksReceived' then array(
+				select a.scholar from public.assignments a
+				where a.submission = t.submission and a.approved and a.scholar <> t.author
+			) else array[t.author] end
+		into _allowed, _to
+		from public.thanks t where t.id = _about;
+	elsif _event = 'SubmissionChargeNudge' then
+		select public.isAdmin(t.to_venue), array[t.from_scholar] into _allowed, _to
+		from public.transactions t where t.id = _about;
+	elsif _event in (
+		'AssignmentApproved', 'AssignmentRemoved', 'OfferDeclined', 'ClaimDeclined', 'WorkCompensated',
+		'AssignmentClosedUnpaid', 'SubmissionDone', 'SubmissionRefunded'
+	) then
+		select public._edits_submission(_about) or exists (
+			select from public.roles r where r.venueid = s.venue and public.can_approve_assignment(_about, r.id)
+		) into _allowed
+		from public.submissions s where s.id = _about;
+	end if;
+	if _allowed is not true then
+		raise exception 'You cannot send this email' using errcode = '42501';
+	end if;
+	return exists (
+		select from public.scholars s
+		where s.id = any(_to) and s.email is not null and public.notification_allowed(s.id, _event)
+	);
+end;
+$$;
+
+alter function public.email_reaches (text, uuid, uuid[]) OWNER to "postgres";
+
+revoke
+execute on function public.email_reaches (text, uuid, uuid[])
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.email_reaches (text, uuid, uuid[]) to authenticated;
+
 --------------------------------------
 -- Seed
 insert into

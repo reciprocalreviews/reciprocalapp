@@ -45,6 +45,9 @@ test('a venue admin reminds a co-author of a charge only they can approve', asyn
 		// Wait for Svelte to attach its handlers, so the click is not dropped.
 		await expect(page.locator('body')).not.toHaveClass(/hydrating/);
 		await row.getByTestId(/-remind$/).click();
+		// It shows the email first, naming the charge and its amount.
+		await expect(page.getByTestId('notice-preview')).toBeVisible();
+		await page.getByTestId(/-remind-confirm$/).click();
 		await expect(row.getByTestId(/-reminded$/)).toBeVisible();
 		await expect(row.getByTestId(/-remind$/)).toHaveCount(0);
 		await expect.poll(() => nudges(purpose)).toBe('1');

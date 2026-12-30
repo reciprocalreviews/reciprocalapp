@@ -252,9 +252,9 @@ test('mark-done waits for every non-editor assignment to be compensated, then fl
 
 	await expect(page.getByTestId('completion-blocked')).toHaveCount(0);
 
-	// Confirm-style button: first click reveals the warn variant, second confirms.
+	// The first click shows the emails it sends, second confirms.
 	await page.getByTestId('mark-submission-done').click();
-	await page.getByTestId('mark-submission-done').click();
+	await page.getByTestId('mark-submission-done-confirm').click();
 
 	await expect
 		.poll(() => sql(`select status::text from public.submissions where id = '${SUBMISSION_ID}';`))
@@ -352,8 +352,16 @@ test('the decision-letter link closes a submission out, paying done work and rem
 	await expect(page.getByTestId('close-out')).toBeEnabled();
 	await expect(closeOut.getByTestId('close-out-undecided')).toHaveCount(0);
 
+	// Everyone it emails, before it does: who is paid, who isn't, and the authors.
 	await page.getByTestId('close-out').click();
-	await page.getByTestId('close-out').click();
+	await expect(page.getByTestId('notice-WorkCompensated')).toBeVisible();
+	await expect(page.getByTestId('notice-SubmissionDone')).toBeVisible();
+	const unpaid = page.getByTestId('notice-AssignmentClosedUnpaid');
+	await unpaid.locator('summary').click();
+	await unpaid.getByTestId('notice-edit').click();
+	await unpaid.getByTestId('email-subject').fill('About your {role} work');
+	await unpaid.getByTestId('notice-done').click();
+	await page.getByTestId('close-out-confirm').click();
 
 	await expect
 		.poll(() => sql(`select status::text from public.submissions where id = '${SUBMISSION_ID}';`))
@@ -367,6 +375,14 @@ test('the decision-letter link closes a submission out, paying done work and rem
 			)
 		)
 		.toBe('1');
+	// In the editor's words, and only that email.
+	expect(
+		sql(
+			`select string_agg(event || '=' || coalesce(wording ->> 'subject', 'usual'), ',' order by event) from (select distinct event, wording from public.emails where event in ('AssignmentClosedUnpaid', 'SubmissionDone', 'WorkCompensated') and venue = '${SEED.venue}' and time_sent > now() - interval '1 minute' and (args ->> 3 = '${SUBMISSION_ID}' or event = 'AssignmentClosedUnpaid')) e;`
+		)
+	).toBe(
+		'AssignmentClosedUnpaid=About your {role} work,SubmissionDone=usual,WorkCompensated=usual'
+	);
 	expect(
 		sql(
 			`select bool_and(a.completed) from public.assignments a where a.submission = '${SUBMISSION_ID}' and a.approved;`
@@ -454,9 +470,7 @@ test('approver-role hierarchy: AE approves a Reviewer offer; a non-approver does
 	await expect(approveButton).toBeVisible();
 	await approveButton.click();
 	// It asks first whether they are assigned in the reviewing system.
-	await page
-		.getByRole('button', { name: 'I confirm this is assigned in the reviewing system' })
-		.click();
+	await page.getByTestId('accept-offer-confirm').click();
 
 	await expect
 		.poll(() =>

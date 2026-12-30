@@ -4965,6 +4965,8 @@
 				"label": "Use the usual wording"
 			},
 			"once": "This changes only this email. Everyone it goes to can read it, so don't name reviewers or hidden authors.",
+			"each": "{count} people will get this, each with their own details. This is how the first will see it. Changing it changes it for everyone.",
+			"unreached": "\"{email}\" won't be sent, because nobody it's for can be emailed. They have no verified address, or turned this email off.",
 			"fixed": "The button and the lines after your message are always included.",
 			"tokens": "Each author is also told what happens to the tokens they paid.",
 			"unknown": "We couldn't load this email, so it will be sent in the venue's usual wording.",

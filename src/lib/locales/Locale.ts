@@ -3836,6 +3836,10 @@ export type LocaleText = {
 			done: ButtonText;
 			undo: ButtonText;
 			once: string;
+			/** When several people get it, each with their own details. {count} is how many. */
+			each: string;
+			/** In place of an email nobody would get. {email} is its name. */
+			unreached: string;
 			fixed: string;
 			tokens: string;
 			unknown: string;
