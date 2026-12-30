@@ -275,7 +275,7 @@ select is(
 );
 
 select ok(
-	not has_function_privilege('anon', 'public.add_to_role_and_match(uuid, text, uuid, uuid)', 'execute')
+	not has_function_privilege('anon', 'public.add_to_role_and_match(uuid, text, uuid, uuid, jsonb)', 'execute')
 	and not has_function_privilege('authenticated', 'public._notify_unmatched_name_joined(uuid)', 'execute'),
 	'anon cannot seat, and nobody but the owner can send the notice'
 );

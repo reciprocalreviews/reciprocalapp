@@ -2129,6 +2129,9 @@ export type LocaleText = {
 				 * is released the moment this succeeds — nothing reserves it and nothing
 				 * redirects from it, so every link anyone has sent stops working. */
 				changeWebAddress: ConfirmButtonText;
+				/** Asked, with the email it sends, before the venue opens or closes */
+				activate: ConfirmButtonText;
+				deactivate: ConfirmButtonText;
 				addPreferenceLevel: ButtonText;
 				deletePreferenceLevel: ConfirmButtonText;
 				movePreferenceLevelUp: ButtonText;
@@ -3630,7 +3633,11 @@ export type LocaleText = {
 				 * the role at once and cannot be recalled. */
 				callForVolunteers: ConfirmButtonText;
 				removeAdmin: ConfirmButtonText;
-				addAdmin: ButtonText;
+				/** Beneath the email they get, where removeAdmin's symbol would say too little */
+				removeAdminConfirm: ConfirmButtonText;
+				addAdmin: ConfirmButtonText;
+				/** Asked when a move would change which role is on top. {role} is the new one. */
+				makeTop: ConfirmButtonText;
 				priorityUp: ButtonText;
 				priorityDown: ButtonText;
 				addCompensation: ButtonText;
@@ -3838,6 +3845,10 @@ export type LocaleText = {
 			once: string;
 			/** When several people get it, each with their own details. {count} is how many. */
 			each: string;
+			/** When several people get it, word for word the same. {count} is how many. */
+			all: string;
+			/** When an action on several papers sends several. {count} is how many. */
+			copies: string;
 			/** In place of an email nobody would get. {email} is its name. */
 			unreached: string;
 			fixed: string;

@@ -1,27 +1,35 @@
 <script lang="ts">
-	import type { RoleID, RoleRow, VolunteerVisibility } from '#data/types.js';
+	import type { RoleID, RoleRow, ScholarID, VenueRow, VolunteerVisibility } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Checkbox from '#lib/components/Checkbox.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import { DeleteLabel, SettingsLabel } from '#lib/components/Labels.js';
+	import { opens } from '#lib/components/opens.js';
 	import Options from '#lib/components/Options.svelte';
 	import Slider from '#lib/components/Slider.svelte';
 	import Tip from '#lib/components/Tip.svelte';
+	import VenueSend from '#lib/components/VenueSend.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
+	import { roleNotice } from '#lib/data/venueMail.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
 	import { isntEmpty } from '#lib/validation.js';
 
 	let {
+		venue,
 		role,
 		roles,
+		holders,
 		volunteerCount,
 		hosts
 	}: {
+		venue: VenueRow;
 		role: RoleRow;
 		roles: RoleRow[];
+		/** Everyone who has the role, who are told if it is deleted */
+		holders: ScholarID[];
 		volunteerCount: number;
 		/** Whether the venue reviews papers here, where work has due dates */
 		hosts: boolean;
@@ -29,6 +37,9 @@
 
 	const db = getDB();
 	const locale = getLocaleContext();
+
+	/** Whether the email about deleting this role is showing, before it is sent */
+	let deleting = $state(false);
 
 	/** What turning the offer limit back on restores; the column's default. */
 	const DEFAULT_MAX_OFFERS = 5;
@@ -190,11 +201,21 @@
 	/>
 
 	<Button
-		strings={(l) => l.view.roles.button.deleteRole}
+		strings={opens((l) => l.view.roles.button.deleteRole)}
 		testid="role-delete-{role.name}"
-		active={roles.length > 1}
-		action={() => handle(db().deleteRole(role.id))}
+		active={roles.length > 1 && !deleting}
+		action={() => (deleting = true)}
 	>
 		{#if roles.length > 1}Delete {DeleteLabel} …{:else}Can't delete the last role{/if}
 	</Button>
+	{#if deleting && roles.length > 1}
+		<VenueSend
+			{venue}
+			notices={(names) => roleNotice('RoleDeleted', names, role, holders)}
+			strings={(l) => l.view.roles.button.deleteRole}
+			action={(messages) => handle(db().deleteRole(role.id, messages))}
+			close={() => (deleting = false)}
+			testid="role-delete"
+		/>
+	{/if}
 </Card>

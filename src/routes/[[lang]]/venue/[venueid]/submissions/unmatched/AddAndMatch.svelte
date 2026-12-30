@@ -1,8 +1,13 @@
 <script lang="ts">
-	import type { RoleRow } from '#data/types.js';
+	import type { RoleRow, VenueRow } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Loading from '#lib/components/Loading.svelte';
+	import { opens } from '#lib/components/opens.js';
+	import VenueSend from '#lib/components/VenueSend.svelte';
+	import type { EmailMessages } from '#lib/data/paperMail.js';
+	import { assignedNotices, roleNotice } from '#lib/data/venueMail.js';
+	import type LocaleText from '#lib/locales/Locale.js';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import { getDB, type UnmatchedNameScholar } from '#lib/data/CRUD.js';
 	import { addFeedback } from '#routes/feedback.svelte.js';
@@ -18,17 +23,20 @@
 		venue,
 		name,
 		role,
+		count,
 		exclude,
 		add,
 		testid
 	}: {
-		venue: string;
+		venue: VenueRow;
 		/** The name as the import spelled it. */
 		name: string;
 		role: RoleRow;
+		/** How many submissions list this name */
+		count: number;
 		/** Scholars the volunteer picker already offers, so nobody is listed twice. */
 		exclude: Set<string>;
-		add: (scholar: UnmatchedNameScholar) => Promise<void>;
+		add: (scholar: UnmatchedNameScholar, messages: EmailMessages) => Promise<unknown>;
 		testid: string;
 	} = $props();
 
@@ -36,12 +44,14 @@
 
 	let found = $state<UnmatchedNameScholar[] | undefined>(undefined);
 	let searching = $state(false);
+	/** Who the emails are showing for, before they are sent */
+	let adding = $state<string>();
 
 	const offered = $derived((found ?? []).filter((s) => !exclude.has(s.id)));
 
 	async function find() {
 		searching = true;
-		const { data, error } = await db().getUnmatchedNameScholars(venue, name, role.id);
+		const { data, error } = await db().getUnmatchedNameScholars(venue.id, name, role.id);
 		searching = false;
 		// A failed lookup is not an answer; leave the button so the admin can try again.
 		if (error) addFeedback(error.message, 'error');
@@ -61,6 +71,11 @@
 {:else}
 	{#each offered as scholar (scholar.id)}
 		{@const who = scholar.name ?? name}
+		{@const strings = (l: LocaleText) => {
+			const fill = (text: string) => text.replaceAll('{name}', who).replaceAll('{role}', role.name);
+			const text = l.page.unmatched.add.button;
+			return { tip: fill(text.tip), label: fill(text.label), warn: fill(text.warn) };
+		}}
 		<div class="candidate" data-testid="{testid}-candidate-{scholar.id}">
 			<span class="who">
 				<ScholarLink id={{ id: scholar.id, name: scholar.name }} newTab />
@@ -70,15 +85,24 @@
 			<Button
 				small
 				testid="{testid}-add-{scholar.id}"
-				strings={(l) => {
-					const fill = (text: string) =>
-						text.replaceAll('{name}', who).replaceAll('{role}', role.name);
-					const text = l.page.unmatched.add.button;
-					return { tip: fill(text.tip), label: fill(text.label), warn: fill(text.warn) };
-				}}
-				action={() => add(scholar)}
+				strings={opens(strings)}
+				active={adding !== scholar.id}
+				action={() => (adding = scholar.id)}
 			/>
 		</div>
+		{#if adding === scholar.id}
+			<VenueSend
+				{venue}
+				notices={(names) => [
+					...roleNotice('RoleEnrolled', names, role, [scholar.id]),
+					...assignedNotices('SubmissionsAssignedEditor', names, new Map([[scholar.id, count]]))
+				]}
+				{strings}
+				action={(messages) => add(scholar, messages)}
+				close={() => (adding = undefined)}
+				testid="{testid}-add"
+			/>
+		{/if}
 	{/each}
 {/if}
 

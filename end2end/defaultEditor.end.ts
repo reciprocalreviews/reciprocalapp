@@ -108,11 +108,11 @@ test('an editor who is not an admin assigns editors to several submissions at on
 		// Hand the second to the viewer instead.
 		await secondRow.getByTestId(/^editor-pick-/).selectOption(SECOND.id);
 
-		// Select both, then assign each its chosen editor. Confirmed, so two clicks.
+		// Select both, then assign each its chosen editor. The email shows first.
 		await page.getByTestId('bulk-select-all').check();
 		await page.getByTestId('bulk-action').selectOption('assignEditors');
 		await page.getByTestId('bulk-apply').click();
-		await page.getByTestId('bulk-apply').click();
+		await page.getByTestId('bulk-apply-confirm').click();
 
 		await expect.poll(() => editorOf(first)).toBe(EDITOR.id);
 		await expect.poll(() => editorOf(second)).toBe(SECOND.id);
@@ -142,7 +142,7 @@ test('an editor who declares a conflict hands the submission to the other editor
 		await page.goto(`/venue/${VENUE_PATH}/submission/${submission}`);
 		await hydrated(page);
 
-		// Confirmed, so two clicks.
+		// The email shows first.
 		await page.getByTestId('step-down-editor').click();
 		await page.getByTestId('step-down-editor').click();
 

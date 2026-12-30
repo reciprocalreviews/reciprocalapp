@@ -1,12 +1,15 @@
 <script lang="ts">
-	import type { RoleRow } from '#data/types.js';
+	import type { RoleRow, VenueRow } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
+	import { opens } from '#lib/components/opens.js';
 	import TextField from '#lib/components/TextField.svelte';
+	import VenueSend from '#lib/components/VenueSend.svelte';
 	import { getDB, type CallForVolunteersStatus } from '#lib/data/CRUD.js';
 	import { noteIsSendable } from '#lib/data/callForVolunteers.js';
+	import { callNotice } from '#lib/data/venueMail.js';
 	import { handle } from '#routes/feedback.svelte.js';
 
 	/** Lets a venue's editor or admin write a short personal note to the volunteers of one
@@ -25,9 +28,14 @@
 	 * An affordance, not authorization — the RPC re-derives the caller's authority over the
 	 * venue and refuses anyone else. */
 	let {
-		role
+		venue,
+		role,
+		title
 	}: {
+		venue: VenueRow;
 		role: RoleRow;
+		/** The venue's name for its top role, if the viewer holds it. The email introduces them by it. */
+		title: string | undefined;
 	} = $props();
 
 	const db = getDB();
@@ -51,6 +59,9 @@
 	});
 
 	const sendable = $derived(noteIsSendable(note));
+
+	/** Whether the email is showing, before it is sent */
+	let sending = $state(false);
 </script>
 
 <Form>
@@ -91,17 +102,32 @@
 			noteIsSendable(t) ? undefined : (l) => l.view.roles.field.callForVolunteers.invalid}
 	></TextField>
 
-	<Button
-		strings={(l) => l.view.roles.button.callForVolunteers}
-		testid="call-for-volunteers-send-{role.name}"
-		active={sendable && status !== undefined && status.eligible > 0}
-		action={async () => {
-			if (await handle(db().callForVolunteers(role.id, note))) {
-				note = '';
-				// Refetched rather than assumed: `last_sent` is now this send, and the eligible
-				// count can have moved if somebody opted out while the form sat open.
-				await loadStatus(role.id);
-			}
-		}}
-	/>
+	{#if sending && status !== undefined && status.eligible > 0}
+		{@const count = status.eligible}
+		<VenueSend
+			{venue}
+			notices={(names) => callNotice(names, role, title, note, count)}
+			strings={(l) => l.view.roles.button.callForVolunteers}
+			ready={sendable}
+			action={async (messages) => {
+				const result = await handle(db().callForVolunteers(role.id, note, messages));
+				if (result) {
+					note = '';
+					// Refetched rather than assumed: `last_sent` is now this send, and the eligible
+					// count can have moved if somebody opted out while the form sat open.
+					await loadStatus(role.id);
+				}
+				return result;
+			}}
+			close={() => (sending = false)}
+			testid="call-for-volunteers-{role.name}"
+		/>
+	{:else}
+		<Button
+			strings={opens((l) => l.view.roles.button.callForVolunteers)}
+			testid="call-for-volunteers-send-{role.name}"
+			active={sendable && status !== undefined && status.eligible > 0}
+			action={() => (sending = true)}
+		/>
+	{/if}
 </Form>

@@ -1487,6 +1487,163 @@ from
 	anon,
 	authenticated;
 
+-- _tell_closed: email everyone a submission closed in bulk concerns: whoever was paid, whoever
+-- was removed unpaid, and its authors. `_messages` has the wording of any changed for this once;
+-- several submissions share it, each filled in with its own details. Returns each email's event,
+-- details and recipients.
+create or replace function public._tell_closed (
+	_submission uuid,
+	_payouts jsonb,
+	_removed jsonb,
+	_messages jsonb,
+	_closer uuid
+) returns jsonb language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_title text;
+	_authors uuid[];
+	_venue uuid;
+	_venue_title text;
+	_path text;
+	_told jsonb := '[]'::jsonb;
+	_email record;
+begin
+	select coalesce(s.title, ''), s.authors, v.id, coalesce(v.title, ''), coalesce(v.slug, v.id::text)
+	into _title, _authors, _venue, _venue_title, _path
+	from public.submissions s join public.venues v on v.id = s.venue
+	where s.id = _submission;
+
+	perform public._use_messages(
+		_messages, array['WorkCompensated', 'AssignmentClosedUnpaid', 'SubmissionDone'], _closer
+	);
+	for _email in
+		select 'WorkCompensated' as event, array[(p ->> 'scholar_id')::uuid] as scholars,
+			array[coalesce(p ->> 'role_name', ''), p ->> 'amount', _path, _submission::text] as args
+		from jsonb_array_elements(coalesce(_payouts, '[]'::jsonb)) p
+		union all
+		-- Not of one's own seat.
+		select 'AssignmentClosedUnpaid', array[(r ->> 'scholar_id')::uuid],
+			array[coalesce(c.name, ''), coalesce(c.email, ''), coalesce(r ->> 'role_name', ''), _title, _venue_title, _path]
+		from jsonb_array_elements(_removed) r, public.scholars c
+		where c.id = _closer and (r ->> 'scholar_id')::uuid <> _closer
+		union all
+		select 'SubmissionDone', _authors, array[_title, _venue_title, _path, _submission::text]
+		where cardinality(_authors) > 0
+	loop
+		_told := _told || jsonb_build_object(
+			'event', _email.event,
+			'args', to_jsonb(_email.args),
+			'recipients', public.queue_email(_email.event, _email.args, _email.scholars, null, _venue, null)
+		);
+	end loop;
+	perform public._use_messages(null, '{}', null);
+	return _told;
+end;
+$$;
+
+alter function public._tell_closed (uuid, jsonb, jsonb, jsonb, uuid) OWNER to "postgres";
+
+revoke
+execute on function public._tell_closed (uuid, jsonb, jsonb, jsonb, uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- bulk_emails: what closing or refunding these submissions would send, for showing before it is
+-- done (#328): each email, how many of it, and the details of the first. `_action` is
+-- closePayEditors, closePayNobody or refund.
+--
+-- It says how many, not to whom: someone who runs the venue may have no part in these papers.
+-- Submissions the action would leave alone are left out, as are people who can't be emailed. A
+-- hint, since anything may change before the action, which checks everything again.
+create or replace function public.bulk_emails (_venue uuid, _submissions uuid[], _action text) returns table (event text, count integer, args jsonb) language plpgsql security definer stable
+set
+	search_path='' as $$
+declare
+	_caller uuid := public._authorize_bulk_submissions(_venue);
+begin
+	return query
+	with open as (
+		select s.*, v.title as venue_title, coalesce(v.slug, v.id::text) as path
+		from public.submissions s
+		join public.venues v on v.id = s.venue
+		where s.venue = _venue and s.id = any(_submissions)
+			and not (_caller = any(s.authors)) and not public.isConflicted(s.id)
+	),
+	closing as (
+		select o.* from open o
+		where _action in ('closePayEditors', 'closePayNobody') and o.status <> 'done'
+			and not (_action = 'closePayEditors' and exists (
+				select from public.assignments a
+				join public.roles r on r.id = a.role
+				where a.submission = o.id and a.approved and not a.completed and r.priority = 0
+					and public._assignment_pay(a.id) is null
+			))
+	),
+	seats as (
+		select a.id, a.scholar, r.name as role, r.priority = 0 and _action = 'closePayEditors' as paid,
+			c.id as submission, c.title, c.venue_title, c.path
+		from closing c
+		join public.assignments a on a.submission = c.id and a.approved and not a.completed
+		join public.roles r on r.id = a.role
+	),
+	refunding as (
+		select o.* from open o
+		where _action = 'refund' and o.stage is distinct from 'rejected' and o.stage is distinct from 'withdrawn'
+			and not exists (select from public.assignments a where a.submission = o.id and a.completed)
+	),
+	refunds as (
+		select f.id, f.title, f.externalid, f.path, t.from_scholar as scholar,
+			sum(case when t.status = 'approved' and t.to_venue = _venue then public._live_amount(t.currency, t.amount) else 0 end) as amount
+		from refunding f
+		join public.transactions t on t.id = any(f.transactions)
+		where t.from_scholar = any(f.authors) and (
+			t.status = 'proposed' or (t.status = 'approved' and t.to_venue = _venue and t.amount > 0)
+		)
+		group by f.id, f.title, f.externalid, f.path, t.from_scholar
+	),
+	mail as (
+		select 1 as n, 'WorkCompensated' as event, x.scholar, x.submission,
+			array[x.role, public._assignment_pay(x.id)::text, x.path, x.submission::text] as args
+		from seats x where x.paid
+		union all
+		select 2, 'AssignmentClosedUnpaid', x.scholar, x.submission,
+			array[coalesce(me.name, ''), coalesce(me.email, ''), x.role, coalesce(x.title, ''), x.venue_title, x.path]
+		from seats x, public.scholars me
+		where not x.paid and me.id = _caller and x.scholar <> _caller
+		union all
+		select 3, 'SubmissionDone', author, c.id,
+			array[coalesce(c.title, ''), c.venue_title, c.path, c.id::text]
+		from closing c, unnest(c.authors) author
+		union all
+		select 4, 'SubmissionRefunded', f.scholar, f.id,
+			array[coalesce(nullif(btrim(f.title), ''), 'a submission'), f.externalid, f.amount::text, f.path]
+		from refunds f
+	)
+	select m.event, count(*)::integer, (array_agg(to_jsonb(m.args) order by m.submission, m.scholar))[1]
+	from mail m
+	join public.scholars sc on sc.id = m.scholar
+	where sc.email is not null and public.notification_allowed(sc.id, m.event)
+	group by m.event, m.n
+	order by m.n;
+end;
+$$;
+
+alter function public.bulk_emails (uuid, uuid[], text) OWNER to "postgres";
+
+revoke
+execute on function public.bulk_emails (uuid, uuid[], text)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.bulk_emails (uuid, uuid[], text) to authenticated;
+
 -- close_submissions: close many submissions out at once.
 --
 -- Every approved, uncompleted non-editor seat is removed unpaid, as the per-submission
@@ -1510,7 +1667,8 @@ create or replace function public.close_submissions (
 	_submissions uuid[],
 	_pay_editors boolean,
 	_payment_purpose_template text,
-	_mint_purpose_template text
+	_mint_purpose_template text,
+	_messages jsonb default null
 ) returns jsonb language plpgsql security definer
 set
 	search_path to '' as $$
@@ -1529,6 +1687,7 @@ declare
 	_seat record;
 	_removed jsonb;
 	_done jsonb;
+	_emailed jsonb;
 begin
 	select * into _v from public.venues where id = _venue;
 	if not found then
@@ -1637,12 +1796,21 @@ begin
 				using errcode = 'RR003';
 		end if;
 
+		-- Told here rather than by the caller, who runs the venue but may have no part in the
+		-- paper, which send_venue_email asks for. Null messages mean the caller tells them
+		-- itself, as it did before #328.
+		_emailed := '[]'::jsonb;
+		if _messages is not null then
+			_emailed := public._tell_closed(_id, _done->'payouts', _removed, _messages, _caller);
+		end if;
+
 		_rows := _rows || jsonb_build_object(
 			'submission', _id,
 			'externalid', (select externalid from public.submissions where id = _id),
 			'verdict', 'closed',
 			'payouts', coalesce(_done->'payouts', '[]'::jsonb),
-			'removed', _removed
+			'removed', _removed,
+			'emailed', _emailed
 		);
 	end loop;
 
@@ -1655,16 +1823,16 @@ begin
 end;
 $$;
 
-alter function public.close_submissions (uuid, uuid[], boolean, text, text) OWNER to "postgres";
+alter function public.close_submissions (uuid, uuid[], boolean, text, text, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.close_submissions (uuid, uuid[], boolean, text, text)
+execute on function public.close_submissions (uuid, uuid[], boolean, text, text, jsonb)
 from
 	public,
 	anon;
 
 grant
-execute on function public.close_submissions (uuid, uuid[], boolean, text, text) to authenticated;
+execute on function public.close_submissions (uuid, uuid[], boolean, text, text, jsonb) to authenticated;
 
 -- set_submissions_open_to_volunteers: open or close it to volunteers on many submissions under review.
 -- The per-submission set_submission_open_to_volunteers admits whoever may answer volunteers for

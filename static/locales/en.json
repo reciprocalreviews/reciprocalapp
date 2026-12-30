@@ -2496,6 +2496,16 @@
 					"tip": "Move the venue to this web address, releasing the current one.",
 					"warn": "Release the old address and break its links?"
 				},
+				"activate": {
+					"tip": "Open the venue",
+					"label": "Make active",
+					"warn": "Make this venue active? It can then take submissions and volunteers."
+				},
+				"deactivate": {
+					"tip": "Close the venue",
+					"label": "Make inactive",
+					"warn": "Make this venue inactive? It stops taking submissions, but work already under way can finish."
+				},
 				"addPreferenceLevel": {
 					"label": "Add level",
 					"tip": "Add a new preference level after the lowest-ranked existing one."
@@ -3657,9 +3667,20 @@
 					"label": "$delete",
 					"warn": "Are you sure you want to remove this admin?"
 				},
+				"removeAdminConfirm": {
+					"tip": "Remove this admin",
+					"label": "Remove admin",
+					"warn": "Remove this person as an admin? They'll no longer be able to change the venue's settings, roles or tokens."
+				},
 				"addAdmin": {
 					"tip": "Add admin",
-					"label": "Add admin"
+					"label": "Add admin",
+					"warn": "Make this person an admin? They'll be able to change the venue's settings, roles and tokens."
+				},
+				"makeTop": {
+					"tip": "Put a different role on top",
+					"label": "Make top role",
+					"warn": "Make {role} the top role? Everyone in it becomes an editor of the venue."
 				},
 				"priorityUp": {
 					"tip": "Move this role's priority up",
@@ -4966,6 +4987,8 @@
 			},
 			"once": "This changes only this email. Everyone it goes to can read it, so don't name reviewers or hidden authors.",
 			"each": "{count} people will get this, each with their own details. This is how the first will see it. Changing it changes it for everyone.",
+			"all": "{count} people will get this.",
+			"copies": "This sends {count} emails, each with its own details. This is how the first will look. Changing it changes all of them.",
 			"unreached": "\"{email}\" won't be sent, because nobody it's for can be emailed. They have no verified address, or turned this email off.",
 			"fixed": "The button and the lines after your message are always included.",
 			"tokens": "Each author is also told what happens to the tokens they paid.",

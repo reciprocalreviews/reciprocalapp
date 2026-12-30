@@ -929,7 +929,11 @@ from
 -- than overriding them.
 --
 -- The whole list is one transaction, so a refusal partway through seats nobody.
-create or replace function public.add_to_role (_role uuid, _scholars uuid[]) returns uuid[] language plpgsql security definer
+create or replace function public.add_to_role (
+	_role uuid,
+	_scholars uuid[],
+	_messages jsonb default null
+) returns uuid[] language plpgsql security definer
 set
 	search_path to '' as $$
 declare
@@ -950,6 +954,8 @@ begin
 		raise exception 'Nobody to add to this role';
 	end if;
 
+	-- Everyone added is told in the words written for this once, if there are any (#328).
+	perform public._use_messages(_messages, array['RoleEnrolled'], _caller);
 	for _scholar in select distinct s from unnest(_scholars) as s loop
 		select * into _v from public.volunteers where scholarid = _scholar and roleid = _role;
 		if not found then
@@ -966,20 +972,22 @@ begin
 		end if;
 	end loop;
 
+	perform public._use_messages(null, '{}', null);
+
 	return _ids;
 end;
 $$;
 
-alter function public.add_to_role (uuid, uuid[]) OWNER to "postgres";
+alter function public.add_to_role (uuid, uuid[], jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.add_to_role (uuid, uuid[])
+execute on function public.add_to_role (uuid, uuid[], jsonb)
 from
 	public,
 	anon;
 
 grant
-execute on function public.add_to_role (uuid, uuid[]) to authenticated;
+execute on function public.add_to_role (uuid, uuid[], jsonb) to authenticated;
 
 -- accept_role_invite: respond to a role invitation and, when accepting a first
 -- role at the role's venue, settle the welcome grant — atomically. SECURITY
@@ -1081,7 +1089,7 @@ execute on function public.accept_role_invite (uuid, public.invited, text, integ
 -- The volunteer is told. Consequential: a commitment changed without their asking,
 -- the mirror of RoleEnrolled. Best effort, like create_volunteer's notice -- the
 -- deactivation is what must not be lost.
-create or replace function public.remove_volunteer (_volunteer_id uuid) returns jsonb language plpgsql security definer
+create or replace function public.remove_volunteer (_volunteer_id uuid, _messages jsonb default null) returns jsonb language plpgsql security definer
 set
 	search_path=public,
 	pg_temp as $function$
@@ -1120,6 +1128,9 @@ begin
 
 	update public.volunteers set active = false where id = _volunteer_id;
 
+	-- Outside the block below, so a message that can't be sent is refused rather than dropped.
+	perform public._use_messages(_messages, array['RoleRemoved'], _caller);
+
 	begin
 		insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
 		select
@@ -1141,18 +1152,20 @@ begin
 			_volunteer_id, sqlerrm, sqlstate;
 	end;
 
+	perform public._use_messages(null, '{}', null);
+
 	return jsonb_build_object('volunteer_id', _volunteer_id, 'notified', _notified);
 end;
 $function$;
 
 revoke
-execute on function public.remove_volunteer (uuid)
+execute on function public.remove_volunteer (uuid, jsonb)
 from
 	public,
 	anon;
 
 grant
-execute on function public.remove_volunteer (uuid) to authenticated;
+execute on function public.remove_volunteer (uuid, jsonb) to authenticated;
 
 --------------------------------------
 -- queue_call_for_volunteers: a venue's editor writes to the volunteers of one role that takes offers,
@@ -1181,7 +1194,11 @@ execute on function public.remove_volunteer (uuid) to authenticated;
 -- reached rather than who was asked for -- a volunteer with no verified address, or one who
 -- has silenced this notice, is skipped here and must not be counted in the banner. The title
 -- rides along so the interface can label those banners without a second lookup.
-create or replace function public.queue_call_for_volunteers (_role uuid, _note text) returns jsonb language plpgsql security definer
+create or replace function public.queue_call_for_volunteers (
+	_role uuid,
+	_note text,
+	_messages jsonb default null
+) returns jsonb language plpgsql security definer
 set
 	search_path=public,
 	pg_temp as $function$
@@ -1276,6 +1293,7 @@ begin
 	-- Skipped: anyone who has stopped volunteering (they said not now), anyone not accepted,
 	-- anyone without a verified address, anyone who silenced this notice, anyone who holds a
 	-- role at the venue that takes no offers (private.holds_role_without_offers), and the sender.
+	perform public._use_messages(_messages, array['CallForVolunteers'], _caller);
 	insert into public.emails (event, scholar, sender, venue, email, reply_to, subject, message, args)
 	select
 		'CallForVolunteers', s.id, _caller, _venueid, s.email, _sender_email,
@@ -1302,6 +1320,7 @@ begin
 		and s.email is not null
 		and not private.holds_role_without_offers (s.id, _venueid)
 		and public.notification_allowed(s.id, 'CallForVolunteers');
+	perform public._use_messages(null, '{}', null);
 
 	-- The same predicate, because this is what the caller is told it sent.
 	select coalesce(jsonb_agg(jsonb_build_object('name', s.name, 'email', s.email)), '[]'::jsonb)
@@ -1326,19 +1345,19 @@ begin
 end;
 $function$;
 
-alter function public.queue_call_for_volunteers (uuid, text) OWNER to "postgres";
+alter function public.queue_call_for_volunteers (uuid, text, jsonb) OWNER to "postgres";
 
 -- The revoke travels WITH the create or replace, in the same migration: Supabase's default
 -- privileges re-grant EXECUTE to anon on every function creation, so a revoke left in an
 -- earlier migration is undone by this one.
 revoke
-execute on function public.queue_call_for_volunteers (uuid, text)
+execute on function public.queue_call_for_volunteers (uuid, text, jsonb)
 from
 	public,
 	anon;
 
 grant
-execute on function public.queue_call_for_volunteers (uuid, text) to authenticated;
+execute on function public.queue_call_for_volunteers (uuid, text, jsonb) to authenticated;
 
 --------------------------------------
 -- call_for_volunteers_status: what the compose form needs to know before anything is sent.

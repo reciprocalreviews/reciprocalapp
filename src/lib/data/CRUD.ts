@@ -319,6 +319,9 @@ export type BulkImportResult = {
 	unmatched: number;
 };
 
+/** An email a bulk action would send: how many of it, and the details of the first. */
+export type BulkEmail = { event: VenueEmailType; count: number; args: string[] };
+
 /** What matchAssignments did: the submissions the scholar is now assigned to, and how
  * many of the name's rows were left alone because the scholar is an author of, or
  * conflicted on, the submission, or because someone else already holds the role. */
@@ -570,7 +573,8 @@ export default abstract class CRUD {
 		submissions: ImportedSubmission[],
 		importNote: string | null,
 		/** Whoever is assigning, named in the notice as the person to ask. */
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages?: EmailMessages
 	): Promise<Result<BulkImportResult>>;
 
 	abstract updateSubmissionType(
@@ -648,7 +652,7 @@ export default abstract class CRUD {
 		venue: VenueID,
 		submissions: SubmissionID[],
 		payEditors: boolean,
-		closer: ScholarID
+		messages?: EmailMessages
 	): Promise<Result<CloseSubmissionsOutcome>>;
 
 	/** Open or close it to volunteers on many submissions under review. Admins and top-role holders. */
@@ -846,8 +850,16 @@ export default abstract class CRUD {
 		which: 'role' | 'offer',
 		prompt: string | null
 	): Promise<Result>;
-	abstract editVenueAdmins(id: VenueID, admins: string[]): Promise<Result>;
-	abstract addVenueAdmin(id: VenueID, emailOrORCID: string): Promise<Result>;
+	abstract editVenueAdmins(
+		id: VenueID,
+		admins: string[],
+		messages?: EmailMessages
+	): Promise<Result>;
+	abstract addVenueAdmin(
+		id: VenueID,
+		emailOrORCID: string,
+		messages?: EmailMessages
+	): Promise<Result>;
 	abstract editVenueTitle(id: VenueID, title: string): Promise<Result>;
 	/** Set or change the venue's short display name — the one the venue bar shows when the
 	 * full title would not fit. Empty means the venue has not chosen one, and the title is
@@ -869,8 +881,12 @@ export default abstract class CRUD {
 	/** Set or change the venue's web address. Changing one releases the old address
 	 * immediately: nothing reserves it, nothing redirects from it, and every link that
 	 * used it breaks. The interface warns before doing it. */
-	abstract editVenueSlug(id: VenueID, slug: string): Promise<Result>;
-	abstract editVenueInactive(id: VenueID, inactive: string | null): Promise<Result>;
+	abstract editVenueSlug(id: VenueID, slug: string, messages?: EmailMessages): Promise<Result>;
+	abstract editVenueInactive(
+		id: VenueID,
+		inactive: string | null,
+		messages?: EmailMessages
+	): Promise<Result>;
 	abstract editVenueAnonymousAssignments(id: VenueID, anonymous: boolean): Promise<Result>;
 	/** Toggle whether author thank-you notes to reviewers require vetting. */
 	abstract editVenueVetThanks(id: VenueID, vet: boolean): Promise<Result>;
@@ -924,8 +940,13 @@ export default abstract class CRUD {
 		id: RoleID,
 		visibility: VolunteerVisibility
 	): Promise<Result>;
-	abstract reorderRole(role: RoleRow, roles: RoleRow[], direction: -1 | 1): Promise<Result>;
-	abstract deleteRole(id: RoleID): Promise<Result>;
+	abstract reorderRole(
+		role: RoleRow,
+		roles: RoleRow[],
+		direction: -1 | 1,
+		messages?: EmailMessages
+	): Promise<Result>;
+	abstract deleteRole(id: RoleID, messages?: EmailMessages): Promise<Result>;
 
 	abstract createSubmissionType(
 		venue: VenueID,
@@ -978,7 +999,7 @@ export default abstract class CRUD {
 	 * holder of the venue's top-priority role. Deactivates rather than deletes, as stopping
 	 * does, because the record is what keeps the welcome grant one-time; the volunteer may
 	 * resume afterwards. The volunteer is emailed, and the venue told as for a pause. */
-	abstract removeVolunteer(id: VolunteerID): Promise<Result>;
+	abstract removeVolunteer(id: VolunteerID, messages?: EmailMessages): Promise<Result>;
 	abstract updateVolunteerExpertise(id: VolunteerID, expertise: string): Promise<Result>;
 	abstract updateVolunteerPapers(id: VolunteerID, papers: number | null): Promise<Result>;
 
@@ -1126,13 +1147,18 @@ export default abstract class CRUD {
 		inviter: ScholarID,
 		role: RoleRow,
 		venue: VenueRow,
-		scholars: ScholarID[]
+		scholars: ScholarID[],
+		messages?: EmailMessages
 	): Promise<Result<string[]>>;
 
 	/** Add each of these scholars to the role directly, already accepted, for whoever staffs
 	 * the role (see canStaffRole), having confirmed they agreed to it. No invitation is sent; the database tells each of
 	 * them they were added (RoleEnrolled). Scholars, not addresses, as for inviteToRole. */
-	abstract addToRole(role: RoleRow, scholars: ScholarID[]): Promise<Result<string[]>>;
+	abstract addToRole(
+		role: RoleRow,
+		scholars: ScholarID[],
+		messages?: EmailMessages
+	): Promise<Result<string[]>>;
 
 	/** Answer an invitation. Accepting is joining, so it carries the same two answers. */
 	abstract acceptRoleInvite(
@@ -1187,7 +1213,11 @@ export default abstract class CRUD {
 	/**
 	 * Given a transaction ID that is pending, transfers tokens based on the transaction.
 	 * */
-	abstract approveTransaction(creator: ScholarID, id: TransactionID): Promise<Result<undefined>>;
+	abstract approveTransaction(
+		creator: ScholarID,
+		id: TransactionID,
+		messages?: EmailMessages
+	): Promise<Result<undefined>>;
 
 	/** Mark the transaction declined. The original `purpose` is preserved;
 	 * `decliner` records the scholar who declined and `decline_reason`
@@ -1196,7 +1226,8 @@ export default abstract class CRUD {
 	abstract declineTransaction(
 		decliner: ScholarID,
 		id: TransactionID,
-		reason: string
+		reason: string,
+		messages?: EmailMessages
 	): Promise<Result>;
 
 	/** Update an assignment for a submission */
@@ -1315,7 +1346,7 @@ export default abstract class CRUD {
 	 * its admins or hold its priority-0 role — because a caller who supplies prose cannot be
 	 * given `queue_email`'s benefit of the doubt. Recipients are resolved server-side and
 	 * never named by the caller. */
-	abstract callForVolunteers(role: RoleID, note: string): Promise<Result>;
+	abstract callForVolunteers(role: RoleID, note: string, messages?: EmailMessages): Promise<Result>;
 
 	/** What the call-for-volunteers form needs before anything is sent: how many people would
 	 * actually receive it, and when the venue last asked. Both need privileges the client
@@ -1581,10 +1612,17 @@ export default abstract class CRUD {
 	/** How the venue words its emails about this paper, and where replies go, for whoever edits it or
 	 * assigns people to it. Each action below that emails someone takes the ones reworded for it. */
 	abstract getPaperMail(submission: SubmissionID): Promise<ReadResult<PaperMail | null>>;
-	/** The same for emails that aren't about one paper. Admins only. */
+	/** The same for emails that aren't about one paper, for whoever runs the venue or staffs a role. */
 	abstract getVenueMail(venue: VenueID): Promise<ReadResult<PaperMail | null>>;
-	/** Whether an email would reach anyone: `about` is the submission, or the thank-you note or
-	 * charge it concerns. True when that can't be read. */
+	/** What closing or refunding these submissions would send: how many of each email, and the
+	 * details of the first. The venue's admins and editors only. */
+	abstract getBulkEmails(
+		venue: VenueID,
+		submissions: SubmissionID[],
+		action: 'closePayEditors' | 'closePayNobody' | 'refund'
+	): Promise<ReadResult<BulkEmail[] | null>>;
+	/** Whether an email would reach anyone: `about` is the submission, or the thank-you note,
+	 * transaction, role or venue it concerns. True when that can't be read. */
 	abstract emailReaches(event: EmailType, about: string, scholars?: ScholarID[]): Promise<boolean>;
 	/** Email whoever a venue charged that the charge awaits them. The venue's admins only. */
 	abstract remindPayer(transaction: TransactionID, messages?: EmailMessages): Promise<Result>;
@@ -1946,7 +1984,8 @@ export default abstract class CRUD {
 		role: RoleID,
 		scholar: ScholarID,
 		/** Whoever is assigning, named in the notice as the person to ask. */
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages?: EmailMessages
 	): Promise<Result<MatchAssignmentsResult>>;
 	/** Scholars whose name has the same words as an imported name, for whoever staffs the
 	 * role (see canStaffRole) choosing whom to add to it and match. Empty for anyone else. */
@@ -1964,7 +2003,8 @@ export default abstract class CRUD {
 		role: RoleID,
 		scholar: ScholarID,
 		/** Whoever is assigning, named in the notice as the person to ask. */
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages?: EmailMessages
 	): Promise<Result<MatchAssignmentsResult>>;
 	/** Seat people in one role on submissions the venue already has, from a list of
 	 * manuscript IDs and who. With `dryRun` nothing is written and the verdicts are the
@@ -1976,7 +2016,8 @@ export default abstract class CRUD {
 		rows: ListAssignment[],
 		dryRun: boolean,
 		/** Whoever is assigning, named in the notice as the person to ask. */
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages?: EmailMessages
 	): Promise<Result<AssignFromListResult>>;
 	/** Drop an unmatched assignment nobody will claim. */
 	abstract dismissUnmatchedAssignment(id: UnmatchedAssignmentID): Promise<Result>;

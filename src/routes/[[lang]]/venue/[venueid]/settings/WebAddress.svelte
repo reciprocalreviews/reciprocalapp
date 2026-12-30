@@ -3,11 +3,23 @@
 	import Feedback from '#lib/components/Feedback.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
-	import type { VenueRow } from '#data/types.js';
+	import type { ScholarID, VenueRow } from '#data/types.js';
+	import { opens } from '#lib/components/opens.js';
+	import VenueSend from '#lib/components/VenueSend.svelte';
+	import type { EmailMessages } from '#lib/data/paperMail.js';
+	import { addressNotice } from '#lib/data/venueMail.js';
+	import type LocaleText from '#lib/locales/Locale.js';
 	import { slugifyTitle, validVenueSlug } from '#lib/validation.js';
 	import { handle } from '#routes/feedback.svelte.js';
 
-	let { venue }: { venue: VenueRow } = $props();
+	let {
+		venue,
+		staff
+	}: {
+		venue: VenueRow;
+		/** The venue's editors and admins, who are told its new address */
+		staff: ScholarID[];
+	} = $props();
 
 	const db = getDB();
 
@@ -57,6 +69,12 @@
 
 	const normalized = $derived(text.trim().toLowerCase());
 	const wellFormed = $derived(validVenueSlug(normalized));
+	const strings = $derived(
+		venue.slug === null
+			? (l: LocaleText) => l.page.settings.button.setWebAddress
+			: (l: LocaleText) => l.page.settings.button.changeWebAddress
+	);
+
 	const unchanged = $derived(normalized === venue.slug);
 
 	/** Saving is refused for anything we already know is wrong. Not for `idle`, though: the
@@ -84,13 +102,18 @@
 		}, DEBOUNCE_MS);
 	}
 
-	async function save() {
+	/** Whether the email about changing it is showing, before it is sent */
+	let sending = $state(false);
+
+	async function save(messages: EmailMessages) {
 		clearTimeout(timer);
 		sequence++;
-		if (await handle(db().editVenueSlug(venue.id, normalized))) {
+		const result = await handle(db().editVenueSlug(venue.id, normalized, messages));
+		if (result) {
 			availability = { status: 'idle' };
 			// The layout redirects the old address to the new one, so the page follows.
 		}
+		return result;
 	}
 
 	$effect(() => () => clearTimeout(timer));
@@ -117,14 +140,24 @@
 		testid="venue-address"
 	/>
 	<Button
-		strings={venue.slug === null
-			? (l) => l.page.settings.button.setWebAddress
-			: (l) => l.page.settings.button.changeWebAddress}
-		active={saveable}
-		action={save}
+		strings={opens(strings)}
+		active={saveable && !sending}
+		action={() => (sending = true)}
 		testid="venue-address-save"
 	/>
 </div>
+
+{#if sending}
+	<VenueSend
+		{venue}
+		notices={(names) => addressNotice(names, normalized, staff)}
+		{strings}
+		ready={saveable}
+		action={save}
+		close={() => (sending = false)}
+		testid="venue-address"
+	/>
+{/if}
 
 {#if availability.status === 'checking'}
 	<Feedback

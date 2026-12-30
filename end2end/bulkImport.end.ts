@@ -27,6 +27,7 @@ test('admin can bulk import free submissions and a proposed mint transaction', a
 
 	// Submit the import.
 	await page.getByTestId('bulk-import-submit').click();
+	await page.getByTestId('bulk-import-submit-confirm').click();
 
 	// Should redirect back to the submissions index.
 	await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
@@ -68,6 +69,7 @@ test('an editor who is not an admin can find and use bulk import', async ({ page
 		await page.getByTestId('import-row-0-title').fill('Imported by the editor');
 		await page.getByTestId('import-row-0-externalid').fill(external);
 		await page.getByTestId('bulk-import-submit').click();
+		await page.getByTestId('bulk-import-submit-confirm').click();
 
 		// By manuscript ID, which the list shows an editor so they can find the paper in
 		// the venue's own reviewing system.
@@ -120,9 +122,9 @@ test('a name the venue does not know imports with nobody in that role', async ({
 	await expect(page.getByTestId('import-row-0-unmatched')).toBeVisible();
 	await expect(page.getByTestId('bulk-import-submit')).toBeEnabled();
 
-	// Naming people asks first whether they agreed; the same button confirms.
+	// Naming people asks first whether they agreed; the button beneath the email confirms.
 	await page.getByTestId('bulk-import-submit').click();
-	await page.getByTestId('bulk-import-submit').click();
+	await page.getByTestId('bulk-import-submit-confirm').click();
 	await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
 	await expect(page.getByText(external)).toBeVisible();
 
@@ -155,9 +157,9 @@ test('an editor the venue knows is matched and seated', async ({ page, context }
 
 	await expect(page.getByTestId('import-row-0-unmatched')).toHaveCount(0);
 	await page.getByTestId('bulk-import-submit').click();
-	// Naming people asks first whether they agreed; the same button confirms.
-	await expect(page.getByTestId('bulk-import-submit')).toHaveText('Everyone named agreed, import');
-	await page.getByTestId('bulk-import-submit').click();
+	// Naming people asks first whether they agreed, above the email.
+	await expect(page.getByTestId('send-email')).toContainText('Everyone named agreed, import');
+	await page.getByTestId('bulk-import-submit-confirm').click();
 
 	await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
 	await expect(page.getByText(external)).toBeVisible();
@@ -218,6 +220,7 @@ test('a completed import leaves the form empty', async ({ page, context }) => {
 	await expect(page.getByTestId('import-row-0-externalid')).toHaveValue(external);
 
 	await page.getByTestId('bulk-import-submit').click();
+	await page.getByTestId('bulk-import-submit-confirm').click();
 	await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
 	await expect(page.getByText(external)).toBeVisible();
 
@@ -255,6 +258,7 @@ test('a manuscript already in the venue is skipped, and the rest still imports',
 	await page.getByTestId('bulk-import-paste').fill(`title,externalid\nAlready here,${existing}`);
 	await page.getByTestId('bulk-import-parse').click();
 	await page.getByTestId('bulk-import-submit').click();
+	await page.getByTestId('bulk-import-submit-confirm').click();
 	await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
 	await expect(page.getByText(existing)).toBeVisible();
 
@@ -288,6 +292,7 @@ test('a manuscript already in the venue is skipped, and the rest still imports',
 
 	// The whole point: the form is submittable.
 	await page.getByTestId('bulk-import-submit').click();
+	await page.getByTestId('bulk-import-submit-confirm').click();
 	await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
 	await expect(page.getByText(fresh)).toBeVisible();
 
@@ -310,6 +315,7 @@ test('a file that is entirely already imported cannot be submitted', async ({ pa
 	await page.getByTestId('bulk-import-paste').fill(`title,externalid\nOnly one,${external}`);
 	await page.getByTestId('bulk-import-parse').click();
 	await page.getByTestId('bulk-import-submit').click();
+	await page.getByTestId('bulk-import-submit-confirm').click();
 	await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
 
 	// The same file again.
@@ -357,9 +363,9 @@ test('an unmatched editor is listed, linked from the submissions page, and can b
 			.locator('[data-testid^="role-column-"]')
 			.first()
 			.selectOption({ label: 'handling editor' });
-		// Naming people asks first whether they agreed; the same button confirms.
+		// Naming people asks first whether they agreed; the button beneath the email confirms.
 		await page.getByTestId('bulk-import-submit').click();
-		await page.getByTestId('bulk-import-submit').click();
+		await page.getByTestId('bulk-import-submit-confirm').click();
 		await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
 
 		// The submissions page says so in one line, and links to the list.
@@ -391,6 +397,7 @@ test('an unmatched editor is listed, linked from the submissions page, and can b
 			SEED.scholars.editor.name
 		);
 		await row.getByRole('button', { name: /Assign this scholar/ }).click();
+		await row.locator('[data-testid$="-match-confirm"]').click();
 
 		await expect(
 			page

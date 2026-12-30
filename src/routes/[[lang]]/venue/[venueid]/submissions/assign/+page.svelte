@@ -10,6 +10,8 @@
 	import SubmissionLink from '#lib/components/SubmissionLink.svelte';
 	import Table from '#lib/components/Table.svelte';
 	import TextField from '#lib/components/TextField.svelte';
+	import { opens } from '#lib/components/opens.js';
+	import VenueSend from '#lib/components/VenueSend.svelte';
 	import VolunteerPicker from '#lib/components/VolunteerPicker.svelte';
 	import {
 		ProblemVerdicts,
@@ -27,7 +29,9 @@
 	} from '#lib/data/CRUD.js';
 	import Loads, { type Load } from '#lib/data/load.js';
 	import { volunteersFor, type PersonMatch } from '#lib/data/matchPersonName.js';
+	import type { EmailMessages } from '#lib/data/paperMail.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
+	import { assignedNotices, tally } from '#lib/data/venueMail.js';
 	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { handle } from '#routes/feedback.svelte.js';
@@ -135,7 +139,32 @@
 		return result;
 	});
 
+	/** Whether the email to those being assigned is showing, before it is sent */
+	let assigning = $state(false);
+
+	/** How many submissions each person on a ready line is about to be assigned */
+	const assigned = $derived(
+		tally(
+			[...verdicts].flatMap(([i, { verdict }]) => {
+				const line = sent[i];
+				return verdict === 'ready' && line && 'person' in line ? [line.person] : [];
+			})
+		)
+	);
+
+	function assignText(l: LocaleText) {
+		const s =
+			overCap.size > 0 ? l.page.assignList.button.assignOverCap : l.page.assignList.button.assign;
+		const n = actionable.toString();
+		return {
+			tip: s.tip,
+			label: s.label.replaceAll('{count}', n),
+			warn: s.warn.replaceAll('{count}', n)
+		};
+	}
+
 	async function check() {
+		assigning = false;
 		if (!venue || !role || payload.length === 0) return;
 		const key = payloadKey;
 		const result = await handle(
@@ -148,14 +177,15 @@
 		loads = counted.data === null ? null : new Loads(counted.data);
 	}
 
-	async function assign() {
-		if (!venue || !role || current === null) return;
+	async function assign(messages: EmailMessages) {
+		if (!venue || !role || current === null) return false;
 		const key = payloadKey;
 		const result = await handle(
-			db().assignFromList(venue.id, role.id, payload, false, auth().getUserID())
+			db().assignFromList(venue.id, role.id, payload, false, auth().getUserID(), messages)
 		);
-		if (typeof result !== 'object') return;
+		if (typeof result !== 'object') return false;
 		checked = { key, result, final: true };
+		return true;
 	}
 
 	function reset() {
@@ -348,25 +378,25 @@
 						}}
 					/>
 				</p>
-				<Form>
-					<Button
-						strings={(l) => {
-							const s =
-								overCap.size > 0
-									? l.page.assignList.button.assignOverCap
-									: l.page.assignList.button.assign;
-							const n = actionable.toString();
-							return {
-								tip: s.tip,
-								label: s.label.replaceAll('{count}', n),
-								warn: s.warn.replaceAll('{count}', n)
-							};
-						}}
-						active={actionable > 0 && !unresolved}
+				{#if assigning && actionable > 0 && !unresolved}
+					<VenueSend
+						{venue}
+						notices={(names) => assignedNotices('SubmissionsAssigned', names, assigned)}
+						strings={assignText}
 						action={assign}
+						close={() => (assigning = false)}
 						testid="assign-list-assign"
 					/>
-				</Form>
+				{:else}
+					<Form>
+						<Button
+							strings={opens(assignText)}
+							active={actionable > 0 && !unresolved}
+							action={() => (assigning = true)}
+							testid="assign-list-assign"
+						/>
+					</Form>
+				{/if}
 			{:else if current !== null && current.final}
 				<Feedback
 					testid="assign-list-result"

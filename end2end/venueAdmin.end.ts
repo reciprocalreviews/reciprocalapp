@@ -199,6 +199,7 @@ test('editor adds and removes another editor; last-editor constraint blocks remo
 	// Add a second admin.
 	await page.getByTestId('add-admin-field').fill(SECOND_EDITOR_EMAIL);
 	await page.getByTestId('add-admin-button').click();
+	await page.getByTestId('add-admin-confirm').click();
 
 	// The second admin is now present in the venue's admins list (verify via
 	// DB rather than UI text, which can vary).
@@ -211,11 +212,11 @@ test('editor adds and removes another editor; last-editor constraint blocks remo
 	// Remove buttons should now be visible (one per admin).
 	await expect(page.getByTestId('remove-admin-0')).toBeVisible();
 
-	// Remove the newly-added admin. removeAdmin is a confirm button — click
-	// once to enter confirm mode, then again to actually remove. Index
+	// Remove the newly-added admin. The button shows the email they
+	// get, and the one beneath it removes them. Index
 	// corresponds to admin position; the original editor is at 0.
 	await page.getByTestId('remove-admin-1').click();
-	await page.getByTestId('remove-admin-1').click();
+	await page.getByTestId('remove-admin-confirm').click();
 	await expect
 		.poll(() =>
 			Number(sql(`select cardinality(admins) from public.venues where id = '${VENUE_ID}';`))
@@ -274,6 +275,7 @@ test('editor sets the venue inactive; non-editor sees the inactive notice on the
 	await page.waitForLoadState('networkidle');
 
 	await page.getByTestId('inactive-checkbox').click();
+	await page.getByTestId('venue-status-confirm').click();
 	await expect
 		.poll(() => sql(`select inactive is not null from public.venues where id = '${VENUE_ID}';`))
 		.toBe('t');
@@ -311,6 +313,7 @@ test('editor reactivates the venue; the inactive notice disappears for non-edito
 
 	// Toggle the checkbox off to reactivate.
 	await page.getByTestId('inactive-checkbox').click();
+	await page.getByTestId('venue-status-confirm').click();
 	await expect
 		.poll(() => sql(`select inactive is null from public.venues where id = '${VENUE_ID}';`))
 		.toBe('t');
@@ -654,7 +657,7 @@ test('editor changes the venue web address, is warned, and the old address stops
 		// Changing an address the venue already has takes two clicks: the first asks whether
 		// to release the old one, since nothing redirects from it afterwards.
 		await page.getByTestId('venue-address-save').click();
-		await page.getByTestId('venue-address-save').click();
+		await page.getByTestId('venue-address-confirm').click();
 
 		await expect
 			.poll(() => sql(`select slug from public.venues where id = '${VENUE_ID}';`))
@@ -693,6 +696,7 @@ test('a venue with no web address cannot be activated', async ({ page, context }
 		await page.getByTestId('venue-address-required').getByRole('link').click();
 		await page.getByTestId('venue-address').fill(VENUE_PATH);
 		await page.getByTestId('venue-address-save').click();
+		await page.getByTestId('venue-address-confirm').click();
 		await expect
 			.poll(() => sql(`select slug from public.venues where id = '${VENUE_ID}';`))
 			.toBe(VENUE_PATH);
@@ -701,6 +705,7 @@ test('a venue with no web address cannot be activated', async ({ page, context }
 		await page.waitForLoadState('networkidle');
 		await expect(page.getByTestId('inactive-checkbox')).toBeEnabled();
 		await page.getByTestId('inactive-checkbox').click();
+		await page.getByTestId('venue-status-confirm').click();
 		await expect
 			.poll(() => sql(`select inactive is null from public.venues where id = '${VENUE_ID}';`))
 			.toBe('t');

@@ -194,7 +194,7 @@ from
 	service_role;
 
 revoke
-execute on function public.add_to_role (_role uuid, _scholars uuid[])
+execute on function public.add_to_role (_role uuid, _scholars uuid[], _messages jsonb)
 from
 	service_role;
 
@@ -203,7 +203,8 @@ execute on function public.add_to_role_and_match (
 	_venue uuid,
 	_name text,
 	_role uuid,
-	_scholar uuid
+	_scholar uuid,
+	_messages jsonb
 )
 from
 	service_role;
@@ -295,7 +296,8 @@ execute on function public.close_submissions (
 	_submissions uuid[],
 	_pay_editors boolean,
 	_payment_purpose_template text,
-	_mint_purpose_template text
+	_mint_purpose_template text,
+	_messages jsonb
 )
 from
 	service_role;
@@ -466,7 +468,7 @@ from
 	service_role;
 
 revoke
-execute on function public.queue_call_for_volunteers (_role uuid, _note text)
+execute on function public.queue_call_for_volunteers (_role uuid, _note text, _messages jsonb)
 from
 	service_role;
 
@@ -503,7 +505,7 @@ from
 	service_role;
 
 revoke
-execute on function public.remove_volunteer (_volunteer_id uuid)
+execute on function public.remove_volunteer (_volunteer_id uuid, _messages jsonb)
 from
 	service_role;
 

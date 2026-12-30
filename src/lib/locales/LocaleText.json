@@ -175,11 +175,19 @@
               "additionalProperties": false,
               "description": "An email as its reader would see it",
               "properties": {
+                "all": {
+                  "description": "When several people get it, word for word the same. {count} is how many.",
+                  "type": "string"
+                },
                 "changed": {
                   "type": "string"
                 },
                 "close": {
                   "$ref": "#/definitions/ButtonText"
+                },
+                "copies": {
+                  "description": "When an action on several papers sends several. {count} is how many.",
+                  "type": "string"
                 },
                 "done": {
                   "$ref": "#/definitions/ButtonText"
@@ -223,6 +231,8 @@
                 "undo",
                 "once",
                 "each",
+                "all",
+                "copies",
                 "unreached",
                 "fixed",
                 "tokens",
@@ -6818,6 +6828,10 @@
                 "button": {
                   "additionalProperties": false,
                   "properties": {
+                    "activate": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "Asked, with the email it sends, before the venue opens or closes"
+                    },
                     "addDeclineReason": {
                       "$ref": "#/definitions/ButtonText"
                     },
@@ -6827,6 +6841,9 @@
                     "changeWebAddress": {
                       "$ref": "#/definitions/ConfirmButtonText",
                       "description": "Change an address the venue already has. Confirmed, because the old address is released the moment this succeeds — nothing reserves it and nothing redirects from it, so every link anyone has sent stops working."
+                    },
+                    "deactivate": {
+                      "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "deleteDeclineReason": {
                       "$ref": "#/definitions/ConfirmButtonText",
@@ -6855,6 +6872,8 @@
                   "required": [
                     "setWebAddress",
                     "changeWebAddress",
+                    "activate",
+                    "deactivate",
                     "addPreferenceLevel",
                     "deletePreferenceLevel",
                     "movePreferenceLevelUp",
@@ -13895,7 +13914,7 @@
                       "$ref": "#/definitions/ButtonText"
                     },
                     "addAdmin": {
-                      "$ref": "#/definitions/ButtonText"
+                      "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "addAgreed": {
                       "$ref": "#/definitions/ConfirmButtonText",
@@ -13920,6 +13939,10 @@
                     "invite": {
                       "$ref": "#/definitions/ButtonText"
                     },
+                    "makeTop": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "Asked when a move would change which role is on top. {role} is the new one."
+                    },
                     "priorityDown": {
                       "$ref": "#/definitions/ButtonText"
                     },
@@ -13928,6 +13951,10 @@
                     },
                     "removeAdmin": {
                       "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "removeAdminConfirm": {
+                      "$ref": "#/definitions/ConfirmButtonText",
+                      "description": "Beneath the email they get, where removeAdmin's symbol would say too little"
                     },
                     "removeCompensation": {
                       "$ref": "#/definitions/ConfirmButtonText"
@@ -13950,7 +13977,9 @@
                     "createRole",
                     "callForVolunteers",
                     "removeAdmin",
+                    "removeAdminConfirm",
                     "addAdmin",
+                    "makeTop",
                     "priorityUp",
                     "priorityDown",
                     "addCompensation",

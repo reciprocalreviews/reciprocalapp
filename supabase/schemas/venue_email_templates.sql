@@ -351,6 +351,271 @@ from
 grant
 execute on function public.paper_reply_to (uuid) to authenticated;
 
+-- venue_email_wording: the venue's own wording of each email, for whoever sends any about the
+-- venue rather than about one paper: its admins, its editors, and those who staff a role. As
+-- paper_email_wording is for a paper's.
+create or replace function public.venue_email_wording (_venue uuid) returns table (template text, subject text, body text) language sql security definer stable
+set
+	search_path='' as $$
+	select w.template, w.subject, w.body
+	from public.venue_email_templates w
+	where w.venueid = _venue and (
+		public.isSteward()
+		or public.isAdmin(_venue)
+		or exists (select from public.roles r where r.venueid = _venue and public.can_staff_role(r.id))
+	);
+$$;
+
+alter function public.venue_email_wording (uuid) OWNER to "postgres";
+
+revoke
+execute on function public.venue_email_wording (uuid)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.venue_email_wording (uuid) to authenticated;
+
+-- _notice_venue: the venue of an email about a venue rather than about one paper, if the caller
+-- may send it to all of these people, and otherwise null (#328). `_about` is the role, for one
+-- about a role; the transaction, for one about a transaction; and otherwise the venue.
+--
+-- With `_sent`, what the email says must also be true by now, since it follows the action. Without
+-- it, the action hasn't happened yet, so only the caller is checked.
+create or replace function public._notice_venue (
+	_event text,
+	_about uuid,
+	_scholars uuid[],
+	_sent boolean
+) returns uuid language plpgsql security definer stable
+set
+	search_path='' as $$
+declare
+	_me uuid := (select auth.uid());
+	_role public.roles;
+	_venue public.venues;
+	_t public.transactions;
+	_may boolean;
+	_true boolean;
+	_to uuid[];
+begin
+	if _event in ('RoleInvite', 'RoleEnrolled', 'RoleRemoved', 'RoleDeleted', 'RolePriorityChanged') then
+		select * into _role from public.roles where id = _about;
+		select * into _venue from public.venues where id = _role.venueid;
+		_may := case
+			when _event in ('RoleInvite', 'RoleEnrolled') then public.can_staff_role(_role.id)
+			when _event = 'RoleRemoved' then public.isAdmin(_venue.id) or public.isPriorityZero(_venue.id)
+			else public.isAdmin(_venue.id)
+		end;
+		-- The others are sent by the function that makes the change.
+		_true := _event = 'RoleInvite' or (_event = 'RolePriorityChanged' and _role.priority = 0);
+		_to := array(
+			select v.scholarid from public.volunteers v
+			where v.roleid = _role.id
+				and v.accepted = case when _event = 'RoleInvite' then 'invited' else 'accepted' end::public.invited
+		);
+	elsif _event in ('TransactionApproved', 'TransactionDeclinedVenue') then
+		select * into _t from public.transactions where id = _about;
+		select * into _venue from public.venues where id = coalesce(_t.from_venue, _t.to_venue);
+		_may := public.isAdmin(_venue.id) and (_t.submission is null or not public.is_recused(_t.submission));
+		_true := _t.status = case when _event = 'TransactionApproved' then 'approved' else 'declined' end::public.transaction_status;
+		_to := array[_t.creator];
+	else
+		select * into _venue from public.venues where id = _about;
+		if _event in ('SubmissionsAssigned', 'SubmissionsAssignedEditor') then
+			_may := exists (select from public.roles r where r.venueid = _venue.id and public.can_staff_role(r.id));
+			_true := true;
+			-- Only through papers the caller has no conflict with, so that asking doesn't say who
+			-- is on one they do.
+			_to := array(
+				select a.scholar from public.assignments a
+				where a.venue = _venue.id and a.scholar = any(_scholars) and a.approved
+					and public.can_staff_role(a.role) and not public.is_recused(a.submission)
+			);
+		elsif _event = 'SubmissionsNeedEditors' then
+			_may := public.isAdmin(_venue.id) or public.isPriorityZero(_venue.id);
+			_true := true;
+		elsif _event in (
+			'VenueAdminAdded', 'VenueAdminRemoved', 'VenueDeactivated', 'VenueReactivated', 'VenueAddressChanged'
+		) then
+			_may := public.isAdmin(_venue.id) or public.isSteward();
+			_true := case _event
+				when 'VenueDeactivated' then _venue.inactive is not null
+				when 'VenueReactivated' then _venue.inactive is null
+				when 'VenueAddressChanged' then _venue.slug is not null
+				else false
+			end;
+		else
+			raise exception 'The email % cannot be sent this way', _event using errcode = '22023';
+		end if;
+		if _to is null then
+			_to := _venue.admins || array(
+				select v.scholarid from public.volunteers v
+				join public.roles r on r.id = v.roleid
+				where r.venueid = _venue.id and r.priority = 0 and v.active and v.accepted = 'accepted'
+			);
+		end if;
+	end if;
+	if _me is null or _may is not true then
+		return null;
+	end if;
+	if _sent and (
+		_true is not true or coalesce(cardinality(_scholars), 0) = 0 or not (_scholars <@ _to)
+	) then
+		return null;
+	end if;
+	return _venue.id;
+end;
+$$;
+
+alter function public._notice_venue (text, uuid, uuid[], boolean) OWNER to "postgres";
+
+revoke
+execute on function public._notice_venue (text, uuid, uuid[], boolean)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- send_venue_notice: email people about a role, a transaction or the venue itself, in words
+-- written for this once (#328). As send_venue_email is for a paper: it asks who is calling and
+-- whom they write to, which public.queue_email doesn't, and then queues through it.
+create or replace function public.send_venue_notice (
+	_event text,
+	_args text[],
+	_scholars uuid[],
+	_about uuid,
+	_messages jsonb
+) returns jsonb language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_venue uuid := public._notice_venue(_event, _about, _scholars, true);
+	_sent jsonb;
+begin
+	if _venue is null then
+		raise exception 'You cannot email these people about this' using errcode = '42501';
+	end if;
+	perform public._use_messages(
+		_messages, array(select t.template from public.email_templates t where t.event = _event), (select auth.uid())
+	);
+	_sent := public.queue_email(_event, _args, _scholars, null, _venue, null);
+	perform public._use_messages(null, '{}', null);
+	return _sent;
+end;
+$$;
+
+alter function public.send_venue_notice (text, text[], uuid[], uuid, jsonb) OWNER to "postgres";
+
+revoke
+execute on function public.send_venue_notice (text, text[], uuid[], uuid, jsonb)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.send_venue_notice (text, text[], uuid[], uuid, jsonb) to authenticated;
+
+-- set_venue_admins: replace a venue's admins, and tell whoever that adds or removes.
+--
+-- Here rather than an update the app follows with an email, because someone who removes
+-- themselves is no longer an admin when the email would be sent.
+create or replace function public.set_venue_admins (
+	_venue uuid,
+	_admins uuid[],
+	_messages jsonb default null
+) returns jsonb language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_me uuid := (select auth.uid());
+	_v public.venues;
+	_next uuid[];
+	_added jsonb;
+	_removed jsonb;
+begin
+	select * into _v from public.venues where id = _venue for update;
+	if _me is null or not found or not (_me = any(_v.admins) or public.isSteward()) then
+		raise exception 'Only an admin of the venue can change its admins' using errcode = '42501';
+	end if;
+	-- Each once, in the order given: the first is who replies go to.
+	_next := array(
+		select x from unnest(_admins) with ordinality as a (x, n) group by x order by min(n)
+	);
+	update public.venues set admins = _next where id = _venue;
+
+	perform public._use_messages(_messages, array['VenueAdminAdded', 'VenueAdminRemoved'], _me);
+	_added := public.queue_email(
+		'VenueAdminAdded', array[_v.title, coalesce(_v.slug, _v.id::text)],
+		array(select unnest(_next) except select unnest(_v.admins)), null, _venue, null
+	);
+	_removed := public.queue_email(
+		'VenueAdminRemoved', array[_v.title],
+		array(select unnest(_v.admins) except select unnest(_next)), null, _venue, null
+	);
+	perform public._use_messages(null, '{}', null);
+	return jsonb_build_object('added', _added, 'removed', _removed);
+end;
+$$;
+
+alter function public.set_venue_admins (uuid, uuid[], jsonb) OWNER to "postgres";
+
+revoke
+execute on function public.set_venue_admins (uuid, uuid[], jsonb)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.set_venue_admins (uuid, uuid[], jsonb) to authenticated;
+
+-- delete_role: delete a role, and tell everyone who held it. Their volunteer records go with it,
+-- so afterward nothing says who they were.
+create or replace function public.delete_role (_role uuid, _messages jsonb default null) returns jsonb language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_r public.roles;
+	_v public.venues;
+	_held uuid[];
+	_sent jsonb;
+begin
+	select * into _r from public.roles where id = _role for update;
+	if not found or not public.isAdmin(_r.venueid) then
+		raise exception 'Only an admin of the venue can delete its roles' using errcode = '42501';
+	end if;
+	select * into _v from public.venues where id = _r.venueid;
+	_held := array(
+		select distinct v.scholarid from public.volunteers v where v.roleid = _role and v.accepted = 'accepted'
+	);
+	delete from public.roles where id = _role;
+
+	perform public._use_messages(_messages, array['RoleDeleted'], (select auth.uid()));
+	_sent := public.queue_email(
+		'RoleDeleted', array[_r.name, _v.title, coalesce(_v.slug, _v.id::text)], _held, null, _v.id, null
+	);
+	perform public._use_messages(null, '{}', null);
+	return _sent;
+end;
+$$;
+
+alter function public.delete_role (uuid, jsonb) OWNER to "postgres";
+
+revoke
+execute on function public.delete_role (uuid, jsonb)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.delete_role (uuid, jsonb) to authenticated;
+
 -- send_venue_email: email people about their part in a paper, in words written for this once (#328).
 --
 -- For the emails that an editor's action has the app queue after it. public.queue_email takes no
@@ -470,8 +735,8 @@ execute on function public.remind_payer (uuid, jsonb) to authenticated;
 -- shown one that won't go. People without a verified address get none, nor do those who silenced
 -- it. It says only whether, not who or why, and only to those who could send it.
 --
--- `_about` is the thank-you note, for those; the charge, for a reminder of one; and otherwise the
--- submission, with `_scholars` the people it would go to.
+-- `_about` is the thank-you note, for those; the charge, for a reminder of one; what _notice_venue
+-- takes, for an email about a role, a transaction or the venue; and otherwise the submission, with `_scholars` the people it would go to.
 create or replace function public.email_reaches (
 	_event text,
 	_about uuid,
@@ -503,6 +768,8 @@ begin
 			select from public.roles r where r.venueid = s.venue and public.can_approve_assignment(_about, r.id)
 		) into _allowed
 		from public.submissions s where s.id = _about;
+	else
+		_allowed := public._notice_venue(_event, _about, _scholars, false) is not null;
 	end if;
 	if _allowed is not true then
 		raise exception 'You cannot send this email' using errcode = '42501';

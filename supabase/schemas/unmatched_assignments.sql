@@ -410,7 +410,8 @@ create or replace function public.add_to_role_and_match (
 	_venue uuid,
 	_name text,
 	_role uuid,
-	_scholar uuid
+	_scholar uuid,
+	_messages jsonb default null
 ) returns jsonb language plpgsql security definer
 set
 	search_path to '' as $$
@@ -430,6 +431,7 @@ begin
 		raise exception 'Only those who approve this role may add someone to it';
 	end if;
 
+	perform public._use_messages(_messages, array['RoleEnrolled'], _caller);
 	select * into _v from public.volunteers where scholarid = _scholar and roleid = _role;
 
 	if not found then
@@ -443,20 +445,22 @@ begin
 		perform public._enroll_volunteer(_caller, _v.id);
 	end if;
 
+	perform public._use_messages(null, '{}', null);
+
 	return public.match_assignments(_venue, _name, _role, _scholar);
 end;
 $$;
 
-alter function public.add_to_role_and_match (uuid, text, uuid, uuid) OWNER to "postgres";
+alter function public.add_to_role_and_match (uuid, text, uuid, uuid, jsonb) OWNER to "postgres";
 
 revoke
-execute on function public.add_to_role_and_match (uuid, text, uuid, uuid)
+execute on function public.add_to_role_and_match (uuid, text, uuid, uuid, jsonb)
 from
 	public,
 	anon;
 
 grant
-execute on function public.add_to_role_and_match (uuid, text, uuid, uuid) to authenticated;
+execute on function public.add_to_role_and_match (uuid, text, uuid, uuid, jsonb) to authenticated;
 
 --------------------------------------
 -- unmatched_name_scholars: the scholars whose name has the same words as an imported name,

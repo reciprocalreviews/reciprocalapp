@@ -67,9 +67,9 @@ test('editor creates a role, edits its description, and deletes it', async ({ pa
 		)
 		.toBe(description);
 
-	// Delete (confirm button: click once to enter confirm mode, again to confirm).
+	// Delete (the button shows the email, and the one beneath it deletes).
 	await page.getByTestId(`role-delete-${roleName}`).click();
-	await page.getByTestId(`role-delete-${roleName}`).click();
+	await page.getByTestId('role-delete-confirm').click();
 	await expect
 		.poll(() =>
 			Number(
@@ -105,6 +105,7 @@ test('editor invites a scholar to an invite-only role by ORCID', async ({ page, 
 		page.getByTestId(`role-invite-invitee-Editor-${SEED.scholars.author2.id}`)
 	).toBeVisible();
 	await page.getByTestId('role-invite-button-Editor').click();
+	await page.getByTestId('role-invite-Editor-confirm').click();
 
 	// A volunteer record now exists for the invitee on the Editor role,
 	// in the 'invited' state.
@@ -139,6 +140,7 @@ test('editor invites a scholar to an invite-only role by email', async ({ page, 
 		page.getByTestId(`role-invite-invitee-Associate Editor-${SEED.scholars.author2.id}`)
 	).toBeVisible();
 	await page.getByTestId('role-invite-button-Associate Editor').click();
+	await page.getByTestId('role-invite-Associate Editor-confirm').click();
 
 	await expect
 		.poll(() =>
@@ -172,6 +174,7 @@ test('an invited scholar declines the invitation from the role card', async ({ p
 		page.getByTestId(`role-invite-invitee-Editor-${SEED.scholars.author2.id}`)
 	).toBeVisible();
 	await page.getByTestId('role-invite-button-Editor').click();
+	await page.getByTestId('role-invite-Editor-confirm').click();
 	await expect
 		.poll(() =>
 			sql(
@@ -238,6 +241,7 @@ test('an invited scholar accepts the invitation from the role card', async ({ pa
 		page.getByTestId(`role-invite-invitee-Editor-${SEED.scholars.author2.id}`)
 	).toBeVisible();
 	await page.getByTestId('role-invite-button-Editor').click();
+	await page.getByTestId('role-invite-Editor-confirm').click();
 	await expect
 		.poll(() =>
 			sql(
@@ -297,6 +301,7 @@ async function inviteAuthor2ToEditor(page: Page, inviteeID: string) {
 		page.getByTestId(`role-invite-invitee-Editor-${SEED.scholars.author2.id}`)
 	).toBeVisible();
 	await page.getByTestId('role-invite-button-Editor').click();
+	await page.getByTestId('role-invite-Editor-confirm').click();
 	await expect
 		.poll(() =>
 			sql(
@@ -812,6 +817,7 @@ test('an admin invites from the venue page, not only from settings', async ({ pa
 	).toBeVisible();
 
 	await page.getByTestId('role-invite-button-Associate Editor').click();
+	await page.getByTestId('role-invite-Associate Editor-confirm').click();
 
 	await expect
 		.poll(() =>
@@ -864,6 +870,7 @@ test('the invite field matches several scholars at once and invites them in one 
 	await expect(field).toHaveValue('');
 	await expect(button).toBeEnabled();
 	await button.click();
+	await page.getByTestId('role-invite-Editor-confirm').click();
 
 	await expect
 		.poll(() =>
@@ -902,6 +909,7 @@ test('a name matching several scholars offers all of them, and invites only the 
 	await expect(page.getByTestId(`role-invite-invitee-Editor-${other.id}`)).toHaveCount(0);
 
 	await page.getByTestId('role-invite-button-Editor').click();
+	await page.getByTestId('role-invite-Editor-confirm').click();
 
 	await expect
 		.poll(() =>
@@ -940,6 +948,7 @@ test('an entry matching nobody is named, and does not hold up the rest', async (
 	await page.getByTestId(`role-invite-match-Associate Editor-${invitee.id}`).click();
 	await expect(button).toBeEnabled();
 	await button.click();
+	await page.getByTestId('role-invite-Associate Editor-confirm').click();
 
 	await expect
 		.poll(() =>
@@ -1082,9 +1091,9 @@ test('an editor removes a volunteer from a role, who is emailed and can resume',
 	const row = page.locator('tr[data-testid^="volunteer-row-"]', { hasText: name }).filter({
 		has: page.getByTestId('volunteer-remove')
 	});
-	// The first click asks for confirmation; the second removes.
+	// The button shows the email; the one beneath it removes them.
 	await row.getByTestId('volunteer-remove').click();
-	await row.getByTestId('volunteer-remove').click();
+	await page.getByTestId('volunteer-remove-confirm').click();
 
 	await expect
 		.poll(() => sql(`select active from public.volunteers where id = '${volunteerID}';`))
