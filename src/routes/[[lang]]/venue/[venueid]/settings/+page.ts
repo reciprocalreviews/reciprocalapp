@@ -46,6 +46,11 @@ export const load: PageLoad = async ({ parent, params }) => {
 		? await db.getVenueSubmissionQuestions(venueid)
 		: { data: null };
 
+	// What it asks the reviewers in each role.
+	const { data: reviewQuestions } = venue?.hosting_enabled
+		? await db.getVenueReviewQuestions(venueid)
+		: { data: null };
+
 	// What its editors check in each paper before anyone reviews it.
 	const { data: checkItems } = venue?.hosting_enabled
 		? await db.getVenueCheckItems(venueid)
@@ -86,6 +91,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		editors: editors ?? [],
 		cover: cover ?? [],
 		questions: questions ?? [],
+		reviewQuestions: reviewQuestions ?? [],
 		checkItems: checkItems ?? [],
 		emailTemplates: emailTemplates ?? [],
 		replyTo,

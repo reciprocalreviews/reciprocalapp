@@ -1973,6 +1973,7 @@ export type LocaleText = {
 				roles: string;
 				tokens: string;
 				reviewing: string;
+				forms: string;
 				emails: string;
 				connect: string;
 				activate: string;
@@ -3346,6 +3347,60 @@ export type LocaleText = {
 				string
 			>;
 		};
+		reviewForms: {
+			header: string;
+			/** What a form is, and what changing one does to reviews under way. */
+			tip: string;
+			/** When no role has reviewers to ask. */
+			noRoles: string;
+			/** Beside a role's name; {count} is how many questions its form has. */
+			count: { none: string; one: string; many: string };
+			/** In place of a form with no questions. */
+			none: string;
+			required: string;
+			kind: { text: string; choice: string; scale: string };
+			audience: { editors: string; reviewers: string; authors: string };
+			/** Under a scale's labels, for the admin writing them. */
+			order: string;
+			options: { kind: OptionsText; audience: OptionsText; type: OptionsText };
+			/** Before a checkbox for each submission type. */
+			types: string;
+			field: {
+				prompt: TextFieldText & { invalid: string };
+				newPrompt: TextFieldText;
+				help: TextFieldText & { invalid: string };
+				choices: TextFieldText & { invalid: string };
+				scale: TextFieldText & { invalid: string };
+				wordLimit: TextFieldText & { invalid: string };
+			};
+			button: {
+				add: ButtonText;
+				starter: ButtonText;
+				up: ButtonText;
+				down: ButtonText;
+				delete: ConfirmButtonText;
+				preview: ButtonText;
+				closePreview: ButtonText;
+			};
+			preview: { header: string; note: string; none: string };
+			/** The form a venue can start from. */
+			starter: Record<
+				'summary' | 'strengths' | 'improvements' | 'editors',
+				{ prompt: string; help: string }
+			>;
+			/** On the form a reviewer fills in. */
+			answer: {
+				/** Who will read an answer, beside its question. */
+				audience: { editors: string; reviewers: string; authors: string };
+				optional: string;
+				/** To leave a question unanswered, or take an answer back. */
+				skip: string;
+				choose: string;
+				/** {count} words of at most {limit}. */
+				words: string;
+				tooLong: string;
+			};
+		};
 		submissionQuestions: {
 			header: string;
 			/** What they are for, and what changing one does to drafts. */
@@ -4076,6 +4131,10 @@ export type LocaleText = {
 		FileGone: string;
 		/** What arrived isn't what its name says. */
 		FileMismatch: string;
+		CreateReviewQuestion: string;
+		EditReviewQuestion: string;
+		DeleteReviewQuestion: string;
+		LoadReviewQuestion: string;
 		CreateSubmissionQuestion: string;
 		EditSubmissionQuestion: string;
 		DeleteSubmissionQuestion: string;

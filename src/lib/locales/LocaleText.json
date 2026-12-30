@@ -828,6 +828,9 @@
             "CreateProposal": {
               "type": "string"
             },
+            "CreateReviewQuestion": {
+              "type": "string"
+            },
             "CreateRole": {
               "type": "string"
             },
@@ -888,6 +891,9 @@
               "type": "string"
             },
             "DeleteProposal": {
+              "type": "string"
+            },
+            "DeleteReviewQuestion": {
               "type": "string"
             },
             "DeleteRole": {
@@ -957,6 +963,9 @@
               "type": "string"
             },
             "EditProposalURL": {
+              "type": "string"
+            },
+            "EditReviewQuestion": {
               "type": "string"
             },
             "EditRoleAnonymousAuthors": {
@@ -1258,6 +1267,9 @@
               "type": "string"
             },
             "LoadProposal": {
+              "type": "string"
+            },
+            "LoadReviewQuestion": {
               "type": "string"
             },
             "LoadRole": {
@@ -1802,6 +1814,10 @@
             "TooManyUploads",
             "FileGone",
             "FileMismatch",
+            "CreateReviewQuestion",
+            "EditReviewQuestion",
+            "DeleteReviewQuestion",
+            "LoadReviewQuestion",
             "CreateSubmissionQuestion",
             "EditSubmissionQuestion",
             "DeleteSubmissionQuestion",
@@ -7629,6 +7645,9 @@
                     "emails": {
                       "type": "string"
                     },
+                    "forms": {
+                      "type": "string"
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -7651,6 +7670,7 @@
                     "roles",
                     "tokens",
                     "reviewing",
+                    "forms",
                     "emails",
                     "connect",
                     "activate"
@@ -13901,6 +13921,450 @@
               ],
               "type": "object"
             },
+            "reviewForms": {
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "additionalProperties": false,
+                  "description": "On the form a reviewer fills in.",
+                  "properties": {
+                    "audience": {
+                      "additionalProperties": false,
+                      "description": "Who will read an answer, beside its question.",
+                      "properties": {
+                        "authors": {
+                          "type": "string"
+                        },
+                        "editors": {
+                          "type": "string"
+                        },
+                        "reviewers": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "editors",
+                        "reviewers",
+                        "authors"
+                      ],
+                      "type": "object"
+                    },
+                    "choose": {
+                      "type": "string"
+                    },
+                    "optional": {
+                      "type": "string"
+                    },
+                    "skip": {
+                      "description": "To leave a question unanswered, or take an answer back.",
+                      "type": "string"
+                    },
+                    "tooLong": {
+                      "type": "string"
+                    },
+                    "words": {
+                      "description": "{count} words of at most {limit}.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "audience",
+                    "optional",
+                    "skip",
+                    "choose",
+                    "words",
+                    "tooLong"
+                  ],
+                  "type": "object"
+                },
+                "audience": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "authors": {
+                      "type": "string"
+                    },
+                    "editors": {
+                      "type": "string"
+                    },
+                    "reviewers": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "editors",
+                    "reviewers",
+                    "authors"
+                  ],
+                  "type": "object"
+                },
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "closePreview": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "delete": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "down": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "preview": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "starter": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "up": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "add",
+                    "starter",
+                    "up",
+                    "down",
+                    "delete",
+                    "preview",
+                    "closePreview"
+                  ],
+                  "type": "object"
+                },
+                "count": {
+                  "additionalProperties": false,
+                  "description": "Beside a role's name; {count} is how many questions its form has.",
+                  "properties": {
+                    "many": {
+                      "type": "string"
+                    },
+                    "none": {
+                      "type": "string"
+                    },
+                    "one": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "none",
+                    "one",
+                    "many"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "choices": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "help": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "newPrompt": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "prompt": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "scale": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "wordLimit": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "prompt",
+                    "newPrompt",
+                    "help",
+                    "choices",
+                    "scale",
+                    "wordLimit"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "type": "string"
+                },
+                "kind": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "choice": {
+                      "type": "string"
+                    },
+                    "scale": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "choice",
+                    "scale"
+                  ],
+                  "type": "object"
+                },
+                "noRoles": {
+                  "description": "When no role has reviewers to ask.",
+                  "type": "string"
+                },
+                "none": {
+                  "description": "In place of a form with no questions.",
+                  "type": "string"
+                },
+                "options": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "audience": {
+                      "$ref": "#/definitions/OptionsText"
+                    },
+                    "kind": {
+                      "$ref": "#/definitions/OptionsText"
+                    },
+                    "type": {
+                      "$ref": "#/definitions/OptionsText"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "audience",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                "order": {
+                  "description": "Under a scale's labels, for the admin writing them.",
+                  "type": "string"
+                },
+                "preview": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "header": {
+                      "type": "string"
+                    },
+                    "none": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "note",
+                    "none"
+                  ],
+                  "type": "object"
+                },
+                "required": {
+                  "type": "string"
+                },
+                "starter": {
+                  "additionalProperties": false,
+                  "description": "The form a venue can start from.",
+                  "properties": {
+                    "editors": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "help": {
+                          "type": "string"
+                        },
+                        "prompt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "prompt",
+                        "help"
+                      ],
+                      "type": "object"
+                    },
+                    "improvements": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "help": {
+                          "type": "string"
+                        },
+                        "prompt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "prompt",
+                        "help"
+                      ],
+                      "type": "object"
+                    },
+                    "strengths": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "help": {
+                          "type": "string"
+                        },
+                        "prompt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "prompt",
+                        "help"
+                      ],
+                      "type": "object"
+                    },
+                    "summary": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "help": {
+                          "type": "string"
+                        },
+                        "prompt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "prompt",
+                        "help"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "strengths",
+                    "improvements",
+                    "editors"
+                  ],
+                  "type": "object"
+                },
+                "tip": {
+                  "description": "What a form is, and what changing one does to reviews under way.",
+                  "type": "string"
+                },
+                "types": {
+                  "description": "Before a checkbox for each submission type.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "tip",
+                "noRoles",
+                "count",
+                "none",
+                "required",
+                "kind",
+                "audience",
+                "order",
+                "options",
+                "types",
+                "field",
+                "button",
+                "preview",
+                "starter",
+                "answer"
+              ],
+              "type": "object"
+            },
             "roles": {
               "additionalProperties": false,
               "properties": {
@@ -16909,6 +17373,7 @@
             "invitations",
             "checkItems",
             "venueEmails",
+            "reviewForms",
             "submissionQuestions",
             "expertisePrompts",
             "load",

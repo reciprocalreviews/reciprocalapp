@@ -1,3 +1,4 @@
+import type { NewReviewQuestion } from './reviewForm.js';
 import { parseListed, type Corrections, type DraftFields } from './submissionDraft.js';
 import {
 	isCurrencyHealth,
@@ -60,6 +61,8 @@ import type {
 	VenueEmailTemplateRow,
 	PaperCheck,
 	PaperLetter,
+	ReviewQuestionID,
+	ReviewQuestionRow,
 	SubmissionQuestionID,
 	SubmissionQuestionKind,
 	SubmissionQuestionRow,
@@ -2072,6 +2075,13 @@ export default class SupabaseCRUD extends CRUD {
 		return this.rows(
 			'LoadCheckItems',
 			this.client.from('venue_check_items').select('*').eq('venueid', venue).order('rank')
+		);
+	}
+
+	async getVenueReviewQuestions(venue: VenueID): Promise<ReadResult<ReviewQuestionRow[] | null>> {
+		return this.rows(
+			'LoadReviewQuestion',
+			this.client.from('review_questions').select('*').eq('venueid', venue).order('rank')
 		);
 	}
 
@@ -4408,6 +4418,65 @@ export default class SupabaseCRUD extends CRUD {
 	async deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result> {
 		const { error } = await this.client.from('submission_questions').delete().eq('id', id);
 		return this.errorOrEmpty('DeleteSubmissionQuestion', error);
+	}
+
+	async createReviewQuestions(
+		role: Pick<RoleRow, 'id' | 'venueid'>,
+		questions: NewReviewQuestion[]
+	): Promise<Result> {
+		const { data: existing, error: existingError } = await this.client
+			.from('review_questions')
+			.select('rank')
+			.eq('roleid', role.id)
+			.order('rank', { ascending: false })
+			.limit(1);
+		if (existingError) return this.error('CreateReviewQuestion', existingError);
+		const first = existing.length === 0 ? 0 : existing[0].rank + 1;
+
+		const { error } = await this.client.from('review_questions').insert(
+			questions.map((question, index) => ({
+				...question,
+				venueid: role.venueid,
+				roleid: role.id,
+				rank: first + index
+			}))
+		);
+		return this.errorOrEmpty('CreateReviewQuestion', error);
+	}
+
+	async editReviewQuestion(
+		id: ReviewQuestionID,
+		change: Partial<Omit<ReviewQuestionRow, 'id' | 'venueid' | 'roleid' | 'kind' | 'created_at'>>
+	): Promise<Result> {
+		const { error } = await this.client.from('review_questions').update(change).eq('id', id);
+		return this.errorOrEmpty('EditReviewQuestion', error);
+	}
+
+	async reorderReviewQuestion(
+		question: ReviewQuestionRow,
+		form: ReviewQuestionRow[],
+		direction: -1 | 1
+	): Promise<Result> {
+		const sorted = [...form].sort((a, b) => a.rank - b.rank);
+		const neighbor = sorted[sorted.findIndex(({ id }) => id === question.id) + direction];
+		if (neighbor === undefined) return {};
+
+		// The same sentinel swap as reorderPreferenceLevel, for the same unique constraint.
+		const sentinel = Math.max(...sorted.map((q) => q.rank)) + 1;
+		for (const [id, rank] of [
+			[question.id, sentinel],
+			[neighbor.id, question.rank],
+			[question.id, neighbor.rank]
+		] satisfies [string, number][]) {
+			const { error } = await this.client.from('review_questions').update({ rank }).eq('id', id);
+			if (error) return this.error('EditReviewQuestion', error);
+		}
+		return {};
+	}
+
+	async deleteReviewQuestion(id: ReviewQuestionID): Promise<Result> {
+		const { error } = await this.client.from('review_questions').delete().eq('id', id);
+		return this.errorOrEmpty('DeleteReviewQuestion', error);
 	}
 
 	async saveVenueEmailTemplate(

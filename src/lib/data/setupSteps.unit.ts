@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { hashForStep, SETUP_STEPS, stepForHash } from './setupSteps';
+import { hashForStep, SETUP_STEPS, setupSteps, stepForHash } from './setupSteps';
 
 describe('stepForHash', () => {
 	it('opens each step from its own hash', () => {
@@ -36,6 +36,12 @@ describe('stepForHash', () => {
 		expect(anchors).toContain('invitations');
 		const first = SETUP_STEPS[0].id;
 		expect(anchors.filter((anchor) => stepForHash(`#${anchor}`) === first)).toEqual([]);
+	});
+
+	it('leaves review forms out for a venue that reviews elsewhere', () => {
+		expect(setupSteps(true).map(({ id }) => id)).toContain('forms');
+		expect(setupSteps(false).map(({ id }) => id)).not.toContain('forms');
+		expect(setupSteps(false)).toHaveLength(SETUP_STEPS.length - 1);
 	});
 
 	it('keeps the hash other pages link to for activating a venue', () => {
