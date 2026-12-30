@@ -2353,6 +2353,7 @@
 				"roles": "Roles",
 				"tokens": "Tokens",
 				"reviewing": "Reviewing",
+				"forms": "Review forms",
 				"emails": "Emails",
 				"connect": "Connect",
 				"activate": "Activate"
@@ -4612,6 +4613,138 @@
 			"noneChanged": "This venue hasn't changed any emails.",
 			"paying": "Your wording is sent whether or not the venue pays for reviewing. If that changes, check that this still reads correctly."
 		},
+		"reviewForms": {
+			"header": "Review forms",
+			"tip": "Write what each role is asked when reviewing a paper here. Changing a form doesn't change reviews already started.",
+			"noRoles": "Add a role below your editors' to write a form for it.",
+			"count": {
+				"none": "no form",
+				"one": "{count} question",
+				"many": "{count} questions"
+			},
+			"none": "No form yet. Without one, people in this role don't write a review here.",
+			"required": "required",
+			"kind": {
+				"text": "Written answer",
+				"choice": "Choice",
+				"scale": "Ranked scale"
+			},
+			"audience": {
+				"editors": "Editors only",
+				"reviewers": "Editors and reviewers",
+				"authors": "Editors, reviewers and authors"
+			},
+			"order": "Reviewers see these labels in this order, and no numbers.",
+			"options": {
+				"kind": {
+					"label": "kind"
+				},
+				"audience": {
+					"label": "who sees the answer"
+				},
+				"type": {
+					"label": "submission type"
+				}
+			},
+			"types": "Ask about",
+			"field": {
+				"prompt": {
+					"label": "question",
+					"placeholder": "question",
+					"invalid": "Use 1 to 1,000 characters."
+				},
+				"newPrompt": {
+					"label": "new question",
+					"placeholder": "e.g., Are the methods sound?"
+				},
+				"help": {
+					"label": "guidance",
+					"placeholder": "what a good answer covers (optional)",
+					"invalid": "Use at most 2,000 characters."
+				},
+				"choices": {
+					"label": "choices, one per line",
+					"placeholder": "choices",
+					"invalid": "List 2 to 50 different choices, one per line."
+				},
+				"scale": {
+					"label": "labels, one per line, from lowest to highest",
+					"placeholder": "labels",
+					"invalid": "Give 2 to 10 different labels, one per line."
+				},
+				"wordLimit": {
+					"label": "word limit",
+					"placeholder": "no limit",
+					"invalid": "Use a whole number up to 20,000, or leave it empty."
+				}
+			},
+			"button": {
+				"add": {
+					"label": "Add question",
+					"tip": "Ask this after the last question"
+				},
+				"starter": {
+					"label": "Start with a short form",
+					"tip": "Add four written questions you can change"
+				},
+				"up": {
+					"label": "Up",
+					"tip": "Ask this earlier"
+				},
+				"down": {
+					"label": "Down",
+					"tip": "Ask this later"
+				},
+				"delete": {
+					"label": "Delete",
+					"tip": "Stop asking this",
+					"warn": "Delete this question?"
+				},
+				"preview": {
+					"label": "Preview",
+					"tip": "See this form as a reviewer will"
+				},
+				"closePreview": {
+					"label": "Close preview",
+					"tip": "Hide the preview"
+				}
+			},
+			"preview": {
+				"header": "What reviewers will see",
+				"note": "Try it out. Nothing you enter here is saved.",
+				"none": "Nothing is asked about this type."
+			},
+			"starter": {
+				"summary": {
+					"prompt": "What does this paper contribute?",
+					"help": "Summarize it in your own words, so the authors can see how it was understood."
+				},
+				"strengths": {
+					"prompt": "What are its strengths?",
+					"help": ""
+				},
+				"improvements": {
+					"prompt": "What should the authors improve, and why?",
+					"help": "Say which changes matter most, and be specific enough that the authors can act on them."
+				},
+				"editors": {
+					"prompt": "Is there anything only the editors should know?",
+					"help": ""
+				}
+			},
+			"answer": {
+				"audience": {
+					"editors": "Only the paper's editors will see your answer.",
+					"reviewers": "The paper's editors and other reviewers will see your answer.",
+					"authors": "The authors will see your answer after a decision, along with the editors and other reviewers."
+				},
+				"optional": "(optional)",
+				"skip": "No answer",
+				"choose": "Choose one",
+				"words": "{count} of {limit} words",
+				"tooLong": "This is over the word limit."
+			}
+		},
 		"submissionQuestions": {
 			"header": "Questions for authors",
 			"tip": "Ask authors for anything else you need when they submit, such as whether a study had ethics approval. Changing a question also changes it in drafts under way.",
@@ -5113,6 +5246,10 @@
 		"TooManyUploads": "Too many of your uploads are unfinished. Try again tomorrow.",
 		"FileGone": "This file was replaced or removed. Reload to see the latest.",
 		"FileMismatch": "That file's contents don't match its name, so it wasn't added. Export it again, then upload the new copy.",
+		"CreateReviewQuestion": "Unable to add to the review form",
+		"EditReviewQuestion": "Unable to change the review form",
+		"DeleteReviewQuestion": "Unable to delete the question",
+		"LoadReviewQuestion": "Unable to load the review forms.",
 		"CreateSubmissionQuestion": "Unable to add the question",
 		"EditSubmissionQuestion": "Unable to change the question",
 		"DeleteSubmissionQuestion": "Unable to delete the question",

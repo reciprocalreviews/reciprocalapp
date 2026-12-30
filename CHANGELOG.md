@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.16 - 2026-12-30
+
+### Added
+
+- **Venues that review papers here can write a review form for each role.** Questions can be written answers, choices, or ranked scales whose ranks all have labels, and each can be limited to certain submission types (#296).
+
 ## 0.7.15 - 2026-12-29
 
 ### Changed

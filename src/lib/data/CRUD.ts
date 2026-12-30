@@ -69,6 +69,8 @@ import {
 	type VenueEmailTemplateRow,
 	type PaperCheck,
 	type PaperLetter,
+	type ReviewQuestionID,
+	type ReviewQuestionRow,
 	type SubmissionQuestionID,
 	type SubmissionQuestionKind,
 	type SubmissionQuestionRow,
@@ -90,6 +92,7 @@ import type {
 import type { EmailType, OptionalEmailType, VenueEmailType, Wording } from '../../email/templates';
 import type { EmailMessages, PaperMail } from './paperMail.js';
 import type { ORCIDWorkJournal } from './orcidProfile';
+import type { NewReviewQuestion } from './reviewForm.js';
 import type { Corrections, DraftFields, DraftPerson } from './submissionDraft.js';
 import type SupabaseCRUD from './SupabaseCRUD.svelte';
 import type {
@@ -1036,6 +1039,23 @@ export default abstract class CRUD {
 		direction: -1 | 1
 	): Promise<Result>;
 	abstract deleteSubmissionQuestion(id: SubmissionQuestionID): Promise<Result>;
+	// What it asks its reviewers, with a form for each role (#296).
+	/** Add questions to the end of a role's form, all or none of them. */
+	abstract createReviewQuestions(
+		role: Pick<RoleRow, 'id' | 'venueid'>,
+		questions: NewReviewQuestion[]
+	): Promise<Result>;
+	abstract editReviewQuestion(
+		id: ReviewQuestionID,
+		change: Partial<Omit<ReviewQuestionRow, 'id' | 'venueid' | 'roleid' | 'kind' | 'created_at'>>
+	): Promise<Result>;
+	/** Move a question one place earlier (-1) or later (1) in its form. */
+	abstract reorderReviewQuestion(
+		question: ReviewQuestionRow,
+		form: ReviewQuestionRow[],
+		direction: -1 | 1
+	): Promise<Result>;
+	abstract deleteReviewQuestion(id: ReviewQuestionID): Promise<Result>;
 	// What its editors check before anyone reviews a paper (#295).
 	/** Word one of the venue's emails, for every one sent from now on. */
 	abstract saveVenueEmailTemplate(
@@ -1865,6 +1885,8 @@ export default abstract class CRUD {
 		venue: VenueID
 	): Promise<ReadResult<VenueEmailTemplateRow[] | null>>;
 	abstract getVenueCheckItems(venue: VenueID): Promise<ReadResult<CheckItemRow[] | null>>;
+	/** The questions in every role's form, in order. */
+	abstract getVenueReviewQuestions(venue: VenueID): Promise<ReadResult<ReviewQuestionRow[] | null>>;
 	abstract getVenueSubmissionQuestions(
 		venue: VenueID
 	): Promise<ReadResult<SubmissionQuestionRow[] | null>>;

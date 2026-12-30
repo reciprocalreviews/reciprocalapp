@@ -124,7 +124,7 @@ declare
 	_t text;
 	_audited text[] := array[
 		'assignments', 'compensation', 'conflicts', 'currencies', 'decline_reasons', 'exchanges',
-		'preference_levels', 'proposals', 'roles', 'scholars', 'submission_questions',
+		'preference_levels', 'proposals', 'review_questions', 'roles', 'scholars', 'submission_questions',
 		'submission_types', 'submissions', 'supporters', 'thanks', 'transactions', 'unmatched_assignments',
 		'venue_check_items', 'venue_email_templates', 'venue_file_kinds', 'venues',
 		'volunteers'

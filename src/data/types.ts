@@ -64,6 +64,11 @@ export type DeclineReasonRow = Tables['decline_reasons']['Row'];
 export type DeclineReasonID = DeclineReasonRow['id'];
 export type SubmissionQuestionRow = Tables['submission_questions']['Row'];
 export type SubmissionQuestionID = SubmissionQuestionRow['id'];
+/** Something a venue asks the reviewers in one of its roles. */
+export type ReviewQuestionRow = Tables['review_questions']['Row'];
+export type ReviewQuestionID = ReviewQuestionRow['id'];
+export type ReviewQuestionKind = Database['public']['Enums']['review_question_kind'];
+export type ReviewAudience = Database['public']['Enums']['review_audience'];
 /** Something a venue's editors check in a paper before anyone reviews it. */
 export type VenueEmailTemplateRow = Tables['venue_email_templates']['Row'];
 export type CheckItemRow = Tables['venue_check_items']['Row'];

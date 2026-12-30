@@ -57,6 +57,10 @@ create table if not exists public.roles (
 alter table only public.roles
 add constraint "roles_pkey" primary key (id);
 
+-- For a reference that a role be the same venue's (review_questions.sql).
+alter table only public.roles
+add constraint "roles_id_venueid_unique" unique (id, venueid);
+
 alter table only public.roles
 add constraint "roles_max_offers_check" check (
 	max_offers is null

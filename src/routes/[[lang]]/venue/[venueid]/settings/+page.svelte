@@ -30,7 +30,13 @@
 	import Tip from '#lib/components/Tip.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
 	import { PLATFORMS } from '#lib/data/reviewingPlatforms.js';
-	import { hashForStep, SETUP_STEPS, stepForHash, type SetupStep } from '#lib/data/setupSteps.js';
+	import {
+		hashForStep,
+		SETUP_STEPS,
+		setupSteps,
+		stepForHash,
+		type SetupStep
+	} from '#lib/data/setupSteps.js';
 	import { parseRelevantVenues, previewRelevantVenues } from '#lib/data/trackRecord.js';
 	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
@@ -55,6 +61,7 @@
 	import CheckItems from './CheckItems.svelte';
 	import VenueEmails from './VenueEmails.svelte';
 	import FileKinds from './FileKinds.svelte';
+	import ReviewForms from './ReviewForms.svelte';
 	import SubmissionQuestions from './SubmissionQuestions.svelte';
 	import Roles from '../Roles.svelte';
 	import VenueSend from '#lib/components/VenueSend.svelte';
@@ -69,6 +76,7 @@
 		editors,
 		cover,
 		questions,
+		reviewQuestions,
 		checkItems,
 		emailTemplates,
 		replyTo,
@@ -110,13 +118,15 @@
 			.replaceAll('{manuscriptVar}', selectedPlatform.submissionVar);
 	}
 
-	const steps = SETUP_STEPS.map(({ id }) => ({
-		id,
-		href: hashForStep(id),
-		label: (l: LocaleText) => l.page.settings.step[id]
-	}));
+	const steps = $derived(
+		setupSteps(venue?.hosting_enabled ?? false).map(({ id }) => ({
+			id,
+			href: hashForStep(id),
+			label: (l: LocaleText) => l.page.settings.step[id]
+		}))
+	);
 	const anchorFor = (id: SetupStep) => hashForStep(id).slice(1);
-	const numberOf = (id: SetupStep) => SETUP_STEPS.findIndex((s) => s.id === id) + 1;
+	const numberOf = (id: SetupStep) => steps.findIndex((s) => s.id === id) + 1;
 
 	/** The step being shown. Starts at the first and follows the hash once mounted: the server
 	 * never sees a hash, so reading it any sooner would hydrate a different page than was sent. */
@@ -126,7 +136,9 @@
 	/** Show the step the hash asks for. Focus moves to its heading, since the link that was
 	 * clicked may have just been hidden with the step it ended. */
 	async function followHash(moveFocus: boolean) {
-		const next = stepForHash(location.hash);
+		const asked = stepForHash(location.hash);
+		// A link to a step this venue doesn't have, from when it could review papers here.
+		const next = steps.some(({ id }) => id === asked) ? asked : 'reviewing';
 		if (next === step) return;
 		step = next;
 		await tick();
@@ -652,6 +664,19 @@
 				<Paragraph text={(l) => l.page.settings.paragraph.relevantVenuesDetails} />
 			</Card>
 		</section>
+
+		{#if venue.hosting_enabled}
+			<section class="step" hidden={step !== 'forms'} data-testid="setup-forms">
+				<Subheader
+					id={anchorFor('forms')}
+					icon={VenueLabel}
+					number={numberOf('forms')}
+					text={(l) => l.view.reviewForms.header}
+				/>
+				<Paragraph text={(l) => l.view.reviewForms.tip} />
+				<ReviewForms roles={roles ?? []} questions={reviewQuestions} types={types ?? []} />
+			</section>
+		{/if}
 
 		<section class="step" hidden={step !== 'emails'} data-testid="setup-emails">
 			<Subheader
