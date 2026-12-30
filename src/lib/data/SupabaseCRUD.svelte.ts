@@ -101,11 +101,13 @@ import {
 	type EmailType,
 	type OptionalEmailType,
 	type VenueEmailType,
-	type Wording
+	type Wording,
+	isVenueEmail
 } from '../../email/templates';
 import { messageFor, only, type EmailMessages, type PaperMail } from './paperMail.js';
 import type Locale from '../locales/Locale';
 import CRUD, {
+	type BulkEmail,
 	type BulkImportResult,
 	type FileKindChange,
 	type AssignmentLoad,
@@ -251,6 +253,8 @@ type CloseSubmissionsResult =
 			rows: (BulkSubmissionRow & {
 				payouts?: MarkSubmissionDonePayout[];
 				removed?: { scholar_id: ScholarID; role_name: string }[];
+				/** Each email this sent, and who got it */
+				emailed?: { event: string; args: string[]; recipients: Recipient[] }[];
 			})[];
 	  }
 	| {
@@ -1437,40 +1441,22 @@ export default class SupabaseCRUD extends CRUD {
 		);
 	}
 
-	async editVenueAdmins(id: VenueID, admins: string[]) {
-		// Read the list being replaced, so the difference can be told to the people it is
-		// about. addVenueAdmin delegates here, so both ends are covered in one place.
-		const { data: before } = await this.client
-			.from('venues')
-			.select('id, title, slug, admins')
-			.eq('id', id)
-			.single();
-
-		const result = await this.updateVenue(
-			id,
-			{ admins: Array.from(new Set(admins)) },
-			'EditVenueAdmins'
-		);
-		if (result.error) return result;
-
-		// Consequential: administering a venue is authority over its roles, its submissions
-		// and its money, and acquiring or losing it used to happen without a word.
-		if (before !== null) {
-			const was = new Set(before.admins ?? []);
-			const now = new Set(admins);
-			const added = [...now].filter((scholar) => !was.has(scholar));
-			const removed = [...was].filter((scholar) => !now.has(scholar));
-			const path = venuePath(before);
-			if (added.length > 0)
-				await this.emailScholars(added, 'VenueAdminAdded', [before.title, path], id);
-			if (removed.length > 0)
-				await this.emailScholars(removed, 'VenueAdminRemoved', [before.title], id);
-		}
-
-		return result;
+	async editVenueAdmins(id: VenueID, admins: string[], messages: EmailMessages = {}) {
+		// The database makes the change and tells whoever it adds or removes, together: someone
+		// who removes themselves could no longer send the email afterward.
+		const { error } = await this.client.rpc('set_venue_admins', {
+			_venue: id,
+			_admins: admins,
+			_messages: messages
+		});
+		return this.errorOrEmpty('EditVenueAdmins', error);
 	}
 
-	async addVenueAdmin(id: VenueID, emailOrORCID: string): Promise<Result> {
+	async addVenueAdmin(
+		id: VenueID,
+		emailOrORCID: string,
+		messages: EmailMessages = {}
+	): Promise<Result> {
 		const { data: venue, error: venueError } = await this.client
 			.from('venues')
 			.select()
@@ -1485,7 +1471,7 @@ export default class SupabaseCRUD extends CRUD {
 		if (venue.admins.includes(scholarID))
 			return { error: { message: this.locale.error.EditVenueAddEditorAlreadyEditor } };
 
-		return this.editVenueAdmins(id, Array.from(new Set([...venue.admins, scholarID])));
+		return this.editVenueAdmins(id, [...venue.admins, scholarID], messages);
 	}
 
 	async editVenueTitle(id: VenueID, title: string) {
@@ -1526,7 +1512,7 @@ export default class SupabaseCRUD extends CRUD {
 	 * shown a generic failure. `23514` is the format constraint, which the field's own
 	 * validation should have caught — it means something reached here unvalidated.
 	 */
-	async editVenueSlug(id: VenueID, slug: string) {
+	async editVenueSlug(id: VenueID, slug: string, messages: EmailMessages = {}) {
 		const { data: before } = await this.client
 			.from('venues')
 			.select('id, title, slug')
@@ -1549,16 +1535,20 @@ export default class SupabaseCRUD extends CRUD {
 		// resolving the moment this changes. The people who pasted them are exactly the
 		// venue's editors and admins.
 		if (before !== null && venuePath(before) !== next)
-			await this.emailVenueEditors(id, 'VenueAddressChanged', () => [
-				before.title,
-				next,
-				venuePath(before)
-			]);
+			return this.told(
+				await this.emailVenueEditors(
+					id,
+					'VenueAddressChanged',
+					() => [before.title, next, venuePath(before)],
+					null,
+					messages
+				)
+			);
 
 		return {};
 	}
 
-	async editVenueInactive(id: VenueID, inactive: string | null) {
+	async editVenueInactive(id: VenueID, inactive: string | null, messages: EmailMessages = {}) {
 		const { data: before } = await this.client
 			.from('venues')
 			.select('inactive')
@@ -1572,10 +1562,14 @@ export default class SupabaseCRUD extends CRUD {
 		// explicit is NOT the moment a venue launches — this is that moment.
 		const wasInactive = (before?.inactive ?? null) !== null;
 		if (wasInactive !== (inactive !== null))
-			await this.emailVenueEditors(
-				id,
-				inactive !== null ? 'VenueDeactivated' : 'VenueReactivated',
-				(path, title) => [title, path, inactive ?? '']
+			return this.told(
+				await this.emailVenueEditors(
+					id,
+					inactive !== null ? 'VenueDeactivated' : 'VenueReactivated',
+					(path, title) => [title, path, inactive ?? ''],
+					null,
+					messages
+				)
 			);
 
 		return result;
@@ -2894,7 +2888,12 @@ export default class SupabaseCRUD extends CRUD {
 		return this.updateRole(id, { approver }, 'EditRoleApprover');
 	}
 
-	async reorderRole(role: RoleRow, roles: RoleRow[], direction: -1 | 1) {
+	async reorderRole(
+		role: RoleRow,
+		roles: RoleRow[],
+		direction: -1 | 1,
+		messages: EmailMessages = {}
+	): Promise<Result> {
 		const sorted = roles.toSorted((a, b) => a.priority - b.priority);
 		const index = sorted.findIndex((r) => r.id === role.id);
 
@@ -2923,46 +2922,26 @@ export default class SupabaseCRUD extends CRUD {
 				.eq('id', isTop.venueid)
 				.single();
 			if (venue !== null)
-				await this.emailVolunteersOf(isTop.venueid, isTop.id, 'RolePriorityChanged', [
-					isTop.name,
-					venue.title,
-					venuePath(venue)
-				]);
+				return this.told(
+					await this.emailVolunteersOf(
+						isTop.venueid,
+						isTop.id,
+						'RolePriorityChanged',
+						[isTop.name, venue.title, venuePath(venue)],
+						null,
+						messages
+					)
+				);
 		}
 
 		return {};
 	}
 
-	async deleteRole(id: RoleID) {
-		// Read the role and who is in it BEFORE the delete: volunteers cascade with it
-		// (volunteers_roleid_fkey is ON DELETE CASCADE), so afterwards there is no record of
-		// who was affected.
-		const { data: role } = await this.client
-			.from('roles')
-			.select('name, venueid, venues!venueid(id, title, slug)')
-			.eq('id', id)
-			.single();
-		const { data: volunteers } = await this.client
-			.from('volunteers')
-			.select('scholarid')
-			.eq('roleid', id)
-			.eq('accepted', 'accepted');
-
-		const { error } = await this.client.from('roles').delete().eq('id', id);
-		if (error) return this.error('DeleteRole', error);
-
-		// Consequential: a commitment they had was removed, and nothing on their profile
-		// afterwards would explain where it went.
-		const recipients = [...new Set((volunteers ?? []).map((v) => v.scholarid))];
-		if (role?.venues && recipients.length > 0)
-			await this.emailScholars(
-				recipients,
-				'RoleDeleted',
-				[role.name, role.venues.title, venuePath(role.venues)],
-				role.venueid
-			);
-
-		return { data: undefined };
+	async deleteRole(id: RoleID, messages: EmailMessages = {}) {
+		// The database deletes it and tells whoever held it, together: their volunteer records
+		// go with the role, so afterward nothing says who they were.
+		const { error } = await this.client.rpc('delete_role', { _role: id, _messages: messages });
+		return this.errorOrEmpty('DeleteRole', error);
 	}
 
 	/** The roles auth.uid() approves on. Deliberately NOT derived from getScholarTasks:
@@ -3204,7 +3183,8 @@ export default class SupabaseCRUD extends CRUD {
 		venue: VenueID,
 		template: EmailType,
 		args: (path: string, title: string) => string[],
-		except: ScholarID | null = null
+		except: ScholarID | null = null,
+		messages: EmailMessages = {}
 	): Promise<Result> {
 		const { data } = await this.client
 			.from('venues')
@@ -3217,7 +3197,9 @@ export default class SupabaseCRUD extends CRUD {
 			data.admins ?? [],
 			template,
 			args(venuePath(data), data.title),
-			except
+			except,
+			null,
+			messages
 		);
 	}
 
@@ -3228,7 +3210,8 @@ export default class SupabaseCRUD extends CRUD {
 		role: RoleID,
 		template: EmailType,
 		args: string[],
-		except: ScholarID | null = null
+		except: ScholarID | null = null,
+		messages: EmailMessages = {}
 	): Promise<Result> {
 		const { data: volunteers } = await this.client
 			.from('volunteers')
@@ -3240,7 +3223,7 @@ export default class SupabaseCRUD extends CRUD {
 			(scholar) => scholar !== except
 		);
 		if (recipients.length === 0) return {};
-		return this.emailScholars(recipients, template, args, venue);
+		return this.emailAs('notice', role, recipients, template, args, venue, messages);
 	}
 
 	private async emailEditorsOf(
@@ -3252,7 +3235,9 @@ export default class SupabaseCRUD extends CRUD {
 		/** The submission the notice is about, when it is about one. Anyone recused on it --
 		 * an author, or someone with a declared conflict -- is then left out by the database,
 		 * so an editor is never told about the handling of their own submission. */
-		about: SubmissionID | null = null
+		about: SubmissionID | null = null,
+		/** For a notice about the venue rather than a submission */
+		messages: EmailMessages = {}
 	): Promise<Result> {
 		const { data: roles } = await this.client
 			.from('roles')
@@ -3273,6 +3258,8 @@ export default class SupabaseCRUD extends CRUD {
 			...new Set([...(volunteers ?? []).map((v) => v.scholarid), ...admins])
 		].filter((scholar) => scholar !== except);
 		if (recipients.length === 0) return {};
+		if (messageFor(messages, template) !== undefined)
+			return this.emailAs('notice', venue, recipients, template, args, venue, messages);
 		return this.queueEmail(template, args, { scholars: recipients, venue, submission: about });
 	}
 
@@ -3280,7 +3267,8 @@ export default class SupabaseCRUD extends CRUD {
 		venue: VenueID,
 		submissions: ImportedSubmission[],
 		importNote: string | null,
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages: EmailMessages = {}
 	): Promise<Result<BulkImportResult>> {
 		const payload = submissions.map((s) => ({
 			title: s.title,
@@ -3334,11 +3322,14 @@ export default class SupabaseCRUD extends CRUD {
 			if (venueRow !== null) {
 				const who = await this.assignerArgs(assigner);
 				for (const [scholar, count] of Object.entries(seatedBy)) {
-					const seatedResult = await this.emailScholars(
+					const seatedResult = await this.emailAs(
+						'notice',
+						venue,
 						[scholar],
 						'SubmissionsAssignedEditor',
 						[count.toString(), venueRow.title, venuePath(venueRow), ...who],
-						venue
+						venue,
+						messages
 					);
 					if (seatedResult.notified) notifications.push(...seatedResult.notified);
 				}
@@ -3351,7 +3342,10 @@ export default class SupabaseCRUD extends CRUD {
 						venue,
 						venueRow.admins,
 						'SubmissionsNeedEditors',
-						[unseated.toString(), venueRow.title, venuePath(venueRow)]
+						[unseated.toString(), venueRow.title, venuePath(venueRow)],
+						null,
+						null,
+						messages
 					);
 					if (waitingResult.notified) notifications.push(...waitingResult.notified);
 				}
@@ -3534,8 +3528,6 @@ export default class SupabaseCRUD extends CRUD {
 						venueTitle: submission.venues?.title ?? ''
 					},
 			data.payouts,
-			[],
-			null,
 			messages
 		);
 
@@ -3591,8 +3583,6 @@ export default class SupabaseCRUD extends CRUD {
 		submissionID: SubmissionID,
 		submission: { title: string; authors: ScholarID[]; venueTitle: string } | null,
 		payouts: { scholar_id: ScholarID; role_name: string; amount: number }[],
-		removed: { scholar_id: ScholarID; role_name: string }[],
-		closer: ScholarID | null,
 		messages: EmailMessages = {}
 	): Promise<Notification[]> {
 		const notifications: Notification[] = [];
@@ -3611,30 +3601,6 @@ export default class SupabaseCRUD extends CRUD {
 				messages
 			);
 			if (result.notified) notifications.push(...result.notified);
-		}
-
-		// Anyone removed as not done. Consequential: it ends their chance of being paid for
-		// the work, and the closer's word is the only record of it, so they can answer it. The
-		// closer is not told about their own seat.
-		const told = removed.filter((seat) => seat.scholar_id !== closer);
-		if (closer !== null && told.length > 0) {
-			const who = await this.getScholar(closer);
-			for (const seat of told) {
-				const result = await this.emailScholars(
-					[seat.scholar_id],
-					'AssignmentClosedUnpaid',
-					[
-						who?.getName() ?? '',
-						who?.getEmail() ?? '',
-						seat.role_name,
-						submission?.title ?? '',
-						submission?.venueTitle ?? '',
-						donePath
-					],
-					venue
-				);
-				if (result.notified) notifications.push(...result.notified);
-			}
 		}
 
 		// And the authors, the one party never otherwise told: each reviewer heard as their
@@ -3658,22 +3624,16 @@ export default class SupabaseCRUD extends CRUD {
 		venue: VenueID,
 		submissions: SubmissionID[],
 		payEditors: boolean,
-		closer: ScholarID
+		messages: EmailMessages = {}
 	): Promise<Result<CloseSubmissionsOutcome>> {
-		// Read the titles and authors before the RPC, so the notices can name each paper.
-		// The authors come through withAuthors (#254), as in finishSubmission.
-		const { data: read } = await this.client
-			.from('submissions')
-			.select('id, title, venues!venue(title)')
-			.in('id', submissions);
-		const details = read === null ? null : (await this.withAuthors(read)).data;
-
 		const { data, error } = await this.client.rpc('close_submissions', {
 			_venue: venue,
 			_submissions: submissions,
 			_pay_editors: payEditors,
 			_payment_purpose_template: this.locale.view.transactions.purposeTemplate.compensation,
-			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mintBatch
+			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mintBatch,
+			// Given even when empty: the database then emails everyone concerned itself.
+			_messages: messages
 		});
 		if (error) return this.error('CloseSubmissions', error);
 		const rows = parseBulkRows(data);
@@ -3697,29 +3657,14 @@ export default class SupabaseCRUD extends CRUD {
 			};
 		}
 
-		const notifications: Notification[] = [];
 		const payouts = data.rows.flatMap((row) => row.payouts ?? []);
 		const removed = data.rows.reduce((sum, row) => sum + (row.removed ?? []).length, 0);
-		for (const row of data.rows) {
-			if (row.verdict !== 'closed') continue;
-			const detail = details?.find((d) => d.id === row.submission) ?? null;
-			notifications.push(
-				...(await this.notifyFinished(
-					venue,
-					row.submission,
-					detail === null
-						? null
-						: {
-								title: detail.title,
-								authors: detail.authors,
-								venueTitle: detail.venues?.title ?? ''
-							},
-					row.payouts ?? [],
-					row.removed ?? [],
-					closer
-				))
-			);
-		}
+		const notifications: Notification[] = [];
+		for (const { event, args, recipients } of data.rows.flatMap((row) => row.emailed ?? []))
+			if (isVenueEmail(event))
+				notifications.push(
+					...(await this.emailed(event, args, recipients, messageFor(messages, event)))
+				);
 		return {
 			data: {
 				status: 'completed',
@@ -4149,10 +4094,13 @@ export default class SupabaseCRUD extends CRUD {
 		return result;
 	}
 
-	async removeVolunteer(id: VolunteerID): Promise<Result> {
+	async removeVolunteer(id: VolunteerID, messages: EmailMessages = {}): Promise<Result> {
 		// Authorization, the deactivation and the volunteer's own notice all happen in the
 		// remove_volunteer RPC; the UPDATE policy admits only the volunteer themselves.
-		const { error } = await this.client.rpc('remove_volunteer', { _volunteer_id: id });
+		const { error } = await this.client.rpc('remove_volunteer', {
+			_volunteer_id: id,
+			_messages: messages
+		});
 		if (error) return this.error('RemoveVolunteer', error);
 		// The same capacity news as a pause, whoever made it happen.
 		await this.emailVolunteerAvailability(id, false);
@@ -4196,7 +4144,8 @@ export default class SupabaseCRUD extends CRUD {
 		inviter: ScholarID,
 		role: RoleRow,
 		venue: VenueRow,
-		scholars: ScholarID[]
+		scholars: ScholarID[],
+		messages: EmailMessages = {}
 	): Promise<Result<string[]>> {
 		// One invitation per scholar. The form stages each person once, so this guards the
 		// interface rather than the UI — but create_volunteer refuses a second row for a
@@ -4224,11 +4173,14 @@ export default class SupabaseCRUD extends CRUD {
 			if (error) return { error };
 			if (data) {
 				ids.push(data);
-				const inviteResult = await this.emailScholars(
+				const inviteResult = await this.emailAs(
+					'notice',
+					role.id,
 					[invitee],
 					'RoleInvite',
 					[role.name, venuePath(venue), venue.title, invitee],
-					venue.id
+					venue.id,
+					messages
 				);
 				if (inviteResult.notified) notified.push(...inviteResult.notified);
 			}
@@ -4236,7 +4188,11 @@ export default class SupabaseCRUD extends CRUD {
 		return { data: ids, notified };
 	}
 
-	async addToRole(role: RoleRow, scholars: ScholarID[]): Promise<Result<string[]>> {
+	async addToRole(
+		role: RoleRow,
+		scholars: ScholarID[],
+		messages: EmailMessages = {}
+	): Promise<Result<string[]>> {
 		// The same guards as inviteToRole: a name twice would fail the batch halfway, and an
 		// empty batch would report people added when nobody was.
 		const members = [...new Set(scholars)];
@@ -4248,7 +4204,8 @@ export default class SupabaseCRUD extends CRUD {
 		// gets any first-role welcome grant in the database, so nothing is sent from here.
 		const { data, error } = await this.client.rpc('add_to_role', {
 			_role: role.id,
-			_scholars: members
+			_scholars: members,
+			_messages: messages
 		});
 		if (error)
 			return rpcError(this, error, 'AddToRole', {
@@ -5262,7 +5219,8 @@ export default class SupabaseCRUD extends CRUD {
 		name: string,
 		role: RoleID,
 		scholar: ScholarID,
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages: EmailMessages = {}
 	): Promise<Result<MatchAssignmentsResult>> {
 		const { data, error } = await this.client.rpc('match_assignments', {
 			_venue: venue,
@@ -5274,7 +5232,7 @@ export default class SupabaseCRUD extends CRUD {
 			return rpcError(this, error, 'MatchAssignments', {
 				RR019: 'MatchAssignmentsNotVolunteer'
 			});
-		return this.reportMatched(venue, scholar, data, assigner);
+		return this.reportMatched(venue, scholar, data, assigner, messages);
 	}
 
 	async assignFromList(
@@ -5282,7 +5240,8 @@ export default class SupabaseCRUD extends CRUD {
 		role: RoleID,
 		rows: ListAssignment[],
 		dryRun: boolean,
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages: EmailMessages = {}
 	): Promise<Result<AssignFromListResult>> {
 		const { data, error } = await this.client.rpc('assign_submissions', {
 			_venue: venue,
@@ -5307,11 +5266,14 @@ export default class SupabaseCRUD extends CRUD {
 		const notifications: Notification[] = [];
 		const who = await this.assignerArgs(assigner);
 		for (const [scholar, count] of Object.entries(result.seatedBy)) {
-			const { notified } = await this.emailScholars(
+			const { notified } = await this.emailAs(
+				'notice',
+				venue,
 				[scholar],
 				'SubmissionsAssigned',
 				[count.toString(), venueRow.title, venuePath(venueRow), ...who],
-				venue
+				venue,
+				messages
 			);
 			if (notified) notifications.push(...notified);
 		}
@@ -5350,19 +5312,21 @@ export default class SupabaseCRUD extends CRUD {
 		name: string,
 		role: RoleID,
 		scholar: ScholarID,
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages: EmailMessages = {}
 	): Promise<Result<MatchAssignmentsResult>> {
 		const { data, error } = await this.client.rpc('add_to_role_and_match', {
 			_venue: venue,
 			_name: name,
 			_role: role,
-			_scholar: scholar
+			_scholar: scholar,
+			_messages: only(messages, 'RoleEnrolled')
 		});
 		if (error)
 			return rpcError(this, error, 'MatchAssignments', {
 				RR027: 'AddToRoleDeclined'
 			});
-		return this.reportMatched(venue, scholar, data, assigner);
+		return this.reportMatched(venue, scholar, data, assigner, messages);
 	}
 
 	/** What match_assignments returned, and the digest to the scholar it assigned. */
@@ -5370,7 +5334,8 @@ export default class SupabaseCRUD extends CRUD {
 		venue: VenueID,
 		scholar: ScholarID,
 		data: unknown,
-		assigner: ScholarID | null
+		assigner: ScholarID | null,
+		messages: EmailMessages
 	): Promise<Result<MatchAssignmentsResult>> {
 		const matched = stringArrayField(data, 'matched');
 		const skipped = numberField(data, 'skipped');
@@ -5386,11 +5351,14 @@ export default class SupabaseCRUD extends CRUD {
 			.eq('id', venue)
 			.single();
 		if (venueRow === null) return { data: { matched, skipped } };
-		const { notified } = await this.emailScholars(
+		const { notified } = await this.emailAs(
+			'notice',
+			venue,
 			[scholar],
 			'SubmissionsAssignedEditor',
 			[matched.length.toString(), venueRow.title, venuePath(venueRow), ...who],
-			venue
+			venue,
+			messages
 		);
 		return { data: { matched, skipped }, notified };
 	}
@@ -5526,7 +5494,7 @@ export default class SupabaseCRUD extends CRUD {
 		return { data: { transaction: transactionID, tokens: tokenIDs } };
 	}
 
-	async approveTransaction(approver: ScholarID, id: TransactionID) {
+	async approveTransaction(approver: ScholarID, id: TransactionID, messages: EmailMessages = {}) {
 		// Read the transaction before approving, for the same reason declineTransaction does:
 		// the notice names the purpose, amount and currency, and reading them first keeps the
 		// email body describing the thing that was actually decided.
@@ -5577,7 +5545,9 @@ export default class SupabaseCRUD extends CRUD {
 				venueID && venueRow.data !== null
 					? `${origin}/venue/${venuePath(venueRow.data)}/transactions`
 					: `${origin}/scholar/${transaction.creator}/transactions`;
-			await this.emailScholars(
+			await this.emailAs(
+				'notice',
+				id,
 				[transaction.creator],
 				'TransactionApproved',
 				[
@@ -5588,7 +5558,8 @@ export default class SupabaseCRUD extends CRUD {
 					approverRow.data?.email ?? '',
 					link
 				],
-				venueID
+				venueID,
+				messages
 			);
 		}
 
@@ -5598,7 +5569,8 @@ export default class SupabaseCRUD extends CRUD {
 	async declineTransaction(
 		decliner: ScholarID,
 		id: TransactionID,
-		reason: string
+		reason: string,
+		messages: EmailMessages = {}
 	): Promise<Result> {
 		// Read the transaction first so we know the proposer, original purpose,
 		// venue and currency before we update.
@@ -5679,11 +5651,14 @@ export default class SupabaseCRUD extends CRUD {
 				]
 			: [transaction.purpose, amount, currencyName, declinerName, declinerEmail, reason, link];
 
-		await this.emailScholars(
+		await this.emailAs(
+			'notice',
+			id,
 			[transaction.creator],
 			venueID ? 'TransactionDeclinedVenue' : 'TransactionDeclined',
 			args,
-			venueID
+			venueID,
+			messages
 		);
 
 		return { error: undefined, data: undefined };
@@ -6020,12 +5995,32 @@ export default class SupabaseCRUD extends CRUD {
 
 	async getVenueMail(venue: VenueID): Promise<ReadResult<PaperMail | null>> {
 		const [wordings, replyTo] = await Promise.all([
-			this.getVenueEmailTemplates(venue),
+			this.client.rpc('venue_email_wording', { _venue: venue }),
 			this.client.rpc('venue_reply_to', { _venue: venue })
 		]);
-		if (wordings.data === null) return { data: null, error: wordings.error };
+		if (wordings.error) return { data: null, ...this.error('LoadEmailTemplates', wordings.error) };
 		return {
 			data: { wordings: wordings.data, replyTo: replyTo.data?.split(', ') ?? [] }
+		};
+	}
+
+	async getBulkEmails(
+		venue: VenueID,
+		submissions: SubmissionID[],
+		action: 'closePayEditors' | 'closePayNobody' | 'refund'
+	): Promise<ReadResult<BulkEmail[] | null>> {
+		const { data, error } = await this.client.rpc('bulk_emails', {
+			_venue: venue,
+			_submissions: submissions,
+			_action: action
+		});
+		if (error) return { data: null, ...this.error('LoadEmailTemplates', error) };
+		return {
+			data: data.flatMap(({ event, count, args }) =>
+				isVenueEmail(event) && Array.isArray(args)
+					? [{ event, count, args: args.map((arg) => String(arg ?? '')) }]
+					: []
+			)
 		};
 	}
 
@@ -6189,14 +6184,7 @@ export default class SupabaseCRUD extends CRUD {
 			if (data.status === 'completed')
 				return {
 					data: { tokens, unpaid: false },
-					notified: await this.notifyFinished(
-						data.venue_id,
-						data.submission_id,
-						null,
-						data.payouts,
-						[],
-						null
-					)
+					notified: await this.notifyFinished(data.venue_id, data.submission_id, null, data.payouts)
 				};
 		}
 		return { data: { tokens, unpaid: true } };
@@ -6475,7 +6463,7 @@ export default class SupabaseCRUD extends CRUD {
 
 	/** Email people about their part in a submission: in the words written for this once, if
 	 * there are any, and otherwise as the venue does. */
-	private async emailAbout(
+	private emailAbout(
 		submission: SubmissionID,
 		scholars: ScholarID[],
 		template: EmailType,
@@ -6483,17 +6471,43 @@ export default class SupabaseCRUD extends CRUD {
 		venue: VenueID,
 		messages: EmailMessages
 	): Promise<Result> {
+		return this.emailAs('paper', submission, scholars, template, args, venue, messages);
+	}
+
+	/** The same, about a submission or, as a `notice`, about a role, a transaction or the venue
+	 * itself. The database checks a changed message against whichever it is. */
+	private async emailAs(
+		kind: 'paper' | 'notice',
+		about: string,
+		scholars: ScholarID[],
+		template: EmailType,
+		args: string[],
+		venue: VenueID | null,
+		messages: EmailMessages
+	): Promise<Result> {
 		const message = messageFor(messages, template);
 		if (message === undefined) return this.emailScholars(scholars, template, args, venue);
-		const { data, error } = await this.client.rpc('send_venue_email', {
+		const email = {
 			_event: template,
 			_args: args,
 			_scholars: scholars,
-			_submission: submission,
 			_messages: only(messages, template)
-		});
-		if (error) return this.error('EmailScholar', error);
+		};
+		const { data, error } =
+			kind === 'paper'
+				? await this.client.rpc('send_venue_email', { ...email, _submission: about })
+				: await this.client.rpc('send_venue_notice', { ...email, _about: about });
+		if (error) {
+			// What the email is about already happened, so say that it wasn't sent rather than fail.
+			const { error: problem } = this.error('EmailScholar', error);
+			return { data: undefined, notified: [{ message: problem?.message ?? '' }] };
+		}
 		return { data: undefined, notified: await this.emailed(template, args, data, message) };
+	}
+
+	/** A change that was made, with who was told. That an email failed doesn't undo it. */
+	private told({ notified }: Result): Result {
+		return { data: undefined, notified };
 	}
 
 	/** What to say about each email just queued, from the recipients the database returns. */
@@ -6543,10 +6557,15 @@ export default class SupabaseCRUD extends CRUD {
 	 * anyone unverified, silenced, paused, or the sender themselves is skipped. Reporting
 	 * the role's count instead would have the banner claim more than was sent.
 	 */
-	async callForVolunteers(role: RoleID, note: string): Promise<Result> {
+	async callForVolunteers(
+		role: RoleID,
+		note: string,
+		messages: EmailMessages = {}
+	): Promise<Result> {
 		const { data, error } = await this.client.rpc('queue_call_for_volunteers', {
 			_role: role,
-			_note: note
+			_note: note,
+			_messages: messages
 		});
 		if (error)
 			// The one failure a person can fix themselves, so it gets its own message rather
@@ -6557,30 +6576,17 @@ export default class SupabaseCRUD extends CRUD {
 				error
 			);
 
-		// Rendered locally only to label the notifications; this copy is never delivered. The
-		// subject's only argument is the venue's title, which the RPC returns for exactly this.
-		const result = (data ?? {}) as {
-			recipients?: { name?: string; email: string }[];
-			venue?: string;
-		};
-		const { subject } = renderEmail('CallForVolunteers', [result.venue ?? '']);
-		const recipients = result.recipients ?? [];
-		const notificationTemplate = this.locale.notification.emailed;
-		const manyTemplate = this.locale.notification.emailedMany;
+		// Only the subject is rendered here, to label the notifications. Its details come back from
+		// the database for exactly this.
+		const result = (data ?? {}) as { recipients?: unknown; venue?: string };
 		return {
 			data: undefined,
-			notified: recipients.map((recipient) => ({
-				message: notificationTemplate
-					.replace('{recipient}', recipient.name?.trim() ? recipient.name : recipient.email)
-					.replace('{subject}', subject),
-				// The batch this whole mechanism exists for: a role that takes offers routinely holds more
-				// volunteers than Resend will take on a single send, and every one of them was
-				// getting a banner of their own.
-				group: 'CallForVolunteers',
-				collapsed: manyTemplate
-					.replace('{recipient}', recipient.name?.trim() ? recipient.name : recipient.email)
-					.replace('{subject}', subject)
-			}))
+			notified: await this.emailed(
+				'CallForVolunteers',
+				[result.venue ?? '', '', '', '', '', ''],
+				result.recipients,
+				messageFor(messages, 'CallForVolunteers')
+			)
 		};
 	}
 

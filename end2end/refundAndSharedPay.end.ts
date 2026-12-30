@@ -46,7 +46,7 @@ test('an editor refunds a paid submission and removes it, from the selection bar
 		const apply = page.getByTestId('bulk-apply');
 		await expect(apply).toContainText('Refund and remove 1');
 		await apply.click();
-		await apply.click();
+		await page.getByTestId('bulk-apply-confirm').click();
 		await expect(page.getByTestId('bulk-result')).toContainText(
 			`Refunded the authors of ${external} and removed them.`
 		);

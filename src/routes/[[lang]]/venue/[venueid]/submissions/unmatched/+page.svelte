@@ -4,6 +4,10 @@
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Note from '#lib/components/Note.svelte';
 	import Page from '#lib/components/Page.svelte';
+	import { opens } from '#lib/components/opens.js';
+	import VenueSend from '#lib/components/VenueSend.svelte';
+	import type { EmailMessages } from '#lib/data/paperMail.js';
+	import { assignedNotices } from '#lib/data/venueMail.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import Row from '#lib/components/Row.svelte';
 	import Table from '#lib/components/Table.svelte';
@@ -65,27 +69,48 @@
 
 	const auth = getAuth();
 
-	async function match(group: Group, scholar: string) {
-		if (venue === null) return;
+	/** The match whose email is showing, before it is sent */
+	let matching = $state<{ key: string; scholar: string }>();
+
+	async function match(group: Group, scholar: string, messages: EmailMessages) {
+		if (venue === null) return false;
 		const who = candidatesFor(group.role).find((c) => c.id === scholar)?.name ?? group.name;
-		await report(
-			db().matchAssignments(venue.id, group.name, group.role.id, scholar, auth().getUserID()),
+		return report(
+			db().matchAssignments(
+				venue.id,
+				group.name,
+				group.role.id,
+				scholar,
+				auth().getUserID(),
+				messages
+			),
 			who
 		);
 	}
 
 	/** Seat someone not yet in the role, whom the viewer has confirmed agreed, and match them. */
-	async function addAndMatch(group: Group, scholar: { id: string; name: string | null }) {
-		if (venue === null) return;
-		await report(
-			db().addToRoleAndMatch(venue.id, group.name, group.role.id, scholar.id, auth().getUserID()),
+	async function addAndMatch(
+		group: Group,
+		scholar: { id: string; name: string | null },
+		messages: EmailMessages
+	) {
+		if (venue === null) return false;
+		return report(
+			db().addToRoleAndMatch(
+				venue.id,
+				group.name,
+				group.role.id,
+				scholar.id,
+				auth().getUserID(),
+				messages
+			),
 			scholar.name ?? group.name
 		);
 	}
 
 	async function report(request: Promise<Result<MatchAssignmentsResult>>, who: string) {
 		const result = await handle(request);
-		if (typeof result !== 'object') return;
+		if (typeof result !== 'object') return false;
 		const text = locale().page.unmatched.feedback;
 		const matched = (result.matched.length === 1 ? text.matchedOne : text.matchedMany)
 			.replaceAll('{name}', who)
@@ -96,6 +121,7 @@
 				: matched,
 			'success'
 		);
+		return true;
 	}
 
 	async function dismiss(group: Group) {
@@ -143,9 +169,11 @@
 								{#if candidates.length > 0}
 									<Button
 										testid="unmatched-{index}-match"
-										strings={(l) => l.page.unmatched.button.match}
+										strings={opens((l) => l.page.unmatched.button.match)}
 										active={chosen !== undefined}
-										action={() => (chosen === undefined ? undefined : match(group, chosen))}
+										action={() => {
+											if (chosen !== undefined) matching = { key: group.key, scholar: chosen };
+										}}
 									/>
 								{/if}
 								<Button
@@ -154,14 +182,31 @@
 									action={() => dismiss(group)}
 								/>
 							</Row>
+							<!-- Only for the person it was opened for: choosing another closes it. -->
+							{#if venue && chosen !== undefined && matching?.key === group.key && matching.scholar === chosen}
+								<VenueSend
+									{venue}
+									notices={(names) =>
+										assignedNotices(
+											'SubmissionsAssignedEditor',
+											names,
+											new Map([[chosen, group.rows.length]])
+										)}
+									strings={(l) => l.page.unmatched.button.match}
+									action={(messages) => match(group, chosen, messages)}
+									close={() => (matching = undefined)}
+									testid="unmatched-{index}-match"
+								/>
+							{/if}
 							{#if venue && staffable.includes(group.role.id)}
 								<AddAndMatch
 									testid="unmatched-{index}-add"
-									venue={venue.id}
+									{venue}
+									count={group.rows.length}
 									name={group.name}
 									role={group.role}
 									exclude={new Set(candidates.map((c) => c.id))}
-									add={(scholar) => addAndMatch(group, scholar)}
+									add={(scholar, messages) => addAndMatch(group, scholar, messages)}
 								/>
 							{/if}
 						</div>

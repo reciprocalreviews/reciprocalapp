@@ -72,10 +72,9 @@ test('an editor asks a role that takes offers to volunteer, and only the eligibl
 		await expect(field).toBeVisible();
 		await field.fill(note);
 
-		// A confirm button: the mail goes out at once and cannot be recalled, so the first
-		// click asks and the second sends.
+		// The mail goes out at once and cannot be recalled, so the button shows it first.
 		await page.getByTestId(`call-for-volunteers-send-${ROLE_NAME}`).click();
-		await page.getByTestId(`call-for-volunteers-send-${ROLE_NAME}`).click();
+		await page.getByTestId(`call-for-volunteers-${ROLE_NAME}-confirm`).click();
 
 		await expect.poll(recipients).toContain(REVIEWER_EMAIL);
 

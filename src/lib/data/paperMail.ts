@@ -31,6 +31,10 @@ export type Notice = {
 	to?: ScholarID[];
 	/** How many people get it with details of their own, when `args` has only the first one's */
 	each?: number;
+	/** How many people get exactly this */
+	all?: number;
+	/** How many of it are sent, each with details of its own, when one person may get several */
+	copies?: number;
 };
 
 /** Emails someone reworded, by whose wording it is. */

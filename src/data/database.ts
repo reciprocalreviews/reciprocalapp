@@ -1597,6 +1597,9 @@ isOneToOne: false
 "_next_manuscript_id":
 { Args: { "_previous": string,"_venue": string }; Returns: string
                            },
+"_notice_venue":
+{ Args: { "_about": string,"_event": string,"_scholars": (string)[],"_sent": boolean }; Returns: string
+                           },
 "_notify_exchange":
 { Args: { "_actor": string,"_detail": string,"_event": string,"_exchange": string }; Returns: undefined
                            },
@@ -1662,6 +1665,9 @@ isOneToOne: false
 "_tell_authors":
 { Args: { "_event": string,"_except": string,"_name": string,"_submission": string }; Returns: undefined
                            },
+"_tell_closed":
+{ Args: { "_closer": string,"_messages": Json,"_payouts": Json,"_removed": Json,"_submission": string }; Returns: Json
+                           },
 "_tell_due_date":
 { Args: { "_assignment": string,"_event": string }; Returns: undefined
                            },
@@ -1706,10 +1712,10 @@ isOneToOne: false
 { Args: { "_file": string,"_read": boolean }; Returns: undefined
                            },
 "add_to_role":
-{ Args: { "_role": string,"_scholars": (string)[] }; Returns: (string)[]
+{ Args: { "_messages"?: Json,"_role": string,"_scholars": (string)[] }; Returns: (string)[]
                            },
 "add_to_role_and_match":
-{ Args: { "_name": string,"_role": string,"_scholar": string,"_venue": string }; Returns: Json
+{ Args: { "_messages"?: Json,"_name": string,"_role": string,"_scholar": string,"_venue": string }; Returns: Json
                            },
 "allow_new_files":
 { Args: { "_allow": boolean,"_messages"?: Json,"_submission": string }; Returns: undefined
@@ -1753,6 +1759,11 @@ isOneToOne: false
                            },
 "backfill_orcid_profiles":
 { Args: { "_limit"?: number }; Returns: number
+                           },
+"bulk_emails":
+{ Args: { "_action": string,"_submissions": (string)[],"_venue": string }; Returns: {
+              "args": Json,"count": number,"event": string
+            }[]
                            },
 "bulk_import_submissions":
 { Args: { "_import_note": string,"_submissions": Json,"_venueid": string }; Returns: Json
@@ -1805,7 +1816,7 @@ isOneToOne: false
 { Args: { "_messages"?: Json,"_mint_purpose_template": string,"_pay": (string)[],"_payment_purpose_template": string,"_remove": (string)[],"_submission_id": string }; Returns: Json
                            },
 "close_submissions":
-{ Args: { "_mint_purpose_template": string,"_pay_editors": boolean,"_payment_purpose_template": string,"_submissions": (string)[],"_venue": string }; Returns: Json
+{ Args: { "_messages"?: Json,"_mint_purpose_template": string,"_pay_editors": boolean,"_payment_purpose_template": string,"_submissions": (string)[],"_venue": string }; Returns: Json
                            },
 "complete_assignment":
 { Args: { "_assignment_id": string,"_mint_purpose_template": string,"_payment_purpose_template": string }; Returns: Json
@@ -1911,6 +1922,9 @@ isOneToOne: false
                            },
 "decline_venue_proposal":
 { Args: { "_proposal_id": string }; Returns: number
+                           },
+"delete_role":
+{ Args: { "_messages"?: Json,"_role": string }; Returns: Json
                            },
 "delete_submissions":
 { Args: { "_submissions": (string)[],"_venue": string }; Returns: Json
@@ -2143,7 +2157,7 @@ isOneToOne: false
 { Args: { "_message": string,"_submission": string }; Returns: Json
                            },
 "queue_call_for_volunteers":
-{ Args: { "_note": string,"_role": string }; Returns: Json
+{ Args: { "_messages"?: Json,"_note": string,"_role": string }; Returns: Json
                            },
 "queue_currency_digest":
 { Args: { "_args": (string)[],"_currency": string,"_scholar": string }; Returns: number
@@ -2199,7 +2213,7 @@ isOneToOne: false
 { Args: { "_assignment": string,"_messages"?: Json }; Returns: undefined
                            },
 "remove_volunteer":
-{ Args: { "_volunteer_id": string }; Returns: Json
+{ Args: { "_messages"?: Json,"_volunteer_id": string }; Returns: Json
                            },
 "replay_audit_log":
 { Args: { "_dry_run"?: boolean,"_from_seq"?: number }; Returns: Json
@@ -2271,6 +2285,9 @@ isOneToOne: false
 "send_venue_email":
 { Args: { "_args": (string)[],"_event": string,"_messages": Json,"_scholars": (string)[],"_submission": string }; Returns: Json
                            },
+"send_venue_notice":
+{ Args: { "_about": string,"_args": (string)[],"_event": string,"_messages": Json,"_scholars": (string)[] }; Returns: Json
+                           },
 "set_due_date":
 { Args: { "_assignment": string,"_due_at": string,"_messages"?: Json }; Returns: undefined
                            },
@@ -2285,6 +2302,9 @@ isOneToOne: false
                            },
 "set_submissions_open_to_volunteers":
 { Args: { "_open": boolean,"_submissions": (string)[],"_venue": string }; Returns: Json
+                           },
+"set_venue_admins":
+{ Args: { "_admins": (string)[],"_messages"?: Json,"_venue": string }; Returns: Json
                            },
 "set_venue_hosting_enabled":
 { Args: { "_enabled": boolean,"_venue": string }; Returns: undefined
@@ -2356,6 +2376,11 @@ isOneToOne: false
 "venue_cover":
 { Args: { "_venue": string }; Returns: {
               "scholar": string
+            }[]
+                           },
+"venue_email_wording":
+{ Args: { "_venue": string }; Returns: {
+              "body": string,"subject": string,"template": string
             }[]
                            },
 "venue_reply_to":

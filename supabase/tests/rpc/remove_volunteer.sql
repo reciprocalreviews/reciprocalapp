@@ -127,7 +127,7 @@ select is(
 );
 
 select ok(
-	not has_function_privilege('anon', 'public.remove_volunteer(uuid)', 'execute'),
+	not has_function_privilege('anon', 'public.remove_volunteer(uuid, jsonb)', 'execute'),
 	'anon has no EXECUTE on remove_volunteer'
 );
 

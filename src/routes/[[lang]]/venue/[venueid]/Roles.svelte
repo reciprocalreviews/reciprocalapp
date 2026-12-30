@@ -22,8 +22,10 @@
 	import TextField from '#lib/components/TextField.svelte';
 	import Tip from '#lib/components/Tip.svelte';
 	import Tokens from '#lib/components/Tokens.svelte';
+	import VenueSend from '#lib/components/VenueSend.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
 	import canStaffRole from '#lib/data/canStaffRole.js';
+	import { roleNotice } from '#lib/data/venueMail.js';
 	import { isntEmpty } from '#lib/validation.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
@@ -112,6 +114,30 @@
 	);
 
 	let newRole: string = $state('');
+
+	/** Whoever holds a role now, who hear about changes to it */
+	const holders = (role: RoleID) =>
+		(volunteers ?? [])
+			.filter((v) => v.roleid === role && v.active && v.accepted === 'accepted')
+			.map((v) => v.scholarid);
+
+	/** The venue's name for its top role, if the viewer holds it */
+	const myTitle = $derived(
+		(roles ?? []).find(
+			(r) =>
+				r.priority === 0 &&
+				(volunteers ?? []).some(
+					(v) => v.roleid === r.id && v.scholarid === scholar && v.accepted === 'accepted'
+				)
+		)?.name
+	);
+
+	/** A move that would put a different role on top, whose email is showing before it is sent */
+	let moving = $state<{ role: RoleID; direction: -1 | 1 }>();
+	function move(role: RoleRow, index: number, direction: -1 | 1) {
+		if (index + direction === 0 || index === 0) moving = { role: role.id, direction };
+		else return handle(db().reorderRole(role, $state.snapshot(roles ?? []), direction));
+	}
 </script>
 
 {#if roles === null}
@@ -164,19 +190,40 @@
 						<Button
 							active={index > 0}
 							strings={(l) => l.view.roles.button.priorityUp}
-							action={() => handle(db().reorderRole(role, $state.snapshot(roles), -1))}
+							action={() => move(role, index, -1)}
 						>
 							↑
 						</Button>
 						<Button
 							active={index < roles.length - 1}
 							strings={(l) => l.view.roles.button.priorityDown}
-							action={() => handle(db().reorderRole(role, $state.snapshot(roles), 1))}
+							action={() => move(role, index, 1)}
 						>
 							↓
 						</Button>
 					{/if}
 				{/snippet}
+
+				{#if isAdmin && moving?.role === role.id}
+					{@const { direction } = moving}
+					<!-- Whichever is on top afterward: this one, or the one below it. -->
+					{@const top =
+						direction === -1 ? role : roles.toSorted((a, b) => a.priority - b.priority)[1]}
+					{#if top !== undefined}
+						<VenueSend
+							{venue}
+							notices={(names) => roleNotice('RolePriorityChanged', names, top, holders(top.id))}
+							strings={(l) => {
+								const { label, tip, warn } = l.view.roles.button.makeTop;
+								return { label, tip, warn: warn.replaceAll('{role}', top.name) };
+							}}
+							action={(messages) =>
+								handle(db().reorderRole(role, $state.snapshot(roles), direction, messages))}
+							close={() => (moving = undefined)}
+							testid="role-top"
+						/>
+					{/if}
+				{/if}
 
 				{#if isAdmin && index === 0}
 					<Tip>{locale().view.roles.tip.highestPriority}</Tip>
@@ -293,11 +340,15 @@
 				<!-- Only on a role that takes offers at an active venue: a nudge to volunteer, sent to people the
 				     submissions page will not show offer buttons to, is a message nobody can act on. -->
 				{#if role.takes_offers && maySolicit && scholar && venue.inactive === null}
-					<CallForVolunteers {role} />
+					<CallForVolunteers {venue} {role} title={myTitle} />
 				{/if}
 
 				{#if isAdmin}
 					<RoleSettings
+						{venue}
+						holders={roleVolunteers
+							.filter((v) => v.accepted === 'accepted')
+							.map((v) => v.scholarid)}
 						{role}
 						{roles}
 						volunteerCount={roleVolunteerCount}

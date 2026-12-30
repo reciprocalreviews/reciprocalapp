@@ -24,6 +24,8 @@
 	import Radio from '#lib/components/Radio.svelte';
 	import LoadIndicator from '#lib/components/LoadIndicator.svelte';
 	import Tip from '#lib/components/Tip.svelte';
+	import { opens } from '#lib/components/opens.js';
+	import VenueSend from '#lib/components/VenueSend.svelte';
 	import Options from '#lib/components/Options.svelte';
 	import type Locale from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
@@ -46,13 +48,16 @@
 		skippedRows,
 		succeededRows
 	} from '#lib/data/bulkSubmissions.js';
-	import type { BulkSubmissionRow } from '#lib/data/CRUD.js';
+	import type { BulkEmail, BulkSubmissionRow } from '#lib/data/CRUD.js';
+	import { assignedNotice, type EmailMessages, type Notice } from '#lib/data/paperMail.js';
+	import { assignedNotices, bulkNotices, tally, type VenueNames } from '#lib/data/venueMail.js';
+	import { submissionLabel } from '../../../../../email/templates';
 	import { reloadOnChanges } from '#lib/data/SupabaseRealtime.js';
 	import { getAuth } from '#routes/Auth.svelte.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import { venuePath } from '#lib/data/venuePath.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
-	import { handle } from '#routes/feedback.svelte.js';
+	import { addFeedback, handle } from '#routes/feedback.svelte.js';
 	import type { RoleID, ScholarID, SubmissionID } from '#data/types.js';
 	import { type PageData } from './$types';
 
@@ -540,9 +545,13 @@
 	/** Each action returns the submissions it changed and what to say about it. */
 	type BulkOutcome = { changed: SubmissionID[]; result: BulkResult } | null;
 
-	async function closeOut(ids: SubmissionID[], pay: boolean): Promise<BulkOutcome> {
+	async function closeOut(
+		ids: SubmissionID[],
+		pay: boolean,
+		messages: EmailMessages
+	): Promise<BulkOutcome> {
 		if (venue === null || uid === null) return null;
-		const result = await handle(db().closeSubmissions(venue.id, ids, pay, uid));
+		const result = await handle(db().closeSubmissions(venue.id, ids, pay, messages));
 		if (typeof result !== 'object') return null;
 		if (result.status === 'insufficient')
 			return {
@@ -613,9 +622,9 @@
 		};
 	}
 
-	async function refundChosen(ids: SubmissionID[]): Promise<BulkOutcome> {
+	async function refundChosen(ids: SubmissionID[], messages: EmailMessages): Promise<BulkOutcome> {
 		if (venue === null) return null;
-		const rows = await handle(db().refundSubmissions(venue.id, ids));
+		const rows = await handle(db().refundSubmissions(venue.id, ids, messages));
 		if (typeof rows !== 'object') return null;
 		const refunded = succeededRows(rows);
 		return {
@@ -657,14 +666,12 @@
 		};
 	}
 
-	/** Seat each selected submission's chosen editor, through public.assign_submissions,
-	 * which re-checks every choice. */
-	async function assignEditors(ids: SubmissionID[]): Promise<BulkOutcome> {
-		if (venue === null || editorRole === undefined || submissions === null) return null;
+	/** The selected submissions with an editor chosen, and why the others are left alone. */
+	function editorRows(ids: SubmissionID[]) {
 		const skipped: BulkResult['skipped'] = [];
 		const rows: { externalid: string; person: ScholarID }[] = [];
 		for (const id of ids) {
-			const submission = submissions.find((s) => s.id === id);
+			const submission = submissions?.find((s) => s.id === id);
 			if (submission === undefined) continue;
 			const person = pickFor(submission);
 			if (submission.status === 'done')
@@ -684,10 +691,20 @@
 				});
 			else rows.push({ externalid: submission.externalid, person });
 		}
+		return { rows, skipped };
+	}
+
+	/** Seat each selected submission's chosen editor, through public.assign_submissions,
+	 * which re-checks every choice. */
+	async function assignEditors(ids: SubmissionID[], messages: EmailMessages): Promise<BulkOutcome> {
+		if (venue === null || editorRole === undefined || submissions === null) return null;
+		const { rows, skipped } = editorRows(ids);
 		if (rows.length === 0)
 			return { changed: [], result: { lines: [nothing], skipped, warning: false } };
 
-		const result = await handle(db().assignFromList(venue.id, editorRole.id, rows, false, uid));
+		const result = await handle(
+			db().assignFromList(venue.id, editorRole.id, rows, false, uid, messages)
+		);
 		if (typeof result !== 'object') return null;
 		const seated = result.rows.filter((row) => row.verdict === 'seated');
 		for (const row of result.rows)
@@ -715,16 +732,14 @@
 		};
 	}
 
-	/** Seat the scholar found above in the chosen role on each selected submission the viewer
-	 * may approve that role on, as the per-row buttons this replaced did. One reload at the
-	 * end rather than one per submission. */
-	async function assignInRole(ids: SubmissionID[]): Promise<BulkOutcome> {
+	/** The selected submissions the scholar found above can be assigned in the chosen role, which
+	 * are those the viewer may approve that role on, and why the others are left alone. */
+	function roleRows(ids: SubmissionID[]) {
 		const role = assignableRoles.find((r) => r.id === batchRole);
 		const person = batchScholarID;
 		if (role === undefined || person === null || uid === null || submissions === null) return null;
 		const skipped: BulkResult['skipped'] = [];
-		const seated: string[] = [];
-		const changed: SubmissionID[] = [];
+		const papers: (typeof submissions)[number][] = [];
 		for (const id of ids) {
 			const submission = submissions.find((s) => s.id === id);
 			if (submission === undefined) continue;
@@ -753,20 +768,33 @@
 					id: submission.externalid,
 					reason: locale().page.submissions.bulk.skip.already
 				});
+			else papers.push(submission);
+		}
+		return { role, person, papers, skipped };
+	}
+
+	/** Seat them, as the per-row buttons this replaced did. One reload at the end rather than one
+	 * per submission. */
+	async function assignInRole(ids: SubmissionID[], messages: EmailMessages): Promise<BulkOutcome> {
+		const found = roleRows(ids);
+		if (found === null) return null;
+		const { role, person, papers, skipped } = found;
+		const seated: string[] = [];
+		const changed: SubmissionID[] = [];
+		for (const submission of papers) {
+			const { error } = await db().createAssignment(
+				submission.id,
+				person,
+				role.id,
+				true,
+				null,
+				uid,
+				messages
+			);
+			if (error) skipped.push({ id: submission.externalid, reason: error.message });
 			else {
-				const { error } = await db().createAssignment(
-					submission.id,
-					person,
-					role.id,
-					true,
-					null,
-					uid
-				);
-				if (error) skipped.push({ id: submission.externalid, reason: error.message });
-				else {
-					seated.push(submission.externalid);
-					changed.push(submission.id);
-				}
+				seated.push(submission.externalid);
+				changed.push(submission.id);
 			}
 		}
 		await invalidateAll();
@@ -789,37 +817,124 @@
 		};
 	}
 
-	async function applyBulk() {
+	/** Returns false when nothing was done, which leaves the email open. */
+	async function applyBulk(messages: EmailMessages = {}) {
 		const ids = chosen;
-		if (ids.length === 0 || bulkAction === undefined) return;
+		if (ids.length === 0 || bulkAction === undefined) return false;
 		let outcome: BulkOutcome = null;
 		switch (bulkAction) {
 			case 'assignEditors':
-				outcome = await assignEditors(ids);
+				outcome = await assignEditors(ids, messages);
 				break;
 			case 'assignRole':
-				outcome = await assignInRole(ids);
+				outcome = await assignInRole(ids, messages);
 				break;
 			case 'closePayEditors':
 			case 'closePayNobody':
-				outcome = await closeOut(ids, bulkAction === 'closePayEditors');
+				outcome = await closeOut(ids, bulkAction === 'closePayEditors', messages);
 				break;
 			case 'closeToVolunteers':
 			case 'openToVolunteers':
 				outcome = await setOpenToVolunteers(ids, bulkAction === 'openToVolunteers');
 				break;
 			case 'refund':
-				outcome = await refundChosen(ids);
+				outcome = await refundChosen(ids, messages);
 				break;
 			case 'delete':
 				outcome = await deleteChosen(ids);
 				break;
 		}
-		if (outcome === null) return;
+		if (outcome === null) return false;
 		bulkResult = outcome.result;
 		// What was acted on leaves the selection; what was skipped stays, to try again.
 		const changed = new Set(outcome.changed);
 		selected = new Set([...selected].filter((id) => !changed.has(id)));
+		return true;
+	}
+
+	/** Exactly what an action would do now, so an email opened for one selection is never sent
+	 * for another. */
+	const bulkKey = $derived(JSON.stringify([bulkAction, batchRole, batchScholarID, ...chosen]));
+	/** The action whose emails are showing, before they are sent. `emails` are those only the
+	 * database can count, since they go to people this viewer may not be able to see. */
+	let bulkSending = $state.raw<{ key: string; emails: BulkEmail[] }>();
+	$effect(() => {
+		// Closed for good once anything changes, rather than returning with the old counts if it
+		// changes back.
+		if (bulkSending !== undefined && bulkSending.key !== bulkKey) bulkSending = undefined;
+	});
+
+	async function startBulk() {
+		if (venue === null) return;
+		const key = bulkKey;
+		if (
+			bulkAction === 'closePayEditors' ||
+			bulkAction === 'closePayNobody' ||
+			bulkAction === 'refund'
+		) {
+			const { data, error } = await db().getBulkEmails(venue.id, chosen, bulkAction);
+			if (error) addFeedback(error.message, 'error');
+			else bulkSending = { key, emails: data ?? [] };
+		} else if (bulkAction === 'assignEditors' || bulkAction === 'assignRole')
+			bulkSending = { key, emails: [] };
+		// The rest email nobody.
+		else await applyBulk();
+	}
+
+	const emailsPeople = (action: BulkAction) =>
+		action !== 'closeToVolunteers' && action !== 'openToVolunteers' && action !== 'delete';
+
+	function bulkEmails(names: VenueNames): Notice[] {
+		if (bulkAction === 'assignEditors')
+			return assignedNotices(
+				'SubmissionsAssigned',
+				names,
+				tally(editorRows(chosen).rows.map(({ person }) => person))
+			);
+		if (bulkAction === 'assignRole') {
+			const found = roleRows(chosen);
+			// Nobody is told about assigning themselves.
+			if (found === null || found.papers.length === 0 || found.person === uid) return [];
+			const [{ id, title, externalid }] = found.papers;
+			const paper = {
+				id,
+				title,
+				label: submissionLabel(externalid, title),
+				venue: names.title,
+				path: names.path,
+				by: names.by
+			};
+			return [
+				{
+					...assignedNotice(paper, found.role.name, found.person),
+					copies: found.papers.length
+				}
+			];
+		}
+		return bulkNotices(bulkSending?.emails ?? []);
+	}
+
+	function bulkText(l: Locale) {
+		const action = bulkAction ?? 'delete';
+		const text =
+			action === 'assignRole'
+				? batchScholarID === uid
+					? l.page.submissions.bulk.button.assignRoleSelf
+					: batchAtCap
+						? l.page.submissions.bulk.button.assignRoleOverCap
+						: l.page.submissions.bulk.button.assignRole
+				: l.page.submissions.bulk.button[action];
+		const roleName =
+			action === 'assignRole'
+				? (assignableRoles.find((role) => role.id === batchRole)?.name ?? '')
+				: editorRoleName;
+		const fill = (template: string) =>
+			template.replaceAll('{count}', chosen.length.toString()).replaceAll('{role}', roleName);
+		return {
+			tip: fill(text.tip),
+			label: fill(text.label),
+			warn: text.warn === undefined ? undefined : fill(text.warn)
+		};
 	}
 
 	/** Whether the chosen action has what it needs: a role and a scholar found, to assign. */
@@ -1113,34 +1228,23 @@
 					{/if}
 
 					{#if bulkAction !== undefined}
-						{@const roleName =
-							bulkAction === 'assignRole'
-								? (assignableRoles.find((role) => role.id === batchRole)?.name ?? '')
-								: editorRoleName}
-						<Button
-							testid="bulk-apply"
-							active={bulkReady}
-							strings={(l) => {
-								const text =
-									bulkAction === 'assignRole'
-										? batchScholarID === uid
-											? l.page.submissions.bulk.button.assignRoleSelf
-											: batchAtCap
-												? l.page.submissions.bulk.button.assignRoleOverCap
-												: l.page.submissions.bulk.button.assignRole
-										: l.page.submissions.bulk.button[bulkAction];
-								const fill = (template: string) =>
-									template
-										.replaceAll('{count}', chosen.length.toString())
-										.replaceAll('{role}', roleName);
-								return {
-									tip: fill(text.tip),
-									label: fill(text.label),
-									warn: text.warn === undefined ? undefined : fill(text.warn)
-								};
-							}}
-							action={applyBulk}
-						/>
+						{#if bulkReady && bulkSending?.key === bulkKey}
+							<VenueSend
+								{venue}
+								notices={bulkEmails}
+								strings={bulkText}
+								action={applyBulk}
+								close={() => (bulkSending = undefined)}
+								testid="bulk-apply"
+							/>
+						{:else}
+							<Button
+								testid="bulk-apply"
+								active={bulkReady}
+								strings={emailsPeople(bulkAction) ? opens(bulkText) : bulkText}
+								action={startBulk}
+							/>
+						{/if}
 					{/if}
 				{/if}
 

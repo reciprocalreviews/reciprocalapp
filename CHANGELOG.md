@@ -8,6 +8,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 - **Venues can reword every email they send, not only those about reviewing papers here.** They have their own step in venue settings, grouped by who receives them, and a venue that changes nothing keeps sending what it does now (#328).
 - **Editors see each email about a paper before it's sent, and can change it, at every venue.** This covers assigning, removing, declining, paying, closing out, refunding, reminding an author of a charge, and thank-you notes (#328).
+- **Editors and admins also see, and can change, the emails that bulk actions, roles and running the venue send.** A bulk action has one message, filled in for each person, and says how many people get it (#328).
 
 ## 0.7.14 - 2026-12-28
 

@@ -298,6 +298,8 @@
 					{index}
 					{userid}
 					testid={testid ?? ''}
+					venue={venues.find((v) => v.id === (transaction.from_venue ?? transaction.to_venue))}
+					currency={currency?.name ?? ''}
 					onChange={refresh}
 				/>
 			{:else if proposed && payer !== null}

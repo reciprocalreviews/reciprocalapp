@@ -57,6 +57,8 @@
 	import FileKinds from './FileKinds.svelte';
 	import SubmissionQuestions from './SubmissionQuestions.svelte';
 	import Roles from '../Roles.svelte';
+	import VenueSend from '#lib/components/VenueSend.svelte';
+	import { statusNotice } from '#lib/data/venueMail.js';
 
 	let { data } = $props();
 	let {
@@ -78,6 +80,14 @@
 		preferenceLevels,
 		declineReasons
 	} = $derived(data);
+
+	/** Whoever runs the venue: its editors and admins, who hear when it changes */
+	const staff = $derived([
+		...new Set([...editors.map((editor) => editor.id), ...(venue?.admins ?? [])])
+	]);
+	/** Whether the box asks for the venue to be inactive, while the email about it is showing */
+	let wantsInactive = $state<boolean>();
+	const inactiveMessage = $derived(wantsInactive ? 'This venue is not active.' : null);
 
 	const db = getDB();
 	const locale = getLocaleContext();
@@ -245,7 +255,7 @@
 			/>
 			<Paragraph text={(l) => l.page.settings.paragraph.replyEmails} />
 
-			<WebAddress {venue} />
+			<WebAddress {venue} {staff} />
 
 			<Card icon={VenueLabel} subheader strings={(l) => l.page.settings.card.webAddress}>
 				<Paragraph text={(l) => l.page.settings.paragraph.webAddress} />
@@ -752,10 +762,20 @@
 			<Checkbox
 				testid="inactive-checkbox"
 				active={venue.slug !== null || venue.inactive === null}
-				on={venue.inactive !== null}
-				change={(on) => db().editVenueInactive(venue.id, on ? 'This venue is not active.' : null)}
+				bind:on={() => wantsInactive ?? venue.inactive !== null, (on) => (wantsInactive = on)}
 				label={(l) => l.page.settings.checkbox.inactive}
 			/>
+			{#if wantsInactive !== undefined && wantsInactive !== (venue.inactive !== null)}
+				<VenueSend
+					{venue}
+					notices={(names) => statusNotice(names, inactiveMessage, staff)}
+					strings={(l) =>
+						wantsInactive ? l.page.settings.button.deactivate : l.page.settings.button.activate}
+					action={(messages) => handle(db().editVenueInactive(venue.id, inactiveMessage, messages))}
+					close={() => (wantsInactive = undefined)}
+					testid="venue-status"
+				/>
+			{/if}
 			{#if venue.slug === null && venue.inactive !== null}
 				<Feedback
 					warning

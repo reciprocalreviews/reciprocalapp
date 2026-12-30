@@ -68,12 +68,15 @@ test('an editor assigns a pasted list in one confirmation', async ({ page, conte
 		).toBe('0');
 
 		// Seating people first asks them to confirm everyone is assigned in the reviewing system;
-		// the same button confirms.
+		// the button beneath the email confirms.
 		const assign = page.getByTestId('assign-list-assign');
 		await expect(assign).toHaveText('Assign 4…');
 		await assign.click();
-		await expect(assign).toHaveText('I confirm all 4 are assigned in the reviewing system');
-		await assign.click();
+		await expect(page.getByTestId('send-email')).toContainText(
+			'I confirm all 4 are assigned in the reviewing system'
+		);
+		await expect(page.getByTestId('send-email')).toContainText('3 people will get this');
+		await page.getByTestId('assign-list-assign-confirm').click();
 
 		await expect(page.getByTestId('assign-list-result')).toContainText(
 			'Assigned 3, kept 1 for matching later, skipped 1.'

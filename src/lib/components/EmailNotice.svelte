@@ -74,9 +74,15 @@
 
 {#snippet email(mail: PaperMail, template: VenueEmailType, notice: Notice)}
 	{@const message = messages[template]}
-	{#if notice.each !== undefined && notice.each > 1}
+	{@const [many, count] =
+		(notice.each ?? 0) > 1
+			? ['each' as const, notice.each]
+			: (notice.copies ?? 0) > 1
+				? ['copies' as const, notice.copies]
+				: ['all' as const, notice.all]}
+	{#if count !== undefined && count > 1}
 		<Tip border={false}>
-			<Text path={(l) => l.component.emailNotice.each} inputs={{ count: notice.each.toString() }} />
+			<Text path={(l) => l.component.emailNotice[many]} inputs={{ count: count.toString() }} />
 		</Tip>
 	{/if}
 	{#if about(template).unsaid !== undefined}

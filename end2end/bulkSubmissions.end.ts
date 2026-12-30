@@ -57,7 +57,7 @@ test('an editor finds submissions missing from a pasted list and acts on them in
 		await page.getByTestId('bulk-action').selectOption('closePayNobody');
 		await expect(apply).toContainText('Close 2');
 		await apply.click();
-		await apply.click();
+		await page.getByTestId('bulk-apply-confirm').click();
 		await expect(result).toContainText(`Closed ${decided1}, ${decided2} without paying anyone.`);
 
 		expect(

@@ -9,6 +9,9 @@
 	import Status from '#lib/components/Status.svelte';
 	import Table from '#lib/components/Table.svelte';
 	import Tag from '#lib/components/Tag.svelte';
+	import { opens } from '#lib/components/opens.js';
+	import VenueSend from '#lib/components/VenueSend.svelte';
+	import { roleNotice } from '#lib/data/venueMail.js';
 	import Tags from '#lib/components/Tags.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import toCSV from '#lib/data/toCSV.js';
@@ -46,6 +49,9 @@
 	} = $derived(data);
 
 	const loadIndex = $derived(new Loads(loads));
+
+	/** The volunteer the email about removing them is showing for, before it is sent */
+	let removing = $state<string>();
 
 	let filter = $state('');
 	/** The selected expertise chips. Held as keys rather than labels, so a selection
@@ -421,8 +427,9 @@
 										<Button
 											small
 											testid="volunteer-remove"
-											strings={(l) => l.page.volunteers.button.remove}
-											action={() => handle(db().removeVolunteer(volunteer.id))}
+											strings={opens((l) => l.page.volunteers.button.remove)}
+											active={removing !== volunteer.id}
+											action={() => (removing = volunteer.id)}
 										/>
 									{/if}
 								</td>
@@ -525,6 +532,24 @@
 										/>{:else}{volunteer.papers === null ? EmptyLabel : volunteer.papers}{/if}
 								</td>
 							</tr>
+							{#if removing === volunteer.id && canRemove}
+								{@const held = roles?.find((r) => r.id === volunteer.roleid)}
+								{#if venue && held}
+									<tr>
+										<td colspan="4">
+											<VenueSend
+												{venue}
+												notices={(names) =>
+													roleNotice('RoleRemoved', names, held, [volunteer.scholarid])}
+												strings={(l) => l.page.volunteers.button.remove}
+												action={(messages) => handle(db().removeVolunteer(volunteer.id, messages))}
+												close={() => (removing = undefined)}
+												testid="volunteer-remove"
+											/>
+										</td>
+									</tr>
+								{/if}
+							{/if}
 						{/each}
 						{#if hidden > 0}
 							<tr data-testid="volunteer-hidden-{roleIndex}">

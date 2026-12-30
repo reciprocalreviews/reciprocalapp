@@ -39,11 +39,11 @@ test('an admin adds someone who already agreed to a role', async ({ page, contex
 		await page.getByTestId(`role-invite-match-${AE_ROLE}-${added.id}`).click();
 		await page.getByTestId(`role-invite-agreed-${AE_ROLE}`).click();
 
-		// A confirm button: the first click asks, the second adds.
+		// The button shows the email, and the one beneath it adds them.
 		const button = page.getByTestId(`role-invite-button-${AE_ROLE}`);
 		await expect(button).toHaveText('Add…');
 		await button.click();
-		await button.click();
+		await page.getByTestId(`role-invite-${AE_ROLE}-confirm`).click();
 
 		await expect.poll(() => aeStatus(added.id)).toBe('accepted/true');
 		// Told they were added, and not sent an invitation to answer.
@@ -84,9 +84,9 @@ test('an admin adds an imported name to its role and matches it in one step', as
 			`select id from public.roles where venueid = '${VENUE_ID}' and name = '${AE_ROLE}';`
 		);
 		await page.getByTestId(`role-column-${aeRole}`).selectOption({ label: 'associate editor' });
-		// Naming people asks first whether they agreed; the same button confirms.
+		// Naming people asks first whether they agreed; the button beneath the email confirms.
 		await page.getByTestId('bulk-import-submit').click();
-		await page.getByTestId('bulk-import-submit').click();
+		await page.getByTestId('bulk-import-submit-confirm').click();
 		await page.waitForURL(`**/venue/${VENUE_PATH}/submissions`);
 
 		await page.goto(`/venue/${VENUE_PATH}/submissions/unmatched`);
@@ -97,7 +97,7 @@ test('an admin adds an imported name to its role and matches it in one step', as
 		const add = row.locator(`[data-testid$="-add-add-${person.id}"]`);
 		await expect(add).toHaveText(`Add ${person.name} as ${AE_ROLE} and match…`);
 		await add.click();
-		await add.click();
+		await row.locator('[data-testid$="-add-confirm"]').click();
 
 		await expect(row).toHaveCount(0);
 		await expect.poll(() => aeStatus(person.id)).toBe('accepted/true');
@@ -164,7 +164,7 @@ test('an editor adds someone who was invited and never replied, once they agreed
 		await expect(button).toBeEnabled();
 
 		await button.click();
-		await button.click();
+		await page.getByTestId(`role-invite-${AE_ROLE}-confirm`).click();
 
 		await expect.poll(() => aeStatus(invitee.id)).toBe('accepted/true');
 		// Told they were added, and no second invitation.
@@ -208,7 +208,7 @@ test('an editor-in-chief who is not an admin adds someone to a role from the ven
 		await page.getByTestId(`role-invite-agreed-${AE_ROLE}`).click();
 		const button = page.getByTestId(`role-invite-button-${AE_ROLE}`);
 		await button.click();
-		await button.click();
+		await page.getByTestId(`role-invite-${AE_ROLE}-confirm`).click();
 
 		await expect.poll(() => aeStatus(added.id)).toBe('accepted/true');
 		await logout(page);

@@ -21,6 +21,8 @@
 	import Paragraph from '#lib/components/Paragraph.svelte';
 	import Table from '#lib/components/Table.svelte';
 	import TextField from '#lib/components/TextField.svelte';
+	import { opens } from '#lib/components/opens.js';
+	import VenueSend from '#lib/components/VenueSend.svelte';
 	import VolunteerPicker from '#lib/components/VolunteerPicker.svelte';
 	import { getDB, type ImportedSubmission } from '#lib/data/CRUD.js';
 	import type { VenueCommitment } from '#lib/data/SupabaseCRUD.svelte.js';
@@ -48,6 +50,8 @@
 		type PersonMatch,
 		type Volunteer
 	} from '#lib/data/matchPersonName.js';
+	import type { EmailMessages } from '#lib/data/paperMail.js';
+	import { assignedNotices, waitingNotice } from '#lib/data/venueMail.js';
 	import parseCSV from '#lib/data/parseCSV.js';
 	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
@@ -616,6 +620,124 @@
 		}
 		void ingestCSV(csvText, locale().page.bulkImport.feedback.pastedSource);
 	}
+	/** Whether the emails to those being assigned, and about what still needs an editor, are
+	 * showing, before they are sent */
+	let sending = $state(false);
+
+	const submitText = $derived(
+		namesPeople
+			? (l: LocaleText) => l.page.bulkImport.button.submitNamed
+			: (l: LocaleText) => l.page.bulkImport.button.submit
+	);
+
+	/** The venue's editors now, as the import finds them. */
+	const editors = $derived([
+		...new Set(topRoles.flatMap((role) => (candidatesByRole.get(role.id) ?? []).map((c) => c.id)))
+	]);
+
+	/** What the import will tell people: how many submissions each is given, counting a submission
+	 * once for someone with two roles on it, and how many are left waiting for an editor. The same
+	 * rules as bulk_import_submissions, which decides. */
+	const outcome = $derived.by(() => {
+		// The default editor or, failing that, the only one there is.
+		const standing =
+			editors.find((id) => id === venue.default_editor) ??
+			(editors.length === 1 ? editors[0] : undefined);
+		const given = new Map<string, number>();
+		let waiting = 0;
+		personMatches.forEach((matches, index) => {
+			if (skipped.has(index)) return;
+			const people = new Set(
+				Object.values(matches).flatMap((m) => (m.status === 'resolved' ? [m.id] : []))
+			);
+			const named = topRoles.map((role) => matches[role.id]?.status);
+			let edited = named.includes('resolved');
+			// A name nobody matches still names the editor, so nobody else is given the row.
+			if (!edited && !named.includes('unmatched') && standing !== undefined) {
+				people.add(standing);
+				edited = true;
+			}
+			if (!edited) waiting++;
+			for (const person of people) given.set(person, (given.get(person) ?? 0) + 1);
+		});
+		return { given, waiting };
+	});
+
+	async function importRows(messages: EmailMessages) {
+		// Also gates the button above: an import is one transaction sized by the
+		// rows in front of it, and a second click while the first is still in the
+		// air is a second mint and a batch of manuscripts the unique index then
+		// refuses halfway through the editor's afternoon.
+		importing = true;
+		let imported = false;
+		try {
+			// Read before the await rather than inside the payload builder: `skipped`
+			// is derived from `existingSubmissions`, which `handle` refetches, and what
+			// is sent has to be what the table showed when the button was clicked.
+			const leaveOut = new Set(skipped);
+			const result = await handle(
+				db().bulkImportSubmissions(
+					venue.id,
+					// flatMap rather than map: a row already at this venue is left out
+					// entirely, while `index` stays each row's own so personMatches still
+					// lines up with it.
+					rows.flatMap((r, index) => {
+						if (leaveOut.has(index)) return [];
+						return [
+							{
+								title: r.title.trim(),
+								externalID: r.externalID.trim(),
+								previousID: r.previousID.trim() === '' ? null : r.previousID.trim(),
+								expertise: r.expertise.trim() === '' ? null : r.expertise.trim(),
+								submission_type: r.submissionType,
+								note: r.note.trim() === '' ? null : r.note.trim(),
+								// A confidently resolved name seats its scholar; a name that
+								// matched nobody is kept as an unmatched assignment. An ambiguous one
+								// already blocked the submit button above.
+								people: Object.entries(personMatches[index]).flatMap(
+									([role, m]): ImportedSubmission['people'] =>
+										m.status === 'resolved'
+											? [{ person: m.id, person_role: role }]
+											: m.status === 'unmatched'
+												? [{ name: (r.people[role] ?? '').trim(), person_role: role }]
+												: []
+								)
+							}
+						];
+					}),
+					importNote.trim() === '' ? null : importNote.trim(),
+					auth().getUserID(),
+					messages
+				)
+			);
+			imported = Boolean(result);
+			// The database's count, not `leaveOut.size`: it also covers rows this form
+			// did not know were here -- the page left open while somebody else imported
+			// -- which are the ones the editor has had no other warning about.
+			if (typeof result === 'object' && result.skipped > 0)
+				addFeedback(
+					locale()
+						.page.bulkImport.feedback.skipped.replaceAll(
+							'{imported}',
+							result.submissionIDs.length.toString()
+						)
+						.replaceAll('{skipped}', result.skipped.toString()),
+					'success'
+				);
+		} finally {
+			// In a `finally` so a throw cannot strand the form: the rows are still
+			// there and still correct, and the editor has to be able to try again.
+			importing = false;
+		}
+		if (imported) {
+			// Before navigating, not as a consequence of it. See reset(). Reached
+			// synchronously after `importing = false`, so the table is never rendered
+			// holding the old rows against the refreshed ID list.
+			reset();
+			void goto(`/venue/${venuePath(venue)}/submissions`);
+		}
+		return imported;
+	}
 </script>
 
 <Paragraph text={(l) => l.page.bulkImport.paragraph.intro} />
@@ -1026,86 +1148,27 @@
 <Form>
 	<TextField strings={(l) => l.page.bulkImport.field.importNote} size={60} bind:text={importNote} />
 
-	<Button
-		strings={namesPeople
-			? (l) => l.page.bulkImport.button.submitNamed
-			: (l) => l.page.bulkImport.button.submit}
-		testid="bulk-import-submit"
-		active={allRowsValid && !importing}
-		action={async () => {
-			// Also gates the button above: an import is one transaction sized by the
-			// rows in front of it, and a second click while the first is still in the
-			// air is a second mint and a batch of manuscripts the unique index then
-			// refuses halfway through the editor's afternoon.
-			importing = true;
-			let imported = false;
-			try {
-				// Read before the await rather than inside the payload builder: `skipped`
-				// is derived from `existingSubmissions`, which `handle` refetches, and what
-				// is sent has to be what the table showed when the button was clicked.
-				const leaveOut = new Set(skipped);
-				const result = await handle(
-					db().bulkImportSubmissions(
-						venue.id,
-						// flatMap rather than map: a row already at this venue is left out
-						// entirely, while `index` stays each row's own so personMatches still
-						// lines up with it.
-						rows.flatMap((r, index) => {
-							if (leaveOut.has(index)) return [];
-							return [
-								{
-									title: r.title.trim(),
-									externalID: r.externalID.trim(),
-									previousID: r.previousID.trim() === '' ? null : r.previousID.trim(),
-									expertise: r.expertise.trim() === '' ? null : r.expertise.trim(),
-									submission_type: r.submissionType,
-									note: r.note.trim() === '' ? null : r.note.trim(),
-									// A confidently resolved name seats its scholar; a name that
-									// matched nobody is kept as an unmatched assignment. An ambiguous one
-									// already blocked the submit button above.
-									people: Object.entries(personMatches[index]).flatMap(
-										([role, m]): ImportedSubmission['people'] =>
-											m.status === 'resolved'
-												? [{ person: m.id, person_role: role }]
-												: m.status === 'unmatched'
-													? [{ name: (r.people[role] ?? '').trim(), person_role: role }]
-													: []
-									)
-								}
-							];
-						}),
-						importNote.trim() === '' ? null : importNote.trim(),
-						auth().getUserID()
-					)
-				);
-				imported = Boolean(result);
-				// The database's count, not `leaveOut.size`: it also covers rows this form
-				// did not know were here -- the page left open while somebody else imported
-				// -- which are the ones the editor has had no other warning about.
-				if (typeof result === 'object' && result.skipped > 0)
-					addFeedback(
-						locale()
-							.page.bulkImport.feedback.skipped.replaceAll(
-								'{imported}',
-								result.submissionIDs.length.toString()
-							)
-							.replaceAll('{skipped}', result.skipped.toString()),
-						'success'
-					);
-			} finally {
-				// In a `finally` so a throw cannot strand the form: the rows are still
-				// there and still correct, and the editor has to be able to try again.
-				importing = false;
-			}
-			if (imported) {
-				// Before navigating, not as a consequence of it. See reset(). Reached
-				// synchronously after `importing = false`, so the table is never rendered
-				// holding the old rows against the refreshed ID list.
-				reset();
-				goto(`/venue/${venuePath(venue)}/submissions`);
-			}
-		}}
-	/>
+	{#if sending && allRowsValid}
+		<VenueSend
+			{venue}
+			notices={(names) => [
+				...assignedNotices('SubmissionsAssignedEditor', names, outcome.given),
+				...waitingNotice(names, outcome.waiting, [...new Set([...editors, ...venue.admins])])
+			]}
+			strings={submitText}
+			ready={!importing}
+			action={importRows}
+			close={() => (sending = false)}
+			testid="bulk-import-submit"
+		/>
+	{:else}
+		<Button
+			strings={opens(submitText)}
+			testid="bulk-import-submit"
+			active={allRowsValid && !importing}
+			action={() => (sending = true)}
+		/>
+	{/if}
 </Form>
 
 <style>

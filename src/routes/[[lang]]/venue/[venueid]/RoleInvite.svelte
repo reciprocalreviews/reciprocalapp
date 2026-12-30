@@ -7,7 +7,9 @@
 	import Loading from '#lib/components/Loading.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
+	import { opens } from '#lib/components/opens.js';
 	import TextField from '#lib/components/TextField.svelte';
+	import VenueSend from '#lib/components/VenueSend.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
 	import {
 		consume,
@@ -20,6 +22,7 @@
 		unanswered,
 		unmatched
 	} from '#lib/data/inviteList.js';
+	import { roleInviteNotice, roleNotice } from '#lib/data/venueMail.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { handle } from '#routes/feedback.svelte.js';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -51,6 +54,9 @@
 	} = $props();
 
 	const db = getDB();
+
+	/** Whether the email is showing, before it is sent */
+	let sending = $state(false);
 	const locale = getLocaleContext();
 
 	/** How long to wait after a keystroke before asking who the queries match, so a
@@ -171,6 +177,8 @@
 		gone = true;
 		clearTimeout(timer);
 	});
+
+	const sendable = $derived(staged.length > 0 && stuck.length === 0);
 </script>
 
 <Form>
@@ -278,32 +286,49 @@
 		/>
 	{/if}
 
-	<Button
-		strings={(l) => (agreed ? l.view.roles.button.addAgreed : l.view.roles.button.invite)}
-		testid="role-invite-button-{role.name}"
-		active={staged.length > 0 && stuck.length === 0}
-		action={async () => {
-			const chosen = staged.map((s) => s.id);
-			if (
-				await handle(
-					agreed ? db().addToRole(role, chosen) : db().inviteToRole(scholar, role, venue, chosen),
+	{#if sending && sendable}
+		<VenueSend
+			{venue}
+			notices={(names) => {
+				const to = staged.map((s) => s.id);
+				return agreed
+					? roleNotice('RoleEnrolled', names, role, to)
+					: roleInviteNotice(names, role, to);
+			}}
+			strings={(l) => (agreed ? l.view.roles.button.addAgreed : l.view.roles.button.invite)}
+			action={async (messages) => {
+				const chosen = staged.map((s) => s.id);
+				const result = await handle(
+					agreed
+						? db().addToRole(role, chosen, messages)
+						: db().inviteToRole(scholar, role, venue, chosen, messages),
 					agreed ? locale().view.roles.feedback.added : locale().view.roles.feedback.invited
-				)
-			)
-			// Only the chosen list is cleared. Choosing each of them already took their
-			// query out of the field, so what is left there is unfinished work — a name
-			// still being typed, or one that matched nobody — and discarding it because a
-			// different invitation succeeded would be throwing away somebody else's
-			// half-typed name. The answers cache is left alone too: handle() awaits
-			// invalidateAll(), so `already` grows to include the people just invited and
-			// they drop out of the matches on their own. The agreement was about the
-			// people just added, so it does not carry over to whoever is chosen next.
-			{
-				staged = [];
-				agreed = false;
-			}
-		}}
-	/>
+				);
+				// Only the chosen list is cleared. Choosing each of them already took their
+				// query out of the field, so what is left there is unfinished work — a name
+				// still being typed, or one that matched nobody — and discarding it because a
+				// different invitation succeeded would be throwing away somebody else's
+				// half-typed name. The answers cache is left alone too: handle() awaits
+				// invalidateAll(), so `already` grows to include the people just invited and
+				// they drop out of the matches on their own. The agreement was about the
+				// people just added, so it does not carry over to whoever is chosen next.
+				if (result) {
+					staged = [];
+					agreed = false;
+				}
+				return result;
+			}}
+			close={() => (sending = false)}
+			testid="role-invite-{role.name}"
+		/>
+	{:else}
+		<Button
+			strings={opens((l) => (agreed ? l.view.roles.button.addAgreed : l.view.roles.button.invite))}
+			testid="role-invite-button-{role.name}"
+			active={sendable}
+			action={() => (sending = true)}
+		/>
+	{/if}
 </Form>
 
 <style>
