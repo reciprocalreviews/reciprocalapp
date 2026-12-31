@@ -10,12 +10,15 @@
 	let {
 		questions,
 		answers = $bindable(),
+		separate,
 		under
 	}: {
 		/** The ones asked about this paper, in order */
 		questions: FormQuestion[];
 		/** By question id. Nothing is chosen until the reviewer does, and an answer taken back is gone. */
 		answers: Record<string, string>;
+		/** Whether other reviewers read the answers only after a decision */
+		separate: boolean;
 		/** The level of the heading the form sits beneath */
 		under: number;
 	} = $props();
@@ -28,7 +31,9 @@
 		question.required ? question.prompt : `${question.prompt} ${text.optional}`;
 	/** The guidance and who will read the answer, which every question says. */
 	const noteOf = (question: FormQuestion) =>
-		[question.help, text.audience[question.audience]].filter((part) => part !== '').join(' ');
+		[question.help, text[separate ? 'audienceSeparate' : 'audience'][question.audience]]
+			.filter((part) => part !== '')
+			.join(' ');
 
 	function answer(question: FormQuestion, value: string | undefined) {
 		if (value === undefined) delete answers[question.id];

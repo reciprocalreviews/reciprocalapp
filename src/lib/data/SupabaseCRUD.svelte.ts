@@ -55,6 +55,7 @@ import type {
 	PaperFile,
 	PaperFilesStatus,
 	DeskRejectRefund,
+	ReviewerLabelSet,
 	AttentionRow,
 	ExtensionRequest,
 	PaperInvitation,
@@ -1656,6 +1657,18 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenueDeskRejectRefund(id: VenueID, refund: DeskRejectRefund) {
 		return this.updateVenue(id, { desk_reject_refund: refund }, 'EditVenueHosting');
+	}
+
+	async editVenueReviewerLabelSet(id: VenueID, set: ReviewerLabelSet) {
+		return this.updateVenue(id, { reviewer_label_set: set }, 'EditVenueHosting');
+	}
+
+	async editVenueReviewersNamed(id: VenueID, named: boolean) {
+		return this.updateVenue(id, { reviewers_named: named }, 'EditVenueHosting');
+	}
+
+	async editVenueReviewsSeparate(id: VenueID, separate: boolean) {
+		return this.updateVenue(id, { reviews_separate: separate }, 'EditVenueHosting');
 	}
 
 	async editVenueReplyDays(id: VenueID, days: number) {

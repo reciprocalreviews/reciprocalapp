@@ -17,6 +17,7 @@ describe('stepForHash', () => {
 	it('keeps links to headings that used to be steps of their own', () => {
 		expect(stepForHash('#hosting')).toBe('reviewing');
 		expect(stepForHash('#submission-questions')).toBe('reviewing');
+		expect(stepForHash('#between-reviewers')).toBe('forms');
 		expect(stepForHash('#visibility')).toBe('reviewing');
 		expect(stepForHash('#emails')).toBe('emails');
 		expect(stepForHash('#preference-levels')).toBe('reviewing');

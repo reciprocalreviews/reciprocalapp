@@ -379,7 +379,8 @@ schema_paths = [
     "./schemas/review_invitations.sql",
     # After review_invitations.sql, whose inviters it tells.
     "./schemas/due_dates.sql",
-    # After due_dates.sql, whose requests submitting a review closes.
+    "./schemas/reviewer_labels.sql",
+    # After due_dates.sql, whose requests submitting a review closes, and reviewer_labels.sql.
     "./schemas/reviews.sql",
     "./schemas/review_decisions.sql",
     "./schemas/audit_log.sql",

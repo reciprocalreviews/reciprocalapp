@@ -1963,6 +1963,7 @@
 				viewer={scholar.id}
 				paper={paperPath}
 				pays={!venue.payment_free}
+				separate={venue.reviews_separate}
 			>
 				{#snippet answer(review)}
 					{@const seat = assignments?.find((a) => a.id === review.assignment)}

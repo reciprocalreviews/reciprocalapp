@@ -1,5 +1,5 @@
 import type { Database } from '#data/database.js';
-import type { ReviewQuestionRow } from '#data/types.js';
+import type { ReviewerLabelSet, ReviewQuestionRow } from '#data/types.js';
 import { countWords, hasOptions, REVIEW_AUDIENCES, REVIEW_KINDS } from './reviewForm.js';
 import { parseAnswers } from './submissionDraft.js';
 
@@ -27,11 +27,15 @@ export type ReviewDecision = {
 	decided_at: string | null;
 };
 
+/** What other reviewers call a reviewer; see reviewerName. Null for one with no label. */
+type Labeled = { label_set: ReviewerLabelSet | null; label_item: number | null };
+
 /** The viewer's own review of a paper, with what they have written, submitted or not. */
 export type MyReview = Omit<
 	Functions['my_reviews']['Returns'][number],
-	'assignment' | 'form' | 'draft' | 'submitted_at' | keyof ReviewDecision
+	'assignment' | 'form' | 'draft' | 'submitted_at' | keyof ReviewDecision | keyof Labeled
 > &
+	Labeled &
 	ReviewDecision & {
 		assignment: string | null;
 		form: FormQuestion[];
@@ -43,11 +47,12 @@ export type MyReview = Omit<
 /** A submitted review the viewer may read, as last submitted. */
 export type SubmittedReview = Omit<
 	Functions['paper_reviews']['Returns'][number],
-	'assignment' | 'scholar' | 'role' | 'answers' | keyof ReviewDecision
+	'assignment' | 'scholar' | 'role' | 'answers' | keyof ReviewDecision | keyof Labeled
 > &
+	Labeled &
 	ReviewDecision & {
 		assignment: string | null;
-		/** Null once they erased their account. */
+		/** Null once they erased their account, and when `hidden`: the viewer isn't told whose it is. */
 		scholar: string | null;
 		role: string | null;
 		answers: ReviewAnswer[];

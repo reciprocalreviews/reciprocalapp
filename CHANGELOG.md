@@ -9,6 +9,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 - **Venues that review papers here can write a review form for each role.** Questions can be written answers, choices, or ranked scales whose ranks all have labels, and each can be limited to certain submission types (#296).
 - **Reviewers write and submit their reviews here.** A review saves as they type and only they can see it until they submit it, which also asks for their compensation; they can revise it while the paper is under review (#296).
 - **Editors answer each review: they accept it, which pays the reviewer, ask for improvements by a new date, or withhold it from the authors.** Withholding needs a reason and a choice about pay, and nobody is paid without submitting a review (#296).
+- **Reviewers read each other's reviews once they've submitted their own.** Each appears under a random label from a set the venue chooses, such as "Reviewer Otter", and a venue can show names instead or keep reviews separate until a decision (#296).
 
 ## 0.7.15 - 2026-12-29
 

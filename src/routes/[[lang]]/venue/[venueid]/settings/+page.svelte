@@ -51,6 +51,7 @@
 	} from '#lib/validation.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
+	import { REVIEWER_LABEL_SETS } from '#lib/data/reviewerLabels.js';
 	import { DESK_REJECT_REFUNDS } from '#lib/data/rejection.js';
 	import { PDF_REPORT_SETTINGS } from '#lib/data/fileKinds.js';
 	import { handle } from '#routes/feedback.svelte.js';
@@ -674,7 +675,45 @@
 					text={(l) => l.view.reviewForms.header}
 				/>
 				<Paragraph text={(l) => l.view.reviewForms.tip} />
-				<ReviewForms roles={roles ?? []} questions={reviewQuestions} types={types ?? []} />
+				<ReviewForms
+					roles={roles ?? []}
+					questions={reviewQuestions}
+					types={types ?? []}
+					separate={venue.reviews_separate}
+				/>
+
+				<Subheader
+					sub
+					id="between-reviewers"
+					icon={SettingsLabel}
+					text={(l) => l.view.betweenReviewers.header}
+				/>
+				<Tip><Text path={(l) => l.view.betweenReviewers.tip} /></Tip>
+				<Options
+					strings={(l) => l.view.betweenReviewers.set}
+					options={REVIEWER_LABEL_SETS.map((value) => ({
+						value,
+						label: locale().view.betweenReviewers.set.option[value]
+					}))}
+					value={venue.reviewer_label_set}
+					onChange={(value) => {
+						const set = REVIEWER_LABEL_SETS.find((choice) => choice === value);
+						if (set) handle(db().editVenueReviewerLabelSet(venue.id, set));
+					}}
+					testid="venue-reviewer-labels"
+				/>
+				<Checkbox
+					testid="venue-reviewers-named"
+					on={venue.reviewers_named}
+					change={(on) => db().editVenueReviewersNamed(venue.id, on)}
+					label={(l) => l.view.betweenReviewers.named}
+				/>
+				<Checkbox
+					testid="venue-reviews-separate"
+					on={venue.reviews_separate}
+					change={(on) => db().editVenueReviewsSeparate(venue.id, on)}
+					label={(l) => l.view.betweenReviewers.separate}
+				/>
 			</section>
 		{/if}
 
