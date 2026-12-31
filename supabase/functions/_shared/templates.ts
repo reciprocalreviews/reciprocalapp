@@ -606,6 +606,35 @@ export const Emails = {
 		],
 		omitWhenBlank: [5, 6, 7, 8]
 	},
+	// Messages about a paper reviewed here (private.tell_conversations): once for a conversation, until
+	// it has been read. None says who wrote, or what. $1 title, $2 venue title, $3 venue path,
+	// $4 submission id, $5 the conversation's id.
+	MessageToReviewer: {
+		subject: 'The editors wrote to you about "$1"',
+		paragraphs: [
+			'The editors of $2 wrote to you about "$1". Other reviewers and the authors can\'t see it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4/messages/$5">Read and reply</rr-button>',
+			"{fixed}Please reply there rather than to this email. We won't email you about this conversation again until you've read it."
+		]
+	},
+	MessageFromReviewer: {
+		subject: 'A reviewer wrote to you about "$1"',
+		paragraphs: [
+			'Someone reviewing "$1" at $2 wrote to its editors.',
+			'<rr-button href="{origin}/venue/$3/submission/$4/messages/$5">Read and reply</rr-button>',
+			"{fixed}Please reply there rather than to this email. We won't email you about this conversation again until you've read it."
+		]
+	},
+	MessageAmongEditors: {
+		subject: 'New message among the editors of "$1"',
+		paragraphs: [
+			'Another editor wrote about "$1" at $2. Only its editors can read it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4/messages/$5">Read and reply</rr-button>',
+			"{fixed}Please reply there rather than to this email. We won't email you about this conversation again until you've read it."
+		],
+		optional: true,
+		section: 'reviewing'
+	},
 	// To whoever answers for the reviewer's role, once for all the reviews that became late together.
 	// $1 title, $2 venue title, $3 venue path, $4 submission id. The page says who is late.
 	ReviewOverdueToEditors: {
@@ -1905,6 +1934,7 @@ export const VenueEmails = {
 		names: ['paper', 'venue'],
 		unsaid: [7, 8]
 	},
+	MessageToReviewer: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
 	NewFileVersion: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
 	AccessibleVersionAdded: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
 	WithdrawnAssignment: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
@@ -1945,6 +1975,8 @@ export const VenueEmails = {
 	ExtensionRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewSubmitted: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewOverdueToEditors: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	MessageFromReviewer: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	MessageAmongEditors: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewRevised: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorChangeRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorDisowned: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },

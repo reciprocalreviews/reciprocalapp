@@ -202,6 +202,11 @@ begin
 	-- What they decided about others' reviews stays, unsigned, as their letters do.
 	update public.review_decisions set decider = null where decider = _scholar;
 
+	-- What they wrote in conversations about papers stays, unsigned, and what they had read goes.
+	update public.paper_messages set writer = null where writer = _scholar;
+	update public.paper_conversations set reviewer = null where reviewer = _scholar;
+	delete from public.paper_message_reads where scholar = _scholar;
+
 	-- What editors wrote to remind them, and that they wrote to remind others.
 	update public.review_reminders set writer = null where writer = _scholar;
 	update public.review_reminders m set message = null, writer = null from public.assignments a
@@ -482,6 +487,9 @@ begin
 		-- What other reviewers call them.
 		'reviewer_labels', (select coalesce(jsonb_agg(to_jsonb(l) - 'id'), '[]'::jsonb)
 			from public.reviewer_labels l where l.scholar = _target),
+		-- Not what others wrote back, which names them.
+		'paper_messages', (select coalesce(jsonb_agg(to_jsonb(m) - 'told' || jsonb_build_object('submission', c.submission) order by m.created_at), '[]'::jsonb)
+			from public.paper_messages m join public.paper_conversations c on c.id = m.conversation where m.writer = _target),
 		'extension_requests', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)
 			from public.extension_requests e join public.assignments a on a.id = e.assignment where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.

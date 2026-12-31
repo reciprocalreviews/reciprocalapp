@@ -15,6 +15,7 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Checkbox from '#lib/components/Checkbox.svelte';
+	import Conversations from '#lib/components/Conversations.svelte';
 	import AskForTime from '#lib/components/AskForTime.svelte';
 	import DateField from '#lib/components/DateField.svelte';
 	import EditableText from '#lib/components/EditableText.svelte';
@@ -35,6 +36,7 @@
 	import Thanks from './Thanks.svelte';
 	import {
 		EditLabel,
+		MessageLabel,
 		EmptyLabel,
 		ScholarLabel,
 		SubmissionLabel,
@@ -143,6 +145,7 @@
 		reviews,
 		/** Their own, submitted or not */
 		myReviews,
+		conversations,
 		/** What the venue asks its reviewers, which says which roles write a review */
 		reviewQuestions,
 		/** Whether its review is waiting for its authors to pay */
@@ -1958,6 +1961,12 @@
 			{:else}
 				<Feedback text={(l) => l.page.submission.feedback.noNote} />
 			{/if}
+		{/if}
+
+		{#if conversations.length > 0}
+			<Subheader icon={MessageLabel} id="messages" text={(l) => l.page.messages.list.header}
+			></Subheader>
+			<Conversations {conversations} paper={paperPath} />
 		{/if}
 
 		{#if reviews.length > 0}

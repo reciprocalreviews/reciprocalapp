@@ -173,12 +173,24 @@
 		<!-- Papers reviewed here that are waiting on them, a row for each with everything it needs. -->
 		{#each needsByPaper(attention) as [submission, needs] (submission)}
 			<tr data-testid="attention">
-				<td>{locale().view.tasks.cell.kind.attention}</td>
+				<!-- Messages alone are for the viewer to read, and not the paper's to wait on. -->
+				<td>
+					{locale().view.tasks.cell.kind[
+						needs.every(({ need }) => need === 'unread') ? 'messages' : 'attention'
+					]}
+				</td>
 				<td>
 					<SubmissionLink
 						submission={{ id: submission, title: needs[0].title, venue: needs[0].venue }}
 					/>
-					{needs.map((need) => describeNeed(need, locale())).join('; ')}
+					{#each needs as need, index (index)}{index > 0
+							? '; '
+							: ''}{#if need.need === 'unread'}<Link
+								to="/venue/{need.venue}/submission/{submission}/messages"
+								testid="unread-messages"
+							>
+								{describeNeed(need, locale())}
+							</Link>{:else}{describeNeed(need, locale())}{/if}{/each}
 				</td>
 			</tr>
 		{/each}

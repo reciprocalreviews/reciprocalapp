@@ -1,10 +1,14 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Feedback from '#lib/components/Feedback.svelte';
+	import Link from '#lib/components/Link.svelte';
 	import Page from '#lib/components/Page.svelte';
 	import ReviewOutcome from '#lib/components/ReviewOutcome.svelte';
 	import ReviewAnswers from '#lib/components/ReviewAnswers.svelte';
 	import { answersGiven } from '#lib/data/review.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
+	import { venuePath } from '#lib/data/venuePath.js';
+	import Text from '#lib/locales/Text.svelte';
 	import type { PageData } from './$types';
 	import ReviewForm from './ReviewForm.svelte';
 
@@ -21,6 +25,17 @@
 	</Page>
 {:else}
 	<Page title={(l) => l.page.review.title} context={venueBarName(data.venue)}>
+		{#snippet actions()}
+			{#if data.conversation !== null}
+				<Link
+					to="/venue/{venuePath(data.venue)}/submission/{page.params
+						.submissionid}/messages/{data.conversation}"
+					testid="ask-editors"
+				>
+					<Text path={(l) => l.page.messages.ask} />
+				</Link>
+			{/if}
+		{/snippet}
 		<ReviewOutcome {...data.review} own pays={!data.venue.payment_free} under={2} />
 		{#if data.review.open && data.submission !== null}
 			<!-- Keyed, because the form keeps its own copy of the review it opened with. -->

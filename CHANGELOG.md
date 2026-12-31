@@ -2,6 +2,13 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.17 - 2026-12-31
+
+### Added
+
+- **Editors can talk to each other, and privately with each reviewer, on papers reviewed here.** Reviewers see editors' roles but not their names, and nobody outside a conversation can read it or tell that it exists (#297).
+- **New messages are emailed about once, until they're read.** The email doesn't say who wrote or what, and unread messages also appear in tasks and on the submissions page (#297).
+
 ## 0.7.16 - 2026-12-30
 
 ### Added

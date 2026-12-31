@@ -833,6 +833,77 @@
 				"revised": "Your changes were submitted."
 			}
 		},
+		"messages": {
+			"title": "Messages",
+			"notFound": "This conversation doesn't exist, or you're not in it.",
+			"notLoggedIn": "[Log in](/login) to see your messages.",
+			"name": {
+				"editors": "Among the editors",
+				"withEditors": "You and the editors"
+			},
+			"audience": {
+				"editors": "**Who can read this:** the paper's editors, and the venue's admins. No reviewer or author can.",
+				"reviewer": "**Who can read this:** you, the editors who assign your role on this paper, and the venue's admins. Other reviewers and the authors can't. The editors know who you are, but you see only their roles.",
+				"private": "**Who can read this:** {reviewer}, everyone who assigns their role on this paper, and the venue's admins. Other reviewers and the authors can't. {reviewer} sees your role, not your name."
+			},
+			"by": {
+				"you": "You",
+				"editor": "{role}",
+				"admin": "A venue admin",
+				"erased": "Someone who deleted their account"
+			},
+			"edited": "edited",
+			"withdrawn": "This message was withdrawn.",
+			"withdrawnVisible": "This message was withdrawn. Only its writer and the paper's editors can still read it.",
+			"empty": "Nobody has written here yet.",
+			"closed": "This conversation is closed to new messages, because the paper is no longer under review or its reviewer is no longer on it.",
+			"tooLong": "Shorten this. A message can have up to 20,000 characters.",
+			"ask": "Write to the editors",
+			"field": {
+				"message": {
+					"label": "Your message",
+					"placeholder": "Write a message",
+					"note": "You can edit a message for 15 minutes after sending it. After that you can only withdraw it."
+				},
+				"edit": {
+					"label": "Edit your message",
+					"placeholder": "Write a message"
+				}
+			},
+			"told": "Anyone in the conversation who hasn't read this in about five minutes may get an email saying there's a new message, without what it says.",
+			"leave": "You haven't sent your message, and it isn't saved. Leave anyway?",
+			"button": {
+				"send": {
+					"label": "Send",
+					"tip": "Send this message to everyone who can read this conversation"
+				},
+				"edit": {
+					"label": "Edit",
+					"tip": "Change what this message says"
+				},
+				"save": {
+					"label": "Save",
+					"tip": "Replace the message with this one"
+				},
+				"cancel": {
+					"label": "Never mind",
+					"tip": "Leave the message as it was"
+				},
+				"withdraw": {
+					"label": "Withdraw",
+					"tip": "Take this message back",
+					"warn": "Withdraw it. Editors can still read it"
+				}
+			},
+			"list": {
+				"header": "Messages",
+				"none": "No messages yet",
+				"count": "{count} messages",
+				"one": "1 message",
+				"unread": "{count} unread",
+				"latest": "latest {date}"
+			}
+		},
 		"newSubmission": {
 			"title": "Pay for a submission",
 			"titleFree": "Register a submission",
@@ -2894,6 +2965,7 @@
 					"CompensationRequested": "someone requests compensation for work I can approve",
 					"ConflictDeclared": "someone declares a conflict on a submission at one of my venues",
 					"InviteAccepted": "someone answers a role invitation at one of my venues",
+					"MessageAmongEditors": "another editor writes about a submission we both edit",
 					"NewOffer": "someone offers to review a submission at one of my venues",
 					"NewVolunteer": "someone volunteers at a venue where I hold its top role",
 					"ProposalSupported": "someone supports a venue proposal I am listed on",
@@ -4080,7 +4152,8 @@
 					"exchange": "Exchange rate",
 					"merger": "Currency merger",
 					"reviewInvitation": "Invitation to review",
-					"attention": "Paper to look after"
+					"attention": "Paper to look after",
+					"messages": "Unread messages"
 				},
 				"editor": {
 					"unstaffed": "needs reviewers",
@@ -4701,6 +4774,18 @@
 					"name": "Late review",
 					"when": "A day after a review was due, if it hasn't been submitted, to whoever invited the reviewer or the paper's editors."
 				},
+				"MessageFromReviewer": {
+					"name": "Message from a reviewer",
+					"when": "When a reviewer writes privately to the editors, until it's read. It doesn't say what they wrote."
+				},
+				"MessageAmongEditors": {
+					"name": "Message among the editors",
+					"when": "When one of a paper's editors writes to the others, until it's read."
+				},
+				"MessageToReviewer": {
+					"name": "Message to a reviewer",
+					"when": "When an editor writes privately to a reviewer, until it's read. It doesn't say what they wrote."
+				},
 				"ReviewReturned": {
 					"name": "Review needs improving",
 					"when": "When an editor asks someone to improve the review they submitted."
@@ -5207,6 +5292,7 @@
 		"attention": {
 			"check": "waiting for an editor's check",
 			"returned": "returned to authors",
+			"unread": "unread messages: {count}",
 			"to_answer": "{role}: {count} submitted and ready to answer",
 			"more_time": "{role}: {count} asked for more time",
 			"unanswered": "{role}: {count} didn't answer in time",
@@ -5754,6 +5840,13 @@
 		"SetDueDate": "Unable to change this due date.",
 		"LoadExtensions": "Unable to load requests for more time.",
 		"LoadReminders": "Unable to load reminders about reviews.",
+		"LoadMessages": "Unable to load messages.",
+		"PostMessage": "Unable to send your message.",
+		"EditMessage": "Unable to change your message.",
+		"WithdrawMessage": "Unable to withdraw your message.",
+		"ConversationGone": "This conversation doesn't exist, or you're no longer in it.",
+		"ConversationClosed": "This conversation is closed to new messages.",
+		"MessageFixed": "A message can only be edited for 15 minutes after it's sent. You can still withdraw it.",
 		"LoadReviews": "Unable to load reviews.",
 		"StartReview": "Unable to start your review.",
 		"SaveReview": "Unable to save your review.",

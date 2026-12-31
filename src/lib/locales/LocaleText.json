@@ -805,6 +805,14 @@
             "ConfirmAssignment": {
               "type": "string"
             },
+            "ConversationClosed": {
+              "description": "RR097",
+              "type": "string"
+            },
+            "ConversationGone": {
+              "description": "RR096: gone, or not the viewer's, without saying which.",
+              "type": "string"
+            },
             "ConversionTooLarge": {
               "description": "RR040: a conversion may destroy or create at most 100 tokens.",
               "type": "string"
@@ -951,6 +959,9 @@
               "type": "string"
             },
             "EditFileKind": {
+              "type": "string"
+            },
+            "EditMessage": {
               "type": "string"
             },
             "EditPreferenceLevel": {
@@ -1251,6 +1262,9 @@
             "LoadLargestHolders": {
               "type": "string"
             },
+            "LoadMessages": {
+              "type": "string"
+            },
             "LoadNotificationSettings": {
               "type": "string"
             },
@@ -1336,6 +1350,10 @@
               "description": "RR042: another merger involving one of the two currencies is under way.",
               "type": "string"
             },
+            "MessageFixed": {
+              "description": "RR098",
+              "type": "string"
+            },
             "MessageInvalid": {
               "description": "RR083",
               "type": "string"
@@ -1416,6 +1434,9 @@
               "type": "string"
             },
             "PendingTransactionHasTokens": {
+              "type": "string"
+            },
+            "PostMessage": {
               "type": "string"
             },
             "PromoteSteward": {
@@ -1737,6 +1758,9 @@
             "WithdrawExchange": {
               "type": "string"
             },
+            "WithdrawMessage": {
+              "type": "string"
+            },
             "WithdrawSubmission": {
               "type": "string"
             },
@@ -1908,6 +1932,13 @@
             "SetDueDate",
             "LoadExtensions",
             "LoadReminders",
+            "LoadMessages",
+            "PostMessage",
+            "EditMessage",
+            "WithdrawMessage",
+            "ConversationGone",
+            "ConversationClosed",
+            "MessageFixed",
             "LoadReviews",
             "StartReview",
             "SaveReview",
@@ -5644,6 +5675,219 @@
               ],
               "type": "object"
             },
+            "messages": {
+              "additionalProperties": false,
+              "properties": {
+                "ask": {
+                  "description": "From a review to its writer's conversation with the editors",
+                  "type": "string"
+                },
+                "audience": {
+                  "additionalProperties": false,
+                  "description": "Who can read it. Shown above the messages, and again where one is written.",
+                  "properties": {
+                    "editors": {
+                      "type": "string"
+                    },
+                    "private": {
+                      "description": "To the editors. Takes `{reviewer}`, such as \"Reviewer Otter\".",
+                      "type": "string"
+                    },
+                    "reviewer": {
+                      "description": "To the reviewer",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "editors",
+                    "reviewer",
+                    "private"
+                  ],
+                  "type": "object"
+                },
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cancel": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "edit": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "save": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "send": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "withdraw": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    }
+                  },
+                  "required": [
+                    "send",
+                    "edit",
+                    "save",
+                    "cancel",
+                    "withdraw"
+                  ],
+                  "type": "object"
+                },
+                "by": {
+                  "additionalProperties": false,
+                  "description": "Who wrote a message.",
+                  "properties": {
+                    "admin": {
+                      "description": "A venue's admin who has no role on the paper",
+                      "type": "string"
+                    },
+                    "editor": {
+                      "description": "An editor, to a reviewer. Takes `{role}`.",
+                      "type": "string"
+                    },
+                    "erased": {
+                      "description": "Someone who erased their account",
+                      "type": "string"
+                    },
+                    "you": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "you",
+                    "editor",
+                    "admin",
+                    "erased"
+                  ],
+                  "type": "object"
+                },
+                "closed": {
+                  "type": "string"
+                },
+                "edited": {
+                  "type": "string"
+                },
+                "empty": {
+                  "type": "string"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "edit": {
+                      "$ref": "#/definitions/TextFieldText"
+                    },
+                    "message": {
+                      "$ref": "#/definitions/NotedTextFieldText"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "edit"
+                  ],
+                  "type": "object"
+                },
+                "leave": {
+                  "type": "string"
+                },
+                "list": {
+                  "additionalProperties": false,
+                  "description": "The list on a paper's page.",
+                  "properties": {
+                    "count": {
+                      "description": "Each takes `{count}`; the last takes `{date}`.",
+                      "type": "string"
+                    },
+                    "header": {
+                      "type": "string"
+                    },
+                    "latest": {
+                      "type": "string"
+                    },
+                    "none": {
+                      "type": "string"
+                    },
+                    "one": {
+                      "type": "string"
+                    },
+                    "unread": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "none",
+                    "count",
+                    "one",
+                    "unread",
+                    "latest"
+                  ],
+                  "type": "object"
+                },
+                "name": {
+                  "additionalProperties": false,
+                  "description": "What a conversation is called, on its own page and in a paper's list.",
+                  "properties": {
+                    "editors": {
+                      "type": "string"
+                    },
+                    "withEditors": {
+                      "description": "A private one, as its reviewer sees it",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "editors",
+                    "withEditors"
+                  ],
+                  "type": "object"
+                },
+                "notFound": {
+                  "type": "string"
+                },
+                "notLoggedIn": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "told": {
+                  "description": "Beneath the message box.",
+                  "type": "string"
+                },
+                "tooLong": {
+                  "description": "Longer than a message can be",
+                  "type": "string"
+                },
+                "withdrawn": {
+                  "description": "In place of a withdrawn message, or above it for whoever can still read it.",
+                  "type": "string"
+                },
+                "withdrawnVisible": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "notFound",
+                "notLoggedIn",
+                "name",
+                "audience",
+                "by",
+                "edited",
+                "withdrawn",
+                "withdrawnVisible",
+                "empty",
+                "closed",
+                "tooLong",
+                "ask",
+                "field",
+                "told",
+                "leave",
+                "button",
+                "list"
+              ],
+              "type": "object"
+            },
             "newSubmission": {
               "additionalProperties": false,
               "properties": {
@@ -6799,6 +7043,9 @@
                         "InviteAccepted": {
                           "type": "string"
                         },
+                        "MessageAmongEditors": {
+                          "type": "string"
+                        },
                         "NewOffer": {
                           "type": "string"
                         },
@@ -6869,6 +7116,7 @@
                         "ConflictDeclared",
                         "CurrencyDigest",
                         "InviteAccepted",
+                        "MessageAmongEditors",
                         "NewOffer",
                         "NewVolunteer",
                         "ProposalSupported",
@@ -13331,6 +13579,7 @@
             "volunteers",
             "venueTransactions",
             "review",
+            "messages",
             "submissionDraft",
             "newSubmission",
             "bulkImport",
@@ -13435,11 +13684,16 @@
                 },
                 "unanswered": {
                   "type": "string"
+                },
+                "unread": {
+                  "description": "For any conversation the viewer is in. Takes `{count}`.",
+                  "type": "string"
                 }
               },
               "required": [
                 "check",
                 "returned",
+                "unread",
                 "to_answer",
                 "more_time",
                 "unanswered",
@@ -15927,6 +16181,10 @@
                           "description": "A merger proposal awaiting this minter.",
                           "type": "string"
                         },
+                        "messages": {
+                          "description": "Likewise, when messages are all that's waiting.",
+                          "type": "string"
+                        },
                         "outgoingTransaction": {
                           "type": "string"
                         },
@@ -15949,6 +16207,7 @@
                         "invitation",
                         "reviewInvitation",
                         "attention",
+                        "messages",
                         "transaction",
                         "pendingAssignment",
                         "pendingCompensation",
@@ -16703,6 +16962,54 @@
                       "type": "object"
                     },
                     "InviteDeclined": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "MessageAmongEditors": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "MessageFromReviewer": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "MessageToReviewer": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -17787,6 +18094,7 @@
                     "ReviewOverdue",
                     "ReviewReturned",
                     "ReviewWithheld",
+                    "MessageToReviewer",
                     "NewFileVersion",
                     "AccessibleVersionAdded",
                     "WithdrawnAssignment",
@@ -17810,6 +18118,8 @@
                     "ExtensionRequested",
                     "ReviewSubmitted",
                     "ReviewOverdueToEditors",
+                    "MessageFromReviewer",
+                    "MessageAmongEditors",
                     "ReviewRevised",
                     "AuthorChangeRequested",
                     "AuthorDisowned",
