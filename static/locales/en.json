@@ -2100,6 +2100,9 @@
 				"invitedAs": "invited as {name}",
 				"remindOn": "reminder goes out {date}",
 				"remindOff": "no reminder will be sent",
+				"dueSoonOff": "no reminder before it's due",
+				"overdueOn": "reminder goes out {date} if it's late",
+				"overdueOff": "no reminder if it's late",
 				"reworded": "reworded"
 			},
 			"answers": {
@@ -4686,6 +4689,18 @@
 					"name": "Web address changed",
 					"when": "When the venue's address on Reciprocal Reviews changes. The old and new addresses always come first."
 				},
+				"ReviewDueSoon": {
+					"name": "Review due soon",
+					"when": "Three days before a review is due, or halfway there if there were fewer than six days, to whoever hasn't submitted it."
+				},
+				"ReviewOverdue": {
+					"name": "Review overdue",
+					"when": "A day after a review was due, to whoever hasn't submitted it."
+				},
+				"ReviewOverdueToEditors": {
+					"name": "Late review",
+					"when": "A day after a review was due, if it hasn't been submitted, to whoever invited the reviewer or the paper's editors."
+				},
 				"ReviewReturned": {
 					"name": "Review needs improving",
 					"when": "When an editor asks someone to improve the review they submitted."
@@ -5192,6 +5207,7 @@
 		"attention": {
 			"check": "waiting for an editor's check",
 			"returned": "returned to authors",
+			"to_answer": "{role}: {count} submitted and ready to answer",
 			"more_time": "{role}: {count} asked for more time",
 			"unanswered": "{role}: {count} didn't answer in time",
 			"past_due": "{role}: {count} past due",
@@ -5737,6 +5753,7 @@
 		"RequestExtension": "Unable to ask for more time.",
 		"SetDueDate": "Unable to change this due date.",
 		"LoadExtensions": "Unable to load requests for more time.",
+		"LoadReminders": "Unable to load reminders about reviews.",
 		"LoadReviews": "Unable to load reviews.",
 		"StartReview": "Unable to start your review.",
 		"SaveReview": "Unable to save your review.",
@@ -5764,7 +5781,7 @@
 		"InviteeIncomplete": "Someone without an account needs a name and one email address.",
 		"TooManyInvitees": "This paper has had 50 invitations by email, which is the most it can have. You can still invite people who have accounts.",
 		"SetReminder": "Unable to change this reminder.",
-		"ReminderGone": "This reminder has already gone out, or the date to answer has passed.",
+		"ReminderGone": "This reminder has already gone out, or is no longer needed.",
 		"MessageInvalid": "An email needs a subject of up to 200 characters and a message of up to 10,000.",
 		"ReviewAnswered": "This review was changed or answered since the page loaded. Reload to see where it stands.",
 		"ReviewAwaitsAnswer": "This person submitted a review. Accept or withhold it first.",

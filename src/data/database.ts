@@ -839,6 +839,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"review_reminders": {
+                  Row: {
+                    "assignment": string,"kind": Database["public"]['Enums']["review_reminder_kind"],"message": Json | null,"off": boolean,"sent_at": string | null,"since": string,"writer": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignment": string,"kind": Database["public"]['Enums']["review_reminder_kind"],"message"?: Json | null,"off"?: boolean,"sent_at"?: string | null,"since"?: string,"writer"?: string | null
+                  }
+                  Update: {
+                    "assignment"?: string,"kind"?: Database["public"]['Enums']["review_reminder_kind"],"message"?: Json | null,"off"?: boolean,"sent_at"?: string | null,"since"?: string,"writer"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_reminders_assignment_fkey"
+      columns: ["assignment"]
+isOneToOne: false
+      referencedRelation: "assignments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_reminders_writer_fkey"
+      columns: ["writer"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"review_versions": {
                   Row: {
                     "id": string,"review": string,"submitted_at": string,"version": number
@@ -1853,6 +1879,12 @@ isOneToOne: false
 "_review_form":
 { Args: { "_role": string,"_submission": string }; Returns: Json
                            },
+"_review_outstanding":
+{ Args: { "_assignment": string }; Returns: boolean
+                           },
+"_review_remind_at":
+{ Args: { "_due_at": string,"_kind": Database["public"]['Enums']["review_reminder_kind"],"_since": string }; Returns: string
+                           },
 "_review_to_answer":
 { Args: { "_review": string,"_version": number }; Returns: {
               "assignment": string | null,
@@ -2367,6 +2399,11 @@ isOneToOne: false
               "body": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["submission_letter_kind"],"writer": string
             }[]
                            },
+"paper_reminders":
+{ Args: { "_submission": string }; Returns: {
+              "assignment": string,"kind": Database["public"]['Enums']["review_reminder_kind"],"message": Json,"off": boolean,"remind_at": string,"sent_at": string
+            }[]
+                           },
 "paper_reply_to":
 { Args: { "_submission": string }; Returns: string
                            },
@@ -2564,6 +2601,9 @@ isOneToOne: false
 "set_reminder":
 { Args: { "_invitation": string,"_message": Json,"_send": boolean }; Returns: undefined
                            },
+"set_review_reminder":
+{ Args: { "_assignment": string,"_kind": Database["public"]['Enums']["review_reminder_kind"],"_message": Json,"_send": boolean }; Returns: undefined
+                           },
 "set_steward":
 { Args: { "_scholar": string,"_steward": boolean }; Returns: Json
                            },
@@ -2691,7 +2731,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","desk_reject_refund": "partial"|"full"|"none","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","extension_status": "open"|"agreed"|"declined","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","review_audience": "editors"|"reviewers"|"authors","review_invitation_status": "invited"|"accepted"|"declined"|"conflicted"|"cancelled","review_outcome": "accepted"|"returned"|"withheld","review_question_kind": "text"|"scale"|"choice","reviewer_label_set": "numbers"|"letters"|"animals"|"fruits","submission_letter_kind": "returned"|"rejected","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn"|"returned"|"checked"|"rejected","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
+            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","desk_reject_refund": "partial"|"full"|"none","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","extension_status": "open"|"agreed"|"declined","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","review_audience": "editors"|"reviewers"|"authors","review_invitation_status": "invited"|"accepted"|"declined"|"conflicted"|"cancelled","review_outcome": "accepted"|"returned"|"withheld","review_question_kind": "text"|"scale"|"choice","review_reminder_kind": "due_soon"|"overdue"|"editors","reviewer_label_set": "numbers"|"letters"|"animals"|"fruits","submission_letter_kind": "returned"|"rejected","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn"|"returned"|"checked"|"rejected","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2811,7 +2851,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"desk_reject_refund": ["partial", "full", "none"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"extension_status": ["open", "agreed", "declined"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"review_audience": ["editors", "reviewers", "authors"],"review_invitation_status": ["invited", "accepted", "declined", "conflicted", "cancelled"],"review_outcome": ["accepted", "returned", "withheld"],"review_question_kind": ["text", "scale", "choice"],"reviewer_label_set": ["numbers", "letters", "animals", "fruits"],"submission_letter_kind": ["returned", "rejected"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn", "returned", "checked", "rejected"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
+            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"desk_reject_refund": ["partial", "full", "none"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"extension_status": ["open", "agreed", "declined"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"review_audience": ["editors", "reviewers", "authors"],"review_invitation_status": ["invited", "accepted", "declined", "conflicted", "cancelled"],"review_outcome": ["accepted", "returned", "withheld"],"review_question_kind": ["text", "scale", "choice"],"review_reminder_kind": ["due_soon", "overdue", "editors"],"reviewer_label_set": ["numbers", "letters", "animals", "fruits"],"submission_letter_kind": ["returned", "rejected"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn", "returned", "checked", "rejected"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
           }
         }
 } as const

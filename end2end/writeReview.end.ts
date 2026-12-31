@@ -389,6 +389,63 @@ test.describe.serial('writing a review', () => {
 		sql(`update public.venues set reviewer_label_set = 'numbers' where id = '${VENUE.id}'`);
 	});
 
+	test('a late reviewer is reminded, and the editor is told what is late and what is ready', async ({
+		page
+	}) => {
+		test.slow();
+		const paper = assigned('Slow to come', [REVIEWER, SECOND]);
+		const row = (id: string) =>
+			sql(`select id from public.assignments where submission = '${paper}' and scholar = '${id}'`);
+		await open(page, EDITOR.email, at(paper));
+		const reviewer = page.locator('tr').filter({ hasText: REVIEWER.name }).first();
+		const second = page.locator('tr').filter({ hasText: SECOND.name }).first();
+
+		// One reminder is mentioned at a time, unless the first is turned off.
+		const soon = reviewer.getByTestId('review-reminder-due_soon');
+		const overdue = reviewer.getByTestId('review-reminder-overdue');
+		await expect(soon).toContainText('reminder goes out');
+		await expect(overdue).toHaveCount(0);
+		await reviewer.getByTestId('toggle-reminder-due_soon').click();
+		await expect(soon).toContainText('no reminder before');
+		await expect(overdue).toContainText('if it');
+		await reviewer.getByTestId('edit-reminder-overdue').click();
+		await page.getByTestId('notice-edit').click();
+		await page.getByTestId('email-subject').fill('Any news on {paper}?');
+		await page.getByTestId('save-reminder-confirm').click();
+		await expect(overdue).toContainText('reworded');
+		await expect(second.getByTestId('review-reminder-due_soon')).toContainText('goes out');
+
+		// Both a day late, and the job runs twice.
+		sql(
+			`update public.assignments set due_at = now() - interval '25 hours' where id in ('${row(REVIEWER.id)}', '${row(SECOND.id)}')`
+		);
+		sql(`select private.remind_reviewers()`);
+		sql(`select private.remind_reviewers()`);
+		expect(sent(paper, 'ReviewDueSoon')).toBe('0');
+		expect(sent(paper, 'ReviewOverdue')).toBe('2');
+		expect(sent(paper, 'ReviewOverdueToEditors')).toBe('1');
+		expect(
+			sql(
+				`select wording->>'subject' from public.emails where event = 'ReviewOverdue' and email = '${REVIEWER.email}' and args::text like '%${paper}%'`
+			)
+		).toBe('Any news on {paper}?');
+		await page.reload();
+		await expect(reviewer.getByTestId('past-due')).toBeVisible();
+		await expect(reviewer.getByTestId('review-reminded')).toContainText('reminded');
+		await expect(overdue).toHaveCount(0);
+
+		// One submits, which is something to do, once, and no longer late.
+		review(paper, 'Sorry it is late.');
+		await page.reload();
+		await expect(reviewer.getByTestId('past-due')).toHaveCount(0);
+		await expect(reviewer.getByTestId('review-reminded')).toHaveCount(0);
+		await page.goto(`/scholar/${EDITOR.id}`);
+		const task = page.getByTestId('attention').filter({ hasText: 'Slow to come' });
+		await expect(task).toContainText('1 submitted and ready to answer');
+		await expect(task).toContainText('1 past due');
+		await expect(page.locator('tr').filter({ hasText: 'Slow to come' })).toHaveCount(1);
+	});
+
 	test('a paper that leaves review takes no more reviews, and keeps what was written', async ({
 		page
 	}) => {

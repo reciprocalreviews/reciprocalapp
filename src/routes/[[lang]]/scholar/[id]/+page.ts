@@ -141,9 +141,18 @@ export const load: PageLoad = async ({ parent, params }) => {
 
 	// Get completed work awaiting this approver's compensation decision. Without
 	// this, the only notice was the one-shot CompensationRequested email.
-	const { data: compensating } = viewingSelf
+	const { data: awaitingPay } = viewingSelf
 		? await db.getAssignmentsAwaitingCompensation(approverRoles)
 		: { data: [] as AssignmentAwaitingCompensation[] };
+	// A review submitted here is paid for by accepting it, and listed above as ready to answer.
+	const compensating =
+		awaitingPay?.filter(
+			(a) =>
+				!attention?.some(
+					(need) =>
+						need.need === 'to_answer' && need.submission === a.submission && need.role === a.role
+				)
+		) ?? null;
 
 	// Which optional notices this scholar has silenced. The RLS policy admits only their
 	// own rows, so this is empty when viewing someone else's profile — which is right,

@@ -134,7 +134,7 @@ export const removedNotice = ({ paper, venue }: PaperNames, role: string): Notic
 	args: [paper, venue, role]
 });
 export const dueNotice = (
-	event: 'DueDateChanged' | 'ExtensionDeclined',
+	event: 'DueDateChanged' | 'ExtensionDeclined' | 'ReviewDueSoon' | 'ReviewOverdue',
 	{ paper, venue }: PaperNames,
 	role: string,
 	due: string

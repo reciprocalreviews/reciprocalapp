@@ -852,6 +852,7 @@ values
 	('PaperSentBack', 'PaperSentBack'),
 	('RefundNeedsApproval', 'RefundNeedsApproval'),
 	('RemovedFromPaper', 'RemovedFromPaper'),
+	('ReviewDueSoon', 'ReviewDueSoon'),
 	('ReviewerConflicted', 'ReviewerConflicted'),
 	(
 		'ReviewInvitationAccepted',
@@ -868,6 +869,11 @@ values
 	('ReviewInvited', 'ReviewInvited'),
 	('ReviewInvitedByEmail', 'ReviewInvited'),
 	('ReviewOfferAccepted', 'ReviewOfferAccepted'),
+	('ReviewOverdue', 'ReviewOverdue'),
+	(
+		'ReviewOverdueToEditors',
+		'ReviewOverdueToEditors'
+	),
 	('ReviewReminder', 'ReviewReminder'),
 	('ReviewReminderByEmail', 'ReviewReminder'),
 	('ReviewReturned', 'ReviewReturned'),
@@ -976,6 +982,7 @@ where
 		'PaperSentBack',
 		'RefundNeedsApproval',
 		'RemovedFromPaper',
+		'ReviewDueSoon',
 		'ReviewerConflicted',
 		'ReviewInvitationAccepted',
 		'ReviewInvitationCancelled',
@@ -983,6 +990,8 @@ where
 		'ReviewInvited',
 		'ReviewInvitedByEmail',
 		'ReviewOfferAccepted',
+		'ReviewOverdue',
+		'ReviewOverdueToEditors',
 		'ReviewReminder',
 		'ReviewReminderByEmail',
 		'ReviewReturned',

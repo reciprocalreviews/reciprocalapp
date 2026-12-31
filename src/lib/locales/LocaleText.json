@@ -1275,6 +1275,9 @@
             "LoadProposal": {
               "type": "string"
             },
+            "LoadReminders": {
+              "type": "string"
+            },
             "LoadReviewQuestion": {
               "type": "string"
             },
@@ -1904,6 +1907,7 @@
             "RequestExtension",
             "SetDueDate",
             "LoadExtensions",
+            "LoadReminders",
             "LoadReviews",
             "StartReview",
             "SaveReview",
@@ -8542,6 +8546,10 @@
                       "description": "Takes `{date}`.",
                       "type": "string"
                     },
+                    "dueSoonOff": {
+                      "description": "The same for the reminders about a review: before it is due, and once it is late",
+                      "type": "string"
+                    },
                     "inviteExpired": {
                       "type": "string"
                     },
@@ -8564,6 +8572,12 @@
                       "type": "string"
                     },
                     "notInvited": {
+                      "type": "string"
+                    },
+                    "overdueOff": {
+                      "type": "string"
+                    },
+                    "overdueOn": {
                       "type": "string"
                     },
                     "paid": {
@@ -8612,6 +8626,9 @@
                     "reminded",
                     "remindOn",
                     "remindOff",
+                    "dueSoonOff",
+                    "overdueOn",
+                    "overdueOff",
                     "reworded",
                     "invitedAs"
                   ],
@@ -13410,6 +13427,9 @@
                 "returned": {
                   "type": "string"
                 },
+                "to_answer": {
+                  "type": "string"
+                },
                 "too_few": {
                   "type": "string"
                 },
@@ -13420,6 +13440,7 @@
               "required": [
                 "check",
                 "returned",
+                "to_answer",
                 "more_time",
                 "unanswered",
                 "past_due",
@@ -16873,6 +16894,22 @@
                       ],
                       "type": "object"
                     },
+                    "ReviewDueSoon": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "ReviewInvitationAccepted": {
                       "additionalProperties": false,
                       "properties": {
@@ -16938,6 +16975,38 @@
                       "type": "object"
                     },
                     "ReviewOfferAccepted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewOverdue": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewOverdueToEditors": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -17714,6 +17783,8 @@
                     "RemovedFromPaper",
                     "DueDateChanged",
                     "ExtensionDeclined",
+                    "ReviewDueSoon",
+                    "ReviewOverdue",
                     "ReviewReturned",
                     "ReviewWithheld",
                     "NewFileVersion",
@@ -17738,6 +17809,7 @@
                     "ReviewerConflicted",
                     "ExtensionRequested",
                     "ReviewSubmitted",
+                    "ReviewOverdueToEditors",
                     "ReviewRevised",
                     "AuthorChangeRequested",
                     "AuthorDisowned",
