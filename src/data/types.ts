@@ -118,6 +118,32 @@ export type ReviewReminder = Omit<ReviewReminderRow, 'remind_at' | 'sent_at'> & 
 	sent_at: string | null;
 };
 export type ReviewReminderKind = ReviewReminder['kind'];
+type ConversationRow = Database['public']['Functions']['my_conversations']['Returns'][number];
+/** A conversation about a paper that the viewer is in */
+export type PaperConversation = Omit<
+	ConversationRow,
+	'reviewer' | 'role_name' | 'label_set' | 'label_item' | 'latest'
+> & {
+	/** Whom a private one is with. Null in any other, and once their account is erased */
+	reviewer: string | null;
+	role_name: string | null;
+	label_set: ReviewerLabelSet | null;
+	label_item: number | null;
+	latest: string | null;
+};
+type MessageRow = Database['public']['Functions']['conversation_messages']['Returns'][number];
+export type PaperMessage = Omit<
+	MessageRow,
+	'writer' | 'role_name' | 'label_set' | 'label_item' | 'edited_at'
+> & {
+	/** Null when the viewer isn't told, or their account is erased */
+	writer: string | null;
+	/** Null for a venue's admin */
+	role_name: string | null;
+	label_set: ReviewerLabelSet | null;
+	label_item: number | null;
+	edited_at: string | null;
+};
 /** Something a paper reviewed here is waiting on. `role` is null for what isn't about a role. */
 export type AttentionRow = Omit<
 	Database['public']['Functions']['papers_needing_attention']['Returns'][number],

@@ -60,6 +60,8 @@ import type {
 	ExtensionRequest,
 	PaperInvitation,
 	PendingInvitation,
+	PaperConversation,
+	PaperMessage,
 	ReviewReminder,
 	ReviewReminderKind,
 	ReviewInvitationID,
@@ -434,6 +436,12 @@ const INVITATION_ERRORS: Record<string, keyof Locale['error']> = {
 	RR082: 'TooManyInvitees',
 	RR084: 'ReminderGone',
 	RR085: 'DueDateNotLater'
+};
+
+const MESSAGE_ERRORS: Record<string, keyof Locale['error']> = {
+	RR096: 'ConversationGone',
+	RR097: 'ConversationClosed',
+	RR098: 'MessageFixed'
 };
 
 const REVIEW_ERRORS: Record<string, keyof Locale['error']> = {
@@ -6226,6 +6234,44 @@ export default class SupabaseCRUD extends CRUD {
 			_message: message
 		});
 		return error ? rpcError(this, error, 'SetReminder', INVITATION_ERRORS) : {};
+	}
+
+	async getConversations(
+		submission: SubmissionID
+	): Promise<ReadResult<PaperConversation[] | null>> {
+		return this.rows(
+			'LoadMessages',
+			this.client.rpc('my_conversations', { _submission: submission })
+		);
+	}
+
+	async getMessages(conversation: string): Promise<ReadResult<PaperMessage[] | null>> {
+		return this.allRows('LoadMessages', (from, to) =>
+			this.client.rpc('conversation_messages', { _conversation: conversation }).range(from, to)
+		);
+	}
+
+	async postMessage(conversation: string, body: string): Promise<Result<string>> {
+		const { data, error } = await this.client.rpc('post_message', {
+			_conversation: conversation,
+			_body: body
+		});
+		return error ? rpcError(this, error, 'PostMessage', MESSAGE_ERRORS) : { data };
+	}
+
+	async editMessage(id: string, body: string): Promise<Result> {
+		const { error } = await this.client.rpc('edit_message', { _message: id, _body: body });
+		return error ? rpcError(this, error, 'EditMessage', MESSAGE_ERRORS) : {};
+	}
+
+	async withdrawMessage(id: string): Promise<Result> {
+		const { error } = await this.client.rpc('withdraw_message', { _message: id });
+		return error ? rpcError(this, error, 'WithdrawMessage', MESSAGE_ERRORS) : {};
+	}
+
+	async markRead(message: string): Promise<Result> {
+		const { error } = await this.client.rpc('mark_read', { _message: message });
+		return error ? rpcError(this, error, 'LoadMessages', MESSAGE_ERRORS) : {};
 	}
 
 	async startReview(assignment: AssignmentID): Promise<Result<string>> {

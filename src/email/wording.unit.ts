@@ -242,13 +242,15 @@ describe('a venue’s wording', () => {
 // and put the same block in a new migration, since only migrations run on reset.
 test.each([
 	'supabase/schemas/venue_email_templates.sql',
-	'supabase/migrations/20270121000000_late_reviews.sql'
+	'supabase/migrations/20270122000000_paper_messages.sql'
 ])('%s lists the emails that can be reworded', (file) => {
 	// The rows, not the text, because Prettier reformats the committed copy.
 	const rows = (sql: string) =>
 		[
 			...sql
 				.slice(sql.search(/insert into\s+public\.email_templates/))
+				// Up to the end of the statement: a migration can go on to list other things in pairs.
+				.split(';')[0]
 				.matchAll(/\(\s*'(\w+)'\s*,\s*'(\w+)'\s*\)/g)
 		].map(([, event, template]) => `${event}=${template}`);
 	expect(rows(wordingSeedSQL())).toHaveLength(VenueEmailEvents.length);

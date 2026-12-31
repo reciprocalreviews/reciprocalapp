@@ -5,6 +5,7 @@ import type { LocaleText } from '#lib/locales/Locale.js';
 export const NEEDS = [
 	'check',
 	'returned',
+	'unread',
 	'to_answer',
 	'more_time',
 	'unanswered',

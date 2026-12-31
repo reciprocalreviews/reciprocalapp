@@ -631,6 +631,96 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"paper_conversations": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["paper_conversation_kind"],"label": string | null,"reviewer": string | null,"role": string | null,"role_name": string | null,"submission": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["paper_conversation_kind"],"label"?: string | null,"reviewer"?: string | null,"role"?: string | null,"role_name"?: string | null,"submission": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["paper_conversation_kind"],"label"?: string | null,"reviewer"?: string | null,"role"?: string | null,"role_name"?: string | null,"submission"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "paper_conversations_label_fkey"
+      columns: ["label"]
+isOneToOne: false
+      referencedRelation: "reviewer_labels"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "paper_conversations_reviewer_fkey"
+      columns: ["reviewer"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "paper_conversations_role_fkey"
+      columns: ["role"]
+isOneToOne: false
+      referencedRelation: "roles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "paper_conversations_submission_fkey"
+      columns: ["submission"]
+isOneToOne: false
+      referencedRelation: "submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"paper_message_reads": {
+                  Row: {
+                    "conversation": string,"read_to": string | null,"scholar": string,"told_to": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation": string,"read_to"?: string | null,"scholar": string,"told_to"?: string | null
+                  }
+                  Update: {
+                    "conversation"?: string,"read_to"?: string | null,"scholar"?: string,"told_to"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "paper_message_reads_conversation_fkey"
+      columns: ["conversation"]
+isOneToOne: false
+      referencedRelation: "paper_conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "paper_message_reads_scholar_fkey"
+      columns: ["scholar"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"paper_messages": {
+                  Row: {
+                    "body": string,"conversation": string,"created_at": string,"edited_at": string | null,"id": string,"role_name": string | null,"side": Database["public"]['Enums']["paper_message_side"],"told": boolean,"withdrawn_at": string | null,"writer": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"conversation": string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"role_name"?: string | null,"side": Database["public"]['Enums']["paper_message_side"],"told"?: boolean,"withdrawn_at"?: string | null,"writer"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"conversation"?: string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"role_name"?: string | null,"side"?: Database["public"]['Enums']["paper_message_side"],"told"?: boolean,"withdrawn_at"?: string | null,"writer"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "paper_messages_conversation_fkey"
+      columns: ["conversation"]
+isOneToOne: false
+      referencedRelation: "paper_conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "paper_messages_writer_fkey"
+      columns: ["writer"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"preference_levels": {
                   Row: {
                     "created_at": string,"id": string,"label": string,"rank": number,"venueid": string
@@ -1718,6 +1808,9 @@ isOneToOne: false
               "role": string,"scholar": string
             }[]
                            },
+"_conversation_open":
+{ Args: { "_conversation": string }; Returns: boolean
+                           },
 "_decide_review":
 { Args: { "_message": string,"_outcome": Database["public"]['Enums']["review_outcome"],"_paid": boolean,"_review": string }; Returns: number
                            },
@@ -1754,8 +1847,14 @@ isOneToOne: false
 "_hand_off_editor":
 { Args: { "_scholar": string,"_submission_id": string }; Returns: string
                            },
+"_handles_paper":
+{ Args: { "_role": string,"_scholar": string,"_submission": string }; Returns: boolean
+                           },
 "_has_pdf":
 { Args: { "_draft": string,"_kind": string,"_submission": string }; Returns: boolean
+                           },
+"_in_conversation":
+{ Args: { "_conversation": string,"_scholar": string }; Returns: boolean
                            },
 "_invitation_says":
 { Args: { "_invitation": string }; Returns: Json
@@ -1908,6 +2007,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_reviewer_in":
+{ Args: { "_conversation": string,"_scholar": string }; Returns: boolean
+                           },
 "_reviewing_seat":
 { Args: { "_assignment": string }; Returns: boolean
                            },
@@ -1947,6 +2049,14 @@ isOneToOne: false
 "_tell_inviter":
 { Args: { "_event": string,"_inviter": string,"_role": string,"_submission": string }; Returns: undefined
                            },
+"_told_about":
+{ Args: { "_conversation": string }; Returns: {
+              "scholar": string
+            }[]
+                           },
+"_unread_messages":
+{ Args: { "_conversation": string,"_scholar": string }; Returns: number
+                           },
 "_use_messages":
 { Args: { "_allowed": (string)[],"_messages": Json,"_writer": string }; Returns: undefined
                            },
@@ -1961,6 +2071,23 @@ isOneToOne: false
 "_without_contact":
 { Args: { "_email": string,"_people": Json,"_scholar": string }; Returns: Json
                            },
+"_write_in":
+{ Args: { "_conversation": string }; Returns: {
+              "created_at": string,
+"id": string,
+"kind": Database["public"]['Enums']["paper_conversation_kind"],
+"label": string | null,
+"reviewer": string | null,
+"role": string | null,
+"role_name": string | null,
+"submission": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "paper_conversations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "_write_to_invitee":
 { Args: { "_event": string,"_invitation": string }; Returns: boolean
                            },
@@ -2110,6 +2237,11 @@ isOneToOne: false
 "continue_mergers":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"conversation_messages":
+{ Args: { "_conversation": string }; Returns: {
+              "body": string,"created_at": string,"editable": boolean,"edited_at": string,"id": string,"label_item": number,"label_set": Database["public"]['Enums']["reviewer_label_set"],"mine": boolean,"role_name": string,"side": Database["public"]['Enums']["paper_message_side"],"withdrawn": boolean,"writer": string
+            }[]
+                           },
 "convert_tokens":
 { Args: { "_bundles": number,"_exchange": string }; Returns: Json
                            },
@@ -2210,6 +2342,9 @@ isOneToOne: false
               "acknowledged": boolean,"alternative": boolean,"format": Database["public"]['Enums']["file_format"],"id": string,"kind": string,"original_name": string,"ready_at": string,"size": number
             }[]
                            },
+"edit_message":
+{ Args: { "_body": string,"_message": string }; Returns: undefined
+                           },
 "email_reaches":
 { Args: { "_about": string,"_event": string,"_scholars"?: (string)[] }; Returns: boolean
                            },
@@ -2289,6 +2424,9 @@ isOneToOne: false
 "isvenueinactive":
 { Args: { "_venueid": string }; Returns: boolean
                            },
+"mark_read":
+{ Args: { "_message": string }; Returns: undefined
+                           },
 "mark_submission_done":
 { Args: { "_mint_purpose_template": string,"_payment_purpose_template": string,"_submission_id": string }; Returns: Json
                            },
@@ -2303,6 +2441,11 @@ isOneToOne: false
                            },
 "mint_tokens":
 { Args: { "_amount": number,"_currency": string,"_purpose": string,"_to_venue": string }; Returns: Json
+                           },
+"my_conversations":
+{ Args: { "_submission": string }; Returns: {
+              "id": string,"kind": Database["public"]['Enums']["paper_conversation_kind"],"label_item": number,"label_set": Database["public"]['Enums']["reviewer_label_set"],"latest": string,"messages": number,"open": boolean,"reviewer": string,"role_name": string,"side": Database["public"]['Enums']["paper_message_side"],"unread": number
+            }[]
                            },
 "my_offer_budget":
 { Args: { "_role": string }; Returns: {
@@ -2431,6 +2574,9 @@ isOneToOne: false
                            },
 "place_offer":
 { Args: { "_expertise": string,"_preference"?: string,"_role": string,"_submission": string }; Returns: string
+                           },
+"post_message":
+{ Args: { "_body": string,"_conversation": string }; Returns: string
                            },
 "propose_author_change":
 { Args: { "_people": Json,"_reason": string,"_submission": string }; Returns: string
@@ -2723,6 +2869,9 @@ isOneToOne: false
 "withdraw_exchange":
 { Args: { "_exchange": string }; Returns: undefined
                            },
+"withdraw_message":
+{ Args: { "_message": string }; Returns: undefined
+                           },
 "withdraw_submission":
 { Args: { "_submission": string }; Returns: string
                            },
@@ -2731,7 +2880,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","desk_reject_refund": "partial"|"full"|"none","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","extension_status": "open"|"agreed"|"declined","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","review_audience": "editors"|"reviewers"|"authors","review_invitation_status": "invited"|"accepted"|"declined"|"conflicted"|"cancelled","review_outcome": "accepted"|"returned"|"withheld","review_question_kind": "text"|"scale"|"choice","review_reminder_kind": "due_soon"|"overdue"|"editors","reviewer_label_set": "numbers"|"letters"|"animals"|"fruits","submission_letter_kind": "returned"|"rejected","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn"|"returned"|"checked"|"rejected","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
+            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","desk_reject_refund": "partial"|"full"|"none","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","extension_status": "open"|"agreed"|"declined","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_conversation_kind": "editors"|"private","paper_files_status": "open"|"locked"|"allowed"|"closed","paper_message_side": "editor"|"reviewer","pdf_report_setting": "off"|"advice"|"acknowledge","review_audience": "editors"|"reviewers"|"authors","review_invitation_status": "invited"|"accepted"|"declined"|"conflicted"|"cancelled","review_outcome": "accepted"|"returned"|"withheld","review_question_kind": "text"|"scale"|"choice","review_reminder_kind": "due_soon"|"overdue"|"editors","reviewer_label_set": "numbers"|"letters"|"animals"|"fruits","submission_letter_kind": "returned"|"rejected","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn"|"returned"|"checked"|"rejected","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2851,7 +3000,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"desk_reject_refund": ["partial", "full", "none"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"extension_status": ["open", "agreed", "declined"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"review_audience": ["editors", "reviewers", "authors"],"review_invitation_status": ["invited", "accepted", "declined", "conflicted", "cancelled"],"review_outcome": ["accepted", "returned", "withheld"],"review_question_kind": ["text", "scale", "choice"],"review_reminder_kind": ["due_soon", "overdue", "editors"],"reviewer_label_set": ["numbers", "letters", "animals", "fruits"],"submission_letter_kind": ["returned", "rejected"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn", "returned", "checked", "rejected"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
+            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"desk_reject_refund": ["partial", "full", "none"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"extension_status": ["open", "agreed", "declined"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_conversation_kind": ["editors", "private"],"paper_files_status": ["open", "locked", "allowed", "closed"],"paper_message_side": ["editor", "reviewer"],"pdf_report_setting": ["off", "advice", "acknowledge"],"review_audience": ["editors", "reviewers", "authors"],"review_invitation_status": ["invited", "accepted", "declined", "conflicted", "cancelled"],"review_outcome": ["accepted", "returned", "withheld"],"review_question_kind": ["text", "scale", "choice"],"review_reminder_kind": ["due_soon", "overdue", "editors"],"reviewer_label_set": ["numbers", "letters", "animals", "fruits"],"submission_letter_kind": ["returned", "rejected"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn", "returned", "checked", "rejected"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
           }
         }
 } as const

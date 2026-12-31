@@ -531,6 +531,66 @@ export type LocaleText = {
 			button: { check: ButtonText; submit: ButtonText; resubmit: ButtonText; back: ButtonText };
 			feedback: { submitted: string; revised: string };
 		};
+		messages: {
+			title: string;
+			notFound: string;
+			notLoggedIn: string;
+			/** What a conversation is called, on its own page and in a paper's list. */
+			name: {
+				editors: string;
+				/** A private one, as its reviewer sees it */
+				withEditors: string;
+			};
+			/** Who can read it. Shown above the messages, and again where one is written. */
+			audience: {
+				editors: string;
+				/** To the reviewer */
+				reviewer: string;
+				/** To the editors. Takes `{reviewer}`, such as "Reviewer Otter". */
+				private: string;
+			};
+			/** Who wrote a message. */
+			by: {
+				you: string;
+				/** An editor, to a reviewer. Takes `{role}`. */
+				editor: string;
+				/** A venue's admin who has no role on the paper */
+				admin: string;
+				/** Someone who erased their account */
+				erased: string;
+			};
+			edited: string;
+			/** In place of a withdrawn message, or above it for whoever can still read it. */
+			withdrawn: string;
+			withdrawnVisible: string;
+			empty: string;
+			closed: string;
+			/** Longer than a message can be */
+			tooLong: string;
+			/** From a review to its writer's conversation with the editors */
+			ask: string;
+			field: { message: NotedTextFieldText; edit: TextFieldText };
+			/** Beneath the message box. */
+			told: string;
+			leave: string;
+			button: {
+				send: ButtonText;
+				edit: ButtonText;
+				save: ButtonText;
+				cancel: ButtonText;
+				withdraw: ConfirmButtonText;
+			};
+			/** The list on a paper's page. */
+			list: {
+				header: string;
+				none: string;
+				/** Each takes `{count}`; the last takes `{date}`. */
+				count: string;
+				one: string;
+				unread: string;
+				latest: string;
+			};
+		};
 		submissionDraft: {
 			title: string;
 			/** Who can see a draft, and that it saves itself. */
@@ -2465,6 +2525,7 @@ export type LocaleText = {
 					ConflictDeclared: string;
 					CurrencyDigest: string;
 					InviteAccepted: string;
+					MessageAmongEditors: string;
 					NewOffer: string;
 					NewVolunteer: string;
 					ProposalSupported: string;
@@ -3957,6 +4018,8 @@ export type LocaleText = {
 		attention: {
 			check: string;
 			returned: string;
+			/** For any conversation the viewer is in. Takes `{count}`. */
+			unread: string;
 			to_answer: string;
 			more_time: string;
 			unanswered: string;
@@ -3982,6 +4045,8 @@ export type LocaleText = {
 					reviewInvitation: string;
 					/** Followed by a paper and what it needs, from `view.attention`. */
 					attention: string;
+					/** Likewise, when messages are all that's waiting. */
+					messages: string;
 					transaction: string;
 					pendingAssignment: string;
 					/** Completed work whose compensation awaits this approver. */
@@ -4323,6 +4388,16 @@ export type LocaleText = {
 		SetDueDate: string;
 		LoadExtensions: string;
 		LoadReminders: string;
+		LoadMessages: string;
+		PostMessage: string;
+		EditMessage: string;
+		WithdrawMessage: string;
+		/** RR096: gone, or not the viewer's, without saying which. */
+		ConversationGone: string;
+		/** RR097 */
+		ConversationClosed: string;
+		/** RR098 */
+		MessageFixed: string;
 		LoadReviews: string;
 		StartReview: string;
 		SaveReview: string;

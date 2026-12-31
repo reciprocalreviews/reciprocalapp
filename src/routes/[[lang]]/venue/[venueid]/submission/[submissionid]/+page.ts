@@ -116,7 +116,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: mail },
 		{ data: reviews },
 		{ data: myReviews },
-		{ data: reviewQuestions }
+		{ data: reviewQuestions },
+		{ data: conversations }
 	] = await Promise.all([
 		submission === null ? { data: null } : db.getScholarsByIDs(submission.authors),
 		// Prefer the explicit on-platform link (submission.previous FK); fall back to the
@@ -187,7 +188,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		// Which roles write one.
 		submission?.hosted && scholar !== null
 			? db.getVenueReviewQuestions(submission.venue)
-			: { data: [] }
+			: { data: [] },
+		submission?.hosted && scholar !== null ? db.getConversations(submission.id) : { data: [] }
 	]);
 
 	// Wave 3: the token balances of each volunteer and each assignee in the venue's currency,
@@ -220,6 +222,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		reviews: reviews ?? [],
 		myReviews: myReviews ?? [],
 		reviewQuestions: reviewQuestions ?? [],
+		conversations: conversations ?? [],
 		awaitingPayment,
 		previous: previous !== null && previous.length > 0 ? previous[0] : null,
 		transactions,

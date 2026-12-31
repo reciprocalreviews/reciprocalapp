@@ -60,6 +60,8 @@ import {
 	type DeskRejectRefund,
 	type ReviewerLabelSet,
 	type AttentionRow,
+	type PaperConversation,
+	type PaperMessage,
 	type ReviewReminder,
 	type ReviewReminderKind,
 	type ExtensionRequest,
@@ -1744,6 +1746,18 @@ export default abstract class CRUD {
 		send: boolean,
 		message: Wording | null
 	): Promise<Result>;
+	/** The conversations about a paper that the viewer is in. */
+	abstract getConversations(
+		submission: SubmissionID
+	): Promise<ReadResult<PaperConversation[] | null>>;
+	/** What was said in a conversation, oldest first. Empty for one the viewer isn't in. */
+	abstract getMessages(conversation: string): Promise<ReadResult<PaperMessage[] | null>>;
+	abstract postMessage(conversation: string, body: string): Promise<Result<string>>;
+	/** Only the viewer's own, for 15 minutes. */
+	abstract editMessage(id: string, body: string): Promise<Result>;
+	abstract withdrawMessage(id: string): Promise<Result>;
+	/** Remember that the viewer has read a conversation up to a message. */
+	abstract markRead(message: string): Promise<Result>;
 	/** Start the viewer's review for an assignment, or find the one they have. Returns its id. */
 	abstract startReview(assignment: AssignmentID): Promise<Result<string>>;
 	/** Save what the viewer has written, given the revision it was edited from. `stale` when another

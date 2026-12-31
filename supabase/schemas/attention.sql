@@ -4,6 +4,7 @@
 --
 --   check      -- an editor has to check it
 --   returned   -- its authors are correcting it
+--   unread     -- a conversation the caller is in has messages they haven't read (paper_messages.sql)
 --   to_answer  -- a submitted review hasn't been accepted, sent back or withheld
 --   more_time  -- someone asked for more time
 --   unanswered -- an invitation wasn't answered by its date
@@ -58,6 +59,12 @@ set
 				where a.submission = p.id and a.scholar = (select auth.uid()) and a.approved and held.priority = 0
 			)))
 		union all
+		select p.id, p.title, p.venue, p.created_at, 'unread', null, null, 0, (
+			select sum(public._unread_messages(c.id, (select auth.uid()))) from public.paper_conversations c
+			where c.submission = p.id and public._in_conversation(c.id, (select auth.uid()))
+		)::integer
+		from papers p
+		union all
 		select h.id, h.title, h.venue, h.created_at, 'to_answer', h.role, h.role_name, h.priority, (
 			select count(*) from public.assignments a
 			where a.submission = h.id and a.role = h.role and a.approved and not a.completed
@@ -99,7 +106,7 @@ set
 	from needs n
 	where n.count > 0
 	order by n.created_at, n.id, n.priority,
-		array_position(array['check', 'returned', 'to_answer', 'more_time', 'unanswered', 'past_due', 'too_few'], n.need);
+		array_position(array['check', 'returned', 'unread', 'to_answer', 'more_time', 'unanswered', 'past_due', 'too_few'], n.need);
 $$;
 
 alter function public.papers_needing_attention (uuid) OWNER to "postgres";
