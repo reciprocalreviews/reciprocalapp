@@ -14,6 +14,8 @@ import {
 	offerNotice,
 	readWording,
 	removedNotice,
+	returnedReviewNotice,
+	withheldReviewNotice,
 	usualWording,
 	type PaperMail
 } from './paperMail';
@@ -66,6 +68,9 @@ describe('what is shown', () => {
 		cancelledNotice(names, 'Reviewer'),
 		removedNotice(names, 'Reviewer'),
 		offerNotice(names, 'Reviewer'),
+		returnedReviewNotice(names, due),
+		withheldReviewNotice(names, 'r', 5),
+		withheldReviewNotice(names, '', null),
 		authorsNotice('PaperReturned', names),
 		authorsNotice('PaperRejected', names),
 		authorsNotice('AuthorChangeApproved', names),
@@ -91,6 +96,25 @@ describe('what is shown', () => {
 			expect(event in Emails).toBe(true);
 		}
 	);
+
+	test('withholding a review says one thing about pay, or nothing where nobody is paid', () => {
+		const shown = (pay: Parameters<typeof withheldReviewNotice>[2]) => {
+			const { event, args } = withheldReviewNotice(names, 'r', pay);
+			const { bodyHtml } = renderWording(
+				event,
+				args,
+				defaultWording('ReviewWithheld'),
+				names.origin
+			);
+			return [/You were paid 5/, /A Venue isn't paying/, /already paid you/].map((said) =>
+				said.test(bodyHtml)
+			);
+		};
+		expect(shown(5)).toEqual([true, false, false]);
+		expect(shown('unpaid')).toEqual([false, true, false]);
+		expect(shown('already')).toEqual([false, false, true]);
+		expect(shown(null)).toEqual([false, false, false]);
+	});
 
 	test('dates read as the database writes them', () => {
 		expect(emailDay(due)).toBe('March 15, 2027');

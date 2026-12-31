@@ -1179,6 +1179,7 @@ export type LocaleText = {
 					rejected: string;
 					done: string;
 					unpriced: string;
+					unanswered: string;
 					closed: string;
 					updated: string;
 					charged: string;
@@ -1371,6 +1372,40 @@ export type LocaleText = {
 				submitted: string;
 				revised: string;
 				button: { start: ButtonText; continue: ButtonText; revise: ButtonText; read: ButtonText };
+				/** To a reviewer asked to improve theirs. Takes `{role}`, and `{date}` if it has one. */
+				improve: string;
+				improveDue: string;
+				/** Where a review stands, to whoever answers it. */
+				waiting: string;
+				/** Each takes `{date}`. */
+				answered: Record<'accepted' | 'returned' | 'withheld', string>;
+				/** The same, to its writer. */
+				answeredYours: Record<'accepted' | 'returned' | 'withheld', string>;
+				paid: string;
+				unpaid: string;
+				paidYou: string;
+				unpaidYou: string;
+				/** Beneath an accepted review that was submitted again. */
+				revisedSince: string;
+				/** Its writer has declared a conflict, or become an author, since. */
+				conflicted: string;
+				accept: ConfirmButtonText;
+				acceptAndPay: ConfirmButtonText;
+				return: ConfirmButtonText;
+				withhold: ConfirmButtonText;
+				message: NotedTextFieldText & { invalid: string };
+				reason: NotedTextFieldText & { invalid: string };
+				due: TextFieldText & { invalid: string };
+				/** Whether a withheld review is paid for. `{amount}` is the tokens. */
+				payQuestion: string;
+				payYes: string;
+				payNo: string;
+				history: ButtonText;
+				hideHistory: ButtonText;
+				/** Heads an earlier version. Takes `{version}` and `{date}`. */
+				version: string;
+				/** From someone's row to their review. */
+				answerIt: string;
 			};
 			cell: {
 				proposesToPay: string;
@@ -1799,6 +1834,8 @@ export type LocaleText = {
 				/** Assigned, and the due date has passed. */
 				/** In place of `claim` when what they did was submit a review. */
 				reviewSubmitted: string;
+				reviewReturned: string;
+				reviewWithheld: string;
 				pastDue: string;
 				/** Assigned, and waiting to hear about, or refused, more time. */
 				askedForTime: string;
@@ -1828,6 +1865,12 @@ export type LocaleText = {
 				remove: string;
 				/** Shown while some outstanding assignment has neither choice; closing waits for one. */
 				undecided: string;
+				/** In place of the choice, for someone whose review is still to be answered. */
+				unanswered: string;
+				/** In place of the choice, for someone who never submitted the review they were asked for. */
+				noReview: string;
+				/** Why the paper can't be closed yet. */
+				answerFirst: string;
 				/** Beside an assignment already compensated, listed so the editor sees everyone
 				 * on the submission, not only those this close will pay. */
 				paid: string;
@@ -4258,6 +4301,10 @@ export type LocaleText = {
 		ReviewClosed: string;
 		ReviewNoForm: string;
 		ReviewGone: string;
+		ReviewAnswered: string;
+		ReviewAwaitsAnswer: string;
+		ReviewNotSubmitted: string;
+		AnswerReview: string;
 		ReviewIncomplete: string;
 		CompensationReviewFirst: string;
 		LoadAttention: string;

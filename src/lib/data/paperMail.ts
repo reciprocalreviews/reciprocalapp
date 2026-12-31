@@ -139,6 +139,30 @@ export const dueNotice = (
 	role: string,
 	due: string
 ): Notice => ({ event, args: [paper, venue, role, emailDay(due), '', ''] });
+/** Asking someone to improve their review. */
+export const returnedReviewNotice = ({ paper, venue }: PaperNames, due: string): Notice => ({
+	event: 'ReviewReturned',
+	args: [paper, venue, '', '', '', emailDay(due)]
+});
+/** Withholding someone's review: what they are paid for it, that they aren't, that they already were,
+ * or null at a venue that pays nobody. */
+export const withheldReviewNotice = (
+	{ paper, venue }: PaperNames,
+	review: string,
+	pay: number | 'unpaid' | 'already' | null
+): Notice => ({
+	event: 'ReviewWithheld',
+	args: [
+		paper,
+		venue,
+		'',
+		'',
+		review,
+		typeof pay === 'number' ? pay.toString() : '',
+		pay === 'unpaid' ? venue : '',
+		pay === 'already' ? venue : ''
+	]
+});
 export const offerNotice = ({ paper }: PaperNames, role: string): Notice => ({
 	event: 'ReviewOfferAccepted',
 	args: [paper, role, '', '']

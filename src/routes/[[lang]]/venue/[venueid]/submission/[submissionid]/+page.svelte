@@ -27,6 +27,8 @@
 	import EditorCheck from './EditorCheck.svelte';
 	import Letters from './Letters.svelte';
 	import PaperFiles from './PaperFiles.svelte';
+	import AnswerReview from './AnswerReview.svelte';
+	import { awaitsAnswer } from '#lib/data/review.js';
 	import Reviews from './Reviews.svelte';
 	import WriteReview from './WriteReview.svelte';
 	import Thanks from './Thanks.svelte';
@@ -489,13 +491,38 @@
 	 * costs a click apiece. */
 	let closeOutChoices: Record<AssignmentID, string> = $state({});
 
+	/** Whether someone was asked to write a review here and hasn't submitted one, so there is no work
+	 * to pay for. Known only for those the viewer may read reviews of. */
+	const owesReview = (assignment: AssignmentRow) =>
+		writesReview(assignment.role) && reviewBy(assignment) === undefined;
+
 	function closeOutChoice(id: AssignmentID): 'pay' | 'remove' | undefined {
+		if (completionBlockers.some((a) => a.id === id && owesReview(a))) return 'remove';
 		const choice = closeOutChoices[id];
 		return choice === 'pay' || choice === 'remove' ? choice : undefined;
 	}
 
+	/** Someone's submitted review, as far as the viewer may know. */
+	const reviewBy = (assignment: AssignmentRow) =>
+		reviews.find((r) => r.assignment === assignment.id);
+	/** Whether someone's review is with its editors, rather than still to be written or improved. */
+	const hasReviewed = (assignment: AssignmentRow) => {
+		const review = reviewBy(assignment);
+		return review !== undefined && review.outcome !== 'returned';
+	};
+	/** Whether a review of someone's is still to be accepted or withheld, which comes before paying
+	 * them, taking them off the paper, or closing it. */
+	const unanswered = (assignment: AssignmentRow) => {
+		const review = reviewBy(assignment);
+		return review !== undefined && !assignment.completed && awaitsAnswer(review);
+	};
+
 	/** Outstanding assignments the editor has not yet said were done or not. */
-	let undecided = $derived(completionBlockers.filter((a) => closeOutChoice(a.id) === undefined));
+	let undecided = $derived(
+		completionBlockers.filter((a) => closeOutChoice(a.id) === undefined && !unanswered(a))
+	);
+	/** Those whose reviews have to be answered before the paper can be closed. */
+	let toAnswer = $derived(completionBlockers.filter(unanswered));
 
 	/** What the editors are paid on closing: every approved, uncompleted top-role assignment. */
 	let editorPayout = $derived(
@@ -660,9 +687,8 @@
 			submission.submission_type
 		).length > 0;
 
-	/** Whether someone submitted their review, as far as the viewer may know. */
-	const hasReviewed = (assignment: AssignmentRow) =>
-		reviews.some((r) => r.assignment === assignment.id);
+	/** The viewer's own that they were asked to improve. */
+	let improving = $derived(myReviews.filter((r) => r.outcome === 'returned' && r.open));
 
 	/** Roles for which the current scholar can approve assignments on this
 	 * submission, computed via the shared canApproveAssignment helper. */
@@ -1350,6 +1376,23 @@
 					paper={paperPath}
 				/>
 			{/each}
+			{#each improving as review (review.id)}
+				{@const due = assignments?.find((a) => a.id === review.assignment)?.due_at}
+				<Alert
+					tone="attention"
+					text={(l) => l.page.submission.reviews[due ? 'improveDue' : 'improve']}
+					inputs={{ role: review.role_name, date: due ? showDay(due) : '' }}
+					testid="review-to-improve"
+				>
+					{#snippet action()}
+						<Button
+							strings={(l) => l.page.submission.reviews.button.revise}
+							testid="improve-review"
+							action={() => goto(`${paperPath}/review/${review.id}`)}
+						/>
+					{/snippet}
+				</Alert>
+			{/each}
 			{#each unsent as review (review.id)}
 				<Alert
 					tone="info"
@@ -1532,18 +1575,28 @@
 									{#if !venue.payment_free}{@render pay(blocker)}{/if}
 								</span>
 								<span class="choices">
-									<Radio
-										bind:group={closeOutChoices[blocker.id]}
-										value="pay"
-										label={(l) => l.page.submission.closeOut.pay}
-										testid="close-out-pay"
-									/>
-									<Radio
-										bind:group={closeOutChoices[blocker.id]}
-										value="remove"
-										label={(l) => l.page.submission.closeOut.remove}
-										testid="close-out-remove"
-									/>
+									{#if unanswered(blocker)}
+										<a href="#review-{reviewBy(blocker)?.id}" data-testid="close-out-unanswered">
+											<Text path={(l) => l.page.submission.closeOut.unanswered} />
+										</a>
+									{:else if owesReview(blocker)}
+										<span data-testid="close-out-no-review">
+											<Text path={(l) => l.page.submission.closeOut.noReview} />
+										</span>
+									{:else}
+										<Radio
+											bind:group={closeOutChoices[blocker.id]}
+											value="pay"
+											label={(l) => l.page.submission.closeOut.pay}
+											testid="close-out-pay"
+										/>
+										<Radio
+											bind:group={closeOutChoices[blocker.id]}
+											value="remove"
+											label={(l) => l.page.submission.closeOut.remove}
+											testid="close-out-remove"
+										/>
+									{/if}
 								</span>
 							</li>
 						{/each}
@@ -1558,6 +1611,11 @@
 							</li>
 						{/each}
 					</ul>
+					{#if toAnswer.length > 0}
+						<p data-testid="close-out-answer-first">
+							<Text path={(l) => l.page.submission.closeOut.answerFirst} />
+						</p>
+					{/if}
 					{#if undecided.length > 0}
 						<p data-testid="close-out-undecided">
 							<Text path={(l) => l.page.submission.closeOut.undecided} />
@@ -1579,7 +1637,7 @@
 								{mail}
 								venue={emailVenue}
 								strings={(l) => l.page.submission.button.closeOut}
-								ready={undecided.length === 0}
+								ready={undecided.length === 0 && toAnswer.length === 0}
 								action={async (messages) => {
 									const outcome = await handle(
 										db().closeSubmission(
@@ -1603,7 +1661,7 @@
 							<Button
 								strings={opens((l) => l.page.submission.button.closeOut)}
 								testid="close-out"
-								active={undecided.length === 0}
+								active={undecided.length === 0 && toAnswer.length === 0}
 								action={() => {
 									confirming = 'finish';
 								}}
@@ -1899,7 +1957,29 @@
 
 		{#if reviews.length > 0}
 			<Subheader icon={EditLabel} text={(l) => l.page.submission.reviews.header}></Subheader>
-			<Reviews {reviews} mine={myReviews} viewer={scholar.id} paper={paperPath} />
+			<Reviews
+				{reviews}
+				mine={myReviews}
+				viewer={scholar.id}
+				paper={paperPath}
+				pays={!venue.payment_free}
+			>
+				{#snippet answer(review)}
+					{@const seat = assignments?.find((a) => a.id === review.assignment)}
+					{#if rolesScholarCanApprove.some((r) => r.id === review.role)}
+						<AnswerReview
+							{review}
+							owed={seat === undefined || seat.completed ? undefined : paymentOf(seat)}
+							pays={!venue.payment_free}
+							open={underReview && submission.stage === 'checked'}
+							{mail}
+							venue={emailVenue}
+							names={paperNames}
+							{work}
+						/>
+					{/if}
+				{/snippet}
+			</Reviews>
 		{/if}
 
 		<Subheader icon={EditLabel} text={(l) => l.page.submission.header.assignments}></Subheader>
@@ -1940,8 +2020,9 @@
 					testid="new-assignment-role"
 					options={[
 						...(isAdmin ? roles : rolesScholarCanApprove)
-							// Editors are paid by marking a submission done, not afterwards.
-							.filter((role) => !done || role.priority > 0)
+							// Editors are paid by marking a submission done, not afterwards, and reviewers
+							// here by their review being accepted.
+							.filter((role) => !done || (role.priority > 0 && !writesReview(role.id)))
 							.map((role) => ({
 								label: role.name,
 								value: role.id
@@ -2377,6 +2458,19 @@
 													: l.page.submission.status.claim}
 										/>
 									{/if}
+									{#if reviewBy(assignment)?.outcome === 'returned'}
+										<Status
+											neutral
+											testid="review-returned"
+											label={(l) => l.page.submission.status.reviewReturned}
+										/>
+									{/if}
+								{:else if reviewBy(assignment)?.outcome === 'withheld'}
+									<Status
+										neutral
+										testid="assignment-withheld"
+										label={(l) => l.page.submission.status.reviewWithheld}
+									/>
 								{:else}
 									<Status good={false} label={(l) => l.page.submission.status.unassigned} />
 								{/if}
@@ -2414,7 +2508,11 @@
 													}}
 												/>
 											{/if}
-											{#if invites(role)}
+											{#if unanswered(assignment)}
+												<a href="#review-{reviewBy(assignment)?.id}" data-testid="answer-review">
+													<Text path={(l) => l.page.submission.reviews.answerIt} />
+												</a>
+											{:else if invites(role)}
 												<Button
 													testid="remove-from-paper"
 													strings={opens((l) => l.page.submission.button.removeFromPaper)}
@@ -2429,7 +2527,7 @@
 													action={() => send(assignment.id, 'unassign')}
 												/>
 											{/if}
-											{#if !assignment.completed}
+											{#if !unanswered(assignment) && !owesReview(assignment)}
 												<Button
 													strings={opens((l) => l.page.submission.button.complete)}
 													testid="complete-assignment"
@@ -2437,7 +2535,7 @@
 													action={() => send(assignment.id, 'pay')}
 												/>
 											{/if}
-										{:else}
+										{:else if reviewBy(assignment)?.outcome !== 'withheld'}
 											<Button
 												testid="approve-assignment"
 												strings={opens(assignStrings(overCap))}

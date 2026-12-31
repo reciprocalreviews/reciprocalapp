@@ -711,6 +711,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"review_decisions": {
+                  Row: {
+                    "created_at": string,"decider": string | null,"id": number,"message": string,"outcome": Database["public"]['Enums']["review_outcome"],"paid": boolean,"review": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decider"?: string | null,"id"?: never,"message"?: string,"outcome": Database["public"]['Enums']["review_outcome"],"paid": boolean,"review": string,"version": string
+                  }
+                  Update: {
+                    "created_at"?: string,"decider"?: string | null,"id"?: never,"message"?: string,"outcome"?: Database["public"]['Enums']["review_outcome"],"paid"?: boolean,"review"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_decisions_decider_fkey"
+      columns: ["decider"]
+isOneToOne: false
+      referencedRelation: "scholars"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_decisions_review_fkey"
+      columns: ["review"]
+isOneToOne: false
+      referencedRelation: "reviews"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_decisions_version_fkey"
+      columns: ["version"]
+isOneToOne: false
+      referencedRelation: "review_versions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"review_invitation_links": {
                   Row: {
                     "created_at": string,"email_id": string | null,"id": string,"invitation": string,"token_hash": string
@@ -1596,6 +1628,9 @@ isOneToOne: false
 "_awaiting_payment":
 { Args: { "_submission": string }; Returns: boolean
                            },
+"_awaits_answer":
+{ Args: { "_assignment": string }; Returns: boolean
+                           },
 "_backfill_shortfall_mints":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1624,6 +1659,9 @@ isOneToOne: false
 { Args: { "_authors": (string)[],"_submission": string,"_venue": string }; Returns: {
               "role": string,"scholar": string
             }[]
+                           },
+"_decide_review":
+{ Args: { "_message": string,"_outcome": Database["public"]['Enums']["review_outcome"],"_paid": boolean,"_review": string }; Returns: number
                            },
 "_distinct_options":
 { Args: { "_options": (string)[] }; Returns: boolean
@@ -1727,8 +1765,14 @@ isOneToOne: false
 "_open_paper":
 { Args: { "_submission": string }; Returns: undefined
                            },
+"_owes_review":
+{ Args: { "_assignment": string }; Returns: boolean
+                           },
 "_paper_at_stage":
 { Args: { "_stages": (Database["public"]['Enums']["submission_stage"])[],"_submission": string }; Returns: undefined
+                           },
+"_pay_for_review":
+{ Args: { "_assignment": string,"_decision": number,"_mint_purpose_template": string,"_payment_purpose_template": string }; Returns: Json
                            },
 "_propose_exchange":
 { Args: { "_amount_from": number,"_amount_to": number,"_from": string,"_kind": Database["public"]['Enums']["exchange_kind"],"_note": string,"_to": string }; Returns: Json
@@ -1751,9 +1795,46 @@ isOneToOne: false
 "_rescale":
 { Args: { "_amount": number,"_from": number,"_to": number }; Returns: number
                            },
+"_review_decision":
+{ Args: { "_review": string }; Returns: {
+              "created_at": string,
+"decider": string | null,
+"id": number,
+"message": string,
+"outcome": Database["public"]['Enums']["review_outcome"],
+"paid": boolean,
+"review": string,
+"version": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "review_decisions"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "_review_form":
 { Args: { "_role": string,"_submission": string }; Returns: Json
                            },
+"_review_to_answer":
+{ Args: { "_review": string,"_version": number }; Returns: {
+              "assignment": string | null,
+"created_at": string,
+"draft": NonNullable<Json>,
+"form": NonNullable<Json>,
+"id": string,
+"revision": number,
+"role": string | null,
+"role_name": string,
+"scholar": string | null,
+"submission": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "reviews"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "_reviewing_seat":
 { Args: { "_assignment": string }; Returns: boolean
                            },
@@ -1815,6 +1896,9 @@ isOneToOne: false
                            },
 "accept_offer":
 { Args: { "_assignment": string,"_messages"?: Json }; Returns: undefined
+                           },
+"accept_review":
+{ Args: { "_mint_purpose_template": string,"_payment_purpose_template": string,"_review": string,"_version": number }; Returns: Json
                            },
 "accept_role_invite":
 { Args: { "_expertise"?: string,"_papers"?: number,"_response": Database["public"]['Enums']["invited"],"_volunteer_id": string }; Returns: Json
@@ -2159,7 +2243,7 @@ isOneToOne: false
                            },
 "my_reviews":
 { Args: { "_submission": string }; Returns: {
-              "assignment": string,"draft": Json,"form": Json,"id": string,"open": boolean,"revision": number,"role_name": string,"submitted_at": string,"updated_at": string
+              "assignment": string,"decided_at": string,"draft": Json,"form": Json,"id": string,"message": string,"open": boolean,"outcome": Database["public"]['Enums']["review_outcome"],"paid": boolean,"revision": number,"role_name": string,"submitted_at": string,"updated_at": string
             }[]
                            },
 "my_submissions":
@@ -2247,7 +2331,7 @@ isOneToOne: false
                            },
 "paper_reviews":
 { Args: { "_submission": string }; Returns: {
-              "answers": Json,"assignment": string,"id": string,"role": string,"role_name": string,"scholar": string,"submitted_at": string,"version": number
+              "answers": Json,"assignment": string,"conflicted": boolean,"decided_at": string,"id": string,"message": string,"outcome": Database["public"]['Enums']["review_outcome"],"paid": boolean,"role": string,"role_name": string,"scholar": string,"submitted_at": string,"version": number
             }[]
                            },
 "papers_needing_attention":
@@ -2368,11 +2452,25 @@ isOneToOne: false
 "reset_email_template":
 { Args: { "_template": string,"_venue": string }; Returns: undefined
                            },
+"return_review":
+{ Args: { "_due_at": string,"_message": string,"_messages"?: Json,"_review": string,"_version": number }; Returns: undefined
+                           },
 "return_submission":
 { Args: { "_letter": string,"_messages"?: Json,"_submission": string }; Returns: undefined
                            },
+"review_awaits_answer":
+{ Args: { "_assignment": string }; Returns: boolean
+                           },
+"review_history":
+{ Args: { "_review": string }; Returns: {
+              "answers": Json,"decisions": Json,"submitted_at": string,"version": number
+            }[]
+                           },
 "review_invitation":
 { Args: { "_invitation": string }; Returns: Json
+                           },
+"review_is_owed":
+{ Args: { "_assignment": string }; Returns: boolean
                            },
 "save_corrections":
 { Args: { "_abstract": string,"_answers": Json,"_expertise": string,"_note": string,"_revision": number,"_submission": string,"_title": string }; Returns: number
@@ -2546,10 +2644,13 @@ isOneToOne: false
                            },
 "withdraw_submission":
 { Args: { "_submission": string }; Returns: string
+                           },
+"withhold_review":
+{ Args: { "_messages"?: Json,"_mint_purpose_template": string,"_pay"?: boolean,"_payment_purpose_template": string,"_reason": string,"_review": string,"_version": number }; Returns: Json
                            }
           }
           Enums: {
-            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","desk_reject_refund": "partial"|"full"|"none","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","extension_status": "open"|"agreed"|"declined","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","review_audience": "editors"|"reviewers"|"authors","review_invitation_status": "invited"|"accepted"|"declined"|"conflicted"|"cancelled","review_question_kind": "text"|"scale"|"choice","submission_letter_kind": "returned"|"rejected","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn"|"returned"|"checked"|"rejected","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
+            "accessibility_request_state": "open"|"added"|"closed","author_change_status": "proposed"|"approved"|"declined"|"cancelled","desk_reject_refund": "partial"|"full"|"none","exchange_kind": "rate"|"merger","exchange_status": "proposed"|"active"|"declined"|"withdrawn"|"ended"|"replaced"|"merging"|"merged","extension_status": "open"|"agreed"|"declined","file_format": "pdf"|"docx"|"odt"|"xlsx"|"csv"|"txt"|"png"|"jpg"|"zip","file_state": "pending"|"ready","invited": "invited"|"accepted"|"declined","paper_files_status": "open"|"locked"|"allowed"|"closed","pdf_report_setting": "off"|"advice"|"acknowledge","review_audience": "editors"|"reviewers"|"authors","review_invitation_status": "invited"|"accepted"|"declined"|"conflicted"|"cancelled","review_outcome": "accepted"|"returned"|"withheld","review_question_kind": "text"|"scale"|"choice","submission_letter_kind": "returned"|"rejected","submission_question_audience": "editors"|"assigned","submission_question_kind": "text"|"choice"|"statement","submission_stage": "submitted"|"withdrawn"|"returned"|"checked"|"rejected","submission_status": "reviewing"|"done","thanks_status": "proposed"|"approved"|"declined","token_op": "mint"|"move"|"burn","transaction_status": "proposed"|"approved"|"declined","volunteer_visibility": "all"|"completed"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2669,7 +2770,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"desk_reject_refund": ["partial", "full", "none"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"extension_status": ["open", "agreed", "declined"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"review_audience": ["editors", "reviewers", "authors"],"review_invitation_status": ["invited", "accepted", "declined", "conflicted", "cancelled"],"review_question_kind": ["text", "scale", "choice"],"submission_letter_kind": ["returned", "rejected"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn", "returned", "checked", "rejected"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
+            "accessibility_request_state": ["open", "added", "closed"],"author_change_status": ["proposed", "approved", "declined", "cancelled"],"desk_reject_refund": ["partial", "full", "none"],"exchange_kind": ["rate", "merger"],"exchange_status": ["proposed", "active", "declined", "withdrawn", "ended", "replaced", "merging", "merged"],"extension_status": ["open", "agreed", "declined"],"file_format": ["pdf", "docx", "odt", "xlsx", "csv", "txt", "png", "jpg", "zip"],"file_state": ["pending", "ready"],"invited": ["invited", "accepted", "declined"],"paper_files_status": ["open", "locked", "allowed", "closed"],"pdf_report_setting": ["off", "advice", "acknowledge"],"review_audience": ["editors", "reviewers", "authors"],"review_invitation_status": ["invited", "accepted", "declined", "conflicted", "cancelled"],"review_outcome": ["accepted", "returned", "withheld"],"review_question_kind": ["text", "scale", "choice"],"submission_letter_kind": ["returned", "rejected"],"submission_question_audience": ["editors", "assigned"],"submission_question_kind": ["text", "choice", "statement"],"submission_stage": ["submitted", "withdrawn", "returned", "checked", "rejected"],"submission_status": ["reviewing", "done"],"thanks_status": ["proposed", "approved", "declined"],"token_op": ["mint", "move", "burn"],"transaction_status": ["proposed", "approved", "declined"],"volunteer_visibility": ["all", "completed", "none"]
           }
         }
 } as const

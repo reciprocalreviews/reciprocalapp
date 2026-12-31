@@ -1371,7 +1371,8 @@
 					"unpaid": "its authors haven't all paid",
 					"unchecked": "an editor hasn't checked it",
 					"withdrawn": "its authors withdrew it, so its payments are settled",
-					"rejected": "an editor rejected it, so its payments are settled"
+					"rejected": "an editor rejected it, so its payments are settled",
+					"unanswered": "a review of it hasn't been accepted or withheld"
 				}
 			}
 		},
@@ -1891,7 +1892,9 @@
 				"timeDeclined": "More time declined",
 				"noAnswer": "No answer yet",
 				"undelivered": "Email not delivered",
-				"reviewSubmitted": "Review submitted"
+				"reviewSubmitted": "Review submitted",
+				"reviewReturned": "Improving their review",
+				"reviewWithheld": "Review withheld"
 			},
 			"closeOut": {
 				"pay": "Work done, pay",
@@ -1899,7 +1902,10 @@
 				"undecided": "Choose Work done or Not done for each person before closing out.",
 				"paid": "Already paid",
 				"editors": "Editor compensation",
-				"total": "Total paid from the venue's reserve"
+				"total": "Total paid from the venue's reserve",
+				"unanswered": "Answer their review first",
+				"noReview": "No review submitted, will be removed unpaid",
+				"answerFirst": "Accept or withhold every submitted review before closing this paper."
 			},
 			"checkbox": {
 				"openToVolunteers": "Open to volunteers"
@@ -2264,7 +2270,76 @@
 						"label": "Read what you wrote",
 						"tip": "See the review you started"
 					}
-				}
+				},
+				"improve": "**The editors asked you to improve your review as {role}.** Their message says how.",
+				"improveDue": "**The editors asked you to improve your review as {role}, by {date}.** Their message says how.",
+				"waiting": "Waiting for your answer",
+				"answered": {
+					"accepted": "Accepted {date}",
+					"returned": "Improvements asked for {date}",
+					"withheld": "Withheld from the authors {date}"
+				},
+				"answeredYours": {
+					"accepted": "The editors accepted this review on {date}.",
+					"returned": "The editors asked you to improve this review on {date}. Submit it again once you have.",
+					"withheld": "The editors withheld this review on {date}, so the paper's authors won't see it."
+				},
+				"paid": "The reviewer was paid.",
+				"unpaid": "The reviewer wasn't paid.",
+				"paidYou": "You were paid for it.",
+				"unpaidYou": "You weren't paid for it.",
+				"revisedSince": "Revised since it was accepted.",
+				"conflicted": "This reviewer declared a conflict with the paper, or became one of its authors, after reviewing it. They can't open it or change their review. Decide whether to use it.",
+				"accept": {
+					"label": "Accept",
+					"tip": "Use this review",
+					"warn": "Accept this review?"
+				},
+				"acceptAndPay": {
+					"label": "Accept and pay",
+					"tip": "Use this review, and pay the reviewer",
+					"warn": "Accept this review and pay the reviewer?"
+				},
+				"return": {
+					"label": "Ask for improvements",
+					"tip": "Ask the reviewer to improve this review and submit it again",
+					"warn": "What should they improve, and by when?"
+				},
+				"withhold": {
+					"label": "Withhold",
+					"tip": "Keep this review from the paper's authors",
+					"warn": "Withhold this review? The paper's authors won't see it, and the reviewer will be told why."
+				},
+				"message": {
+					"label": "what to improve",
+					"placeholder": "what to add, change or remove",
+					"note": "The reviewer reads this on the site, not in the email. They aren't told who wrote it.",
+					"invalid": "Write a message of at most 20,000 characters."
+				},
+				"reason": {
+					"label": "reason",
+					"placeholder": "why it can't be shared with the authors",
+					"note": "The reviewer reads this on the site, not in the email. They aren't told who wrote it.",
+					"invalid": "Write a reason of at most 20,000 characters."
+				},
+				"due": {
+					"label": "Due",
+					"placeholder": "",
+					"invalid": "Choose a day within the next year."
+				},
+				"payQuestion": "Pay the reviewer for it?",
+				"payYes": "Yes, {amount} tokens",
+				"payNo": "No",
+				"history": {
+					"label": "Earlier versions and answers",
+					"tip": "See every version of this review, and how each was answered"
+				},
+				"hideHistory": {
+					"label": "Hide earlier versions",
+					"tip": "Show only the latest version"
+				},
+				"version": "Version {version}, submitted {date}",
+				"answerIt": "Answer their review"
 			}
 		},
 		"venue": {
@@ -4599,6 +4674,14 @@
 				"VenueAddressChanged": {
 					"name": "Web address changed",
 					"when": "When the venue's address on Reciprocal Reviews changes. The old and new addresses always come first."
+				},
+				"ReviewReturned": {
+					"name": "Review needs improving",
+					"when": "When an editor asks someone to improve the review they submitted."
+				},
+				"ReviewWithheld": {
+					"name": "Review withheld",
+					"when": "When an editor withholds a review from a paper's authors, to whoever wrote it."
 				}
 			},
 			"field": {
@@ -5564,6 +5647,10 @@
 		"TooManyInvitees": "This paper has had 50 invitations by email, which is the most it can have. You can still invite people who have accounts.",
 		"SetReminder": "Unable to change this reminder.",
 		"ReminderGone": "This reminder has already gone out, or the date to answer has passed.",
-		"MessageInvalid": "An email needs a subject of up to 200 characters and a message of up to 10,000."
+		"MessageInvalid": "An email needs a subject of up to 200 characters and a message of up to 10,000.",
+		"ReviewAnswered": "This review was changed or answered since the page loaded. Reload to see where it stands.",
+		"ReviewAwaitsAnswer": "This person submitted a review. Accept or withhold it first.",
+		"ReviewNotSubmitted": "This person hasn't submitted a review, so their work isn't complete.",
+		"AnswerReview": "Unable to answer this review."
 	}
 }

@@ -1293,6 +1293,11 @@ begin
       and not a.completed
       and r.priority > 0;
 
+    -- A review is answered on its own terms, not by whether its writer is paid.
+    if exists (select from unnest(_outstanding) as seat where public._awaits_answer(seat)) then
+        raise exception 'A review has to be accepted or withheld first' using errcode = 'RR094';
+    end if;
+
     if _pay_ids && _remove_ids then
         raise exception 'An assignment cannot be both paid and removed';
     end if;
@@ -1302,6 +1307,10 @@ begin
         and cardinality(_pay_ids || _remove_ids) = cardinality(_outstanding)
     ) then
         raise exception 'The assignments to pay and remove must be exactly the outstanding ones; reload and try again';
+    end if;
+    -- Before the reserve is checked, so no mint is proposed for work that can't be paid for.
+    if exists (select from unnest(_pay_ids) as seat where public._owes_review(seat)) then
+        raise exception 'Someone being paid has not submitted a review' using errcode = 'RR095';
     end if;
 
     -- Everything this close pays: the assignments being paid, then the editors. _pay is a
@@ -1576,6 +1585,10 @@ begin
 	closing as (
 		select o.* from open o
 		where _action in ('closePayEditors', 'closePayNobody') and o.status <> 'done'
+			and not exists (
+				select from public.assignments a
+				where a.submission = o.id and a.approved and not a.completed and public._awaits_answer(a.id)
+			)
 			and not (_action = 'closePayEditors' and exists (
 				select from public.assignments a
 				join public.roles r on r.id = a.role
@@ -1659,6 +1672,7 @@ execute on function public.bulk_emails (uuid, uuid[], text) to authenticated;
 --
 -- Own verdicts:
 --   done      already done
+--   unanswered  a review of it is still to be accepted or withheld
 --   unpriced  paying editors, and an editor seat has no compensation configured
 --   closed    closed; the row also carries `payouts` and `removed`, so the caller can tell
 --             each person, as close_submission's caller does
@@ -1707,6 +1721,11 @@ begin
 			_verdict := 'done';
 		elsif _caller = any(_s.authors) or public.isConflicted(_s.id) then
 			_verdict := 'recused';
+		elsif exists (
+			select from public.assignments a
+			where a.submission = _s.id and a.approved and not a.completed and public._awaits_answer(a.id)
+		) then
+			_verdict := 'unanswered';
 		elsif _pay_editors and exists (
 			select 1
 			from public.assignments a

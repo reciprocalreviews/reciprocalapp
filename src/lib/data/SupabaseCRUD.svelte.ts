@@ -1,7 +1,9 @@
 import {
 	parseMyReview,
+	parseReviewVersion,
 	parseSubmittedReview,
 	type MyReview,
+	type ReviewVersion,
 	type SubmittedReview
 } from './review.js';
 import type { NewReviewQuestion } from './reviewForm.js';
@@ -436,7 +438,10 @@ const REVIEW_ERRORS: Record<string, keyof Locale['error']> = {
 	RR088: 'ReviewClosed',
 	RR089: 'ReviewNoForm',
 	RR090: 'ReviewGone',
-	RR091: 'ReviewIncomplete'
+	RR091: 'ReviewIncomplete',
+	RR070: 'PaperMovedOn',
+	RR078: 'DueDateInvalid',
+	RR093: 'ReviewAnswered'
 };
 
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
@@ -462,6 +467,10 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR074: 'SubmissionRejected',
 	/** Reviewers of a paper reviewed here are invited, not assigned. */
 	RR075: 'ReviewersAreInvited',
+	/** Someone who submitted a review isn't paid, removed or closed over until it is answered. */
+	RR094: 'ReviewAwaitsAnswer',
+	/** Nor is someone paid for a review they never submitted. */
+	RR095: 'ReviewNotSubmitted',
 	/** A venue needs a web address before it can be activated. */
 	RR016: 'VenueNeedsWebAddress',
 	/** A single mint is at most 20 tokens (MintMaximum). */
@@ -5207,31 +5216,7 @@ export default class SupabaseCRUD extends CRUD {
 		// `as`, which trusts the call blindly.
 		if (!isCompleteAssignmentResult(data)) return this.error('CompleteAssignmentRPC');
 
-		if (data.status === 'insufficient') {
-			// The RPC already recorded a proposed mint transaction sized at
-			// the shortfall. Email the venue's minter(s) so they know to
-			// approve it.
-			const { data: currency } = await this.client
-				.from('currencies')
-				.select('minters')
-				.eq('id', data.currency_id)
-				.single();
-			if (currency !== null && currency.minters.length > 0) {
-				await this.emailScholars(
-					currency.minters,
-					'VenueOutOfTokens',
-					[
-						data.amount.toString(),
-						data.role_name,
-						data.shortfall.toString(),
-						await this.venuePathOf(data.venue_id),
-						data.venue_title
-					],
-					data.venue_id
-				);
-			}
-			return this.error('CompleteAssignmentInsufficientTokens');
-		}
+		if (data.status === 'insufficient') return this.outOfTokens(data);
 
 		// Tokens have moved. Tell the scholar.
 		return this.emailAbout(
@@ -5247,6 +5232,35 @@ export default class SupabaseCRUD extends CRUD {
 			data.venue_id,
 			messages
 		);
+	}
+
+	/** Nobody was paid, because the venue is short of tokens. */
+	private async outOfTokens(data: unknown): Promise<Result> {
+		if (!isCompleteAssignmentResult(data) || data.status !== 'insufficient')
+			return this.error('CompleteAssignmentRPC');
+		// The RPC already recorded a proposed mint transaction sized at
+		// the shortfall. Email the venue's minter(s) so they know to
+		// approve it.
+		const { data: currency } = await this.client
+			.from('currencies')
+			.select('minters')
+			.eq('id', data.currency_id)
+			.single();
+		if (currency !== null && currency.minters.length > 0) {
+			await this.emailScholars(
+				currency.minters,
+				'VenueOutOfTokens',
+				[
+					data.amount.toString(),
+					data.role_name,
+					data.shortfall.toString(),
+					await this.venuePathOf(data.venue_id),
+					data.venue_title
+				],
+				data.venue_id
+			);
+		}
+		return this.error('CompleteAssignmentInsufficientTokens');
 	}
 
 	async deleteAssignment(assignment: AssignmentID): Promise<Result> {
@@ -6216,6 +6230,64 @@ export default class SupabaseCRUD extends CRUD {
 			this.client.rpc('paper_reviews', { _submission: submission })
 		);
 		return { ...rest, data: data?.map(parseSubmittedReview) ?? null };
+	}
+
+	async acceptReview(id: string, version: number, messages: EmailMessages = {}): Promise<Result> {
+		const { data, error } = await this.client.rpc('accept_review', {
+			_review: id,
+			_version: version,
+			_payment_purpose_template: this.locale.view.transactions.purposeTemplate.compensation,
+			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint
+		});
+		if (error) return rpcError(this, error, 'AnswerReview', REVIEW_ERRORS);
+		return stringField(data, 'status') === 'recorded' ? {} : this.afterCompensation(data, messages);
+	}
+
+	async returnReview(
+		id: string,
+		version: number,
+		message: string,
+		due: string,
+		messages?: EmailMessages
+	): Promise<Result> {
+		const { error } = await this.client.rpc('return_review', {
+			_review: id,
+			_version: version,
+			_message: message,
+			_due_at: due,
+			_messages: messages
+		});
+		return error ? rpcError(this, error, 'AnswerReview', REVIEW_ERRORS) : {};
+	}
+
+	async withholdReview(
+		id: string,
+		version: number,
+		reason: string,
+		pay: boolean | null,
+		messages?: EmailMessages
+	): Promise<Result> {
+		const { data, error } = await this.client.rpc('withhold_review', {
+			_review: id,
+			_version: version,
+			_reason: reason,
+			// The database refuses to guess: left out, it asks.
+			_pay: pay ?? undefined,
+			_payment_purpose_template: this.locale.view.transactions.purposeTemplate.compensation,
+			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint,
+			_messages: messages
+		});
+		if (error) return rpcError(this, error, 'AnswerReview', REVIEW_ERRORS);
+		// The database told them itself, in one email with whether they were paid.
+		return stringField(data, 'status') === 'insufficient' ? this.outOfTokens(data) : {};
+	}
+
+	async getReviewHistory(id: string): Promise<ReadResult<ReviewVersion[] | null>> {
+		const { data, ...rest } = await this.rows(
+			'LoadReviews',
+			this.client.rpc('review_history', { _review: id })
+		);
+		return { ...rest, data: data?.map(parseReviewVersion) ?? null };
 	}
 
 	async getPapersNeedingAttention(

@@ -672,6 +672,9 @@
             "AnswerInvitation": {
               "type": "string"
             },
+            "AnswerReview": {
+              "type": "string"
+            },
             "ApproveAssignment": {
               "type": "string"
             },
@@ -1478,6 +1481,12 @@
             "ReturnPaper": {
               "type": "string"
             },
+            "ReviewAnswered": {
+              "type": "string"
+            },
+            "ReviewAwaitsAnswer": {
+              "type": "string"
+            },
             "ReviewChanged": {
               "type": "string"
             },
@@ -1491,6 +1500,9 @@
               "type": "string"
             },
             "ReviewNoForm": {
+              "type": "string"
+            },
+            "ReviewNotSubmitted": {
               "type": "string"
             },
             "ReviewersAreInvited": {
@@ -1900,6 +1912,10 @@
             "ReviewClosed",
             "ReviewNoForm",
             "ReviewGone",
+            "ReviewAnswered",
+            "ReviewAwaitsAnswer",
+            "ReviewNotSubmitted",
+            "AnswerReview",
             "ReviewIncomplete",
             "CompensationReviewFirst",
             "LoadAttention",
@@ -8780,8 +8796,16 @@
                   "additionalProperties": false,
                   "description": "The editor's choice, per uncompensated assignment, when closing a submission.",
                   "properties": {
+                    "answerFirst": {
+                      "description": "Why the paper can't be closed yet.",
+                      "type": "string"
+                    },
                     "editors": {
                       "description": "What the editor(s) are paid on closing, before the total.",
+                      "type": "string"
+                    },
+                    "noReview": {
+                      "description": "In place of the choice, for someone who never submitted the review they were asked for.",
                       "type": "string"
                     },
                     "paid": {
@@ -8800,6 +8824,10 @@
                       "description": "The whole amount the close pays from the venue's reserve.",
                       "type": "string"
                     },
+                    "unanswered": {
+                      "description": "In place of the choice, for someone whose review is still to be answered.",
+                      "type": "string"
+                    },
                     "undecided": {
                       "description": "Shown while some outstanding assignment has neither choice; closing waits for one.",
                       "type": "string"
@@ -8809,6 +8837,9 @@
                     "pay",
                     "remove",
                     "undecided",
+                    "unanswered",
+                    "noReview",
+                    "answerFirst",
                     "paid",
                     "editors",
                     "total"
@@ -9609,6 +9640,58 @@
                   "additionalProperties": false,
                   "description": "Reviews of a paper reviewed here.",
                   "properties": {
+                    "accept": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "acceptAndPay": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "answerIt": {
+                      "description": "From someone's row to their review.",
+                      "type": "string"
+                    },
+                    "answered": {
+                      "additionalProperties": false,
+                      "description": "Each takes `{date}`.",
+                      "properties": {
+                        "accepted": {
+                          "type": "string"
+                        },
+                        "returned": {
+                          "type": "string"
+                        },
+                        "withheld": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "accepted",
+                        "returned",
+                        "withheld"
+                      ],
+                      "type": "object"
+                    },
+                    "answeredYours": {
+                      "additionalProperties": false,
+                      "description": "The same, to its writer.",
+                      "properties": {
+                        "accepted": {
+                          "type": "string"
+                        },
+                        "returned": {
+                          "type": "string"
+                        },
+                        "withheld": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "accepted",
+                        "returned",
+                        "withheld"
+                      ],
+                      "type": "object"
+                    },
                     "button": {
                       "additionalProperties": false,
                       "properties": {
@@ -9636,6 +9719,10 @@
                     "by": {
                       "type": "string"
                     },
+                    "conflicted": {
+                      "description": "Its writer has declared a conflict, or become an author, since.",
+                      "type": "string"
+                    },
                     "continue": {
                       "description": "To one who has, likewise.",
                       "type": "string"
@@ -9643,22 +9730,151 @@
                     "continueDue": {
                       "type": "string"
                     },
+                    "due": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
                     "erased": {
                       "type": "string"
                     },
                     "header": {
                       "type": "string"
                     },
+                    "hideHistory": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "history": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "improve": {
+                      "description": "To a reviewer asked to improve theirs. Takes `{role}`, and `{date}` if it has one.",
+                      "type": "string"
+                    },
+                    "improveDue": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "The note to show below the text field",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "note",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "paid": {
+                      "type": "string"
+                    },
+                    "paidYou": {
+                      "type": "string"
+                    },
+                    "payNo": {
+                      "type": "string"
+                    },
+                    "payQuestion": {
+                      "description": "Whether a withheld review is paid for. `{amount}` is the tokens.",
+                      "type": "string"
+                    },
+                    "payYes": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "The note to show below the text field",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "note",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "return": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
                     "revised": {
+                      "type": "string"
+                    },
+                    "revisedSince": {
+                      "description": "Beneath an accepted review that was submitted again.",
                       "type": "string"
                     },
                     "submitted": {
                       "description": "Each takes `{date}`.",
                       "type": "string"
                     },
+                    "unpaid": {
+                      "type": "string"
+                    },
+                    "unpaidYou": {
+                      "type": "string"
+                    },
                     "unsent": {
                       "description": "To one who never submitted theirs, and no longer can. Takes `{role}`.",
                       "type": "string"
+                    },
+                    "version": {
+                      "description": "Heads an earlier version. Takes `{version}` and `{date}`.",
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "description": "Where a review stands, to whoever answers it.",
+                      "type": "string"
+                    },
+                    "withhold": {
+                      "$ref": "#/definitions/ConfirmButtonText"
                     },
                     "write": {
                       "description": "To a reviewer who hasn't started. Takes `{role}`, and `{date}` if there is one.",
@@ -9684,7 +9900,32 @@
                     "erased",
                     "submitted",
                     "revised",
-                    "button"
+                    "button",
+                    "improve",
+                    "improveDue",
+                    "waiting",
+                    "answered",
+                    "answeredYours",
+                    "paid",
+                    "unpaid",
+                    "paidYou",
+                    "unpaidYou",
+                    "revisedSince",
+                    "conflicted",
+                    "accept",
+                    "acceptAndPay",
+                    "return",
+                    "withhold",
+                    "message",
+                    "reason",
+                    "due",
+                    "payQuestion",
+                    "payYes",
+                    "payNo",
+                    "history",
+                    "hideHistory",
+                    "version",
+                    "answerIt"
                   ],
                   "type": "object"
                 },
@@ -9745,8 +9986,14 @@
                       "description": "With its authors, to correct.",
                       "type": "string"
                     },
+                    "reviewReturned": {
+                      "type": "string"
+                    },
                     "reviewSubmitted": {
                       "description": "In place of `claim` when what they did was submit a review.",
+                      "type": "string"
+                    },
+                    "reviewWithheld": {
                       "type": "string"
                     },
                     "reviewing": {
@@ -9801,6 +10048,8 @@
                     "conflicted",
                     "unconfirmed",
                     "reviewSubmitted",
+                    "reviewReturned",
+                    "reviewWithheld",
                     "pastDue",
                     "askedForTime",
                     "timeDeclined",
@@ -11005,6 +11254,9 @@
                           "description": "The reserve cannot cover a refund, so nothing changed.",
                           "type": "string"
                         },
+                        "unanswered": {
+                          "type": "string"
+                        },
                         "unchecked": {
                           "description": "Reviewed here, and no editor has checked it.",
                           "type": "string"
@@ -11033,6 +11285,7 @@
                         "rejected",
                         "done",
                         "unpriced",
+                        "unanswered",
                         "closed",
                         "updated",
                         "charged",
@@ -16545,6 +16798,22 @@
                       ],
                       "type": "object"
                     },
+                    "ReviewReturned": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "ReviewRevised": {
                       "additionalProperties": false,
                       "properties": {
@@ -16562,6 +16831,22 @@
                       "type": "object"
                     },
                     "ReviewSubmitted": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewWithheld": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -17258,6 +17543,8 @@
                     "RemovedFromPaper",
                     "DueDateChanged",
                     "ExtensionDeclined",
+                    "ReviewReturned",
+                    "ReviewWithheld",
                     "NewFileVersion",
                     "AccessibleVersionAdded",
                     "WithdrawnAssignment",

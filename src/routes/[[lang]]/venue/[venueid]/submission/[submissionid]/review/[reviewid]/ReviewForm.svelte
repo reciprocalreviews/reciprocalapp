@@ -182,7 +182,7 @@
 	/>
 	<div>
 		<Text markdown path={(l) => l.page.review.asRole} inputs={{ role: review.role_name }} />
-		{#if due !== null && submitted === null}
+		{#if due !== null && (submitted === null || review.outcome === 'returned')}
 			<span data-testid="review-due">
 				<Text
 					markdown
