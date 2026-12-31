@@ -1150,7 +1150,9 @@ begin
 		insert into public.conflicts (submissionid, scholarid) values (_submission, _caller) on conflict do nothing;
 		delete from public.assignments a
 		using public.roles r
-		where r.id = a.role and r.priority > 0 and a.submission = _submission and a.scholar = _caller and not a.completed;
+		where r.id = a.role and r.priority > 0 and a.submission = _submission and a.scholar = _caller and not a.completed
+			-- What they reviewed in another role is for its editors to decide on.
+			and not public._awaits_answer(a.id);
 		perform public._tell_inviter(_submission, _role, null, 'ReviewerConflicted');
 	else
 		update public.assignments a set confirmed_at = now()
@@ -1186,6 +1188,9 @@ begin
 	if not _a.approved or _a.completed or not public._invites_reviewers(_a.submission)
 		or (select r.priority from public.roles r where r.id = _a.role) = 0 then
 		raise exception 'This paper has moved on since' using errcode = 'RR070';
+	end if;
+	if public._awaits_answer(_assignment) then
+		raise exception 'Their review has to be accepted or withheld first' using errcode = 'RR094';
 	end if;
 	perform public._use_messages(_messages, array['RemovedFromPaper'], (select auth.uid()));
 	delete from public.assignments where id = _assignment;

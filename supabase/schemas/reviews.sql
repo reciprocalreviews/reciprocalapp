@@ -63,8 +63,44 @@ create table if not exists public.review_answers (
 	primary key (version, position)
 );
 
+-- What whoever answers for the reviewer's role said about a review: accepted, which pays for it;
+-- returned to be improved; or withheld from the paper's authors. All of them are kept, and the last
+-- one stands.
+create type public.review_outcome as enum('accepted', 'returned', 'withheld');
+
+alter type public.review_outcome OWNER to "postgres";
+
+create table if not exists public.review_decisions (
+	-- Which came last
+	id bigint generated always as identity primary key,
+	review uuid not null references public.reviews (id) on delete cascade,
+	-- What they had read when they decided
+	version uuid not null references public.review_versions (id) on delete cascade,
+	outcome public.review_outcome not null,
+	-- Markdown: what to improve, or why it is withheld. The reviewer reads it.
+	message text not null default '' constraint review_decisions_message_check check (
+		char_length(message)<=20000
+		and (outcome='accepted')=(btrim(message)='')
+	),
+	-- Whether the reviewer has been paid
+	paid boolean not null,
+	-- Who decided. The reviewer isn't told.
+	decider uuid default null references public.scholars (id) on delete set null,
+	created_at timestamp with time zone not null default now()
+);
+
+create index review_decisions_review_index on public.review_decisions using btree (review);
+
+create index review_decisions_version_index on public.review_decisions using btree (version);
+
+create index review_decisions_decider_index on public.review_decisions using btree (decider);
+
 --------------------------------------
 -- Security
+alter table public.review_decisions OWNER to postgres;
+
+alter table public.review_decisions ENABLE row LEVEL SECURITY;
+
 alter table public.reviews OWNER to postgres;
 
 alter table public.review_versions OWNER to postgres;
@@ -77,7 +113,8 @@ alter table public.review_versions ENABLE row LEVEL SECURITY;
 
 alter table public.review_answers ENABLE row LEVEL SECURITY;
 
-revoke all on table public.reviews,
+revoke all on table public.review_decisions,
+public.reviews,
 public.review_versions,
 public.review_answers
 from
@@ -112,6 +149,78 @@ from
 	authenticated,
 	service_role;
 
+-- _review_decision: the answer to a review that stands. None while it waits for one, which it does
+-- again once a review returned to be improved is submitted again.
+create or replace function public._review_decision (_review uuid) returns setof public.review_decisions language sql security definer stable
+set
+	search_path='' as $$
+	select d.* from (
+		select * from public.review_decisions where review = _review order by id desc limit 1
+	) d
+	where d.outcome <> 'returned' or d.version = (
+		select v.id from public.review_versions v where v.review = _review order by v.version desc limit 1
+	);
+$$;
+
+alter function public._review_decision (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._review_decision (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- _awaits_answer: whether someone submitted a review for this assignment that is still to be accepted
+-- or withheld. Until it is, they can't be paid some other way, taken off the paper, or have it closed.
+create or replace function public._awaits_answer (_assignment uuid) returns boolean language sql security definer stable
+set
+	search_path='' as $$
+	select exists (
+		select from public.reviews r
+		where r.assignment = _assignment
+			and exists (select from public.review_versions v where v.review = r.id)
+			and not exists (select from public._review_decision(r.id) d where d.outcome <> 'returned')
+	);
+$$;
+
+alter function public._awaits_answer (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._awaits_answer (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- _owes_review: whether an assignment is in a role that writes reviews of its paper, and whoever holds
+-- it has never submitted one. Until they do, their work isn't done, so it can't be paid for.
+create or replace function public._owes_review (_assignment uuid) returns boolean language sql security definer stable
+set
+	search_path='' as $$
+	select exists (
+		select from public.assignments a
+		where a.id = _assignment and public._review_form(a.submission, a.role) <> '[]'::jsonb
+			and not exists (
+				select from public.reviews r
+				join public.review_versions v on v.review = r.id
+				where r.submission = a.submission and r.role = a.role and r.scholar = a.scholar
+			)
+	);
+$$;
+
+alter function public._owes_review (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._owes_review (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- _may_review: whether the caller can write and submit a review for this assignment now. They have
 -- said they have no conflict, and the paper is still being reviewed. Being paid doesn't end it.
 create or replace function public._may_review (_assignment uuid) returns boolean language sql security definer stable
@@ -125,6 +234,11 @@ set
 			and a.confirmed_at is not null and r.priority > 0
 			and s.hosted and s.status = 'reviewing' and s.stage = 'checked'
 			and not public._is_recused(s.id, a.scholar)
+			and not exists (
+				select from public.reviews r
+				cross join lateral public._review_decision(r.id) d
+				where r.submission = s.id and r.role = a.role and r.scholar = a.scholar and d.outcome = 'withheld'
+			)
 	);
 $$;
 
@@ -353,12 +467,11 @@ begin
 	values (_version, _review, coalesce(_last.version, 0) + 1);
 	insert into public.review_answers select * from unnest(_answers);
 
-	if _last.id is null then
-		-- Submitting is asking to be paid, and there is nothing left to have more time for.
-		update public.assignments set compensation_requested_at = coalesce(compensation_requested_at, now())
-		where id = _r.assignment and not completed;
-		delete from public.extension_requests where assignment = _r.assignment and status = 'open';
-	end if;
+	-- Submitting is asking to be paid, and there is nothing left to have more time for. Also when it
+	-- was returned to be improved, which had stopped asking.
+	update public.assignments set compensation_requested_at = now()
+	where id = _r.assignment and not completed and compensation_requested_at is null;
+	delete from public.extension_requests where assignment = _r.assignment and status = 'open';
 	perform public._tell_about_review(_review, case when _last.id is null then 'ReviewSubmitted' else 'ReviewRevised' end);
 	return coalesce(_last.version, 0) + 1;
 end;
@@ -388,14 +501,21 @@ create or replace function public.my_reviews (_submission uuid) returns table (
 	-- When it was last submitted, or null
 	submitted_at timestamp with time zone,
 	-- Whether it can be submitted, or revised, now
-	open boolean
+	open boolean,
+	-- How it was answered, unless it is waiting for an answer, and what they were told
+	outcome public.review_outcome,
+	message text,
+	paid boolean,
+	decided_at timestamp with time zone
 ) language sql security definer stable
 set
 	search_path='' as $$
 	select r.id, r.assignment, r.role_name, r.form, r.draft, r.revision, r.updated_at,
 		(select max(v.submitted_at) from public.review_versions v where v.review = r.id),
-		r.assignment is not null and public._may_review(r.assignment)
+		r.assignment is not null and public._may_review(r.assignment),
+		d.outcome, d.message, d.paid, d.created_at
 	from public.reviews r
+	left join lateral public._review_decision(r.id) d on true
 	where r.submission = _submission and r.scholar = (select auth.uid())
 		and not public._is_recused(_submission, r.scholar)
 	order by r.created_at, r.id;
@@ -413,7 +533,8 @@ from
 grant
 execute on function public.my_reviews (uuid) to authenticated;
 
--- paper_reviews: the only way to read a submitted review, as last submitted. Its writer reads their
+-- paper_reviews: how to read a submitted review, as last submitted. Earlier versions are read through
+-- review_history (review_decisions.sql), and there is no other way. Its writer reads their
 -- own, and whoever answers for the writer's role reads all of it. Nobody else reads any, and nor does
 -- an author or anyone recused, whatever else they are. Nothing here says that a draft exists.
 create or replace function public.paper_reviews (_submission uuid) returns table (
@@ -425,7 +546,14 @@ create or replace function public.paper_reviews (_submission uuid) returns table
 	version integer,
 	submitted_at timestamp with time zone,
 	-- [{question, kind, prompt, audience, answer}], in order
-	answers jsonb
+	answers jsonb,
+	-- How it was answered, unless it is waiting for an answer
+	outcome public.review_outcome,
+	message text,
+	paid boolean,
+	decided_at timestamp with time zone,
+	-- Whether its writer has declared a conflict, or become an author, since
+	conflicted boolean
 ) language sql security definer stable
 set
 	search_path='' as $$
@@ -434,8 +562,9 @@ set
 			'question', a.question, 'kind', a.kind, 'prompt', a.prompt, 'audience', a.audience, 'answer', a.answer
 		) order by a.position)
 		from public.review_answers a where a.version = v.id
-	)
+	), d.outcome, d.message, d.paid, d.created_at, public._is_recused(_submission, r.scholar)
 	from public.reviews r
+	left join lateral public._review_decision(r.id) d on true
 	cross join lateral (
 		select * from public.review_versions v where v.review = r.id order by v.version desc limit 1
 	) v

@@ -7,12 +7,15 @@
 	let {
 		answers,
 		own,
+		withheld = false,
 		under,
 		testid
 	}: {
 		answers: ReviewAnswer[];
 		/** Whether the viewer wrote them */
 		own: boolean;
+		/** Whether an editor withheld the review, so that who each answer was for no longer holds */
+		withheld?: boolean;
 		/** The level of the heading these sit beneath */
 		under: number;
 		testid: string;
@@ -32,7 +35,7 @@
 				{#if answer.kind === 'text'}
 					<Prose text={answer.answer} {under} />
 				{:else}{answer.answer}{/if}
-				<small>{audience[answer.audience]}</small>
+				{#if !withheld}<small>{audience[answer.audience]}</small>{/if}
 			</dd>
 		</div>
 	{/each}

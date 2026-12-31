@@ -17,29 +17,57 @@ export type ReviewAnswer = Pick<FormQuestion, 'kind' | 'prompt' | 'audience'> & 
 	answer: string;
 };
 
+/** How a review was answered. All null while it waits for an answer. */
+export type ReviewDecision = {
+	outcome: Database['public']['Enums']['review_outcome'] | null;
+	/** What to improve, or why it is withheld, in Markdown */
+	message: string | null;
+	/** Whether its writer has been paid */
+	paid: boolean | null;
+	decided_at: string | null;
+};
+
 /** The viewer's own review of a paper, with what they have written, submitted or not. */
 export type MyReview = Omit<
 	Functions['my_reviews']['Returns'][number],
-	'assignment' | 'form' | 'draft' | 'submitted_at'
-> & {
-	assignment: string | null;
-	form: FormQuestion[];
-	draft: Record<string, string>;
-	/** When it was last submitted. */
-	submitted_at: string | null;
-};
+	'assignment' | 'form' | 'draft' | 'submitted_at' | keyof ReviewDecision
+> &
+	ReviewDecision & {
+		assignment: string | null;
+		form: FormQuestion[];
+		draft: Record<string, string>;
+		/** When it was last submitted. */
+		submitted_at: string | null;
+	};
 
 /** A submitted review the viewer may read, as last submitted. */
 export type SubmittedReview = Omit<
 	Functions['paper_reviews']['Returns'][number],
-	'assignment' | 'scholar' | 'role' | 'answers'
-> & {
-	assignment: string | null;
-	/** Null once they erased their account. */
-	scholar: string | null;
-	role: string | null;
+	'assignment' | 'scholar' | 'role' | 'answers' | keyof ReviewDecision
+> &
+	ReviewDecision & {
+		assignment: string | null;
+		/** Null once they erased their account. */
+		scholar: string | null;
+		role: string | null;
+		answers: ReviewAnswer[];
+	};
+
+/** One version of a review, and every answer it was given, for whoever answers it. */
+export type ReviewVersion = {
+	version: number;
+	submitted_at: string;
 	answers: ReviewAnswer[];
+	decisions: (ReviewDecision & { decider: string | null })[];
 };
+
+/** Whether a submitted review still has to be accepted or withheld, before which its writer can't be
+ * paid some other way or taken off the paper. _awaits_answer() decides. */
+export const awaitsAnswer = ({ outcome }: Pick<ReviewDecision, 'outcome'>): boolean =>
+	outcome === null || outcome === 'returned';
+
+export const goodReviewMessage = (text: string): boolean =>
+	text.trim() !== '' && text.trim().length <= 20000;
 
 /** What a stored question says, or undefined if it isn't one. */
 function parseAsked(value: unknown) {
@@ -97,6 +125,39 @@ export const parseMyReview = (row: Functions['my_reviews']['Returns'][number]): 
 export const parseSubmittedReview = (
 	row: Functions['paper_reviews']['Returns'][number]
 ): SubmittedReview => ({ ...row, answers: parseReviewAnswers(row.answers) });
+
+const OUTCOMES = ['accepted', 'returned', 'withheld'] as const;
+
+function parseDecisions(decisions: unknown): ReviewVersion['decisions'] {
+	if (!Array.isArray(decisions)) return [];
+	return decisions.flatMap((decision: unknown) => {
+		if (typeof decision !== 'object' || decision === null) return [];
+		if (!('outcome' in decision && 'message' in decision && 'decided_at' in decision)) return [];
+		const outcome = OUTCOMES.find((outcome) => outcome === decision.outcome);
+		const { message, decided_at } = decision;
+		if (outcome === undefined || typeof message !== 'string' || typeof decided_at !== 'string')
+			return [];
+		const decider = 'decider' in decision ? decision.decider : null;
+		return [
+			{
+				outcome,
+				message,
+				decided_at,
+				paid: 'paid' in decision && decision.paid === true,
+				decider: typeof decider === 'string' ? decider : null
+			}
+		];
+	});
+}
+
+export const parseReviewVersion = (
+	row: Functions['review_history']['Returns'][number]
+): ReviewVersion => ({
+	version: row.version,
+	submitted_at: row.submitted_at,
+	answers: parseReviewAnswers(row.answers),
+	decisions: parseDecisions(row.decisions)
+});
 
 /** What submitting would send: the questions with an answer, in order. */
 export const answersGiven = (

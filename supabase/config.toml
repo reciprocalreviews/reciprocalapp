@@ -381,6 +381,7 @@ schema_paths = [
     "./schemas/due_dates.sql",
     # After due_dates.sql, whose requests submitting a review closes.
     "./schemas/reviews.sql",
+    "./schemas/review_decisions.sql",
     "./schemas/audit_log.sql",
     "./schemas/reconciliations.sql",
     "./schemas/erasures.sql",

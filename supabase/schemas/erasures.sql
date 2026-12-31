@@ -197,6 +197,8 @@ begin
 	delete from public.reviews r
 	where r.scholar = _scholar and not exists (select from public.review_versions v where v.review = r.id);
 	update public.reviews set scholar = null, draft = '{}'::jsonb where scholar = _scholar;
+	-- What they decided about others' reviews stays, unsigned, as their letters do.
+	update public.review_decisions set decider = null where decider = _scholar;
 
 	-- Why they asked for more time.
 	update public.extension_requests e set reason = '' from public.assignments a
@@ -454,6 +456,8 @@ begin
 		'review_invitations', (select coalesce(jsonb_agg(to_jsonb(i) - 'inviter' - 'reminder' - 'reminder_writer' - 'reminder_off'), '[]'::jsonb)
 			from public.review_invitations i where i.scholar = _target or i.email = lower(_target_email)),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
+		'review_decisions', (select coalesce(jsonb_agg(to_jsonb(d) - 'decider' order by d.id), '[]'::jsonb)
+			from public.review_decisions d where d.decider = _target),
 		-- Only their writer may read what they haven't submitted, as with drafts of papers.
 		'reviews', (select coalesce(jsonb_agg(
 				case when _target = _caller then to_jsonb(r) else to_jsonb(r) - 'draft' end || jsonb_build_object('submitted', (
@@ -461,6 +465,9 @@ begin
 						select jsonb_agg(to_jsonb(w) - 'version' order by w.position) from public.review_answers w where w.version = v.id
 					)) order by v.version), '[]'::jsonb)
 					from public.review_versions v where v.review = r.id
+				), 'decisions', (
+					select coalesce(jsonb_agg(to_jsonb(d) - 'review' - 'decider' order by d.id), '[]'::jsonb)
+					from public.review_decisions d where d.review = r.id
 				))
 			), '[]'::jsonb)
 			from public.reviews r where r.scholar = _target

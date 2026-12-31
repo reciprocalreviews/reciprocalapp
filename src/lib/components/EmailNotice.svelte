@@ -85,7 +85,7 @@
 			<Text path={(l) => l.component.emailNotice[many]} inputs={{ count: count.toString() }} />
 		</Tip>
 	{/if}
-	{#if about(template).unsaid !== undefined}
+	{#if about(template).unsaid !== undefined && about(template).to === 'authors'}
 		<Tip border={false}>{text.tokens}</Tip>
 	{/if}
 	{#if editing === template && message !== undefined}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ReviewOutcome from '#lib/components/ReviewOutcome.svelte';
 	import Link from '#lib/components/Link.svelte';
 	import ReviewAnswers from '#lib/components/ReviewAnswers.svelte';
 	import Row from '#lib/components/Row.svelte';
@@ -6,13 +7,16 @@
 	import { showDay } from '#lib/data/invitation.js';
 	import type { MyReview, SubmittedReview } from '#lib/data/review.js';
 	import Text from '#lib/locales/Text.svelte';
+	import type { Snippet } from 'svelte';
 
 	/** The submitted reviews of a paper that the viewer may read. */
 	let {
 		reviews,
 		mine,
 		viewer,
-		paper
+		paper,
+		pays,
+		answer
 	}: {
 		reviews: SubmittedReview[];
 		/** The viewer's own, which they may be able to revise */
@@ -20,11 +24,15 @@
 		viewer: string;
 		/** The paper's address */
 		paper: string;
+		/** Whether the venue pays its reviewers */
+		pays: boolean;
+		/** What whoever answers a review can do about it, or nothing for anyone else */
+		answer: Snippet<[SubmittedReview]>;
 	} = $props();
 </script>
 
 {#each reviews as review (review.id)}
-	<article data-testid="paper-review">
+	<article data-testid="paper-review" id="review-{review.id}">
 		<h3>
 			{review.role_name}:
 			{#if review.scholar === viewer}<Text path={(l) => l.page.submission.reviews.yours} />
@@ -44,12 +52,15 @@
 				</Link>
 			{/if}
 		</Row>
+		<ReviewOutcome {...review} own={review.scholar === viewer} {pays} under={3} />
 		<ReviewAnswers
 			answers={review.answers}
 			own={review.scholar === viewer}
+			withheld={review.outcome === 'withheld'}
 			under={3}
 			testid="paper-review-answers"
 		/>
+		{@render answer(review)}
 	</article>
 {/each}
 

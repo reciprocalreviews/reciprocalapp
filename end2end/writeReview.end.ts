@@ -74,6 +74,12 @@ test.describe.serial('writing a review', () => {
 			`insert into public.submission_types (id, venue, name, description, submission_cost) values ('${TYPE}', '${VENUE.id}', 'Free', 'Free', 0)`
 		);
 		sql(
+			`insert into public.compensation (submission_type, role, amount) values ('${TYPE}', '${REVIEWER_ROLE}', 5), ('${TYPE}', '${EDITOR_ROLE}', 0) on conflict (submission_type, role) do update set amount = excluded.amount`
+		);
+		sql(
+			`insert into public.tokens (venue, currency) select '${VENUE.id}', '${SEED.otherCurrency}' from generate_series(1, 5)`
+		);
+		sql(
 			`insert into public.review_questions (venueid, roleid, kind, prompt, options, required, word_limit, audience, rank) values ('${VENUE.id}', '${REVIEWER_ROLE}', 'text', 'What does it contribute?', '{}', true, 5, 'authors', 0), ('${VENUE.id}', '${REVIEWER_ROLE}', 'scale', 'How sound is it?', '{Unsound,Sound}', true, null, 'reviewers', 1), ('${VENUE.id}', '${REVIEWER_ROLE}', 'text', 'Anything for the editors?', '{}', false, null, 'editors', 2)`
 		);
 	});
@@ -196,6 +202,140 @@ test.describe.serial('writing a review', () => {
 		await keyboard.press('Tab');
 		await keyboard.press('Enter');
 		await expect(page.getByTestId('paper-review')).toContainText('A method.');
+	});
+
+	/** Submit REVIEWER's review of a paper, saying one thing. */
+	function review(paper: string, said: string): string {
+		const id = asScholar(
+			REVIEWER.id,
+			`select public.start_review(id) from public.assignments where submission = '${paper}' and scholar = '${REVIEWER.id}'`
+		);
+		sql(
+			`update public.reviews set draft = (select jsonb_build_object(form->0->>'id', '${said}', form->1->>'id', 'Sound')) where id = '${id}'`
+		);
+		asScholar(
+			REVIEWER.id,
+			`select public.submit_review('${id}', ${sql(`select revision from public.reviews where id = '${id}'`)})`
+		);
+		return id;
+	}
+
+	test('an editor asks for improvements, then accepts the review, which pays for it', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		const paper = assigned('To be improved');
+		review(paper, 'It is good.');
+		await open(page, EDITOR.email, at(paper));
+		await expect(page.getByTestId('review-waiting')).toBeVisible();
+		// Nobody is paid around their review, or taken off the paper, or closed over.
+		await expect(page.getByTestId('answer-review')).toBeVisible();
+		await expect(page.getByTestId('remove-from-paper')).toHaveCount(0);
+		await expect(page.getByTestId('close-out-unanswered')).toBeVisible();
+		await expect(page.getByTestId('close-out-pay')).toHaveCount(0);
+		await expect(page.getByTestId('close-out')).toBeDisabled();
+
+		await page.getByTestId('return-review').click();
+		await expect(page.getByTestId('return-review-confirm')).toBeDisabled();
+		await editor(page, 'what to improve').click();
+		await page.keyboard.type('Say what is good.');
+		await page.getByTestId('return-review-confirm').click();
+		await expect(page.getByTestId('review-outcome')).toHaveAttribute('data-outcome', 'returned');
+		await expect(page.getByTestId('review-returned')).toBeVisible();
+		await expect(page.getByTestId('assignment-due')).toBeVisible();
+		expect(sent(paper, 'ReviewReturned')).toBe('1');
+		// The email never quotes the message.
+		expect(
+			sql(
+				`select count(*) from public.emails where args::text || coalesce(message, '') like '%Say what is good%'`
+			)
+		).toBe('0');
+
+		const context = await browser.newContext();
+		const writer = await context.newPage();
+		await open(writer, REVIEWER.email, at(paper));
+		await expect(writer.getByTestId('review-to-improve')).toBeVisible();
+		await expect(writer.getByTestId('accept-review')).toHaveCount(0);
+		await writer.getByTestId('improve-review').click();
+		await expect(writer.getByTestId('review-outcome')).toContainText('Say what is good.');
+		await expect(writer.getByTestId('review-due')).toBeVisible();
+		await editor(writer, 'What does it contribute?').fill('A good method.');
+		await writer.getByTestId('review-check-open').click();
+		await writer.getByTestId('review-submit').click();
+		await expect(writer.getByTestId('paper-review')).toContainText('A good method.');
+		await expect(writer.getByTestId('review-to-improve')).toHaveCount(0);
+
+		await page.reload();
+		await page.waitForLoadState('networkidle');
+		await expect(page.getByTestId('review-waiting')).toBeVisible();
+		await page.getByTestId('review-history-open').click();
+		await expect(page.getByTestId('review-history')).toContainText('It is good.');
+		await expect(page.getByTestId('review-history')).toContainText('Say what is good.');
+		await page.getByTestId('review-history-close').click();
+		await page.getByTestId('accept-review').click();
+		await page.getByTestId('accept-review-confirm').click();
+		await expect(page.getByTestId('review-outcome')).toHaveAttribute('data-outcome', 'accepted');
+		await expect(page.getByTestId('review-outcome')).toContainText('was paid');
+		await expect(page.getByTestId('close-out-unanswered')).toHaveCount(0);
+		expect(sent(paper, 'WorkCompensated')).toBe('1');
+		await writer.reload();
+		await expect(writer.getByTestId('review-outcome')).toContainText('You were paid');
+		await context.close();
+	});
+
+	test('someone who submitted no review is removed on closing, never paid', async ({ page }) => {
+		const paper = assigned('Never reviewed');
+		await open(page, EDITOR.email, at(paper));
+		const row = page.locator('tr', { has: page.getByTestId('remove-from-paper') });
+		await expect(row).toHaveCount(1);
+		await expect(row.getByTestId('complete-assignment')).toHaveCount(0);
+		await expect(page.getByTestId('close-out-no-review')).toBeVisible();
+		await expect(page.getByTestId('close-out-pay')).toHaveCount(0);
+		await page.getByTestId('close-out').click();
+		await page.getByTestId('close-out-confirm').click();
+		await expect(page.getByTestId('completion-blocked')).toHaveCount(0);
+		expect(sql(`select status from public.submissions where id = '${paper}'`)).toBe('done');
+		expect(sent(paper, 'WorkCompensated')).toBe('0');
+		expect(
+			sql(
+				`select count(*) from public.assignments where submission = '${paper}' and scholar = '${REVIEWER.id}'`
+			)
+		).toBe('0');
+	});
+
+	test('an editor withholds a review without paying, and its writer reads why', async ({
+		page,
+		browser
+	}) => {
+		const paper = assigned('To be withheld');
+		const id = review(paper, 'It is rubbish.');
+		await open(page, EDITOR.email, at(paper));
+		await page.getByTestId('withhold-review').click();
+		await editor(page, 'reason').click();
+		await page.keyboard.type('It is unkind.');
+		// Whether to pay is asked, never assumed.
+		await expect(page.getByTestId('withhold-review-confirm')).toBeDisabled();
+		await page.getByRole('radio', { name: 'No', exact: true }).check();
+		await expect(
+			page.getByTestId('send-email').locator('iframe').contentFrame().locator('body')
+		).toContainText("isn't paying for it");
+		await page.getByTestId('withhold-review-confirm').click();
+		await expect(page.getByTestId('review-outcome')).toHaveAttribute('data-outcome', 'withheld');
+		await expect(page.getByTestId('assignment-withheld')).toBeVisible();
+		await expect(page.getByTestId('approve-assignment')).toHaveCount(0);
+		expect(sent(paper, 'ReviewWithheld')).toBe('1');
+		expect(sent(paper, 'WorkCompensated')).toBe('0');
+
+		const context = await browser.newContext();
+		const writer = await context.newPage();
+		await open(writer, REVIEWER.email, `${at(paper)}/review/${id}`);
+		await expect(writer.getByTestId('review-outcome')).toContainText('It is unkind.');
+		await expect(writer.getByTestId('review-outcome')).toContainText("weren't paid");
+		await expect(writer.getByTestId('review-answers')).toContainText('It is rubbish.');
+		await expect(writer.getByTestId('review-answers')).not.toContainText('authors will see');
+		await expect(writer.getByTestId('review-check-open')).toHaveCount(0);
+		await context.close();
 	});
 
 	test('a paper that leaves review takes no more reviews, and keeps what was written', async ({

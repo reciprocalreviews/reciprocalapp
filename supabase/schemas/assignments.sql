@@ -658,6 +658,12 @@ begin
 			select from public.review_invitations i
 			where i.submission = new.submission and i.role = new.role and i.scholar = _caller
 				and i.status = 'accepted'
+		))
+		-- Someone who reviewed it agreed to, though they gave up their seat when it was withheld.
+		or (tg_op = 'UPDATE' and exists (
+			select from public.reviews r
+			join public.review_versions v on v.review = r.id
+			where r.assignment = new.id and r.scholar = new.scholar
 		)) then
 		return new;
 	end if;
@@ -2159,6 +2165,14 @@ begin
     -- and in SQL by atomic_crud_rpc.sql, over the same table of cases.
     if not public.can_approve_assignment(_assignment.submission, _assignment.role) then
         raise exception 'You are not authorized to compensate this assignment';
+    end if;
+    -- Paid for by accepting it, or by withholding it with pay (review_decisions.sql).
+    if public._awaits_answer(_assignment_id) then
+        raise exception 'Their review has to be accepted or withheld first' using errcode = 'RR094';
+    end if;
+    -- Where reviews are written here, the review is the work.
+    if public._owes_review(_assignment_id) then
+        raise exception 'They have not submitted a review' using errcode = 'RR095';
     end if;
 
     select * into _venue from public.venues where id = _assignment.venue;

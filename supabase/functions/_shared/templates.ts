@@ -581,6 +581,31 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submission/$4">Answer the request</rr-button>'
 		]
 	},
+	// To a reviewer, about the review they submitted. $1 title, $2 venue title, $3 venue path,
+	// $4 submission id, $5 review id, $6 due date. What to improve is on the page, not here,
+	// because it may quote the review.
+	ReviewReturned: {
+		subject: 'Please improve your review of "$1"',
+		paragraphs: [
+			'The editors of $2 read your review of "$1" and are asking you to improve it. Their message says how.',
+			"It's now due by $6.",
+			'<rr-button href="{origin}/venue/$3/submission/$4/review/$5">Read the message</rr-button>'
+		]
+	},
+	// The same first five, with the review's id blank if they have a conflict and so can't open it.
+	// Then one of: $6 the tokens they were paid for it, or the venue's title if it isn't paying ($7)
+	// or had paid already ($8). None at a venue that pays nobody.
+	ReviewWithheld: {
+		subject: 'Your review of "$1" won\'t be shared with its authors',
+		paragraphs: [
+			'The editors of $2 decided to withhold your review of "$1", so its authors won\'t see it.',
+			'You were paid $6 tokens for it.',
+			"$7 isn't paying for it.",
+			'You keep the tokens $8 already paid you for it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4/review/$5">Read their reason</rr-button>'
+		],
+		omitWhenBlank: [5, 6, 7, 8]
+	},
 	// To whoever answers for the reviewer's role, with the same arguments. Neither says who wrote the
 	// review, or anything it says.
 	ReviewSubmitted: {
@@ -1830,6 +1855,18 @@ export const VenueEmails = {
 		to: 'reviewers',
 		topic: 'reviewing',
 		names: ['paper', 'venue', 'role', 'due date']
+	},
+	ReviewReturned: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue', null, null, null, 'due date'],
+		keep: { 'due date': "It's now due by $6." }
+	},
+	ReviewWithheld: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue'],
+		unsaid: [7, 8]
 	},
 	NewFileVersion: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
 	AccessibleVersionAdded: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },

@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
 	answersGiven,
+	awaitsAnswer,
+	goodReviewMessage,
 	parseForm,
 	parseReviewAnswers,
+	parseReviewVersion,
 	reviewProblems,
 	sameAnswers,
 	type FormQuestion
@@ -56,6 +59,38 @@ test('parseReviewAnswers reads answers and drops anything malformed', () => {
 		parseReviewAnswers([answer, { ...answer, answer: 3 }, { ...answer, audience: 'all' }, null])
 	).toEqual([answer]);
 	expect(parseReviewAnswers(null)).toEqual([]);
+});
+
+test('a review waits for an answer until it is accepted or withheld', () => {
+	expect(
+		([null, 'returned', 'accepted', 'withheld'] as const).map((outcome) =>
+			awaitsAnswer({ outcome })
+		)
+	).toEqual([true, true, false, false]);
+});
+
+test('a message to a reviewer says something, within reason', () => {
+	expect(goodReviewMessage(' \n')).toBe(false);
+	expect(goodReviewMessage('More detail, please.')).toBe(true);
+	expect(goodReviewMessage('a'.repeat(20001))).toBe(false);
+});
+
+test('parseReviewVersion reads how a version was answered and drops anything malformed', () => {
+	const decision = {
+		outcome: 'withheld',
+		message: 'No.',
+		paid: false,
+		decider: null,
+		decided_at: '2027-01-02'
+	};
+	const row = { version: 2, submitted_at: '2027-01-01', answers: [] };
+	expect(
+		parseReviewVersion({
+			...row,
+			decisions: [decision, { ...decision, outcome: 'lost' }, { ...decision, message: 1 }, null]
+		})
+	).toEqual({ ...row, decisions: [decision] });
+	expect(parseReviewVersion({ ...row, decisions: null }).decisions).toEqual([]);
 });
 
 test('answersGiven sends only what was answered, trimmed, in the order asked', () => {

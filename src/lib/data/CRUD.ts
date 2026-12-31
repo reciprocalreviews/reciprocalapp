@@ -1,4 +1,4 @@
-import type { MyReview, SubmittedReview } from './review.js';
+import type { MyReview, ReviewVersion, SubmittedReview } from './review.js';
 import type { Database } from '#data/database.js';
 import type {
 	CurrencyFlow,
@@ -518,6 +518,8 @@ export type BulkSubmissionVerdict =
 	| 'recused'
 	| 'done'
 	| 'unpriced'
+	/** A review of it is still to be accepted or withheld */
+	| 'unanswered'
 	| 'closed'
 	| 'updated'
 	| 'charged'
@@ -1736,6 +1738,27 @@ export default abstract class CRUD {
 	abstract getMyReviews(submission: SubmissionID): Promise<ReadResult<MyReview[] | null>>;
 	/** The submitted reviews of a paper that the viewer may read. */
 	abstract getPaperReviews(submission: SubmissionID): Promise<ReadResult<SubmittedReview[] | null>>;
+	/** Accept a review as last read, which pays its writer unless they already were. */
+	abstract acceptReview(id: string, version: number, messages?: EmailMessages): Promise<Result>;
+	/** Ask for a review to be improved, with what to improve, in Markdown, and when it's due. */
+	abstract returnReview(
+		id: string,
+		version: number,
+		message: string,
+		due: string,
+		messages?: EmailMessages
+	): Promise<Result>;
+	/** Keep a review from the paper's authors, with a reason in Markdown. `pay` is null when there is
+	 * nothing to decide, because its writer was already paid or the venue pays nobody. */
+	abstract withholdReview(
+		id: string,
+		version: number,
+		reason: string,
+		pay: boolean | null,
+		messages?: EmailMessages
+	): Promise<Result>;
+	/** Every version of a review, the latest first, for whoever answers it. */
+	abstract getReviewHistory(id: string): Promise<ReadResult<ReviewVersion[] | null>>;
 	/** What papers reviewed here need from the viewer: at this venue, or, given null, on every paper
 	 * they hold a seat on that would be a task for them. */
 	abstract getPapersNeedingAttention(
