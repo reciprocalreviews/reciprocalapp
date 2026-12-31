@@ -60,6 +60,8 @@ import {
 	type DeskRejectRefund,
 	type ReviewerLabelSet,
 	type AttentionRow,
+	type ReviewReminder,
+	type ReviewReminderKind,
 	type ExtensionRequest,
 	type PaperInvitation,
 	type PendingInvitation,
@@ -1730,6 +1732,18 @@ export default abstract class CRUD {
 	abstract getPaperExtensions(
 		submission: SubmissionID
 	): Promise<ReadResult<ExtensionRequest[] | null>>;
+	/** The reminders of everyone with a review of a paper to submit. Empty for anyone who can't change
+	 * them. */
+	abstract getReviewReminders(
+		submission: SubmissionID
+	): Promise<ReadResult<ReviewReminder[] | null>>;
+	/** Change or turn off a reminder about a review. A null message is the venue's usual one. */
+	abstract setReviewReminder(
+		assignment: AssignmentID,
+		kind: ReviewReminderKind,
+		send: boolean,
+		message: Wording | null
+	): Promise<Result>;
 	/** Start the viewer's review for an assignment, or find the one they have. Returns its id. */
 	abstract startReview(assignment: AssignmentID): Promise<Result<string>>;
 	/** Save what the viewer has written, given the revision it was edited from. `stale` when another

@@ -110,6 +110,14 @@ export type ReviewInvitationID = PaperInvitation['id'];
 /** Someone's latest request for more time on a paper, unless it was agreed to */
 export type ExtensionRequest =
 	Database['public']['Functions']['paper_extensions']['Returns'][number];
+type ReviewReminderRow = Database['public']['Functions']['paper_reminders']['Returns'][number];
+/** A reminder to someone with a review to submit, before it is due or once it is late */
+export type ReviewReminder = Omit<ReviewReminderRow, 'remind_at' | 'sent_at'> & {
+	/** Null once it was sent, or it is too late to be */
+	remind_at: string | null;
+	sent_at: string | null;
+};
+export type ReviewReminderKind = ReviewReminder['kind'];
 /** Something a paper reviewed here is waiting on. `role` is null for what isn't about a role. */
 export type AttentionRow = Omit<
 	Database['public']['Functions']['papers_needing_attention']['Returns'][number],

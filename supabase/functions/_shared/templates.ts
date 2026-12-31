@@ -606,6 +606,16 @@ export const Emails = {
 		],
 		omitWhenBlank: [5, 6, 7, 8]
 	},
+	// To whoever answers for the reviewer's role, once for all the reviews that became late together.
+	// $1 title, $2 venue title, $3 venue path, $4 submission id. The page says who is late.
+	ReviewOverdueToEditors: {
+		subject: 'A review of "$1" is late',
+		paragraphs: [
+			'At least one review of "$1" at $2 is more than a day past its due date. The submission\'s page shows whose.',
+			'You can keep waiting, change the due date, or invite someone else.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
 	// To whoever answers for the reviewer's role, with the same arguments. Neither says who wrote the
 	// review, or anything it says.
 	ReviewSubmitted: {
@@ -637,6 +647,23 @@ export const Emails = {
 		paragraphs: [
 			'The editors of $2 can\'t give you more time for "$1". Your work on it as $3 is still due by $4.',
 			"If you can't finish by then, reply to this email to let them know.",
+			'<rr-button href="{origin}/venue/$5/submission/$6">Open the submission</rr-button>'
+		]
+	},
+	// Same arguments, for someone who has yet to submit a review: once before it is due, and once after.
+	ReviewDueSoon: {
+		subject: 'Your review of "$1" is due soon',
+		paragraphs: [
+			'Your review of "$1" for $2 as $3 is due by $4.',
+			"If you need more time, you can ask for another date on the submission's page.",
+			'<rr-button href="{origin}/venue/$5/submission/$6">Open the submission</rr-button>'
+		]
+	},
+	ReviewOverdue: {
+		subject: 'Your review of "$1" is overdue',
+		paragraphs: [
+			'Your review of "$1" for $2 as $3 was due by $4.',
+			"You can still submit it. If you need more time, you can ask for another date on the submission's page.",
 			'<rr-button href="{origin}/venue/$5/submission/$6">Open the submission</rr-button>'
 		]
 	},
@@ -1856,6 +1883,16 @@ export const VenueEmails = {
 		topic: 'reviewing',
 		names: ['paper', 'venue', 'role', 'due date']
 	},
+	ReviewDueSoon: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue', 'role', 'due date']
+	},
+	ReviewOverdue: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue', 'role', 'due date']
+	},
 	ReviewReturned: {
 		to: 'reviewers',
 		topic: 'reviewing',
@@ -1907,6 +1944,7 @@ export const VenueEmails = {
 	ReviewerConflicted: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ExtensionRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewSubmitted: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	ReviewOverdueToEditors: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewRevised: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorChangeRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorDisowned: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },

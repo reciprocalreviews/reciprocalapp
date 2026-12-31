@@ -43,7 +43,9 @@ export const load: PageLoad = async ({ parent, params }) => {
 		// assigns them.
 		{ data: foundInvitations },
 		// Requests for more time, likewise, and the viewer's own.
-		{ data: foundExtensions }
+		{ data: foundExtensions },
+		// When reviewers are reminded, for whoever assigns them.
+		{ data: foundReminders }
 	] = await Promise.all([
 		db.getSubmission(submissionid),
 		db.getSubmissionAssignments(submissionid),
@@ -57,7 +59,8 @@ export const load: PageLoad = async ({ parent, params }) => {
 		db.getVenueDeclineReasons(venueid),
 		scholar === null ? { data: [] } : db.getScholarConflicts(scholar.id),
 		scholar === null ? { data: [] } : db.getPaperInvitations(submissionid),
-		scholar === null ? { data: [] } : db.getPaperExtensions(submissionid)
+		scholar === null ? { data: [] } : db.getPaperExtensions(submissionid),
+		scholar === null ? { data: [] } : db.getReviewReminders(submissionid)
 	]);
 
 	// A submission the viewer can't see, or that isn't there, leaves nothing to show, so
@@ -71,6 +74,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 	const roles = venue === null ? null : venueRoles;
 	const invitations = submission === null ? [] : (foundInvitations ?? []);
 	const extensions = submission === null ? [] : (foundExtensions ?? []);
+	const reminders = submission === null ? [] : (foundReminders ?? []);
 
 	const submissionHasEditor =
 		submissionEditors === null || submission === null
@@ -222,6 +226,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		assignments,
 		invitations,
 		extensions,
+		reminders,
 		submissionHasEditor,
 		volunteers,
 		roles,

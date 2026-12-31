@@ -1447,6 +1447,10 @@ export type LocaleText = {
 				/** Takes `{date}`. In place of `reminded` until then. */
 				remindOn: string;
 				remindOff: string;
+				/** The same for the reminders about a review: before it is due, and once it is late */
+				dueSoonOff: string;
+				overdueOn: string;
+				overdueOff: string;
 				/** Marks a reminder someone changed. */
 				reworded: string;
 				/** Who an emailed invitation was sent to, once accepted. Takes `{name}`. */
@@ -3953,6 +3957,7 @@ export type LocaleText = {
 		attention: {
 			check: string;
 			returned: string;
+			to_answer: string;
 			more_time: string;
 			unanswered: string;
 			past_due: string;
@@ -4317,6 +4322,7 @@ export type LocaleText = {
 		RequestExtension: string;
 		SetDueDate: string;
 		LoadExtensions: string;
+		LoadReminders: string;
 		LoadReviews: string;
 		StartReview: string;
 		SaveReview: string;

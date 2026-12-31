@@ -202,6 +202,11 @@ begin
 	-- What they decided about others' reviews stays, unsigned, as their letters do.
 	update public.review_decisions set decider = null where decider = _scholar;
 
+	-- What editors wrote to remind them, and that they wrote to remind others.
+	update public.review_reminders set writer = null where writer = _scholar;
+	update public.review_reminders m set message = null, writer = null from public.assignments a
+	where a.id = m.assignment and a.scholar = _scholar and m.message is not null;
+
 	-- Why they asked for more time.
 	update public.extension_requests e set reason = '' from public.assignments a
 	where a.id = e.assignment and a.scholar = _scholar;

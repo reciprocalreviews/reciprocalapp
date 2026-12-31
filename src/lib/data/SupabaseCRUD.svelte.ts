@@ -60,6 +60,8 @@ import type {
 	ExtensionRequest,
 	PaperInvitation,
 	PendingInvitation,
+	ReviewReminder,
+	ReviewReminderKind,
 	ReviewInvitationID,
 	ReviewInvitationStatus,
 	PDFReportSetting,
@@ -6202,6 +6204,28 @@ export default class SupabaseCRUD extends CRUD {
 			'LoadExtensions',
 			this.client.rpc('paper_extensions', { _submission: submission })
 		);
+	}
+
+	async getReviewReminders(submission: SubmissionID): Promise<ReadResult<ReviewReminder[] | null>> {
+		return this.rows(
+			'LoadReminders',
+			this.client.rpc('paper_reminders', { _submission: submission })
+		);
+	}
+
+	async setReviewReminder(
+		assignment: AssignmentID,
+		kind: ReviewReminderKind,
+		send: boolean,
+		message: Wording | null
+	): Promise<Result> {
+		const { error } = await this.client.rpc('set_review_reminder', {
+			_assignment: assignment,
+			_kind: kind,
+			_send: send,
+			_message: message
+		});
+		return error ? rpcError(this, error, 'SetReminder', INVITATION_ERRORS) : {};
 	}
 
 	async startReview(assignment: AssignmentID): Promise<Result<string>> {

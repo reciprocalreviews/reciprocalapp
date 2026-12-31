@@ -29,6 +29,7 @@
 	import PaperFiles from './PaperFiles.svelte';
 	import AnswerReview from './AnswerReview.svelte';
 	import { awaitsAnswer } from '#lib/data/review.js';
+	import ReviewReminders from './ReviewReminders.svelte';
 	import Reviews from './Reviews.svelte';
 	import WriteReview from './WriteReview.svelte';
 	import Thanks from './Thanks.svelte';
@@ -160,6 +161,8 @@
 		invitations,
 		/** Requests for more time on it: the viewer's own, or those they can answer */
 		extensions,
+		/** When people with a review to submit are reminded, for whoever can change that */
+		reminders,
 		/** Whether anyone holds the venue's editor role on this submission */
 		submissionHasEditor,
 		/** All balances of scholars */
@@ -841,6 +844,8 @@
 			| 'due'
 			| 'decline'
 			| 'ask'
+			| 'due_soon'
+			| 'overdue'
 			| 'assign'
 			| 'unassign'
 			| 'pay';
@@ -2447,6 +2452,16 @@
 											{/if}
 										</div>
 									{/if}
+									<!-- None goes out while a request for more time is waiting for an answer. -->
+									{#if request?.status !== 'open'}
+										<ReviewReminders
+											reminders={reminders.filter((r) => r.assignment === assignment.id)}
+											busy={sending?.id === assignment.id}
+											edit={(kind) => {
+												if (kind !== 'editors') send(assignment.id, kind);
+											}}
+										/>
+									{/if}
 									<!-- The notice that they asked to be paid links here, so the row says so. Only
 									     to those it concerns: whoever can answer it, and whoever asked. -->
 									{#if assignment.compensation_requested_at !== null && (isApprover || assignment.scholar === scholar.id)}
@@ -2619,6 +2634,29 @@
 									action={(messages) => handle(db().declineExtension(request.id, messages))}
 									close={doneSending}
 									testid="decline-extension"
+								/>
+							</td>
+						</tr>
+					{:else if sending?.id === assignment.id && (sending.what === 'due_soon' || sending.what === 'overdue') && assignment.due_at !== null}
+						{@const kind = sending.what}
+						{@const event = kind === 'due_soon' ? 'ReviewDueSoon' : 'ReviewOverdue'}
+						{@const written = readWording(
+							reminders.find((r) => r.assignment === assignment.id && r.kind === kind)?.message
+						)}
+						<tr>
+							<td colspan={canSeeBalances ? 6 : 5}>
+								<SendEmail
+									notices={[dueNotice(event, paperNames, role.name, assignment.due_at)]}
+									{mail}
+									venue={emailVenue}
+									strings={(l) => l.page.submission.button.saveReminder}
+									start={written === null ? {} : { [event]: written }}
+									action={(messages) =>
+										handle(
+											db().setReviewReminder(assignment.id, kind, true, messages[event] ?? null)
+										)}
+									close={doneSending}
+									testid="save-reminder"
 								/>
 							</td>
 						</tr>
