@@ -6493,6 +6493,23 @@
                   "description": "Instead, once it has been submitted.",
                   "type": "string"
                 },
+                "seen": {
+                  "additionalProperties": false,
+                  "description": "How other reviewers will see the writer. Takes `{label}`, such as \"Reviewer Otter\".",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "named": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "named"
+                  ],
+                  "type": "object"
+                },
                 "submitted": {
                   "description": "Each takes `{date}`.",
                   "type": "string"
@@ -6502,6 +6519,23 @@
                 },
                 "unchanged": {
                   "type": "string"
+                },
+                "when": {
+                  "additionalProperties": false,
+                  "description": "When reviewers can read each other's.",
+                  "properties": {
+                    "separate": {
+                      "type": "string"
+                    },
+                    "submitted": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "submitted",
+                    "separate"
+                  ],
+                  "type": "object"
                 }
               },
               "required": [
@@ -6509,6 +6543,8 @@
                 "intro",
                 "revising",
                 "asRole",
+                "seen",
+                "when",
                 "due",
                 "pastDue",
                 "paper",
@@ -9798,10 +9834,21 @@
                       ],
                       "type": "object"
                     },
+                    "others": {
+                      "description": "To someone who has reviewed the paper, whether or not anyone else has.",
+                      "type": "string"
+                    },
+                    "othersSeparate": {
+                      "type": "string"
+                    },
                     "paid": {
                       "type": "string"
                     },
                     "paidYou": {
+                      "type": "string"
+                    },
+                    "partial": {
+                      "description": "Beneath another reviewer's review that says more to the editors.",
                       "type": "string"
                     },
                     "payNo": {
@@ -9895,6 +9942,9 @@
                     "continue",
                     "continueDue",
                     "unsent",
+                    "others",
+                    "othersSeparate",
+                    "partial",
                     "yours",
                     "by",
                     "erased",
@@ -13377,6 +13427,105 @@
               ],
               "type": "object"
             },
+            "betweenReviewers": {
+              "additionalProperties": false,
+              "description": "What reviewers of the same paper see of each other.",
+              "properties": {
+                "header": {
+                  "type": "string"
+                },
+                "named": {
+                  "type": "string"
+                },
+                "names": {
+                  "additionalProperties": false,
+                  "description": "What follows a reviewer's role in place of their name. Exactly 26 of each, all different. Reviewers keep theirs by its place in the list, so never reorder one. Avoid any that could read as an insult.",
+                  "properties": {
+                    "animals": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "fruits": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "letters": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "letters",
+                    "animals",
+                    "fruits"
+                  ],
+                  "type": "object"
+                },
+                "separate": {
+                  "type": "string"
+                },
+                "set": {
+                  "additionalProperties": false,
+                  "description": "Where labels come from.",
+                  "properties": {
+                    "label": {
+                      "description": "The optional label to show above the select",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "An optional note to show below the select",
+                      "type": "string"
+                    },
+                    "option": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "animals": {
+                          "type": "string"
+                        },
+                        "fruits": {
+                          "type": "string"
+                        },
+                        "letters": {
+                          "type": "string"
+                        },
+                        "numbers": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "numbers",
+                        "letters",
+                        "animals",
+                        "fruits"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "option"
+                  ],
+                  "type": "object"
+                },
+                "tip": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "tip",
+                "set",
+                "named",
+                "separate",
+                "names"
+              ],
+              "type": "object"
+            },
             "checkItems": {
               "additionalProperties": false,
               "properties": {
@@ -14500,6 +14649,27 @@
                       ],
                       "type": "object"
                     },
+                    "audienceSeparate": {
+                      "additionalProperties": false,
+                      "description": "The same, where reviews stay separate until a decision.",
+                      "properties": {
+                        "authors": {
+                          "type": "string"
+                        },
+                        "editors": {
+                          "type": "string"
+                        },
+                        "reviewers": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "editors",
+                        "reviewers",
+                        "authors"
+                      ],
+                      "type": "object"
+                    },
                     "choose": {
                       "type": "string"
                     },
@@ -14520,6 +14690,7 @@
                   },
                   "required": [
                     "audience",
+                    "audienceSeparate",
                     "optional",
                     "skip",
                     "choose",
@@ -17993,6 +18164,7 @@
             "checkItems",
             "venueEmails",
             "reviewForms",
+            "betweenReviewers",
             "submissionQuestions",
             "expertisePrompts",
             "load",

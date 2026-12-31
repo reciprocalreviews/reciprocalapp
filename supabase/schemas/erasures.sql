@@ -197,6 +197,8 @@ begin
 	delete from public.reviews r
 	where r.scholar = _scholar and not exists (select from public.review_versions v where v.review = r.id);
 	update public.reviews set scholar = null, draft = '{}'::jsonb where scholar = _scholar;
+	-- Other reviewers still know them by the label.
+	update public.reviewer_labels set scholar = null where scholar = _scholar;
 	-- What they decided about others' reviews stays, unsigned, as their letters do.
 	update public.review_decisions set decider = null where decider = _scholar;
 
@@ -472,6 +474,9 @@ begin
 			), '[]'::jsonb)
 			from public.reviews r where r.scholar = _target
 				and (_target = _caller or exists (select from public.review_versions v where v.review = r.id))),
+		-- What other reviewers call them.
+		'reviewer_labels', (select coalesce(jsonb_agg(to_jsonb(l) - 'id'), '[]'::jsonb)
+			from public.reviewer_labels l where l.scholar = _target),
 		'extension_requests', (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb)
 			from public.extension_requests e join public.assignments a on a.id = e.assignment where a.scholar = _target),
 		-- What they said they could evaluate when offering, kept apart from the assignment.

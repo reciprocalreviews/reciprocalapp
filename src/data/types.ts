@@ -134,6 +134,7 @@ export type FileDownload = Database['public']['Functions']['file_download_log'][
 /** What a venue makes of the reports on authors' PDFs. */
 /** What the authors of a paper rejected without review get back. */
 export type DeskRejectRefund = Database['public']['Enums']['desk_reject_refund'];
+export type ReviewerLabelSet = Database['public']['Enums']['reviewer_label_set'];
 export type PDFReportSetting = Database['public']['Enums']['pdf_report_setting'];
 export type FileFormat = Database['public']['Enums']['file_format'];
 export type SubmissionQuestionKind = Database['public']['Enums']['submission_question_kind'];

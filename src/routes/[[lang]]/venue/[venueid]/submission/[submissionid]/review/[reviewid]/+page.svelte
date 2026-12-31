@@ -43,6 +43,7 @@
 			<ReviewAnswers
 				answers={data.submitted?.answers ?? answersGiven(data.review.form, data.review.draft)}
 				own
+				separate={data.review.separate}
 				withheld={data.review.outcome === 'withheld'}
 				under={2}
 				testid="review-answers"

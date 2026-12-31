@@ -5,7 +5,7 @@ import { addManuscript, asScholar, SEED, sql } from './test-utils';
 // A reviewer writing and submitting a review, and an editor reading it (#296). Who may read what
 // is the database's rule (supabase/tests/rls/reviews_rls.sql).
 const VENUE = SEED.hostingVenue;
-const { author2: AUTHOR, ae: EDITOR, r2: REVIEWER } = SEED.scholars;
+const { author2: AUTHOR, ae: EDITOR, r2: REVIEWER, r1: SECOND } = SEED.scholars;
 const EDITOR_ROLE = '5e8a0c71-bd41-11f1-9b6e-3f0c2a7d4e51';
 const REVIEWER_ROLE = '5e8a0c72-bd41-11f1-9b6e-3f0c2a7d4e51';
 const TYPE = '5e8a0c73-bd41-11f1-9b6e-3f0c2a7d4e51';
@@ -19,8 +19,8 @@ function clean() {
 	sql(`delete from public.submission_types where id = '${TYPE}'`);
 }
 
-/** A paper that REVIEWER has agreed to review. */
-function assigned(title: string): string {
+/** A paper that REVIEWER, or others, have agreed to review. */
+function assigned(title: string, reviewers: { id: string }[] = [REVIEWER]): string {
 	const people = JSON.stringify([{ scholar: AUTHOR.id, payment: 0 }]);
 	const answers = `(select jsonb_object_agg(id, case kind when 'statement' then 'agreed' when 'choice' then options[1] else 'x' end) from public.submission_questions where venueid = '${VENUE.id}')`;
 	const draft = sql(
@@ -32,11 +32,13 @@ function assigned(title: string): string {
 		`select id from public.submissions where venue = '${VENUE.id}' and title = '${title}'`
 	);
 	asScholar(EDITOR.id, `select public.pass_check('${paper}')`);
-	const invitation = asScholar(
-		EDITOR.id,
-		`select public.invite_to_review('${paper}', '${REVIEWER_ROLE}', '${REVIEWER.id}', now() + interval '20 days')`
-	);
-	asScholar(REVIEWER.id, `select public.answer_invitation('${invitation}', 'accepted', '')`);
+	for (const { id } of reviewers) {
+		const invitation = asScholar(
+			EDITOR.id,
+			`select public.invite_to_review('${paper}', '${REVIEWER_ROLE}', '${id}', now() + interval '20 days')`
+		);
+		asScholar(id, `select public.answer_invitation('${invitation}', 'accepted', '')`);
+	}
 	return paper;
 }
 
@@ -204,17 +206,17 @@ test.describe.serial('writing a review', () => {
 		await expect(page.getByTestId('paper-review')).toContainText('A method.');
 	});
 
-	/** Submit REVIEWER's review of a paper, saying one thing. */
-	function review(paper: string, said: string): string {
+	/** Submit someone's review of a paper, saying one thing, and another to the editors. */
+	function review(paper: string, said: string, writer: string = REVIEWER.id, secret = ''): string {
 		const id = asScholar(
-			REVIEWER.id,
-			`select public.start_review(id) from public.assignments where submission = '${paper}' and scholar = '${REVIEWER.id}'`
+			writer,
+			`select public.start_review(id) from public.assignments where submission = '${paper}' and scholar = '${writer}'`
 		);
 		sql(
-			`update public.reviews set draft = (select jsonb_build_object(form->0->>'id', '${said}', form->1->>'id', 'Sound')) where id = '${id}'`
+			`update public.reviews set draft = (select jsonb_build_object(form->0->>'id', '${said}', form->1->>'id', 'Sound', form->2->>'id', '${secret}')) where id = '${id}'`
 		);
 		asScholar(
-			REVIEWER.id,
+			writer,
 			`select public.submit_review('${id}', ${sql(`select revision from public.reviews where id = '${id}'`)})`
 		);
 		return id;
@@ -336,6 +338,55 @@ test.describe.serial('writing a review', () => {
 		await expect(writer.getByTestId('review-answers')).not.toContainText('authors will see');
 		await expect(writer.getByTestId('review-check-open')).toHaveCount(0);
 		await context.close();
+	});
+
+	test('reviewers read each other’s reviews once they submit, under labels', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		// The admin chooses what reviewers are called.
+		await open(page, SEED.scholars.editor.email, `/venue/${VENUE.path}/settings#between-reviewers`);
+		await expect(page.getByTestId('venue-reviewers-named')).not.toBeChecked();
+		await expect(page.getByTestId('venue-reviews-separate')).not.toBeChecked();
+		await page.getByTestId('venue-reviewer-labels').selectOption('animals');
+		await expect
+			.poll(() => sql(`select reviewer_label_set from public.venues where id = '${VENUE.id}'`))
+			.toBe('animals');
+
+		const paper = assigned('Read by two', [REVIEWER, SECOND]);
+		review(paper, 'It is new.', SECOND.id, SECRET);
+		const context = await browser.newContext();
+		const reader = await context.newPage();
+		await open(reader, REVIEWER.email, at(paper));
+		await expect(reader.getByTestId('review-owed')).toBeVisible();
+		await expect(reader.getByTestId('paper-review')).toHaveCount(0);
+		await reader.getByTestId('write-review').click();
+		await expect(reader.getByTestId('review-seen-as')).toContainText(/Reviewer [A-Z][a-z]+, not/);
+		await editor(reader, 'What does it contribute?').fill('It is old.');
+		await reader.getByRole('radio', { name: 'Sound', exact: true }).check();
+		await reader.getByTestId('review-check-open').click();
+		await reader.getByTestId('review-submit').click();
+
+		const other = reader.getByTestId('paper-review').filter({ hasText: 'It is new.' });
+		await expect(reader.getByTestId('paper-review')).toHaveCount(2);
+		await expect(other.getByRole('heading')).toHaveText(/^\s*Reviewer [A-Z][a-z]+\s*$/);
+		await expect(other).toContainText('only the editors can see');
+		await expect(reader.getByTestId('review-waiting')).toHaveCount(0);
+		// Nowhere on the page, nor in anything it was sent.
+		await expect(reader.locator('body')).not.toContainText(SECRET);
+		await expect(reader.locator('body')).not.toContainText(SECOND.name);
+		const label = ((await other.getByRole('heading').textContent()) ?? '').trim();
+		await context.close();
+
+		// The editor sees both.
+		const desk = await (await browser.newContext()).newPage();
+		await open(desk, EDITOR.email, at(paper));
+		const heading = desk.getByTestId('paper-review').filter({ hasText: 'It is new.' });
+		await expect(heading.getByRole('heading')).toContainText(`${label}:`);
+		await expect(heading.getByRole('heading')).toContainText(SECOND.name);
+		await desk.context().close();
+		sql(`update public.venues set reviewer_label_set = 'numbers' where id = '${VENUE.id}'`);
 	});
 
 	test('a paper that leaves review takes no more reviews, and keeps what was written', async ({

@@ -33,8 +33,15 @@
 	let {
 		roles,
 		questions,
-		types
-	}: { roles: RoleRow[]; questions: ReviewQuestionRow[]; types: SubmissionType[] } = $props();
+		types,
+		separate
+	}: {
+		roles: RoleRow[];
+		questions: ReviewQuestionRow[];
+		types: SubmissionType[];
+		/** Whether the venue keeps reviews separate until a decision */
+		separate: boolean;
+	} = $props();
 
 	const db = getDB();
 	const locale = getLocaleContext();
@@ -188,7 +195,7 @@
 					{#if asked.length === 0}
 						<Feedback text={(l) => l.view.reviewForms.preview.none} />
 					{/if}
-					<ReviewQuestions questions={asked} bind:answers={trying.answers} under={4} />
+					<ReviewQuestions questions={asked} bind:answers={trying.answers} {separate} under={4} />
 				</section>
 			{/if}
 			<Row>

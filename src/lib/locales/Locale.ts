@@ -502,6 +502,10 @@ export type LocaleText = {
 			revising: string;
 			/** Takes `{role}`. */
 			asRole: string;
+			/** How other reviewers will see the writer. Takes `{label}`, such as "Reviewer Otter". */
+			seen: { label: string; named: string };
+			/** When reviewers can read each other's. */
+			when: { submitted: string; separate: string };
 			/** Each takes `{date}`. */
 			due: string;
 			pastDue: string;
@@ -1364,6 +1368,11 @@ export type LocaleText = {
 				continueDue: string;
 				/** To one who never submitted theirs, and no longer can. Takes `{role}`. */
 				unsent: string;
+				/** To someone who has reviewed the paper, whether or not anyone else has. */
+				others: string;
+				othersSeparate: string;
+				/** Beneath another reviewer's review that says more to the editors. */
+				partial: string;
 				/** After a review's role: whose it is. */
 				yours: string;
 				by: string;
@@ -3491,6 +3500,8 @@ export type LocaleText = {
 			answer: {
 				/** Who will read an answer, beside its question. */
 				audience: { editors: string; reviewers: string; authors: string };
+				/** The same, where reviews stay separate until a decision. */
+				audienceSeparate: { editors: string; reviewers: string; authors: string };
 				optional: string;
 				/** To leave a question unanswered, or take an answer back. */
 				skip: string;
@@ -3499,6 +3510,19 @@ export type LocaleText = {
 				words: string;
 				tooLong: string;
 			};
+		};
+		/** What reviewers of the same paper see of each other. */
+		betweenReviewers: {
+			header: string;
+			tip: string;
+			/** Where labels come from. */
+			set: OptionsText & { option: Record<'numbers' | 'letters' | 'animals' | 'fruits', string> };
+			named: string;
+			separate: string;
+			/** What follows a reviewer's role in place of their name. Exactly 26 of each, all different.
+			 * Reviewers keep theirs by its place in the list, so never reorder one. Avoid any that
+			 * could read as an insult. */
+			names: { letters: string[]; animals: string[]; fruits: string[] };
 		};
 		submissionQuestions: {
 			header: string;

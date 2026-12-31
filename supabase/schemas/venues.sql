@@ -13,6 +13,11 @@ create type public.desk_reject_refund as enum('partial', 'full', 'none');
 
 alter type public.desk_reject_refund OWNER to "postgres";
 
+-- Where the labels that stand in for reviewers' names are drawn from (#296).
+create type public.reviewer_label_set as enum('numbers', 'letters', 'animals', 'fruits');
+
+alter type public.reviewer_label_set OWNER to "postgres";
+
 create table if not exists public.venues (
 	-- The unique ID of the venue
 	id uuid default gen_random_uuid() not null,
@@ -151,6 +156,14 @@ create table if not exists public.venues (
 	pdf_reports public.pdf_report_setting default 'advice' not null,
 	-- The editor rejecting a paper can choose otherwise for it.
 	desk_reject_refund public.desk_reject_refund default 'partial' not null,
+	-- Where the labels that stand in for reviewers' names come from. Papers that already have labels
+	-- keep them (reviewer_labels.sql).
+	reviewer_label_set public.reviewer_label_set default 'numbers' not null,
+	-- Whether reviewers who have submitted see the names on each other's reviews, and whether they
+	-- see those reviews only after a decision. Neither ever tells more about a review than its
+	-- writer was told when they started it (reviews.sql).
+	reviewers_named boolean default false not null,
+	reviews_separate boolean default false not null,
 	-- How many days people have to answer an invitation to review a paper here.
 	reply_days integer default 7 not null constraint venues_reply_days_check check (reply_days between 1 and 60),
 	-- What reviewers agree to, in Markdown. Shown with every invitation.
@@ -513,6 +526,9 @@ update (
 	review_waits_for_payment,
 	pdf_reports,
 	desk_reject_refund,
+	reviewer_label_set,
+	reviewers_named,
+	reviews_separate,
 	reply_days,
 	reviewing_policies,
 	manuscript_id_pattern

@@ -7,6 +7,7 @@
 	let {
 		answers,
 		own,
+		separate = false,
 		withheld = false,
 		under,
 		testid
@@ -14,6 +15,8 @@
 		answers: ReviewAnswer[];
 		/** Whether the viewer wrote them */
 		own: boolean;
+		/** Whether other reviewers read their own only after a decision */
+		separate?: boolean;
 		/** Whether an editor withheld the review, so that who each answer was for no longer holds */
 		withheld?: boolean;
 		/** The level of the heading these sit beneath */
@@ -23,7 +26,9 @@
 
 	const locale = getLocaleContext();
 	const audience = $derived(
-		own ? locale().view.reviewForms.answer.audience : locale().view.reviewForms.audience
+		own
+			? locale().view.reviewForms.answer[separate ? 'audienceSeparate' : 'audience']
+			: locale().view.reviewForms.audience
 	);
 </script>
 

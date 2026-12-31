@@ -19,6 +19,13 @@ create table if not exists public.reviews (
 	-- The form as it was when they started, so that changing it never alters a review under way:
 	-- [{id, kind, prompt, help, options, required, word_limit, audience}], in order.
 	form jsonb not null constraint reviews_form_check check (jsonb_typeof(form)='array'),
+	-- What other reviewers call them, which outlives their name (reviewer_labels.sql).
+	label uuid default null references public.reviewer_labels (id) on delete set null,
+	-- Whether they were told, when they started, that other reviewers would see their name, and that
+	-- none would read this before a decision. The venue can change either later for new reviews, but
+	-- only its stricter choice applies to this one.
+	named boolean not null default false,
+	separate boolean not null default false,
 	-- What they have written so far, by question id. Only its writer ever sees this; submitting is
 	-- what checks it and copies it to the tables below.
 	draft jsonb not null default '{}'::jsonb constraint reviews_draft_check check (
@@ -37,6 +44,8 @@ create index reviews_assignment_index on public.reviews using btree (assignment)
 create index reviews_scholar_index on public.reviews using btree (scholar);
 
 create index reviews_role_index on public.reviews using btree (role);
+
+create index reviews_label_index on public.reviews using btree (label);
 
 -- Each time it was submitted. A review with none is a draft.
 create table if not exists public.review_versions (
@@ -276,9 +285,10 @@ begin
 	if _form = '[]'::jsonb then
 		raise exception 'This venue has no review form for that role' using errcode = 'RR089';
 	end if;
-	insert into public.reviews (submission, assignment, scholar, role, role_name, form)
-	select _a.submission, _a.id, _a.scholar, _a.role, r.name, _form
-	from public.roles r where r.id = _a.role
+	insert into public.reviews (submission, assignment, scholar, role, role_name, form, label, named, separate)
+	select _a.submission, _a.id, _a.scholar, _a.role, r.name, _form,
+		public._label_reviewer(_a.submission, _a.scholar), v.reviewers_named, v.reviews_separate
+	from public.roles r join public.venues v on v.id = r.venueid where r.id = _a.role
 	returning id into _id;
 	return _id;
 end;
@@ -489,7 +499,8 @@ from
 grant
 execute on function public.submit_review (uuid, integer) to authenticated;
 
--- my_reviews: the caller's own reviews of a paper, with what they have written, submitted or not.
+-- my_reviews: the caller's own reviews of a paper, with what they have written, submitted or not, and
+-- how other reviewers will see them.
 create or replace function public.my_reviews (_submission uuid) returns table (
 	id uuid,
 	assignment uuid,
@@ -506,15 +517,23 @@ create or replace function public.my_reviews (_submission uuid) returns table (
 	outcome public.review_outcome,
 	message text,
 	paid boolean,
-	decided_at timestamp with time zone
+	decided_at timestamp with time zone,
+	label_set public.reviewer_label_set,
+	label_item integer,
+	named boolean,
+	separate boolean
 ) language sql security definer stable
 set
 	search_path='' as $$
 	select r.id, r.assignment, r.role_name, r.form, r.draft, r.revision, r.updated_at,
 		(select max(v.submitted_at) from public.review_versions v where v.review = r.id),
 		r.assignment is not null and public._may_review(r.assignment),
-		d.outcome, d.message, d.paid, d.created_at
+		d.outcome, d.message, d.paid, d.created_at,
+		l.label_set, l.item, r.named and venue.reviewers_named, r.separate or venue.reviews_separate
 	from public.reviews r
+	join public.submissions s on s.id = r.submission
+	join public.venues venue on venue.id = s.venue
+	left join public.reviewer_labels l on l.id = r.label
 	left join lateral public._review_decision(r.id) d on true
 	where r.submission = _submission and r.scholar = (select auth.uid())
 		and not public._is_recused(_submission, r.scholar)
@@ -533,44 +552,100 @@ from
 grant
 execute on function public.my_reviews (uuid) to authenticated;
 
+-- _reads_reviews: whether the caller has reviewed a paper, and so may read what others said of it. It
+-- takes a submitted review of their own, still assigned, that no editor has withheld.
+create or replace function public._reads_reviews (_submission uuid) returns boolean language sql security definer stable
+set
+	search_path='' as $$
+	select exists (
+		select from public.reviews r
+		join public.assignments a on a.id = r.assignment and a.approved
+		where r.submission = _submission and r.scholar = (select auth.uid())
+			and exists (select from public.review_versions v where v.review = r.id)
+			and not exists (select from public._review_decision(r.id) d where d.outcome = 'withheld')
+	);
+$$;
+
+alter function public._reads_reviews (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._reads_reviews (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- paper_reviews: how to read a submitted review, as last submitted. Earlier versions are read through
--- review_history (review_decisions.sql), and there is no other way. Its writer reads their
--- own, and whoever answers for the writer's role reads all of it. Nobody else reads any, and nor does
--- an author or anyone recused, whatever else they are. Nothing here says that a draft exists.
+-- review_history (review_decisions.sql), and there is no other way. Nothing here says that a draft
+-- exists. Who reads what:
+--
+-- * An author, or anyone recused, nothing, whatever else they are.
+-- * Its writer, and whoever answers for the writer's role, all of it (`whole`).
+-- * Others who have reviewed the paper, the answers that aren't for editors only, with its writer's
+--   label. `partial` says that there were others. They learn nothing about how it was answered, and
+--   can't read one that was withheld or is being improved, or that is kept separate until a decision
+--   (milestone 9). `hidden` says that they aren't told whose it is.
+-- * Nobody else, any.
 create or replace function public.paper_reviews (_submission uuid) returns table (
 	id uuid,
 	assignment uuid,
 	scholar uuid,
+	whole boolean,
+	hidden boolean,
+	label_set public.reviewer_label_set,
+	label_item integer,
 	role uuid,
 	role_name text,
 	version integer,
 	submitted_at timestamp with time zone,
-	-- [{question, kind, prompt, audience, answer}], in order
 	answers jsonb,
-	-- How it was answered, unless it is waiting for an answer
+	partial boolean,
 	outcome public.review_outcome,
 	message text,
 	paid boolean,
 	decided_at timestamp with time zone,
-	-- Whether its writer has declared a conflict, or become an author, since
 	conflicted boolean
 ) language sql security definer stable
 set
 	search_path='' as $$
-	select r.id, r.assignment, r.scholar, r.role, r.role_name, v.version, v.submitted_at, (
-		select jsonb_agg(jsonb_build_object(
-			'question', a.question, 'kind', a.kind, 'prompt', a.prompt, 'audience', a.audience, 'answer', a.answer
-		) order by a.position)
-		from public.review_answers a where a.version = v.id
-	), d.outcome, d.message, d.paid, d.created_at, public._is_recused(_submission, r.scholar)
+	select r.id,
+		case when w.whole then r.assignment end,
+		case when w.whole or w.named then r.scholar end,
+		w.whole,
+		not (w.whole or w.named),
+		l.label_set, l.item, r.role, r.role_name, v.version, v.submitted_at,
+		coalesce((
+			select jsonb_agg(jsonb_build_object(
+				'question', a.question, 'kind', a.kind, 'prompt', a.prompt, 'audience', a.audience, 'answer', a.answer
+			) order by a.position)
+			from public.review_answers a where a.version = v.id and (w.whole or a.audience <> 'editors')
+		), '[]'::jsonb),
+		not w.whole and exists (select from public.review_answers a where a.version = v.id and a.audience = 'editors'),
+		case when w.whole then d.outcome end,
+		case when w.whole then d.message end,
+		case when w.whole then d.paid end,
+		case when w.whole then d.created_at end,
+		w.whole and public._is_recused(_submission, r.scholar)
 	from public.reviews r
+	join public.submissions s on s.id = r.submission
+	join public.venues venue on venue.id = s.venue
+	left join public.reviewer_labels l on l.id = r.label
 	left join lateral public._review_decision(r.id) d on true
 	cross join lateral (
 		select * from public.review_versions v where v.review = r.id order by v.version desc limit 1
 	) v
+	cross join lateral (
+		select coalesce(r.scholar = (select auth.uid()), false) or public.can_approve_assignment(_submission, r.role) as whole,
+			r.named and venue.reviewers_named as named
+	) w
 	where r.submission = _submission
 		and not public.is_recused(_submission)
-		and (r.scholar = (select auth.uid()) or public.can_approve_assignment(_submission, r.role))
+		and (w.whole or (
+			not r.separate and not venue.reviews_separate
+			and coalesce(d.outcome = 'accepted', true)
+			and public._reads_reviews(_submission)
+		))
 	order by (select min(f.submitted_at) from public.review_versions f where f.review = r.id), r.id;
 $$;
 

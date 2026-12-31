@@ -58,6 +58,7 @@ import {
 	type PaperFile,
 	type PaperFilesStatus,
 	type DeskRejectRefund,
+	type ReviewerLabelSet,
 	type AttentionRow,
 	type ExtensionRequest,
 	type PaperInvitation,
@@ -916,6 +917,12 @@ export default abstract class CRUD {
 	abstract editVenuePDFReports(id: VenueID, reports: PDFReportSetting): Promise<Result>;
 	/** What authors get back when a paper is rejected without review, unless its editor says otherwise. */
 	abstract editVenueDeskRejectRefund(id: VenueID, refund: DeskRejectRefund): Promise<Result>;
+	/** Where the labels that stand in for reviewers' names come from. */
+	abstract editVenueReviewerLabelSet(id: VenueID, set: ReviewerLabelSet): Promise<Result>;
+	/** Whether reviewers see each other's names. */
+	abstract editVenueReviewersNamed(id: VenueID, named: boolean): Promise<Result>;
+	/** Whether reviewers see each other's reviews only after a decision. */
+	abstract editVenueReviewsSeparate(id: VenueID, separate: boolean): Promise<Result>;
 	/** How many days people have to answer an invitation to review. */
 	abstract editVenueReplyDays(id: VenueID, days: number): Promise<Result>;
 	/** What reviewers agree to, in Markdown. */

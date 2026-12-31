@@ -22,6 +22,7 @@
 		type MyReview,
 		type SubmittedReview
 	} from '#lib/data/review.js';
+	import { reviewerName } from '#lib/data/reviewerLabels.js';
 	import { venuePath } from '#lib/data/venuePath.js';
 	import Text from '#lib/locales/Text.svelte';
 	import { getLocaleContext } from '#routes/Contexts.js';
@@ -150,7 +151,13 @@
 	<div class="check" tabindex="-1" bind:this={checkView} data-testid="review-check">
 		<h2><Text path={(l) => l.page.review.check.header} /></h2>
 		<Note path={(l) => l.page.review.check.note} />
-		<ReviewAnswers answers={given} own under={2} testid="review-check-answers" />
+		<ReviewAnswers
+			answers={given}
+			own
+			separate={review.separate}
+			under={2}
+			testid="review-check-answers"
+		/>
 		<Row>
 			<Button
 				strings={(l) => l.page.review.button[submitted === null ? 'submit' : 'resubmit']}
@@ -191,8 +198,16 @@
 				/>
 			</span>
 		{/if}
+		<span data-testid="review-seen-as">
+			<Text
+				markdown
+				path={(l) => l.page.review.seen[review.named ? 'named' : 'label']}
+				inputs={{ label: reviewerName(locale(), review) }}
+			/>
+			<Text path={(l) => l.page.review.when[review.separate ? 'separate' : 'submitted']} />
+		</span>
 		<!-- In a new tab, to read alongside. -->
-		<Link to={paper} newTab><Text path={(l) => l.page.review.paper} /></Link>
+		<p><Link to={paper} newTab><Text path={(l) => l.page.review.paper} /></Link></p>
 	</div>
 	{#if venue.reviewing_policies.trim()}
 		<details data-testid="review-policies">
@@ -204,7 +219,7 @@
 	<!-- Leaving a field saves it, so a link clicked next finds nothing waiting. -->
 	<div onfocusout={() => autosave.flush()}>
 		<Form>
-			<ReviewQuestions questions={review.form} bind:answers under={2} />
+			<ReviewQuestions questions={review.form} bind:answers separate={review.separate} under={2} />
 			{#if problems.length > 0}
 				<div data-testid="review-problems">
 					<Text path={(l) => l.page.review.remaining} />
