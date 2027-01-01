@@ -60,8 +60,11 @@ import {
 	type DeskRejectRefund,
 	type ReviewerLabelSet,
 	type AttentionRow,
+	type DiscussionOpening,
+	type DiscussionState,
 	type PaperConversation,
 	type PaperMessage,
+	type ReviewRevision,
 	type ReviewReminder,
 	type ReviewReminderKind,
 	type ExtensionRequest,
@@ -927,6 +930,8 @@ export default abstract class CRUD {
 	abstract editVenueReviewersNamed(id: VenueID, named: boolean): Promise<Result>;
 	/** Whether reviewers see each other's reviews only after a decision. */
 	abstract editVenueReviewsSeparate(id: VenueID, separate: boolean): Promise<Result>;
+	/** When a paper's reviewers can talk to each other. */
+	abstract editVenueDiscussionOpens(id: VenueID, opens: DiscussionOpening): Promise<Result>;
 	/** How many days people have to answer an invitation to review. */
 	abstract editVenueReplyDays(id: VenueID, days: number): Promise<Result>;
 	/** What reviewers agree to, in Markdown. */
@@ -1756,6 +1761,15 @@ export default abstract class CRUD {
 	/** Only the viewer's own, for 15 minutes. */
 	abstract editMessage(id: string, body: string): Promise<Result>;
 	abstract withdrawMessage(id: string): Promise<Result>;
+	/** Hide what a reviewer wrote from the other reviewers, or show it again. For editors. */
+	abstract hideMessage(id: string, hide: boolean): Promise<Result>;
+	/** Reviews changed since a paper's discussion opened, that the viewer may read. */
+	abstract getReviewRevisions(conversation: string): Promise<ReadResult<ReviewRevision[] | null>>;
+	/** What a paper's discussion is waiting for. Null once it's open, and for anyone but its editors. */
+	abstract getDiscussionState(
+		submission: SubmissionID
+	): Promise<ReadResult<DiscussionState | null>>;
+	abstract openDiscussion(submission: SubmissionID): Promise<Result>;
 	/** Remember that the viewer has read a conversation up to a message. */
 	abstract markRead(message: string): Promise<Result>;
 	/** Start the viewer's review for an assignment, or find the one they have. Returns its id. */

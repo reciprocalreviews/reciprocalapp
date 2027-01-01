@@ -104,6 +104,9 @@ insert into public.tokens (venue, currency) select :'ven', :'cur' from generate_
 -- Time stands still in a test, so this moves an assignment along: when its due date was set and is.
 create function pg_temp.age (_seat uuid, _set_days_ago numeric, _due_in_days numeric) returns void language plpgsql security definer as $$
 begin
+	-- A table can't be altered while triggers on it wait for the transaction to end (paper_discussions.sql).
+	set constraints all immediate;
+	set constraints all deferred;
 	alter table public.assignments disable trigger start_review_reminders;
 	update public.assignments set due_at = now() + _due_in_days * interval '1 day' where id = _seat;
 	alter table public.assignments enable trigger start_review_reminders;

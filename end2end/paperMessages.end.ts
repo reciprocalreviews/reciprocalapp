@@ -3,7 +3,7 @@ import { login } from '../src/routes/login';
 import { addManuscript, asScholar, SEED, sql } from './test-utils';
 
 // Editors writing to a paper's reviewers, and its authors (#297). Who is in which conversation is
-// the database's rule (supabase/tests/rls/paper_messages_rls.sql and author_messages_rls.sql).
+// the database's rule (supabase/tests/rls/paper_messages_rls.sql and author_messages_rls.sql), as is when reviewers can discuss a paper (reviewer_discussions_rls.sql).
 const VENUE = SEED.hostingVenue;
 const { author2: AUTHOR, ae: EDITOR, r2: REVIEWER, r1: SECOND } = SEED.scholars;
 const EDITOR_ROLE = '6f8a0c71-bd41-11f1-9b6e-3f0c2a7d4e51';
@@ -40,6 +40,22 @@ function assigned(title: string, reviewers: { id: string }[] = [REVIEWER]): stri
 		asScholar(id, `select public.answer_invitation('${invitation}', 'accepted', '')`);
 	}
 	return paper;
+}
+
+/** REVIEWER or another's review, submitted. */
+function reviewed(paper: string, writer: string, answer = 'A new idea.'): string {
+	const id = asScholar(
+		writer,
+		`select public.start_review(id) from public.assignments where submission = '${paper}' and scholar = '${writer}'`
+	);
+	sql(
+		`update public.reviews set draft = jsonb_build_object(form->0->>'id', '${answer}', form->1->>'id', 'Sound') where id = '${id}'`
+	);
+	asScholar(
+		writer,
+		`select public.submit_review('${id}', ${sql(`select revision from public.reviews where id = '${id}'`)})`
+	);
+	return id;
 }
 
 const at = (paper: string) => `/venue/${VENUE.path}/submission/${paper}`;
@@ -256,5 +272,97 @@ test.describe.serial('writing messages', () => {
 		await expect(page.getByTestId('messages-closed')).toContainText('withdrawn');
 		await expect(page.getByTestId('message-send')).toHaveCount(0);
 		await expect(page.getByTestId('message')).toHaveCount(2);
+	});
+
+	test('reviewers discuss a paper under their labels, and an editor hides a message', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		sql(`update public.venues set discussion_opens = 'editor' where id = '${VENUE.id}'`);
+		const paper = assigned('Discussed by its reviewers', [REVIEWER, SECOND]);
+		reviewed(paper, REVIEWER.id);
+
+		// The editor opens it, which the reviewer couldn't tell was possible.
+		const context = await browser.newContext();
+		const desk = await context.newPage();
+		await open(desk, REVIEWER.email, at(paper));
+		await expect(desk.getByTestId('conversation')).toHaveCount(1);
+		await expect(desk.getByTestId('discussion-state')).toHaveCount(0);
+		await open(page, EDITOR.email, at(paper));
+		await page.getByTestId('open-discussion').click();
+		await expect(page.getByTestId('discussion-state')).toHaveCount(0);
+		await expect(page.getByTestId('conversation')).toHaveCount(5);
+		const discussion = sql(
+			`select id from public.paper_conversations where submission = '${paper}' and kind = 'reviewers'`
+		);
+
+		// The reviewer writes, told what the others call them.
+		await desk.reload();
+		await expect(desk.getByTestId('conversation')).toHaveCount(2);
+		await desk.locator(`a[href$="${discussion}"]`).click();
+		await expect(desk).toHaveURL(/\/messages\//);
+		await expect(desk.locator('main')).toContainText(/know you as Reviewer \d+, not by name/);
+		await desk.waitForLoadState('networkidle');
+		await editor(desk, 'Your message').click();
+		await desk.keyboard.type(SECRET);
+		await desk.getByTestId('message-send').click();
+		await expect(desk.getByTestId('message-body')).toHaveText(SECRET);
+
+		// Someone who hasn't submitted is told there is no such conversation.
+		const other = await browser.newContext();
+		const second = await other.newPage();
+		await open(second, SECOND.email, `${at(paper)}/messages/${discussion}`);
+		await expect(second.getByTestId('messages-not-found')).toBeVisible();
+		reviewed(paper, SECOND.id, 'Nothing new.');
+		await second.reload();
+		await expect(second.getByTestId('message-body')).toHaveText(SECRET);
+		await expect(second.getByTestId('message')).toContainText(/Reviewer \d+/);
+		await expect(second.getByTestId('message').getByRole('link')).toHaveCount(0);
+		await expect(second.getByTestId('message-hide')).toHaveCount(0);
+
+		// The reviews are there to read, and a revised one is said to be.
+		await second.getByTestId('discussed-reviews').locator('summary').click();
+		await expect(second.getByTestId('paper-review')).toHaveCount(2);
+		reviewed(paper, REVIEWER.id, 'An older idea.');
+		await second.reload();
+		const revised = second.getByTestId('review-revised');
+		await expect(revised).toContainText(/Reviewer \d+ revised their review/);
+		await second.waitForLoadState('networkidle');
+		await editor(second, 'Your message').click();
+		await second.keyboard.type('Not sent yet');
+		await revised.getByRole('button').click();
+		await expect(second.getByTestId('discussed-reviews')).toContainText('An older idea.');
+		await expect(editor(second, 'Your message')).toHaveText('Not sent yet');
+
+		// An editor knows who wrote it, and hides it from the others.
+		await page.goto(`${at(paper)}/messages/${discussion}`);
+		await expect(page.getByTestId('message').getByRole('link')).toHaveCount(1);
+		await page.getByTestId('message-hide').click();
+		await expect(page.getByTestId('message-hidden')).toContainText(
+			'hidden from the other reviewers'
+		);
+		await expect(page.getByTestId('message-body')).toHaveText(SECRET);
+		second.once('dialog', (dialog) => dialog.accept());
+		await second.reload();
+		await expect(second.getByTestId('message-hidden')).toBeVisible();
+		await expect(second.locator('main')).not.toContainText(SECRET);
+		await desk.reload();
+		await expect(desk.getByTestId('message-hidden')).toContainText('from the other reviewers');
+		await expect(desk.getByTestId('message-body')).toHaveText(SECRET);
+		await context.close();
+		await other.close();
+		sql(`update public.venues set discussion_opens = default where id = '${VENUE.id}'`);
+	});
+
+	test('an admin chooses when reviewers can discuss a paper', async ({ page }) => {
+		const chosen = () => sql(`select discussion_opens from public.venues where id = '${VENUE.id}'`);
+		await open(page, SEED.scholars.editor.email, `/venue/${VENUE.path}/settings#between-reviewers`);
+		const choice = page.getByTestId('venue-discussion-opens');
+		await expect(choice).toBeVisible();
+		await choice.selectOption('complete');
+		await expect.poll(chosen).toBe('complete');
+		await choice.selectOption('submitted');
+		await expect.poll(chosen).toBe('submitted');
 	});
 });

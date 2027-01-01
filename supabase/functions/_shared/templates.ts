@@ -653,6 +653,27 @@ export const Emails = {
 		optional: true,
 		section: 'reviewing'
 	},
+	// To a paper's reviewers who have submitted, and its editors.
+	MessageAmongReviewers: {
+		subject: 'New message in the discussion of "$1"',
+		paragraphs: [
+			'Someone wrote in the discussion of "$1" at $2. Only its editors, and reviewers who have submitted a review, can read it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4/messages/$5">Read and reply</rr-button>',
+			"{fixed}Please reply there rather than to this email. We won't email you about this conversation again until you've read it."
+		],
+		optional: true,
+		section: 'reviewing'
+	},
+	// To the same reviewers, when they can first read it.
+	DiscussionOpened: {
+		subject: 'You can now discuss "$1" with its other reviewers',
+		paragraphs: [
+			'The discussion of "$1" at $2 is open. Only its editors, and reviewers who have submitted a review, can read it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4/messages/$5">Open the discussion</rr-button>',
+			'{fixed}Please write there rather than replying to this email.'
+		],
+		silencedBy: 'MessageAmongReviewers'
+	},
 	// To whoever answers for the reviewer's role, once for all the reviews that became late together.
 	// $1 title, $2 venue title, $3 venue path, $4 submission id. The page says who is late.
 	ReviewOverdueToEditors: {
@@ -1997,6 +2018,8 @@ export const VenueEmails = {
 	MessageFromReviewer: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	MessageFromAuthors: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	MessageAmongEditors: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	MessageAmongReviewers: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
+	DiscussionOpened: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewRevised: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorChangeRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorDisowned: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },

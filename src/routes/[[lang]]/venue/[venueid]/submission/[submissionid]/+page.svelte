@@ -48,6 +48,7 @@
 	import LoadIndicator from '#lib/components/LoadIndicator.svelte';
 	import { opens } from '#lib/components/opens.js';
 	import Options from '#lib/components/Options.svelte';
+	import Note from '#lib/components/Note.svelte';
 	import Page from '#lib/components/Page.svelte';
 	import Paragraph from '#lib/components/Paragraph.svelte';
 	import Radio from '#lib/components/Radio.svelte';
@@ -146,6 +147,7 @@
 		/** Their own, submitted or not */
 		myReviews,
 		conversations,
+		discussion,
 		/** What the venue asks its reviewers, which says which roles write a review */
 		reviewQuestions,
 		/** Whether its review is waiting for its authors to pay */
@@ -1967,6 +1969,28 @@
 			<Subheader icon={MessageLabel} id="messages" text={(l) => l.page.messages.list.header}
 			></Subheader>
 			<Conversations {conversations} paper={paperPath} />
+			<!-- Only for its editors, until there is one among the reviewers. -->
+			{#if discussion !== null && discussion !== 'never'}
+				<div data-testid="discussion-state">
+					<Note
+						path={(l) => {
+							const { ready, waiting, separate } = l.page.messages.discussion;
+							if (discussion === 'ready') return ready;
+							if (discussion === 'separate') return separate;
+							return venue.discussion_opens === 'never' ? '' : waiting[venue.discussion_opens];
+						}}
+					/>
+					{#if discussion === 'ready'}
+						<Button
+							strings={(l) => l.page.messages.button.openDiscussion}
+							action={async () => {
+								await handle(db().openDiscussion(submission.id));
+							}}
+							testid="open-discussion"
+						/>
+					{/if}
+				</div>
+			{/if}
 		{/if}
 
 		{#if reviews.length > 0}

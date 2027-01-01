@@ -8,6 +8,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 - **Editors can talk to each other, and privately with each reviewer, on papers reviewed here.** Reviewers see editors' roles but not their names, and nobody outside a conversation can read it or tell that it exists (#297).
 - **A paper's authors and its editors can write to each other here, at any time after it's submitted, including after a rejection.** Authors see editors' roles but not their names, and reviewers can't read the conversation or tell that it exists (#297).
+- **Reviewers who have submitted can discuss a paper with each other and its editors, under their labels.** Each venue chooses when a discussion opens, or not to have them, and editors can hide a message from the other reviewers (#297).
 - **New messages are emailed about once, until they're read.** The email doesn't say who wrote or what, and unread messages also appear in tasks and on the submissions page (#297).
 
 ## 0.7.16 - 2026-12-30

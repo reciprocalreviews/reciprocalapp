@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { beforeNavigate, invalidate } from '$app/navigation';
-	import type { PaperConversation, PaperMessage } from '#data/types.js';
+	import type { PaperConversation, PaperMessage, ReviewRevision } from '#data/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Form from '#lib/components/Form.svelte';
@@ -10,7 +10,7 @@
 	import Row from '#lib/components/Row.svelte';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
 	import { getDB } from '#lib/data/CRUD.js';
-	import { conversationAudience, LONGEST_MESSAGE } from '#lib/data/messages.js';
+	import { conversationAudience, LONGEST_MESSAGE, withRevisions } from '#lib/data/messages.js';
 	import { reviewerName } from '#lib/data/reviewerLabels.js';
 	import type LocaleText from '#lib/locales/Locale.js';
 	import Text from '#lib/locales/Text.svelte';
@@ -18,8 +18,19 @@
 	import { handle } from '#routes/feedback.svelte.js';
 	import { onMount } from 'svelte';
 
-	let { conversation, messages }: { conversation: PaperConversation; messages: PaperMessage[] } =
-		$props();
+	let {
+		conversation,
+		messages,
+		revisions,
+		showReview
+	}: {
+		conversation: PaperConversation;
+		messages: PaperMessage[];
+		/** Reviews changed since a discussion opened. None in any other conversation. */
+		revisions: ReviewRevision[];
+		/** Open the reviews at one of them */
+		showReview: (review: string) => void;
+	} = $props();
 
 	const db = getDB();
 	const locale = getLocaleContext();
@@ -66,8 +77,9 @@
 		if (await handle(db().editMessage(editing.id, editing.text))) editing = undefined;
 	}
 
-	beforeNavigate(({ cancel, willUnload }) => {
-		if (!unsent) return;
+	beforeNavigate(({ cancel, willUnload, from, to }) => {
+		// A link to somewhere on this page leaves what is being written alone.
+		if (!unsent || (!willUnload && from?.url.pathname === to?.url.pathname)) return;
 		// Closing the tab: the browser asks.
 		if (willUnload || !confirm(locale().page.messages.leave)) cancel();
 	});
@@ -99,75 +111,118 @@
 
 <!-- A log, so that a screen reader says what arrives while the page is open. -->
 <div role="log" aria-label={locale().page.messages.title} data-testid="messages">
-	{#each messages as message (message.id)}
-		<article data-testid="message">
-			<div class="by">
-				<strong>{by(message)}</strong>
-				<!-- Who wrote it, to an editor, and among authors. -->
-				{#if !message.mine && (conversation.side === 'editor' || message.side === 'author')}
-					{#if message.writer !== null}<ScholarLink id={message.writer} size="small" />
-					{:else}<Text path={(l) => l.page.messages.by.erased} />{/if}
-				{/if}
-				<time datetime={message.created_at}>{when(message.created_at)}</time>
-				{#if message.edited_at !== null}
-					<em data-testid="message-edited"><Text path={(l) => l.page.messages.edited} /></em>
-				{/if}
+	{#each withRevisions(messages, revisions) as { message, revision } (message?.id ?? `${revision?.review}-${revision?.version}`)}
+		{#if revision}
+			<div class="revision" data-testid="review-revised">
+				<Button
+					strings={(l) => ({
+						label: revision.mine
+							? l.page.messages.revisedMine
+							: l.page.messages.revised.replace('{reviewer}', () => reviewerName(l, revision)),
+						tip: l.page.messages.reviews
+					})}
+					small
+					background={false}
+					action={() => showReview(revision.review)}
+				/>
+				<time datetime={revision.submitted_at}>{when(revision.submitted_at)}</time>
 			</div>
-			{#if message.withdrawn}
-				<em data-testid="message-withdrawn">
-					<Text
-						path={(l) => l.page.messages[message.body === '' ? 'withdrawn' : 'withdrawnVisible']}
-					/>
-				</em>
-			{/if}
-			{#if editing?.id === message.id}
-				<Form>
-					<RichTextField
-						bind:text={editing.text}
-						strings={(l) => l.page.messages.field.edit}
-						valid={short}
-						under={2}
-						testid="message-edit-field"
-					/>
-					<Row>
-						<Button
-							strings={(l) => l.page.messages.button.save}
-							active={sendable(editing.text) && editing.text !== editing.was}
-							action={save}
-							testid="message-save"
+		{:else if message}
+			<article data-testid="message">
+				<div class="by">
+					<strong>{by(message)}</strong>
+					<!-- Who wrote it, to an editor, and among authors. -->
+					{#if !message.mine && (conversation.side === 'editor' || message.side === 'author' || message.writer !== null)}
+						{#if message.writer !== null}<ScholarLink id={message.writer} size="small" />
+						{:else}<Text path={(l) => l.page.messages.by.erased} />{/if}
+					{/if}
+					<time datetime={message.created_at}>{when(message.created_at)}</time>
+					{#if message.edited_at !== null}
+						<em data-testid="message-edited"><Text path={(l) => l.page.messages.edited} /></em>
+					{/if}
+				</div>
+				{#if message.withdrawn}
+					<em data-testid="message-withdrawn">
+						<Text
+							path={(l) => l.page.messages[message.body === '' ? 'withdrawn' : 'withdrawnVisible']}
 						/>
+					</em>
+				{/if}
+				{#if message.hidden}
+					<em data-testid="message-hidden">
+						<Text
+							path={(l) =>
+								l.page.messages[
+									message.mine
+										? 'hiddenMine'
+										: conversation.side === 'editor'
+											? 'hiddenVisible'
+											: 'hidden'
+								]}
+						/>
+					</em>
+				{/if}
+				{#if editing?.id === message.id}
+					<Form>
+						<RichTextField
+							bind:text={editing.text}
+							strings={(l) => l.page.messages.field.edit}
+							valid={short}
+							under={2}
+							testid="message-edit-field"
+						/>
+						<Row>
+							<Button
+								strings={(l) => l.page.messages.button.save}
+								active={sendable(editing.text) && editing.text !== editing.was}
+								action={save}
+								testid="message-save"
+							/>
+							<Button
+								strings={(l) => l.page.messages.button.cancel}
+								background={false}
+								action={() => (editing = undefined)}
+								testid="message-cancel"
+							/>
+						</Row>
+					</Form>
+				{:else if message.body !== ''}
+					<Prose text={message.body} under={2} testid="message-body" />
+				{/if}
+				{#if message.mine && !message.withdrawn && editing?.id !== message.id}
+					<Row>
+						{#if message.editable}
+							<Button
+								strings={(l) => l.page.messages.button.edit}
+								small
+								action={() => (editing = { id: message.id, text: message.body, was: message.body })}
+								testid="message-edit"
+							/>
+						{/if}
 						<Button
-							strings={(l) => l.page.messages.button.cancel}
-							background={false}
-							action={() => (editing = undefined)}
-							testid="message-cancel"
+							strings={(l) => l.page.messages.button.withdraw}
+							small
+							action={async () => {
+								await handle(db().withdrawMessage(message.id));
+							}}
+							testid="message-withdraw"
 						/>
 					</Row>
-				</Form>
-			{:else if message.body !== ''}
-				<Prose text={message.body} under={2} testid="message-body" />
-			{/if}
-			{#if message.mine && !message.withdrawn && editing?.id !== message.id}
-				<Row>
-					{#if message.editable}
+				{/if}
+				{#if conversation.kind === 'reviewers' && conversation.side === 'editor' && message.side === 'reviewer'}
+					<Row>
 						<Button
-							strings={(l) => l.page.messages.button.edit}
+							strings={(l) => l.page.messages.button[message.hidden ? 'show' : 'hide']}
 							small
-							action={() => (editing = { id: message.id, text: message.body, was: message.body })}
-							testid="message-edit"
+							action={async () => {
+								await handle(db().hideMessage(message.id, !message.hidden));
+							}}
+							testid="message-hide"
 						/>
-					{/if}
-					<Button
-						strings={(l) => l.page.messages.button.withdraw}
-						small
-						action={async () => {
-							await handle(db().withdrawMessage(message.id));
-						}}
-						testid="message-withdraw"
-					/>
-				</Row>
-			{/if}
-		</article>
+					</Row>
+				{/if}
+			</article>
+		{/if}
 	{:else}
 		<Text path={(l) => l.page.messages.empty} />
 	{/each}
@@ -192,7 +247,14 @@
 	</Form>
 {:else}
 	<Feedback
-		text={(l) => l.page.messages[conversation.kind === 'authors' ? 'closedAuthors' : 'closed']}
+		text={(l) =>
+			l.page.messages[
+				conversation.kind === 'authors'
+					? 'closedAuthors'
+					: conversation.kind === 'reviewers'
+						? 'closedReviewers'
+						: 'closed'
+			]}
 		testid="messages-closed"
 	/>
 {/if}
@@ -208,6 +270,15 @@
 		display: flex;
 		flex-direction: column;
 		gap: calc(var(--spacing) / 2);
+		padding-block: var(--spacing);
+		border-block-end: var(--border-width) solid var(--border-color);
+	}
+
+	.revision {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--spacing);
 		padding-block: var(--spacing);
 		border-block-end: var(--border-width) solid var(--border-color);
 	}

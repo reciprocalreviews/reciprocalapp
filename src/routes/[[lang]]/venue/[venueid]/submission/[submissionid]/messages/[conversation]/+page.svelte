@@ -6,11 +6,25 @@
 	import { conversationName } from '#lib/data/messages.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import Text from '#lib/locales/Text.svelte';
+	import { page } from '$app/state';
+	import { venuePath } from '#lib/data/venuePath.js';
+	import { tick } from 'svelte';
 	import type { PageData } from './$types';
+	import Reviews from '../../Reviews.svelte';
 	import Conversation from './Conversation.svelte';
 
 	let { data }: { data: PageData } = $props();
 	const conversation = $derived(data.conversation);
+	/** Whether the reviews are open above the discussion */
+	let reading = $state(false);
+
+	async function showReview(review: string) {
+		reading = true;
+		await tick();
+		const element = document.getElementById(`review-${review}`);
+		element?.scrollIntoView();
+		element?.focus();
+	}
 </script>
 
 {#if conversation === null || data.venue === null}
@@ -30,9 +44,27 @@
 			{/if}
 			<SubmissionLink submission={data.submission} />
 		{/snippet}
+		{#if data.scholar && data.reviews.length > 0}
+			<details bind:open={reading} data-testid="discussed-reviews">
+				<summary><Text path={(l) => l.page.messages.reviews} /></summary>
+				<Reviews
+					reviews={data.reviews}
+					mine={data.myReviews}
+					viewer={data.scholar.id}
+					paper={`/venue/${venuePath(data.venue)}/submission/${page.params.submissionid}`}
+					pays={!data.venue.payment_free}
+					separate={data.venue.reviews_separate}
+				/>
+			</details>
+		{/if}
 		<!-- Keyed, because it keeps what is being written. -->
 		{#key conversation.id}
-			<Conversation {conversation} messages={data.messages} />
+			<Conversation
+				{conversation}
+				messages={data.messages}
+				revisions={data.revisions}
+				{showReview}
+			/>
 		{/key}
 	</Page>
 {/if}
