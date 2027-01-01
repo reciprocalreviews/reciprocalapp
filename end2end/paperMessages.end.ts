@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { login } from '../src/routes/login';
 import { addManuscript, asScholar, SEED, sql } from './test-utils';
 
-// Editors and a reviewer writing to each other about a paper (#297). Who is in which conversation is
-// the database's rule (supabase/tests/rls/paper_messages_rls.sql).
+// Editors writing to a paper's reviewers, and its authors (#297). Who is in which conversation is
+// the database's rule (supabase/tests/rls/paper_messages_rls.sql and author_messages_rls.sql).
 const VENUE = SEED.hostingVenue;
 const { author2: AUTHOR, ae: EDITOR, r2: REVIEWER, r1: SECOND } = SEED.scholars;
 const EDITOR_ROLE = '6f8a0c71-bd41-11f1-9b6e-3f0c2a7d4e51';
@@ -87,8 +87,8 @@ test.describe.serial('writing messages', () => {
 		test.slow();
 		const paper = assigned('To be talked about', [REVIEWER, SECOND]);
 		await open(page, EDITOR.email, at(paper));
-		// One among the editors, and one with each reviewer.
-		await expect(page.getByTestId('conversation')).toHaveCount(3);
+		// One among the editors, one with the authors, and one with each reviewer.
+		await expect(page.getByTestId('conversation')).toHaveCount(4);
 		const theirs = sql(
 			`select id from public.paper_conversations where submission = '${paper}' and reviewer = '${REVIEWER.id}'`
 		);
@@ -161,7 +161,7 @@ test.describe.serial('writing messages', () => {
 		const author = await other.newPage();
 		await open(author, AUTHOR.email, at(paper));
 		await expect(author.getByTestId('submission-abstract')).toBeVisible();
-		await expect(author.getByTestId('conversation')).toHaveCount(0);
+		await expect(author.getByTestId('conversation')).toHaveCount(1);
 		await other.close();
 	});
 
@@ -193,5 +193,68 @@ test.describe.serial('writing messages', () => {
 		await expect(page.getByTestId('messages-closed')).toBeVisible();
 		await expect(page.getByTestId('message-body')).toHaveText('A question.');
 		await expect(page.getByTestId('message-send')).toHaveCount(0);
+	});
+
+	test('an author asks, an editor answers by role, and a reviewer cannot tell', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		const question = 'Could we have two more weeks?';
+		const paper = assigned('Asked about by its author');
+		const theirs = sql(
+			`select id from public.paper_conversations where submission = '${paper}' and kind = 'authors'`
+		);
+		// The author writes first.
+		await open(page, AUTHOR.email, at(paper));
+		await page.getByTestId('conversation-link').click();
+		await expect(page).toHaveURL(/\/messages\//);
+		await expect(page.locator('main')).toContainText("Reviewers can't");
+		await page.waitForLoadState('networkidle');
+		await editor(page, 'Your message').click();
+		await page.keyboard.type(question);
+		await page.getByTestId('message-send').click();
+		await expect(page.getByTestId('message-body')).toHaveText(question);
+
+		// The editor is told who asked.
+		const context = await browser.newContext();
+		const desk = await context.newPage();
+		await open(desk, EDITOR.email, `${at(paper)}/messages/${theirs}`);
+		await expect(desk.getByTestId('message')).toContainText('Author');
+		await expect(desk.getByTestId('message').getByRole('link')).toHaveCount(1);
+		await editor(desk, 'Your message').click();
+		await desk.keyboard.type('Two weeks is fine.');
+		await desk.getByTestId('message-send').click();
+		await expect(desk.getByTestId('message')).toHaveCount(2);
+		await context.close();
+
+		// The author finds the answer, from an editor with no name.
+		await page.goto(`/scholar/${AUTHOR.id}`);
+		await expect(page.getByTestId('unread-messages').first()).toContainText('1');
+		await page.goto(`${at(paper)}/messages/${theirs}`);
+		const answer = page.getByTestId('message').last();
+		await expect(answer).toContainText('Two weeks is fine.');
+		await expect(answer).toContainText('Editor');
+		await expect(answer.getByRole('link')).toHaveCount(0);
+
+		// The paper's reviewer has only their own conversation, and is told this one doesn't exist.
+		const other = await browser.newContext();
+		const outside = await other.newPage();
+		await open(outside, REVIEWER.email, at(paper));
+		await expect(outside.getByTestId('conversation')).toHaveCount(1);
+		await outside.goto(`${at(paper)}/messages/${theirs}`);
+		await expect(outside.getByTestId('messages-not-found')).toBeVisible();
+		await expect(outside.locator('main')).not.toContainText(question);
+		await other.close();
+
+		// A rejection doesn't end it, and withdrawing does.
+		sql(`update public.submissions set stage = 'rejected' where id = '${paper}'`);
+		await page.reload();
+		await expect(page.getByTestId('message-send')).toBeVisible();
+		sql(`update public.submissions set stage = 'withdrawn' where id = '${paper}'`);
+		await page.reload();
+		await expect(page.getByTestId('messages-closed')).toContainText('withdrawn');
+		await expect(page.getByTestId('message-send')).toHaveCount(0);
+		await expect(page.getByTestId('message')).toHaveCount(2);
 	});
 });

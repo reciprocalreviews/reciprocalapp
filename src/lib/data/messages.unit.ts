@@ -22,12 +22,18 @@ describe('conversations', () => {
 		expect(
 			conversationName(locale, { ...theirs, kind: 'editors', role_name: null, label_set: null })
 		).toBe('Among the editors');
+		expect(conversationName(locale, { ...theirs, kind: 'authors', side: 'author' })).toBe(
+			'You and the editors'
+		);
+		expect(conversationName(locale, { ...theirs, kind: 'authors' })).toBe('With the authors');
 	});
 	test('say who can read them, with nothing left to fill in', () => {
 		for (const conversation of [
 			theirs,
 			{ ...theirs, side: 'reviewer' as const },
-			{ ...theirs, kind: 'editors' as const }
+			{ ...theirs, kind: 'editors' as const },
+			{ ...theirs, kind: 'authors' as const },
+			{ ...theirs, kind: 'authors' as const, side: 'author' as const }
 		])
 			expect(conversationAudience(locale, conversation)).not.toMatch(/[{}]/);
 	});

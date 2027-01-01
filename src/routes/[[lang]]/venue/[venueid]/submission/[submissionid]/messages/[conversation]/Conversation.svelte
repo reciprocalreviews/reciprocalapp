@@ -77,8 +77,9 @@
 
 	/** What to call whoever wrote a message, before their name if the viewer is told it. */
 	function by(message: PaperMessage): string {
-		const { you, editor, admin } = locale().page.messages.by;
+		const { you, editor, author, admin } = locale().page.messages.by;
 		if (message.mine) return you;
+		if (message.side === 'author') return author;
 		if (message.side === 'reviewer')
 			return reviewerName(locale(), { ...message, role_name: message.role_name ?? '' });
 		return message.role_name === null
@@ -102,7 +103,8 @@
 		<article data-testid="message">
 			<div class="by">
 				<strong>{by(message)}</strong>
-				{#if !message.mine && conversation.side === 'editor'}
+				<!-- Who wrote it, to an editor, and among authors. -->
+				{#if !message.mine && (conversation.side === 'editor' || message.side === 'author')}
 					{#if message.writer !== null}<ScholarLink id={message.writer} size="small" />
 					{:else}<Text path={(l) => l.page.messages.by.erased} />{/if}
 				{/if}
@@ -189,7 +191,10 @@
 		/>
 	</Form>
 {:else}
-	<Feedback text={(l) => l.page.messages.closed} testid="messages-closed" />
+	<Feedback
+		text={(l) => l.page.messages[conversation.kind === 'authors' ? 'closedAuthors' : 'closed']}
+		testid="messages-closed"
+	/>
 {/if}
 
 <style>

@@ -59,11 +59,18 @@ set
 				where a.submission = p.id and a.scholar = (select auth.uid()) and a.approved and held.priority = 0
 			)))
 		union all
-		select p.id, p.title, p.venue, p.created_at, 'unread', null, null, 0, (
-			select sum(public._unread_messages(c.id, (select auth.uid()))) from public.paper_conversations c
-			where c.submission = p.id and public._in_conversation(c.id, (select auth.uid()))
-		)::integer
-		from papers p
+		-- Not only of papers under review, and for their authors too: a question can come after a decision.
+		select s.id, s.title, s.venue, s.created_at, 'unread', null, null, 0, sum(u.count)::integer
+		from public.paper_conversations c
+		join public.submissions s on s.id = c.submission and s.hosted
+		cross join lateral (select public._unread_messages(c.id, (select auth.uid())) as count) u
+		where u.count > 0
+			and (s.venue = _venue or (_venue is null and ((select auth.uid()) = any (s.authors) or exists (
+				select from public.assignments a
+				where a.submission = s.id and a.scholar = (select auth.uid()) and a.approved
+			))))
+			and public._in_conversation(c.id, (select auth.uid())) and public._conversation_open(c.id)
+		group by s.id
 		union all
 		select h.id, h.title, h.venue, h.created_at, 'to_answer', h.role, h.role_name, h.priority, (
 			select count(*) from public.assignments a

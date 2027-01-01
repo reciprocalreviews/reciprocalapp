@@ -5686,6 +5686,13 @@
                   "additionalProperties": false,
                   "description": "Who can read it. Shown above the messages, and again where one is written.",
                   "properties": {
+                    "author": {
+                      "description": "The authors', to them and to the editors",
+                      "type": "string"
+                    },
+                    "authors": {
+                      "type": "string"
+                    },
                     "editors": {
                       "type": "string"
                     },
@@ -5700,6 +5707,8 @@
                   },
                   "required": [
                     "editors",
+                    "author",
+                    "authors",
                     "reviewer",
                     "private"
                   ],
@@ -5741,8 +5750,11 @@
                       "description": "A venue's admin who has no role on the paper",
                       "type": "string"
                     },
+                    "author": {
+                      "type": "string"
+                    },
                     "editor": {
-                      "description": "An editor, to a reviewer. Takes `{role}`.",
+                      "description": "An editor, to a reviewer or an author. Takes `{role}`.",
                       "type": "string"
                     },
                     "erased": {
@@ -5756,12 +5768,17 @@
                   "required": [
                     "you",
                     "editor",
+                    "author",
                     "admin",
                     "erased"
                   ],
                   "type": "object"
                 },
                 "closed": {
+                  "type": "string"
+                },
+                "closedAuthors": {
+                  "description": "The same, of the authors'",
                   "type": "string"
                 },
                 "edited": {
@@ -5827,17 +5844,22 @@
                   "additionalProperties": false,
                   "description": "What a conversation is called, on its own page and in a paper's list.",
                   "properties": {
+                    "authors": {
+                      "description": "The authors', as the editors see it",
+                      "type": "string"
+                    },
                     "editors": {
                       "type": "string"
                     },
                     "withEditors": {
-                      "description": "A private one, as its reviewer sees it",
+                      "description": "A private one, as its reviewer sees it, or the authors', as they do",
                       "type": "string"
                     }
                   },
                   "required": [
                     "editors",
-                    "withEditors"
+                    "withEditors",
+                    "authors"
                   ],
                   "type": "object"
                 },
@@ -5878,6 +5900,7 @@
                 "withdrawnVisible",
                 "empty",
                 "closed",
+                "closedAuthors",
                 "tooLong",
                 "ask",
                 "field",
@@ -8469,6 +8492,10 @@
                       "description": "Introduces a request: `{name}` proposed it on `{date}`.",
                       "type": "string"
                     },
+                    "readers": {
+                      "description": "What a change means for messages already sent",
+                      "type": "string"
+                    },
                     "reason": {
                       "$ref": "#/definitions/TextFieldText"
                     },
@@ -8520,6 +8547,7 @@
                   "required": [
                     "open",
                     "note",
+                    "readers",
                     "reason",
                     "propose",
                     "close",
@@ -16993,7 +17021,39 @@
                       ],
                       "type": "object"
                     },
+                    "MessageFromAuthors": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "MessageFromReviewer": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "MessageToAuthors": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -18101,6 +18161,7 @@
                     "AuthorListed",
                     "AuthorInvited",
                     "AuthorLinked",
+                    "MessageToAuthors",
                     "PaperReturned",
                     "PaperRejected",
                     "AuthorChangeProposed",
@@ -18119,6 +18180,7 @@
                     "ReviewSubmitted",
                     "ReviewOverdueToEditors",
                     "MessageFromReviewer",
+                    "MessageFromAuthors",
                     "MessageAmongEditors",
                     "ReviewRevised",
                     "AuthorChangeRequested",

@@ -839,9 +839,12 @@
 			"notLoggedIn": "[Log in](/login) to see your messages.",
 			"name": {
 				"editors": "Among the editors",
-				"withEditors": "You and the editors"
+				"withEditors": "You and the editors",
+				"authors": "With the authors"
 			},
 			"audience": {
+				"author": "**Who can read this:** all of this paper's authors who have accounts, including any added later, its editors, and the venue's admins. Reviewers can't. You see the editors' roles, not their names.",
+				"authors": "**Who can read this:** all of this paper's authors, its editors, and the venue's admins. Reviewers can't, and neither can anyone whose role hides the authors. The authors see your role, not your name.",
 				"editors": "**Who can read this:** the paper's editors, and the venue's admins. No reviewer or author can.",
 				"reviewer": "**Who can read this:** you, the editors who assign your role on this paper, and the venue's admins. Other reviewers and the authors can't. The editors know who you are, but you see only their roles.",
 				"private": "**Who can read this:** {reviewer}, everyone who assigns their role on this paper, and the venue's admins. Other reviewers and the authors can't. {reviewer} sees your role, not your name."
@@ -849,6 +852,7 @@
 			"by": {
 				"you": "You",
 				"editor": "{role}",
+				"author": "Author",
 				"admin": "A venue admin",
 				"erased": "Someone who deleted their account"
 			},
@@ -857,6 +861,7 @@
 			"withdrawnVisible": "This message was withdrawn. Only its writer and the paper's editors can still read it.",
 			"empty": "Nobody has written here yet.",
 			"closed": "This conversation is closed to new messages, because the paper is no longer under review or its reviewer is no longer on it.",
+			"closedAuthors": "This conversation is closed to new messages, because the paper was withdrawn.",
 			"tooLong": "Shorten this. A message can have up to 20,000 characters.",
 			"ask": "Write to the editors",
 			"field": {
@@ -2196,6 +2201,7 @@
 					"label": "Change authors"
 				},
 				"note": "Change the list, and say why. Nothing changes until an editor approves it, and we'll tell the other authors. Payments don't move, so anyone who was charged stays on the list.",
+				"readers": "Anyone added can read earlier messages between the authors and the editors. Anyone removed no longer can.",
 				"reason": {
 					"label": "reason",
 					"placeholder": "why the authors should change",
@@ -4775,8 +4781,16 @@
 					"when": "A day after a review was due, if it hasn't been submitted, to whoever invited the reviewer or the paper's editors."
 				},
 				"MessageFromReviewer": {
-					"name": "Message from a reviewer",
-					"when": "When a reviewer writes privately to the editors, until it's read. It doesn't say what they wrote."
+					"name": "Message with a reviewer",
+					"when": "When there's something new between a reviewer and the editors, until they read it. It doesn't say what was written."
+				},
+				"MessageToAuthors": {
+					"name": "Message with the editors",
+					"when": "When an editor or a co-author writes in the conversation between a paper's authors and its editors, until they read it. It doesn't say what was written."
+				},
+				"MessageFromAuthors": {
+					"name": "Message with the authors",
+					"when": "When there's something new between a paper's authors and its editors, until the editors read it. It doesn't say what was written."
 				},
 				"MessageAmongEditors": {
 					"name": "Message among the editors",
