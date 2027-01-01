@@ -144,6 +144,14 @@ export type PaperMessage = Omit<
 	label_item: number | null;
 	edited_at: string | null;
 };
+type RevisionRow = Database['public']['Functions']['conversation_revisions']['Returns'][number];
+/** A review changed since its paper's discussion opened */
+export type ReviewRevision = Omit<RevisionRow, 'writer' | 'label_set' | 'label_item'> & {
+	/** Null when the viewer isn't told, or their account is erased */
+	writer: string | null;
+	label_set: ReviewerLabelSet | null;
+	label_item: number | null;
+};
 /** Something a paper reviewed here is waiting on. `role` is null for what isn't about a role. */
 export type AttentionRow = Omit<
 	Database['public']['Functions']['papers_needing_attention']['Returns'][number],
@@ -169,6 +177,10 @@ export type FileDownload = Database['public']['Functions']['file_download_log'][
 /** What the authors of a paper rejected without review get back. */
 export type DeskRejectRefund = Database['public']['Enums']['desk_reject_refund'];
 export type ReviewerLabelSet = Database['public']['Enums']['reviewer_label_set'];
+/** When a venue's reviewers can talk to each other about a paper */
+export type DiscussionOpening = Database['public']['Enums']['discussion_opening'];
+/** What a paper's discussion is waiting for */
+export type DiscussionState = Database['public']['Enums']['discussion_readiness'];
 export type PDFReportSetting = Database['public']['Enums']['pdf_report_setting'];
 export type FileFormat = Database['public']['Enums']['file_format'];
 export type SubmissionQuestionKind = Database['public']['Enums']['submission_question_kind'];

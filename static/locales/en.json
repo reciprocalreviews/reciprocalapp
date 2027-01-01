@@ -785,7 +785,8 @@
 			},
 			"when": {
 				"submitted": "You can read each other's reviews once you've submitted your own.",
-				"separate": "You can read each other's reviews only after a decision."
+				"separate": "You can read each other's reviews only after a decision.",
+				"discuss": "You may then be able to discuss the paper with each other too."
 			},
 			"due": "It's due **{date}**.",
 			"pastDue": "It was due **{date}**. You can still submit it.",
@@ -840,14 +841,18 @@
 			"name": {
 				"editors": "Among the editors",
 				"withEditors": "You and the editors",
-				"authors": "With the authors"
+				"authors": "With the authors",
+				"reviewers": "Among the reviewers"
 			},
 			"audience": {
 				"author": "**Who can read this:** all of this paper's authors who have accounts, including any added later, its editors, and the venue's admins. Reviewers can't. You see the editors' roles, not their names.",
 				"authors": "**Who can read this:** all of this paper's authors, its editors, and the venue's admins. Reviewers can't, and neither can anyone whose role hides the authors. The authors see your role, not your name.",
 				"editors": "**Who can read this:** the paper's editors, and the venue's admins. No reviewer or author can.",
 				"reviewer": "**Who can read this:** you, the editors who assign your role on this paper, and the venue's admins. Other reviewers and the authors can't. The editors know who you are, but you see only their roles.",
-				"private": "**Who can read this:** {reviewer}, everyone who assigns their role on this paper, and the venue's admins. Other reviewers and the authors can't. {reviewer} sees your role, not your name."
+				"private": "**Who can read this:** {reviewer}, everyone who assigns their role on this paper, and the venue's admins. Other reviewers and the authors can't. {reviewer} sees your role, not your name.",
+				"discussion": "**Who can read this:** anyone who has submitted a review of this paper, now or later, its editors, and the venue's admins. The authors can't. Other reviewers know you as **{reviewer}**, not by name, so take care not to say who you are. You see the editors' roles, not their names.",
+				"discussionNamed": "**Who can read this:** anyone who has submitted a review of this paper, now or later, its editors, and the venue's admins. The authors can't. Other reviewers know you as **{reviewer}**, and see your name. You see the editors' roles, not their names.",
+				"discussionEditors": "**Who can read this:** anyone who has submitted a review of this paper, now or later, its editors, and the venue's admins. The authors can't. You see who each reviewer is, but they may not see each other's names, so take care not to say who anyone is. Reviewers see your role, not your name."
 			},
 			"by": {
 				"you": "You",
@@ -898,6 +903,18 @@
 					"label": "Withdraw",
 					"tip": "Take this message back",
 					"warn": "Withdraw it. Editors can still read it"
+				},
+				"hide": {
+					"label": "Hide from reviewers",
+					"tip": "Stop the other reviewers reading this message, and tell its writer here"
+				},
+				"show": {
+					"label": "Show to reviewers",
+					"tip": "Let the other reviewers read this message again"
+				},
+				"openDiscussion": {
+					"label": "Open the discussion",
+					"tip": "Let everyone who has submitted a review talk about this paper, and email them"
 				}
 			},
 			"list": {
@@ -907,6 +924,22 @@
 				"one": "1 message",
 				"unread": "{count} unread",
 				"latest": "latest {date}"
+			},
+			"hidden": "An editor hid this message.",
+			"hiddenMine": "An editor hid this message from the other reviewers. You and the editors can still read it.",
+			"hiddenVisible": "This message is hidden from the other reviewers. Only its writer and the editors can read it.",
+			"revised": "{reviewer} revised their review.",
+			"revisedMine": "You revised your review.",
+			"reviews": "Read the reviews",
+			"closedReviewers": "This conversation is closed to new messages, because the paper is no longer under review.",
+			"discussion": {
+				"ready": "The reviewers can't discuss this paper yet. You can open a discussion among everyone who has submitted a review. It can't be closed again while the paper is under review.",
+				"waiting": {
+					"submitted": "The reviewers can discuss this paper once somebody submits a review.",
+					"complete": "The reviewers can discuss this paper once everyone assigned to review it has submitted.",
+					"editor": "You can open a discussion among the reviewers once somebody submits a review."
+				},
+				"separate": "The reviewers can't discuss this paper yet, because at least one review of it is kept separate until there's a decision."
 			}
 		},
 		"newSubmission": {
@@ -2993,7 +3026,8 @@
 					"VenueDeactivated": "one of my venues is switched off or becomes active again",
 					"VolunteerPaused": "a volunteer at one of my venues pauses or resumes",
 					"CallForVolunteers": "a venue I volunteer for asks me to volunteer for submissions",
-					"VolunteerDigest": "submissions are looking for volunteers in roles I volunteer for (sent Mondays)"
+					"VolunteerDigest": "submissions are looking for volunteers in roles I volunteer for (sent Mondays)",
+					"MessageAmongReviewers": "someone writes in the discussion of a submission I reviewed or edit, or it opens"
 				}
 			},
 			"status": {
@@ -4807,6 +4841,14 @@
 				"ReviewWithheld": {
 					"name": "Review withheld",
 					"when": "When an editor withholds a review from a paper's authors, to whoever wrote it."
+				},
+				"MessageAmongReviewers": {
+					"name": "Message among the reviewers",
+					"when": "When someone writes in the discussion among a paper's reviewers and editors, until it's read."
+				},
+				"DiscussionOpened": {
+					"name": "Discussion opened",
+					"when": "When reviewers who have submitted can first discuss a paper with each other."
 				}
 			},
 			"field": {
@@ -5064,6 +5106,17 @@
 			},
 			"named": "**Show names**: Reviewers see each other's names as well as their labels.",
 			"separate": "**Keep reviews separate**: Reviewers can't read each other's reviews until there's a decision.",
+			"discuss": {
+				"label": "when reviewers can discuss a paper",
+				"note": "Only reviewers who have submitted, and the paper's editors, can read and write in a discussion. Once one is open, changing this doesn't close it.",
+				"option": {
+					"submitted": "As each one submits their review",
+					"complete": "Once everyone assigned has submitted",
+					"editor": "When an editor opens the discussion",
+					"never": "Never"
+				},
+				"separate": "While reviews are kept separate, no discussion can open."
+			},
 			"names": {
 				"letters": [
 					"A",
@@ -5893,6 +5946,9 @@
 		"ReviewAnswered": "This review was changed or answered since the page loaded. Reload to see where it stands.",
 		"ReviewAwaitsAnswer": "This person submitted a review. Accept or withhold it first.",
 		"ReviewNotSubmitted": "This person hasn't submitted a review, so their work isn't complete.",
-		"AnswerReview": "Unable to answer this review."
+		"AnswerReview": "Unable to answer this review.",
+		"HideMessage": "Unable to change who can read this message.",
+		"OpenDiscussion": "Unable to open the discussion.",
+		"DiscussionNotReady": "This discussion can't be opened now. It may already be open."
 	}
 }

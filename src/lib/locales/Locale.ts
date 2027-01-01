@@ -505,7 +505,11 @@ export type LocaleText = {
 			/** How other reviewers will see the writer. Takes `{label}`, such as "Reviewer Otter". */
 			seen: { label: string; named: string };
 			/** When reviewers can read each other's. */
-			when: { submitted: string; separate: string };
+			when: {
+				submitted: string;
+				separate: string;
+				/** After the first, where the venue has discussions */ discuss: string;
+			};
 			/** Each takes `{date}`. */
 			due: string;
 			pastDue: string;
@@ -542,6 +546,7 @@ export type LocaleText = {
 				withEditors: string;
 				/** The authors', as the editors see it */
 				authors: string;
+				reviewers: string;
 			};
 			/** Who can read it. Shown above the messages, and again where one is written. */
 			audience: {
@@ -553,6 +558,12 @@ export type LocaleText = {
 				reviewer: string;
 				/** To the editors. Takes `{reviewer}`, such as "Reviewer Otter". */
 				private: string;
+				/** The reviewers', to one of them. Each takes `{reviewer}`, what the others call the
+				 * reader; the second is for when they see their name too. */
+				discussion: string;
+				discussionNamed: string;
+				/** The same, to the editors */
+				discussionEditors: string;
 			};
 			/** Who wrote a message. */
 			by: {
@@ -569,10 +580,29 @@ export type LocaleText = {
 			/** In place of a withdrawn message, or above it for whoever can still read it. */
 			withdrawn: string;
 			withdrawnVisible: string;
+			/** In place of a message an editor hid, then above it for its writer and for editors */
+			hidden: string;
+			hiddenMine: string;
+			hiddenVisible: string;
+			/** In the discussion, when a review changes. Takes `{reviewer}`; the second is the
+			 * reader's own. */
+			revised: string;
+			revisedMine: string;
+			/** The reviews, which can be opened above the discussion */
+			reviews: string;
 			empty: string;
 			closed: string;
 			/** The same, of the authors' */
 			closedAuthors: string;
+			/** The same, of the reviewers' */
+			closedReviewers: string;
+			/** To a paper's editors, while its reviewers have no discussion yet: what it is waiting
+			 * for, or that they can open it. */
+			discussion: {
+				ready: string;
+				waiting: { submitted: string; complete: string; editor: string };
+				separate: string;
+			};
 			/** Longer than a message can be */
 			tooLong: string;
 			/** From a review to its writer's conversation with the editors */
@@ -587,6 +617,9 @@ export type LocaleText = {
 				save: ButtonText;
 				cancel: ButtonText;
 				withdraw: ConfirmButtonText;
+				hide: ButtonText;
+				show: ButtonText;
+				openDiscussion: ButtonText;
 			};
 			/** The list on a paper's page. */
 			list: {
@@ -2536,6 +2569,7 @@ export type LocaleText = {
 					CurrencyDigest: string;
 					InviteAccepted: string;
 					MessageAmongEditors: string;
+					MessageAmongReviewers: string;
 					NewOffer: string;
 					NewVolunteer: string;
 					ProposalSupported: string;
@@ -3594,6 +3628,12 @@ export type LocaleText = {
 			set: OptionsText & { option: Record<'numbers' | 'letters' | 'animals' | 'fruits', string> };
 			named: string;
 			separate: string;
+			/** When reviewers can talk to each other. */
+			discuss: OptionsText & {
+				option: Record<'submitted' | 'complete' | 'editor' | 'never', string>;
+				/** Under it, while reviews are kept separate */
+				separate: string;
+			};
 			/** What follows a reviewer's role in place of their name. Exactly 26 of each, all different.
 			 * Reviewers keep theirs by its place in the list, so never reorder one. Avoid any that
 			 * could read as an insult. */
@@ -4402,6 +4442,10 @@ export type LocaleText = {
 		PostMessage: string;
 		EditMessage: string;
 		WithdrawMessage: string;
+		HideMessage: string;
+		OpenDiscussion: string;
+		/** RR099 */
+		DiscussionNotReady: string;
 		/** RR096: gone, or not the viewer's, without saying which. */
 		ConversationGone: string;
 		/** RR097 */

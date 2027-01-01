@@ -60,8 +60,11 @@ import type {
 	ExtensionRequest,
 	PaperInvitation,
 	PendingInvitation,
+	DiscussionOpening,
+	DiscussionState,
 	PaperConversation,
 	PaperMessage,
+	ReviewRevision,
 	ReviewReminder,
 	ReviewReminderKind,
 	ReviewInvitationID,
@@ -441,7 +444,8 @@ const INVITATION_ERRORS: Record<string, keyof Locale['error']> = {
 const MESSAGE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR096: 'ConversationGone',
 	RR097: 'ConversationClosed',
-	RR098: 'MessageFixed'
+	RR098: 'MessageFixed',
+	RR099: 'DiscussionNotReady'
 };
 
 const REVIEW_ERRORS: Record<string, keyof Locale['error']> = {
@@ -1679,6 +1683,10 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenueReviewsSeparate(id: VenueID, separate: boolean) {
 		return this.updateVenue(id, { reviews_separate: separate }, 'EditVenueHosting');
+	}
+
+	async editVenueDiscussionOpens(id: VenueID, opens: DiscussionOpening) {
+		return this.updateVenue(id, { discussion_opens: opens }, 'EditVenueHosting');
 	}
 
 	async editVenueReplyDays(id: VenueID, days: number) {
@@ -6267,6 +6275,28 @@ export default class SupabaseCRUD extends CRUD {
 	async withdrawMessage(id: string): Promise<Result> {
 		const { error } = await this.client.rpc('withdraw_message', { _message: id });
 		return error ? rpcError(this, error, 'WithdrawMessage', MESSAGE_ERRORS) : {};
+	}
+
+	async hideMessage(id: string, hide: boolean): Promise<Result> {
+		const { error } = await this.client.rpc('hide_message', { _message: id, _hide: hide });
+		return error ? rpcError(this, error, 'HideMessage', MESSAGE_ERRORS) : {};
+	}
+
+	async getReviewRevisions(conversation: string): Promise<ReadResult<ReviewRevision[] | null>> {
+		return this.rows(
+			'LoadMessages',
+			this.client.rpc('conversation_revisions', { _conversation: conversation })
+		);
+	}
+
+	async getDiscussionState(submission: SubmissionID): Promise<ReadResult<DiscussionState | null>> {
+		const { data, error } = await this.client.rpc('discussion_state', { _submission: submission });
+		return error ? { ...rpcError(this, error, 'LoadMessages', {}), data: null } : { data };
+	}
+
+	async openDiscussion(submission: SubmissionID): Promise<Result> {
+		const { error } = await this.client.rpc('open_discussion', { _submission: submission });
+		return error ? rpcError(this, error, 'OpenDiscussion', MESSAGE_ERRORS) : {};
 	}
 
 	async markRead(message: string): Promise<Result> {

@@ -32,8 +32,8 @@
 		pays: boolean;
 		/** Whether the venue keeps reviews separate until a decision */
 		separate: boolean;
-		/** What whoever answers a review can do about it, or nothing for anyone else */
-		answer: Snippet<[SubmittedReview]>;
+		/** What whoever answers a review can do about it, where they can */
+		answer?: Snippet<[SubmittedReview]>;
 	} = $props();
 
 	const locale = getLocaleContext();
@@ -49,7 +49,7 @@
 {/if}
 
 {#each reviews as review (review.id)}
-	<article data-testid="paper-review" id="review-{review.id}">
+	<article data-testid="paper-review" id="review-{review.id}" tabindex="-1">
 		<h3>
 			{reviewerName(locale(), review)}{#if !review.hidden}:{' '}
 				{#if review.scholar === viewer}<Text path={(l) => l.page.submission.reviews.yours} />
@@ -83,7 +83,7 @@
 			testid="paper-review-answers"
 		/>
 		{#if review.partial}<Note path={(l) => l.page.submission.reviews.partial} />{/if}
-		{@render answer(review)}
+		{@render answer?.(review)}
 	</article>
 {/each}
 

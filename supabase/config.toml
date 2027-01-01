@@ -386,6 +386,7 @@ schema_paths = [
     "./schemas/review_reminders.sql",
     # After reviewer_labels.sql and reviews.sql.
     "./schemas/paper_messages.sql",
+    "./schemas/paper_discussions.sql",
     # After reviews.sql, whose unanswered reviews it counts, and paper_messages.sql.
     "./schemas/attention.sql",
     "./schemas/audit_log.sql",

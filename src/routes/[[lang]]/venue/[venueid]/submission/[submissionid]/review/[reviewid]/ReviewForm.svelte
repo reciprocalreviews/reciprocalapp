@@ -205,6 +205,9 @@
 				inputs={{ label: reviewerName(locale(), review) }}
 			/>
 			<Text path={(l) => l.page.review.when[review.separate ? 'separate' : 'submitted']} />
+			{#if !review.separate && venue.discussion_opens !== 'never'}
+				{' '}<Text path={(l) => l.page.review.when.discuss} />
+			{/if}
 		</span>
 		<!-- In a new tab, to read alongside. -->
 		<p><Link to={paper} newTab><Text path={(l) => l.page.review.paper} /></Link></p>

@@ -51,6 +51,7 @@
 	} from '#lib/validation.js';
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
+	import { DISCUSSION_OPENINGS } from '#lib/data/messages.js';
 	import { REVIEWER_LABEL_SETS } from '#lib/data/reviewerLabels.js';
 	import { DESK_REJECT_REFUNDS } from '#lib/data/rejection.js';
 	import { PDF_REPORT_SETTINGS } from '#lib/data/fileKinds.js';
@@ -714,6 +715,22 @@
 					change={(on) => db().editVenueReviewsSeparate(venue.id, on)}
 					label={(l) => l.view.betweenReviewers.separate}
 				/>
+				<Options
+					strings={(l) => l.view.betweenReviewers.discuss}
+					options={DISCUSSION_OPENINGS.map((value) => ({
+						value,
+						label: locale().view.betweenReviewers.discuss.option[value]
+					}))}
+					value={venue.discussion_opens}
+					onChange={(value) => {
+						const opens = DISCUSSION_OPENINGS.find((choice) => choice === value);
+						if (opens) handle(db().editVenueDiscussionOpens(venue.id, opens));
+					}}
+					testid="venue-discussion-opens"
+				/>
+				{#if venue.reviews_separate && venue.discussion_opens !== 'never'}
+					<Note path={(l) => l.view.betweenReviewers.discuss.separate} />
+				{/if}
 			</section>
 		{/if}
 

@@ -929,6 +929,10 @@
               "description": "Removing a scholar as a steward failed.",
               "type": "string"
             },
+            "DiscussionNotReady": {
+              "description": "RR099",
+              "type": "string"
+            },
             "DismissUnmatchedAssignment": {
               "type": "string"
             },
@@ -1146,6 +1150,9 @@
               "type": "string"
             },
             "GetScholarTransactions": {
+              "type": "string"
+            },
+            "HideMessage": {
               "type": "string"
             },
             "HostedSubmissionFixed": {
@@ -1400,6 +1407,9 @@
               "type": "string"
             },
             "OfferNotPending": {
+              "type": "string"
+            },
+            "OpenDiscussion": {
               "type": "string"
             },
             "OpenFile": {
@@ -1936,6 +1946,9 @@
             "PostMessage",
             "EditMessage",
             "WithdrawMessage",
+            "HideMessage",
+            "OpenDiscussion",
+            "DiscussionNotReady",
             "ConversationGone",
             "ConversationClosed",
             "MessageFixed",
@@ -5693,6 +5706,17 @@
                     "authors": {
                       "type": "string"
                     },
+                    "discussion": {
+                      "description": "The reviewers', to one of them. Each takes `{reviewer}`, what the others call the reader; the second is for when they see their name too.",
+                      "type": "string"
+                    },
+                    "discussionEditors": {
+                      "description": "The same, to the editors",
+                      "type": "string"
+                    },
+                    "discussionNamed": {
+                      "type": "string"
+                    },
                     "editors": {
                       "type": "string"
                     },
@@ -5710,7 +5734,10 @@
                     "author",
                     "authors",
                     "reviewer",
-                    "private"
+                    "private",
+                    "discussion",
+                    "discussionNamed",
+                    "discussionEditors"
                   ],
                   "type": "object"
                 },
@@ -5723,10 +5750,19 @@
                     "edit": {
                       "$ref": "#/definitions/ButtonText"
                     },
+                    "hide": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "openDiscussion": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
                     "save": {
                       "$ref": "#/definitions/ButtonText"
                     },
                     "send": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "show": {
                       "$ref": "#/definitions/ButtonText"
                     },
                     "withdraw": {
@@ -5738,7 +5774,10 @@
                     "edit",
                     "save",
                     "cancel",
-                    "withdraw"
+                    "withdraw",
+                    "hide",
+                    "show",
+                    "openDiscussion"
                   ],
                   "type": "object"
                 },
@@ -5781,6 +5820,48 @@
                   "description": "The same, of the authors'",
                   "type": "string"
                 },
+                "closedReviewers": {
+                  "description": "The same, of the reviewers'",
+                  "type": "string"
+                },
+                "discussion": {
+                  "additionalProperties": false,
+                  "description": "To a paper's editors, while its reviewers have no discussion yet: what it is waiting for, or that they can open it.",
+                  "properties": {
+                    "ready": {
+                      "type": "string"
+                    },
+                    "separate": {
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "complete": {
+                          "type": "string"
+                        },
+                        "editor": {
+                          "type": "string"
+                        },
+                        "submitted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "submitted",
+                        "complete",
+                        "editor"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "ready",
+                    "waiting",
+                    "separate"
+                  ],
+                  "type": "object"
+                },
                 "edited": {
                   "type": "string"
                 },
@@ -5802,6 +5883,16 @@
                     "edit"
                   ],
                   "type": "object"
+                },
+                "hidden": {
+                  "description": "In place of a message an editor hid, then above it for its writer and for editors",
+                  "type": "string"
+                },
+                "hiddenMine": {
+                  "type": "string"
+                },
+                "hiddenVisible": {
+                  "type": "string"
                 },
                 "leave": {
                   "type": "string"
@@ -5851,6 +5942,9 @@
                     "editors": {
                       "type": "string"
                     },
+                    "reviewers": {
+                      "type": "string"
+                    },
                     "withEditors": {
                       "description": "A private one, as its reviewer sees it, or the authors', as they do",
                       "type": "string"
@@ -5859,7 +5953,8 @@
                   "required": [
                     "editors",
                     "withEditors",
-                    "authors"
+                    "authors",
+                    "reviewers"
                   ],
                   "type": "object"
                 },
@@ -5867,6 +5962,17 @@
                   "type": "string"
                 },
                 "notLoggedIn": {
+                  "type": "string"
+                },
+                "reviews": {
+                  "description": "The reviews, which can be opened above the discussion",
+                  "type": "string"
+                },
+                "revised": {
+                  "description": "In the discussion, when a review changes. Takes `{reviewer}`; the second is the reader's own.",
+                  "type": "string"
+                },
+                "revisedMine": {
                   "type": "string"
                 },
                 "title": {
@@ -5898,9 +6004,17 @@
                 "edited",
                 "withdrawn",
                 "withdrawnVisible",
+                "hidden",
+                "hiddenMine",
+                "hiddenVisible",
+                "revised",
+                "revisedMine",
+                "reviews",
                 "empty",
                 "closed",
                 "closedAuthors",
+                "closedReviewers",
+                "discussion",
                 "tooLong",
                 "ask",
                 "field",
@@ -6795,6 +6909,9 @@
                   "additionalProperties": false,
                   "description": "When reviewers can read each other's.",
                   "properties": {
+                    "discuss": {
+                      "type": "string"
+                    },
                     "separate": {
                       "type": "string"
                     },
@@ -6804,7 +6921,8 @@
                   },
                   "required": [
                     "submitted",
-                    "separate"
+                    "separate",
+                    "discuss"
                   ],
                   "type": "object"
                 }
@@ -7069,6 +7187,9 @@
                         "MessageAmongEditors": {
                           "type": "string"
                         },
+                        "MessageAmongReviewers": {
+                          "type": "string"
+                        },
                         "NewOffer": {
                           "type": "string"
                         },
@@ -7140,6 +7261,7 @@
                         "CurrencyDigest",
                         "InviteAccepted",
                         "MessageAmongEditors",
+                        "MessageAmongReviewers",
                         "NewOffer",
                         "NewVolunteer",
                         "ProposalSupported",
@@ -13734,6 +13856,53 @@
               "additionalProperties": false,
               "description": "What reviewers of the same paper see of each other.",
               "properties": {
+                "discuss": {
+                  "additionalProperties": false,
+                  "description": "When reviewers can talk to each other.",
+                  "properties": {
+                    "label": {
+                      "description": "The optional label to show above the select",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "An optional note to show below the select",
+                      "type": "string"
+                    },
+                    "option": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "complete": {
+                          "type": "string"
+                        },
+                        "editor": {
+                          "type": "string"
+                        },
+                        "never": {
+                          "type": "string"
+                        },
+                        "submitted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "submitted",
+                        "complete",
+                        "editor",
+                        "never"
+                      ],
+                      "type": "object"
+                    },
+                    "separate": {
+                      "description": "Under it, while reviews are kept separate",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "option",
+                    "separate"
+                  ],
+                  "type": "object"
+                },
                 "header": {
                   "type": "string"
                 },
@@ -13825,6 +13994,7 @@
                 "set",
                 "named",
                 "separate",
+                "discuss",
                 "names"
               ],
               "type": "object"
@@ -16925,6 +17095,22 @@
                       ],
                       "type": "object"
                     },
+                    "DiscussionOpened": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "DueDateChanged": {
                       "additionalProperties": false,
                       "properties": {
@@ -17006,6 +17192,22 @@
                       "type": "object"
                     },
                     "MessageAmongEditors": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "MessageAmongReviewers": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -18182,6 +18384,8 @@
                     "MessageFromReviewer",
                     "MessageFromAuthors",
                     "MessageAmongEditors",
+                    "MessageAmongReviewers",
+                    "DiscussionOpened",
                     "ReviewRevised",
                     "AuthorChangeRequested",
                     "AuthorDisowned",
