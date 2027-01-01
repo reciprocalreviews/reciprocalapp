@@ -1,5 +1,6 @@
 -- Conversations about a paper reviewed here (#59, #297): who can read, write, count and be emailed
--- about each, and that nobody else learns that it exists. See schemas/paper_messages.sql.
+-- about each, and that nobody else learns that it exists. See schemas/paper_messages.sql. The
+-- conversation with a paper's authors is in author_messages_rls.sql.
 \ir ../_helpers/helpers.sql.inc
 
 begin;
@@ -78,10 +79,10 @@ create function pg_temp.seat (_paper uuid, _who uuid, _role uuid, _confirmed boo
 	from public.submissions s where s.id = _paper returning id
 $$;
 create function pg_temp.convo (_paper uuid, _who uuid) returns uuid language sql security definer as $$
-	select id from public.paper_conversations where submission = _paper and reviewer is not distinct from _who
+	select id from public.paper_conversations where submission = _paper and reviewer is not distinct from _who and kind <> 'authors'
 $$;
 create function pg_temp.kinds (_paper uuid) returns text language sql as $$
-	select format($q$select string_agg(c.kind || ':' || c.side, ',' order by c.kind) from public.my_conversations(%L) c$q$, _paper)
+	select format($q$select string_agg(c.kind || ':' || c.side, ',' order by c.kind) from public.my_conversations(%L) c where c.kind <> 'authors'$q$, _paper)
 $$;
 create function pg_temp.reads (_c uuid) returns text language sql as $$
 	select format($q$select string_agg(m.body, ' / ') from public.conversation_messages(%L) m$q$, _c)
@@ -128,7 +129,7 @@ select pg_temp.convo(:'paper', :'reviewer') as private \gset
 select pg_temp.convo(:'paper', :'second') as other \gset
 select pg_temp.convo(:'paper', :'idle') as unconfirmed \gset
 
-select is((select count(*)::int from public.paper_conversations where submission = :'paper'), 4,
+select is((select count(*)::int from public.paper_conversations where submission = :'paper' and kind <> 'authors'), 4,
 	'a paper has one conversation for its editors and one for each reviewer, but none for an Associate Editor');
 
 -- Who is in each.

@@ -3,6 +3,7 @@
 	import AuthorList from '#lib/components/AuthorList.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Feedback from '#lib/components/Feedback.svelte';
+	import Note from '#lib/components/Note.svelte';
 	import { opens } from '#lib/components/opens.js';
 	import Row from '#lib/components/Row.svelte';
 	import ScholarLink from '#lib/components/ScholarLink.svelte';
@@ -216,6 +217,7 @@
 					</Row>
 				{:else}
 					{@const approving = deciding === 'approve'}
+					{#if approving}<Note path={(l) => l.page.submission.authorChanges.readers} />{/if}
 					<SendEmail
 						notices={approving
 							? approvalNotices(pending)
@@ -259,6 +261,7 @@
 	{:else}
 		<div class="request" data-testid="author-change-form">
 			<p><Text path={(l) => l.page.submission.authorChanges.note} /></p>
+			<Note path={(l) => l.page.submission.authorChanges.readers} />
 			<AuthorList bind:people={editing} {viewer} fixed={charged} tooLongFor={tooLong} />
 			<TextField
 				strings={(l) => l.page.submission.authorChanges.reason}

@@ -618,9 +618,27 @@ export const Emails = {
 		]
 	},
 	MessageFromReviewer: {
-		subject: 'A reviewer wrote to you about "$1"',
+		subject: 'New message with a reviewer of "$1"',
 		paragraphs: [
-			'Someone reviewing "$1" at $2 wrote to its editors.',
+			'There\'s a new message between the editors of "$1" at $2 and someone reviewing it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4/messages/$5">Read and reply</rr-button>',
+			"{fixed}Please reply there rather than to this email. We won't email you about this conversation again until you've read it."
+		]
+	},
+	// To a paper's authors, when its editors or a co-author write to all of them. Args as above.
+	MessageToAuthors: {
+		subject: 'New message about "$1"',
+		paragraphs: [
+			'There\'s a new message between the authors of "$1" and the editors of $2. Its reviewers can\'t see it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4/messages/$5">Read and reply</rr-button>',
+			"{fixed}Please reply there rather than to this email. We won't email you about this conversation again until you've read it."
+		]
+	},
+	// To whoever answers them, or could while the paper has no editor.
+	MessageFromAuthors: {
+		subject: 'New message with the authors of "$1"',
+		paragraphs: [
+			'There\'s a new message between the authors of "$1" and its editors at $2. Its reviewers can\'t see it.',
 			'<rr-button href="{origin}/venue/$3/submission/$4/messages/$5">Read and reply</rr-button>',
 			"{fixed}Please reply there rather than to this email. We won't email you about this conversation again until you've read it."
 		]
@@ -1949,6 +1967,7 @@ export const VenueEmails = {
 		topic: 'reviewing',
 		names: ['paper', null, null, 'author', 'orcid']
 	},
+	MessageToAuthors: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
 	PaperReturned: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
 	PaperRejected: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'], unsaid: [6, 7] },
 	AuthorChangeProposed: {
@@ -1976,6 +1995,7 @@ export const VenueEmails = {
 	ReviewSubmitted: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewOverdueToEditors: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	MessageFromReviewer: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	MessageFromAuthors: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	MessageAmongEditors: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	ReviewRevised: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	AuthorChangeRequested: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },

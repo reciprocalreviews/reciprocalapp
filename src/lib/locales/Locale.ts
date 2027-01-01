@@ -538,12 +538,17 @@ export type LocaleText = {
 			/** What a conversation is called, on its own page and in a paper's list. */
 			name: {
 				editors: string;
-				/** A private one, as its reviewer sees it */
+				/** A private one, as its reviewer sees it, or the authors', as they do */
 				withEditors: string;
+				/** The authors', as the editors see it */
+				authors: string;
 			};
 			/** Who can read it. Shown above the messages, and again where one is written. */
 			audience: {
 				editors: string;
+				/** The authors', to them and to the editors */
+				author: string;
+				authors: string;
 				/** To the reviewer */
 				reviewer: string;
 				/** To the editors. Takes `{reviewer}`, such as "Reviewer Otter". */
@@ -552,8 +557,9 @@ export type LocaleText = {
 			/** Who wrote a message. */
 			by: {
 				you: string;
-				/** An editor, to a reviewer. Takes `{role}`. */
+				/** An editor, to a reviewer or an author. Takes `{role}`. */
 				editor: string;
+				author: string;
 				/** A venue's admin who has no role on the paper */
 				admin: string;
 				/** Someone who erased their account */
@@ -565,6 +571,8 @@ export type LocaleText = {
 			withdrawnVisible: string;
 			empty: string;
 			closed: string;
+			/** The same, of the authors' */
+			closedAuthors: string;
 			/** Longer than a message can be */
 			tooLong: string;
 			/** From a review to its writer's conversation with the editors */
@@ -1592,6 +1600,8 @@ export type LocaleText = {
 				/** Opens the form, and what the form is for. */
 				open: ButtonText;
 				note: string;
+				/** What a change means for messages already sent */
+				readers: string;
 				reason: TextFieldText;
 				propose: ButtonText;
 				close: ButtonText;

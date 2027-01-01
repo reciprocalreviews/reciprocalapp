@@ -9,13 +9,15 @@
 create type public.paper_conversation_kind as enum(
 	-- The paper's editors
 	'editors',
+	-- Its authors, and its editors who may know who they are
+	'authors',
 	-- Whoever assigns one reviewer's role, and that reviewer
 	'private'
 );
 
 alter type public.paper_conversation_kind OWNER to "postgres";
 
-create type public.paper_message_side as enum('editor', 'reviewer');
+create type public.paper_message_side as enum('editor', 'reviewer', 'author');
 
 alter type public.paper_message_side OWNER to "postgres";
 
@@ -36,6 +38,10 @@ create unique index paper_conversations_editors_index on public.paper_conversati
 where
 	kind='editors';
 
+create unique index paper_conversations_authors_index on public.paper_conversations using btree (submission)
+where
+	kind='authors';
+
 create unique index paper_conversations_private_index on public.paper_conversations using btree (submission, role, reviewer);
 
 create index paper_conversations_reviewer_index on public.paper_conversations using btree (reviewer);
@@ -49,7 +55,8 @@ create table if not exists public.paper_messages (
 	conversation uuid not null references public.paper_conversations (id) on delete cascade,
 	-- Null once the account is erased
 	writer uuid default null references public.scholars (id) on delete set null,
-	-- How they took part when they wrote it, and the name of their role, null for a venue's admin
+	-- How they took part when they wrote it, and the name of their role, null for an author or a
+	-- venue's admin
 	side public.paper_message_side not null,
 	role_name text default null,
 	-- Markdown
@@ -178,15 +185,79 @@ from
 	authenticated,
 	service_role;
 
+-- Whether someone answers a paper's authors: an editor of it, or anyone who could be while it has none
+-- (as public._tell_handlers), and only if they may know who the authors are. That last part is the rule
+-- of public.can_see_submission_authors, asked about anyone rather than the caller.
+create or replace function public._answers_authors (_submission uuid, _scholar uuid) returns boolean language sql security definer stable
+set
+	search_path='' as $$
+	with this as (
+		select s.id, _scholar = any (v.admins) as admin, exists (
+			select from public.volunteers h
+			join public.roles r on r.id = h.roleid
+			where h.scholarid = _scholar and h.accepted = 'accepted' and r.venueid = s.venue and r.priority = 0
+		) as top
+		from public.submissions s
+		join public.venues v on v.id = s.venue
+		where s.id = _submission
+	)
+	select exists (
+		select from this t
+		where not public._is_recused(_submission, _scholar)
+			and (public._handles_paper(_submission, _scholar, null) or (t.top and not exists (
+				select from public.assignments a
+				join public.roles r on r.id = a.role
+				where a.submission = _submission and a.approved and r.priority = 0
+					and not public._is_recused(_submission, a.scholar)
+			)))
+			and (t.admin or t.top or not exists (
+				select from public.assignments a
+				join public.roles r on r.id = a.role
+				where a.submission = _submission and a.scholar = _scholar and a.approved and r.anonymous_authors
+			))
+	);
+$$;
+
+alter function public._answers_authors (uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public._answers_authors (uuid, uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- How someone takes part in a conversation, or null if they aren't in it. An author of a paper is only
+-- ever that, whatever else they are.
+create or replace function public._side_in (_conversation uuid, _scholar uuid) returns public.paper_message_side language sql security definer stable
+set
+	search_path='' as $$
+	select (case
+		when c.kind = 'authors' and _scholar = any (s.authors) then 'author'
+		when c.kind = 'authors' then case when public._answers_authors(c.submission, _scholar) then 'editor' end
+		when public._reviewer_in(c.id, _scholar) then 'reviewer'
+		when public._handles_paper(c.submission, _scholar, c.role) then 'editor'
+	end)::public.paper_message_side
+	from public.paper_conversations c
+	join public.submissions s on s.id = c.submission and s.hosted
+	where c.id = _conversation;
+$$;
+
+alter function public._side_in (uuid, uuid) OWNER to "postgres";
+
+revoke
+execute on function public._side_in (uuid, uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 create or replace function public._in_conversation (_conversation uuid, _scholar uuid) returns boolean language sql security definer stable
 set
 	search_path='' as $$
-	select exists (
-		select from public.paper_conversations c
-		join public.submissions s on s.id = c.submission and s.hosted
-		where c.id = _conversation
-			and (public._handles_paper(c.submission, _scholar, c.role) or public._reviewer_in(c.id, _scholar))
-	);
+	select public._side_in(_conversation, _scholar) is not null;
 $$;
 
 alter function public._in_conversation (uuid, uuid) OWNER to "postgres";
@@ -199,16 +270,19 @@ from
 	authenticated,
 	service_role;
 
--- Whether a conversation takes new messages: until its paper leaves review, and in a private one, once
--- the reviewer has confirmed that they have no conflict and for as long as they are on the paper.
+-- Whether a conversation takes new messages. The authors' does unless they withdraw the paper, because
+-- they can have a question after it is rejected or done. Any other does until the paper leaves review,
+-- and a private one once the reviewer has confirmed that they have no conflict and for as long as they
+-- are on the paper.
 create or replace function public._conversation_open (_conversation uuid) returns boolean language sql security definer stable
 set
 	search_path='' as $$
 	select exists (
 		select from public.paper_conversations c
 		join public.submissions s on s.id = c.submission
-		where c.id = _conversation and s.hosted and s.status = 'reviewing' and s.stage not in ('withdrawn', 'rejected')
-			and (c.kind = 'editors' or public._reviewer_in(c.id, c.reviewer))
+		where c.id = _conversation and s.hosted and s.stage <> 'withdrawn'
+			and (c.kind = 'authors' or (s.status = 'reviewing' and s.stage <> 'rejected'
+				and (c.kind = 'editors' or public._reviewer_in(c.id, c.reviewer))))
 	);
 $$;
 
@@ -229,7 +303,7 @@ create or replace function public.start_editors_conversation () returns trigger 
 set
 	search_path='' as $$
 begin
-	insert into public.paper_conversations (submission, kind) values (new.id, 'editors')
+	insert into public.paper_conversations (submission, kind) values (new.id, 'editors'), (new.id, 'authors')
 	on conflict do nothing;
 	return null;
 end;
@@ -323,16 +397,17 @@ create or replace function public.my_conversations (_submission uuid) returns ta
 set
 	search_path='' as $$
 	select c.id, c.kind,
-		(case when public._reviewer_in(c.id, (select auth.uid())) then 'reviewer' else 'editor' end)::public.paper_message_side,
+		w.side,
 		c.reviewer, coalesce(r.name, c.role_name), l.label_set, l.item, o.open, m.count, public._unread_messages(c.id, (select auth.uid())), m.latest
 	from public.paper_conversations c
 	left join public.roles r on r.id = c.role
 	left join public.reviewer_labels l on l.id = c.label
+	cross join lateral (select public._side_in(c.id, (select auth.uid())) as side) w
 	cross join lateral (select public._conversation_open(c.id) as open) o
 	cross join lateral (
 		select count(*)::integer as count, max(p.created_at) as latest from public.paper_messages p where p.conversation = c.id
 	) m
-	where c.submission = _submission and public._in_conversation(c.id, (select auth.uid()))
+	where c.submission = _submission and w.side is not null
 		and (o.open or m.count > 0)
 	order by c.kind, r.priority, c.created_at, c.id;
 $$;
@@ -367,7 +442,7 @@ create or replace function public.conversation_messages (_conversation uuid) ret
 set
 	search_path='' as $$
 	select m.id, w.mine, m.side,
-		case when w.mine or w.editor then m.writer end,
+		case when w.mine or w.editor or m.side = 'author' then m.writer end,
 		m.role_name,
 		case when m.side = 'reviewer' then l.label_set end,
 		case when m.side = 'reviewer' then l.item end,
@@ -379,8 +454,7 @@ set
 	left join public.reviewer_labels l on l.id = c.label
 	cross join lateral (
 		select coalesce(m.writer = (select auth.uid()), false) as mine,
-			public._handles_paper(c.submission, (select auth.uid()), c.role)
-				and not public._reviewer_in(c.id, (select auth.uid())) as editor
+			public._side_in(c.id, (select auth.uid())) = 'editor' as editor
 	) w
 	where c.id = _conversation and public._in_conversation(c.id, (select auth.uid()))
 	order by m.created_at, m.id;
@@ -460,21 +534,27 @@ set
 declare
 	_c public.paper_conversations := public._write_in(_conversation);
 	_me uuid := (select auth.uid());
-	_reviewing boolean := public._reviewer_in(_conversation, _me);
+	_side public.paper_message_side := public._side_in(_conversation, _me);
 	_id uuid;
 begin
 	insert into public.paper_messages (conversation, writer, side, role_name, body)
 	values (
 		_conversation, _me,
-		(case when _reviewing then 'reviewer' else 'editor' end)::public.paper_message_side,
-		case when _reviewing then coalesce((select r.name from public.roles r where r.id = _c.role), _c.role_name) else (
+		_side,
+		case _side when 'reviewer' then coalesce((select r.name from public.roles r where r.id = _c.role), _c.role_name) when 'editor' then coalesce((
 			-- The most senior role they hold on the paper that makes them one of its editors
 			select held.name from public.assignments a
 			join public.roles held on held.id = a.role
 			where a.submission = _c.submission and a.scholar = _me and a.approved
 				and (held.priority = 0 or exists (select from public.roles target where target.approver = held.id))
 			order by held.priority limit 1
-		) end,
+		), (
+			-- Someone answering the authors of a paper that has no editor yet
+			select r.name from public.volunteers h
+			join public.roles r on r.id = h.roleid
+			where _c.kind = 'authors' and h.scholarid = _me and h.accepted = 'accepted' and r.venueid = (select s.venue from public.submissions s where s.id = _c.submission) and r.priority = 0
+			limit 1
+		)) end,
 		_body
 	) returning id into _id;
 	return _id;
@@ -578,6 +658,19 @@ set
 		union select m.writer from public.paper_messages m where m.conversation = _conversation
 		union select s.scholar from seats s where (select t.inviter from this t) is null
 		union
+		select unnest(s.authors)
+		from this t
+		join public.submissions s on s.id = t.submission
+		where t.kind = 'authors'
+		union
+		-- Whoever could take on a paper that has no editor, as public._tell_handlers
+		select h.scholarid
+		from this t
+		join public.submissions s on s.id = t.submission
+		join public.roles r on r.venueid = s.venue and r.priority = 0
+		join public.volunteers h on h.roleid = r.id and h.active and h.accepted = 'accepted'
+		where t.kind = 'authors' and not exists (select from seats)
+		union
 		select unnest(v.admins)
 		from this t
 		join public.submissions s on s.id = t.submission
@@ -628,6 +721,7 @@ begin
 	), events as (
 		select w.conversation, w.scholar, case
 			when c.kind = 'editors' then 'MessageAmongEditors'
+			when c.kind = 'authors' then case public._side_in(c.id, w.scholar) when 'author' then 'MessageToAuthors' else 'MessageFromAuthors' end
 			when c.reviewer = w.scholar then 'MessageToReviewer'
 			else 'MessageFromReviewer'
 		end as event
