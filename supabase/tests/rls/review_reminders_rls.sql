@@ -240,7 +240,7 @@ select tests.clear_authentication();
 select pg_temp.age(:'seat', 12, -2);
 select is(pg_temp.run(), 'nothing', 'a submitted review is not late');
 select is(pg_temp.as_(:'ae', format('select pg_temp.needs(%L, null)', :'p1')), 'to_answer:Reviewer:1', 'it is ready to answer, and not past due');
-select is(pg_temp.as_(:'editor', format('select pg_temp.needs(%L, %L)', :'p1', :'ven')), 'to_answer:Reviewer:1', 'which the editor sees too');
+select is(pg_temp.as_(:'editor', format('select pg_temp.needs(%L, %L)', :'p1', :'ven')), 'to_decide:1,to_answer:Reviewer:1', 'which the editor sees too, and that they can decide');
 select is(pg_temp.as_(:'authoradmin', format('select pg_temp.needs(%L, %L)', :'p1', :'ven')), '', 'an admin who wrote it does not');
 select is(pg_temp.as_(:'writer', format('select pg_temp.needs(%L, %L)', :'p1', :'ven')), '', 'nor does its writer');
 

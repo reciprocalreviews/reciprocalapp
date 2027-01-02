@@ -810,8 +810,37 @@ export const Emails = {
 		subject: 'A decision on "$1" was released',
 		paragraphs: [
 			'Someone else released a decision on "$1" at $2, and its authors have been told.',
-			'You can close it out once every review has been accepted.',
+			"You can close it out when you're ready, which pays anyone who hasn't been paid.",
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
+	// To every author, when a decision is replaced by another.
+	DecisionCorrected: {
+		subject: 'A correction to the decision on "$1"',
+		paragraphs: [
+			'The editors of $2 corrected their decision on "$1". The new letter says why, and you can still read the first one.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Read the correction</rr-button>'
+		]
+	},
+	// To everyone who submitted a review, when a correction changes what was decided, $5.
+	DecisionChanged: {
+		subject: 'The decision on "$1" changed',
+		paragraphs: [
+			'The editors of $2 corrected their decision on "$1", which you reviewed.',
+			'It is now: $5.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
+			'{fixed}Please keep this confidential.'
+		],
+		optional: true,
+		section: 'reviewing',
+		silencedBy: 'DecisionToReviewer'
+	},
+	// To a paper's editors, when someone else corrected a decision.
+	DecisionCorrectedByOther: {
+		subject: 'The decision on "$1" was corrected',
+		paragraphs: [
+			'Someone else corrected the decision on "$1" at $2, and its authors have been told.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Read the correction</rr-button>'
 		]
 	},
 	PaperSentBack: {
@@ -2048,6 +2077,13 @@ export const VenueEmails = {
 	DecisionReleased: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
 	DecisionRecommended: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	DecisionToClose: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	DecisionCorrected: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	DecisionCorrectedByOther: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	DecisionChanged: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue', null, null, 'decision']
+	},
 	PaperRejected: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'], unsaid: [6, 7] },
 	AuthorChangeProposed: {
 		to: 'authors',

@@ -868,7 +868,7 @@ execute on function public.venue_submission_editors (uuid) to authenticated;
 --    Anything between the two -- reviewers seated and working -- is waiting on the reviewers,
 --    not on the editor, and drops off.
 --    A paper reviewed here is never 'unstaffed': public.papers_needing_attention says what one
---    needs. One that was withdrawn or rejected is 'ready', since all that is left is closing it.
+--    needs, and it isn't 'ready' until it was decided, withdrawn or rejected, since all that is left is closing it.
 --
 -- SECURITY DEFINER is load-bearing here rather than habitual, and for the same reason as
 -- submission_has_editor above: whether a submission is waiting on its editor is an aggregate
@@ -931,12 +931,8 @@ set
 					and not o.completed
 					and orr.priority > 0
 			)
-			and (not s.hosted or s.stage in ('withdrawn', 'rejected', 'decided') or exists (
-				select 1
-				from public.assignments o
-				join public.roles orr on orr.id = o.role
-				where o.submission = m.submission and o.approved and orr.priority > 0
-			))
+			-- One reviewed here waits for a decision first, which papers_needing_attention says.
+			and not public._undecided(s.id)
 		)
 	order by s.created_at desc, m.assignment;
 $$;

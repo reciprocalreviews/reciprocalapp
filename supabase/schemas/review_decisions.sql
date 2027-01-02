@@ -5,6 +5,8 @@
 -- _review_to_answer: lock a review for whoever answers for its role, as they read it. The paper is
 -- locked first, as submitting a review and closing the paper both do. Once a decision is released the
 -- only answer left is to accept one that is waiting, which pays for it.
+-- A review waiting when its paper is withdrawn can still be accepted or withheld, so that its writer
+-- is paid, or not, and the paper can be closed.
 create or replace function public._review_to_answer (_review uuid, _version integer) returns public.reviews language plpgsql security definer
 set
 	search_path='' as $$
@@ -20,7 +22,7 @@ begin
 	end if;
 	if not exists (
 		select from public.submissions s
-		where s.id = _r.submission and s.hosted and s.status = 'reviewing' and s.stage in ('checked', 'decided')
+		where s.id = _r.submission and s.hosted and s.status = 'reviewing' and s.stage in ('checked', 'decided', 'withdrawn')
 	) then
 		raise exception 'This paper has moved on since' using errcode = 'RR070';
 	end if;
@@ -108,6 +110,27 @@ alter function public._pay_for_review (uuid, bigint, text, text) OWNER to "postg
 
 revoke
 execute on function public._pay_for_review (uuid, bigint, text, text)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- _accept_waiting: accept the review behind an assignment, if one is waiting, without paying for it.
+create or replace function public._accept_waiting (_assignment uuid) returns void language plpgsql security definer
+set
+	search_path='' as $$
+begin
+	if public._awaits_answer(_assignment) then
+		perform public._decide_review(r.id, 'accepted', '', true) from public.reviews r where r.assignment = _assignment;
+	end if;
+end;
+$$;
+
+alter function public._accept_waiting (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._accept_waiting (uuid)
 from
 	public,
 	anon,

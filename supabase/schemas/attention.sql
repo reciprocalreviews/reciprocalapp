@@ -4,6 +4,7 @@
 --
 --   check      -- an editor has to check it
 --   recommended -- someone recommended a decision, and the caller can make it
+--   to_decide  -- every review asked for is in, and the caller can decide
 --   returned   -- its authors are correcting it
 --   unread     -- a conversation the caller is in has messages they haven't read (paper_messages.sql)
 --   to_answer  -- a submitted review hasn't been accepted, sent back or withheld
@@ -79,6 +80,19 @@ set
 		where p.stage = 'checked' and public._decision_part(p.id) = 'decides'
 		group by p.id, p.title, p.venue, p.created_at, x.role, x.role_name
 		union all
+		-- Every review asked for is in, and nobody recommended anything, which is listed above
+		select p.id, p.title, p.venue, p.created_at, 'to_decide', null, null, 0, 1
+		from papers p
+		where p.stage = 'checked' and public._decision_part(p.id) = 'decides'
+			and public._versions_to_release(p.id) <> '{}'
+			and not exists (select from public.decision_recommendations x where x.submission = p.id)
+			and not exists (
+				select from public.assignments a
+				where a.submission = p.id and a.approved and not a.completed
+					and (public._owes_review(a.id) or public._review_outstanding(a.id))
+			)
+			and not exists (select from public.review_invitations i where i.submission = p.id and i.status = 'invited')
+		union all
 		select h.id, h.title, h.venue, h.created_at, 'to_answer', h.role, h.role_name, h.priority, (
 			select count(*) from public.assignments a
 			where a.submission = h.id and a.role = h.role and a.approved and not a.completed
@@ -120,7 +134,7 @@ set
 	from needs n
 	where n.count > 0
 	order by n.created_at, n.id, n.priority,
-		array_position(array['check', 'returned', 'unread', 'recommended', 'to_answer', 'more_time', 'unanswered', 'past_due', 'too_few'], n.need);
+		array_position(array['check', 'returned', 'unread', 'recommended', 'to_decide', 'to_answer', 'more_time', 'unanswered', 'past_due', 'too_few'], n.need);
 $$;
 
 alter function public.papers_needing_attention (uuid) OWNER to "postgres";

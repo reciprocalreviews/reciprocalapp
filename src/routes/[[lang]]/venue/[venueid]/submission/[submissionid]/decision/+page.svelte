@@ -12,10 +12,12 @@
 	let { data }: { data: PageData } = $props();
 
 	/** Whether someone other than the viewer edits this paper, and so closes it out. */
-	const othersClose = $derived.by(() => {
-		const editors = data.assignments.filter(
+	const editors = $derived(
+		data.assignments.filter(
 			(a) => a.approved && data.roles.some((r) => r.id === a.role && r.priority === 0)
-		);
+		)
+	);
+	const othersClose = $derived.by(() => {
 		const handles =
 			(data.scholar !== null && data.venue?.admins.includes(data.scholar.id)) ||
 			editors.some((a) => a.scholar === data.scholar?.id);
@@ -32,8 +34,14 @@
 		/>
 	</Page>
 {:else}
-	<Page title={(l) => l.page.decision.title[data.written.part]} context={venueBarName(data.venue)}>
-		{#if data.submission.stage !== 'checked' || data.submission.status !== 'reviewing'}
+	<Page
+		title={(l) =>
+			l.page.decision.title[
+				data.submission.stage === 'decided' && data.written.open ? 'corrects' : data.written.part
+			]}
+		context={venueBarName(data.venue)}
+	>
+		{#if !data.written.open}
 			<Feedback text={(l) => l.page.decision.closed} testid="decision-closed" />
 			<Link to="/venue/{venuePath(data.venue)}/submission/{data.submission.id}">
 				<Text path={(l) => l.page.decision.paper} />
@@ -46,6 +54,7 @@
 					submission={data.submission}
 					written={data.written}
 					recommendations={data.recommendations}
+					previous={data.released[0] ?? null}
 					decisions={data.decisions}
 					types={data.types}
 					mail={data.mail}
@@ -53,6 +62,17 @@
 					by={{ name: data.scholar?.name ?? '', email: data.scholar?.email ?? '' }}
 					unanswered={data.reviews.filter(awaitsAnswer).length}
 					{othersClose}
+					editors={editors
+						.filter((a) => !a.completed)
+						.map((a) => ({
+							scholar: a.scholar,
+							role: data.roles.find((r) => r.id === a.role)?.name ?? ''
+						}))}
+					reviewers={new Set(
+						data.reviews.flatMap(({ scholar }) =>
+							scholar === null || scholar === data.scholar?.id ? [] : [scholar]
+						)
+					).size}
 				/>
 			{/key}
 		{/if}

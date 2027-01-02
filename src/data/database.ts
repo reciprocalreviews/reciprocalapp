@@ -859,14 +859,14 @@ isOneToOne: false
                   ]
                 },"released_decisions": {
                   Row: {
-                    "created_at": string,"decider": string | null,"due_at": string | null,"id": number,"letter": string,"name": string,"outcome": Database["public"]['Enums']["decision_outcome"],"reviewers_see": Database["public"]['Enums']["decision_sharing"],"revision_cost": number | null,"revision_type": string | null,"submission": string
+                    "created_at": string,"decider": string | null,"due_at": string | null,"id": number,"letter": string,"name": string,"outcome": Database["public"]['Enums']["decision_outcome"],"reason": string | null,"reviewers_see": Database["public"]['Enums']["decision_sharing"],"revision_cost": number | null,"revision_type": string | null,"submission": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decider"?: string | null,"due_at"?: string | null,"id"?: never,"letter": string,"name": string,"outcome": Database["public"]['Enums']["decision_outcome"],"reviewers_see": Database["public"]['Enums']["decision_sharing"],"revision_cost"?: number | null,"revision_type"?: string | null,"submission": string
+                    "created_at"?: string,"decider"?: string | null,"due_at"?: string | null,"id"?: never,"letter": string,"name": string,"outcome": Database["public"]['Enums']["decision_outcome"],"reason"?: string | null,"reviewers_see": Database["public"]['Enums']["decision_sharing"],"revision_cost"?: number | null,"revision_type"?: string | null,"submission": string
                   }
                   Update: {
-                    "created_at"?: string,"decider"?: string | null,"due_at"?: string | null,"id"?: never,"letter"?: string,"name"?: string,"outcome"?: Database["public"]['Enums']["decision_outcome"],"reviewers_see"?: Database["public"]['Enums']["decision_sharing"],"revision_cost"?: number | null,"revision_type"?: string | null,"submission"?: string
+                    "created_at"?: string,"decider"?: string | null,"due_at"?: string | null,"id"?: never,"letter"?: string,"name"?: string,"outcome"?: Database["public"]['Enums']["decision_outcome"],"reason"?: string | null,"reviewers_see"?: Database["public"]['Enums']["decision_sharing"],"revision_cost"?: number | null,"revision_type"?: string | null,"submission"?: string
                   }
                   Relationships: [
                     {
@@ -1909,7 +1909,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "_add_file":
+            "_accept_waiting":
+{ Args: { "_assignment": string }; Returns: undefined
+                           },
+"_add_file":
 { Args: { "_alternative": boolean,"_draft": string,"_kind": string,"_name": string,"_size": number,"_submission": string,"_venue": string }; Returns: string
                            },
 "_answers_authors":
@@ -2119,6 +2122,9 @@ isOneToOne: false
 "_may_review":
 { Args: { "_assignment": string }; Returns: boolean
                            },
+"_may_write_decision":
+{ Args: { "_submission": string }; Returns: boolean
+                           },
 "_merge_step":
 { Args: { "_budget": number,"_exchange": string }; Returns: boolean
                            },
@@ -2257,8 +2263,16 @@ isOneToOne: false
 "_seat_editor":
 { Args: { "_submission": string }; Returns: string
                            },
+"_settle_decided":
+{ Args: { "_mint_purpose_template": string,"_payment_purpose_template": string,"_seats": (string)[],"_submission": string }; Returns: Json
+                           },
 "_settle_exchange":
 { Args: { "_actor": string,"_exchange": string }; Returns: boolean
+                           },
+"_settled_by_decision":
+{ Args: { "_submission": string }; Returns: {
+              "assignment": string,"work": string
+            }[]
                            },
 "_shared_after_decision":
 { Args: { "_submission": string }; Returns: Database["public"]['Enums']["decision_sharing"]
@@ -2290,6 +2304,9 @@ isOneToOne: false
 "_tell_due_date":
 { Args: { "_assignment": string,"_event": string }; Returns: undefined
                            },
+"_tell_editors_of_decision":
+{ Args: { "_event": string,"_submission": string }; Returns: undefined
+                           },
 "_tell_handlers":
 { Args: { "_event": string,"_submission": string }; Returns: undefined
                            },
@@ -2300,6 +2317,9 @@ isOneToOne: false
 { Args: { "_conversation": string }; Returns: {
               "scholar": string
             }[]
+                           },
+"_undecided":
+{ Args: { "_submission": string }; Returns: boolean
                            },
 "_unread_messages":
 { Args: { "_conversation": string,"_scholar": string }; Returns: number
@@ -2500,6 +2520,9 @@ isOneToOne: false
 "convert_tokens":
 { Args: { "_bundles": number,"_exchange": string }; Returns: Json
                            },
+"correct_decision":
+{ Args: { "_messages"?: Json,"_previous": number,"_revision": number,"_submission": string }; Returns: undefined
+                           },
 "create_role":
 { Args: { "_description"?: string,"_name": string,"_venue": string }; Returns: {
               "anonymous_authors": boolean,
@@ -2568,7 +2591,7 @@ isOneToOne: false
                            },
 "decision_preview":
 { Args: { "_submission": string }; Returns: {
-              "improving": number,"reviewers": number,"reviews": Json,"versions": (string)[],"warnings": Json
+              "editor_pay": number,"improving": number,"reviewers": number,"reviews": Json,"versions": (string)[],"warnings": Json,"work": Json
             }[]
                            },
 "decline_authorship":
@@ -2716,7 +2739,7 @@ isOneToOne: false
                            },
 "my_decision":
 { Args: { "_submission": string }; Returns: {
-              "decision": string,"letter": string,"note": string,"part": Database["public"]['Enums']["decision_part"],"revision": number,"updated_at": string
+              "decision": string,"letter": string,"note": string,"open": boolean,"part": Database["public"]['Enums']["decision_part"],"revision": number,"updated_at": string
             }[]
                            },
 "my_offer_budget":
@@ -2794,7 +2817,7 @@ isOneToOne: false
                            },
 "paper_decisions":
 { Args: { "_submission": string }; Returns: {
-              "decider": string,"due_at": string,"id": number,"letter": string,"name": string,"outcome": Database["public"]['Enums']["decision_outcome"],"released_at": string,"reviews": Json,"revision_cost": number,"revision_type": string
+              "decider": string,"due_at": string,"id": number,"letter": string,"name": string,"outcome": Database["public"]['Enums']["decision_outcome"],"reason": string,"released_at": string,"reviews": Json,"revision_cost": number,"revision_type": string
             }[]
                            },
 "paper_email_wording":
@@ -2923,7 +2946,7 @@ isOneToOne: false
             }[]
                            },
 "release_decision":
-{ Args: { "_messages"?: Json,"_revision": number,"_submission": string,"_versions": (string)[] }; Returns: undefined
+{ Args: { "_close"?: boolean,"_messages"?: Json,"_mint_purpose_template": string,"_pay"?: (string)[],"_payment_purpose_template": string,"_remove"?: (string)[],"_revision": number,"_submission": string,"_versions": (string)[] }; Returns: Json
                            },
 "remind_payer":
 { Args: { "_messages"?: Json,"_transaction": string }; Returns: Json

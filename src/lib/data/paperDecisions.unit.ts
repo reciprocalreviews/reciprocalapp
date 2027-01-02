@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+	closingChoices,
 	goodLetter,
 	letterFor,
 	parseAuthorReviews,
@@ -39,11 +40,14 @@ describe('reviews as authors read them', () => {
 });
 
 test('a preview mentions only what is unusual, in order', () => {
-	const row = { versions: ['v'], reviews: [review], improving: 1, reviewers: 2 };
+	const shown = { versions: ['v'], reviews: [review], improving: 1, reviewers: 2 };
+	const row = { ...shown, work: [], editor_pay: 3 };
 	expect(
 		parseDecisionPreview({ ...row, warnings: { messages: 2, too_few: 1, invited: 0, other: 4 } })
 	).toEqual({
-		...row,
+		...shown,
+		work: [],
+		editorPay: 3,
 		warnings: [
 			{ warning: 'too_few', count: 1 },
 			{ warning: 'messages', count: 2 }
@@ -58,6 +62,7 @@ test('a decision without reviews differs from one with none', () => {
 		outcome: 'accept' as const,
 		name: 'Accept',
 		letter: 'Yes',
+		reason: '',
 		revision_type: '',
 		revision_cost: 0,
 		due_at: '',
@@ -66,6 +71,45 @@ test('a decision without reviews differs from one with none', () => {
 	};
 	expect(parsePaperDecision({ ...row, reviews: null }).reviews).toBeNull();
 	expect(parsePaperDecision({ ...row, reviews: [] }).reviews).toEqual([]);
+});
+
+const waiting = {
+	assignment: 'a',
+	scholar: 's',
+	role_name: 'Reviewer',
+	work: 'review' as const,
+	amount: 5
+};
+const other = { ...waiting, assignment: 'b', work: null, amount: null };
+
+test('work in a preview is read as the database gives it, and anything else is left out', () => {
+	const row = {
+		versions: [],
+		reviews: [],
+		improving: 0,
+		reviewers: 0,
+		warnings: {},
+		editor_pay: 0
+	};
+	expect(
+		parseDecisionPreview({ ...row, work: [waiting, other, null, { assignment: 1 }] }).work
+	).toEqual([waiting, other]);
+	expect(
+		parseDecisionPreview({ ...row, work: [{ ...waiting, work: 'x', amount: '5' }] }).work
+	).toEqual([{ ...waiting, work: null, amount: null }]);
+	expect(parseDecisionPreview({ ...row, work: null }).work).toEqual([]);
+});
+
+test('closing out pays for what a decision accepts, and asks about the rest', () => {
+	const work = [waiting, other];
+	expect(closingChoices(work, {})).toEqual({ pay: [waiting], remove: [], undecided: [other] });
+	expect(closingChoices(work, { b: 'pay' })).toEqual({ pay: work, remove: [], undecided: [] });
+	// What was accepted can't be taken off the paper.
+	expect(closingChoices(work, { a: 'remove', b: 'remove' })).toEqual({
+		pay: [waiting],
+		remove: [other],
+		undecided: []
+	});
 });
 
 test('a letter needs words, and has a limit', () => {

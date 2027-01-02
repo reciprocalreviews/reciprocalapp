@@ -449,12 +449,13 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 		// "Ready" = still reviewing, at least one compensated non-editor
 		// assignment (so there was review work, and it has been paid), and no
 		// approved non-editor assignment still uncompensated (the exact blocker
-		// list mark_submission_done would report).
+		// list mark_submission_done would report). One reviewed here also has to have been
+		// decided, withdrawn or rejected, as public._undecided says.
 
 		const { data: reviewing, error: reviewingError } = await allRows((from, to) =>
 			supabase
 				.from('submissions')
-				.select('id, venue')
+				.select('id, venue, hosted, stage')
 				.eq('status', 'reviewing')
 				.in('venue', dueVenueIds)
 				.order('id')
@@ -473,6 +474,8 @@ async function getVenueReminders(supabase: SupabaseClient<Database>): Promise<Pe
 		} else {
 			const ready: ByScholarVenue = new Map();
 			for (const submission of reviewing) {
+				if (submission.hosted && ['submitted', 'returned', 'checked'].includes(submission.stage))
+					continue;
 				const subAssignments = assignments.filter((a) => a.submission === submission.id);
 				const hasCompensatedWork = subAssignments.some(
 					(a) => (a.roles?.priority ?? 0) > 0 && a.completed

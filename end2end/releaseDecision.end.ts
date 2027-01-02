@@ -79,6 +79,7 @@ const editor = (page: Page, name: string | RegExp) =>
 	page.getByRole('textbox', { name }).and(page.locator('[contenteditable]'));
 const saved = (page: Page) =>
 	expect(page.getByTestId('decision-status')).toHaveAttribute('data-status', 'saved');
+/** How many of an email were sent about a paper, by its id, or its title if that's all it says. */
 const sent = (paper: string, event: string) =>
 	sql(
 		`select count(*) from public.emails where event = '${event}' and args::text like '%${paper}%'`
@@ -182,6 +183,7 @@ test.describe.serial('deciding about a paper', () => {
 		await expect(check.getByTestId('decision-letter')).not.toContainText(SECRET);
 		await expect(check).not.toContainText(PRIVATE);
 		await expect(page.getByTestId('decision-warning-unanswered')).toContainText('1');
+		await expect(page.getByTestId('decision-settled')).toHaveCount(2);
 		await page.getByTestId('send-decision').click();
 		await expect(page.getByTestId('send-email')).toContainText("can't be undone");
 		const shown = (await check.getByTestId('decision-letter').innerText())
@@ -190,15 +192,19 @@ test.describe.serial('deciding about a paper', () => {
 		await page.getByTestId('send-decision-confirm').click();
 		await expect(page).toHaveURL(new RegExp(`${paper}$`));
 		await expect(page.getByTestId('submission-decided-status')).toBeVisible();
-		await expect(page.getByTestId('write-decision')).toHaveCount(0);
-		// The review that was waiting can still be accepted, and only that.
-		await expect(page.getByTestId('accept-review')).toBeVisible();
-		await expect(page.getByTestId('withhold-review')).toHaveCount(0);
+		// Releasing it accepted the review and paid for it, and the recommendation.
+		await expect(page.getByTestId('review-outcome')).toHaveAttribute('data-outcome', 'accepted');
+		await expect(page.getByTestId('accept-review')).toHaveCount(0);
+		expect(sent(paper, 'WorkCompensated')).toBe('2');
+		// Only its editor is left to pay, which closing it does.
+		await expect(page.getByTestId('mark-submission-done')).toBeVisible();
+		await expect(page.getByTestId('write-decision')).toContainText('Correct');
 		expect(stage(paper)).toBe('decided');
 		expect(sent(paper, 'DecisionReleased')).toBe('1');
 		expect(sent(paper, 'DecisionToReviewer')).toBe('1');
-		await page.goto(`${at(paper)}/decision`);
-		await expect(page.getByTestId('decision-closed')).toBeVisible();
+		// Whoever recommended it can't any more.
+		await desk.goto(`${at(paper)}/decision`);
+		await expect(desk.getByTestId('decision-closed')).toBeVisible();
 
 		// The author reads exactly what the editor was shown.
 		await author.goto(at(paper));
@@ -264,6 +270,112 @@ test.describe.serial('deciding about a paper', () => {
 		await saved(page);
 		expect(stage(paper)).toBe('checked');
 		expect(sent(paper, 'DecisionReleased')).toBe('0');
+	});
+
+	/** Write and check a decision, leaving it ready to release. */
+	async function write(page: Page, choice: string, words: string) {
+		await page.getByTestId('decision-choice').selectOption({ label: choice });
+		await editor(page, /letter to the authors/i).fill(words);
+		await saved(page);
+		await page.getByTestId('decision-check-open').click();
+		await expect(page.getByTestId('decision-check')).toBeFocused();
+	}
+
+	test('an editor closes the paper in the same step, then corrects the decision', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		const paper = assigned('Decided and closed', [REVIEWER]);
+		sql(
+			`insert into public.assignments (submission, scholar, role, venue, approved, offer, confirmed_at) values ('${paper}', '${SECOND.id}', '${CHAIR_ROLE}', '${VENUE.id}', true, false, now())`
+		);
+		reviewed(paper, REVIEWER.id, 'Careful work.');
+		await open(page, EDITOR.email, `${at(paper)}/decision`);
+		await write(page, 'Accept', 'We will publish it.');
+		await expect(page.getByTestId('decision-settled')).toHaveCount(1);
+		await page.getByTestId('decision-close-too').click();
+		// Nobody is assumed to have done their work, or not to.
+		await expect(page.getByTestId('decision-close-undecided')).toBeVisible();
+		await expect(page.getByTestId('send-decision')).toBeDisabled();
+		await page.getByTestId('decision-close-remove').check();
+		await page.getByTestId('send-decision').click();
+		await page.getByTestId('send-decision-confirm').click();
+		await expect(page).toHaveURL(new RegExp(`${paper}$`));
+		await expect(page.getByText('the paper is closed out')).toBeVisible();
+		await expect(page.getByTestId('completion-blocked')).toHaveCount(0);
+		expect(
+			sql(`select stage::text || status::text from public.submissions where id = '${paper}'`)
+		).toBe('decideddone');
+		expect(sent('Decided and closed', 'AssignmentClosedUnpaid')).toBe('1');
+		const paid = () => sent(paper, 'WorkCompensated');
+		const before = paid();
+
+		// A correction starts from what was sent, and needs a reason and a change.
+		await page.getByTestId('write-decision').click();
+		await expect(page).toHaveURL(/\/decision$/);
+		await expect(editor(page, /letter to the authors/i)).toHaveText('We will publish it.');
+		await expect(page.getByTestId('decision-choice').locator('option:checked')).toHaveText(
+			'Accept'
+		);
+		await expect(page.getByTestId('decision-remaining').getByRole('listitem')).toHaveCount(2);
+		await editor(page, /why you're correcting/i).fill('We chose the wrong one.');
+		await expect(page.getByTestId('decision-check-open')).toBeDisabled();
+		await write(page, 'Reject', 'We will not publish it.');
+		const check = page.getByTestId('decision-check');
+		await expect(check.getByTestId('decision-reason')).toContainText('the wrong one');
+		await expect(check.getByTestId('decision-review')).toContainText('Careful work.');
+		await expect(page.getByTestId('decision-close')).toHaveCount(0);
+		await page.getByTestId('send-decision').click();
+		await page.getByTestId('send-decision-confirm').click();
+		await expect(page).toHaveURL(new RegExp(`${paper}$`));
+		await expect(page.getByTestId('decision-released')).toHaveCount(2);
+		expect(sent(paper, 'DecisionCorrected')).toBe('1');
+		expect(sent(paper, 'DecisionChanged')).toBe('1');
+		expect(paid()).toBe(before);
+
+		// The author reads both, the latest first.
+		const context = await browser.newContext();
+		const author = await context.newPage();
+		await open(author, AUTHOR.email, at(paper));
+		await expect(author.getByTestId('decision-released').first()).toContainText('Reject');
+		await expect(author.getByTestId('decision-released').last()).toContainText('Accept');
+		await expect(author.getByTestId('decision-reason')).toContainText('the wrong one');
+		await author.getByTestId('decision-replaced').locator('summary').click();
+		await expect(author.getByTestId('decision-replaced')).toContainText('We will publish it.');
+		await context.close();
+	});
+
+	test('a decision still goes out when the venue is short of tokens', async ({ page }) => {
+		const pay = (amount: number) =>
+			sql(
+				`update public.compensation set amount = ${amount} where submission_type = '${TYPE}' and role = '${REVIEWER_ROLE}'`
+			);
+		pay(9000);
+		try {
+			const paper = assigned('Decided while short', [REVIEWER]);
+			reviewed(paper, REVIEWER.id, 'Worth a lot.');
+			await open(page, EDITOR.email, `${at(paper)}/decision`);
+			await write(page, 'Accept', 'We will publish it.');
+			await page.getByTestId('send-decision').click();
+			await page.getByTestId('send-decision-confirm').click();
+			await expect(page.getByText("doesn't have enough tokens")).toBeVisible();
+			expect(stage(paper)).toBe('decided');
+			expect(sent(paper, 'DecisionReleased')).toBe('1');
+			expect(sent(paper, 'WorkCompensated')).toBe('0');
+			// What's owed is paid by closing it, with no choice left to make.
+			await expect(page.getByTestId('close-out-released')).toBeVisible();
+			await expect(page.getByTestId('close-out-pay')).toHaveCount(0);
+			pay(0);
+			await page.reload();
+			await page.waitForLoadState('networkidle');
+			await page.getByTestId('close-out').click();
+			await page.getByTestId('close-out-confirm').click();
+			await expect(page.getByTestId('completion-blocked')).toHaveCount(0);
+			expect(sent(paper, 'WorkCompensated')).toBe('1');
+		} finally {
+			pay(0);
+		}
 	});
 
 	test('an admin keeps discussions open after a decision', async ({ page }) => {

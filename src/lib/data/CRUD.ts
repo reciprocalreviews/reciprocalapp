@@ -1,5 +1,6 @@
 import type {
 	DecisionPreview,
+	ReleaseOutcome,
 	DecisionText,
 	PaperDecision,
 	Recommendation,
@@ -540,6 +541,8 @@ export type BulkSubmissionVerdict =
 	| 'unpriced'
 	/** A review of it is still to be accepted or withheld */
 	| 'unanswered'
+	/** It is reviewed here, and its authors haven't been sent a decision */
+	| 'undecided'
 	| 'closed'
 	| 'updated'
 	| 'charged'
@@ -1711,11 +1714,22 @@ export default abstract class CRUD {
 	abstract getDecisionPreview(
 		submission: SubmissionID
 	): Promise<ReadResult<DecisionPreview | null>>;
-	/** Send the authors what the viewer wrote, with the reviews they previewed. */
+	/** Send the authors what the viewer wrote, with the reviews they previewed, then accept and pay
+	 * for the work that is waiting. Given `closing`, the paper is closed out too, and it says what to
+	 * do about everyone's work, as for `closeSubmission`. */
 	abstract releaseDecision(
 		submission: SubmissionID,
 		revision: number,
 		versions: string[],
+		closing: { pay: AssignmentID[]; remove: AssignmentID[] } | null,
+		messages?: EmailMessages
+	): Promise<Result<ReleaseOutcome>>;
+	/** Replace the decision the authors were last sent, which is `previous`, with what the viewer
+	 * wrote. */
+	abstract correctDecision(
+		submission: SubmissionID,
+		revision: number,
+		previous: number,
 		messages?: EmailMessages
 	): Promise<Result>;
 	/** What was decided about a paper, latest first, as much as the viewer may read. */

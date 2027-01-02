@@ -836,6 +836,12 @@ values
 		'CompensationRequested'
 	),
 	('ConflictDeclared', 'ConflictDeclared'),
+	('DecisionChanged', 'DecisionChanged'),
+	('DecisionCorrected', 'DecisionCorrected'),
+	(
+		'DecisionCorrectedByOther',
+		'DecisionCorrectedByOther'
+	),
 	('DecisionRecommended', 'DecisionRecommended'),
 	('DecisionReleased', 'DecisionReleased'),
 	('DecisionToClose', 'DecisionToClose'),
@@ -978,6 +984,9 @@ where
 		'CompensationRequestedToAdmins',
 		'CompensationRequestedToEditors',
 		'ConflictDeclared',
+		'DecisionChanged',
+		'DecisionCorrected',
+		'DecisionCorrectedByOther',
 		'DecisionRecommended',
 		'DecisionReleased',
 		'DecisionToClose',
