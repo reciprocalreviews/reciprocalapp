@@ -204,6 +204,11 @@
 				path={(l) => l.page.review.seen[review.named ? 'named' : 'label']}
 				inputs={{ label: reviewerName(locale(), review) }}
 			/>
+			<Text
+				markdown
+				path={(l) => l.page.review.authors[review.named_to_authors ? 'named' : 'label']}
+				inputs={{ label: reviewerName(locale(), review) }}
+			/>
 			<Text path={(l) => l.page.review.when[review.separate ? 'separate' : 'submitted']} />
 			{#if !review.separate && venue.discussion_opens !== 'never'}
 				{' '}<Text path={(l) => l.page.review.when.discuss} />

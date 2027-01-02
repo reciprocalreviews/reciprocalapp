@@ -26,6 +26,8 @@ create table if not exists public.reviews (
 	-- only its stricter choice applies to this one.
 	named boolean not null default false,
 	separate boolean not null default false,
+	-- Likewise, whether they were told that the paper's authors would see their name after a decision
+	named_to_authors boolean not null default false,
 	-- What they have written so far, by question id. Only its writer ever sees this; submitting is
 	-- what checks it and copies it to the tables below.
 	draft jsonb not null default '{}'::jsonb constraint reviews_draft_check check (
@@ -285,9 +287,9 @@ begin
 	if _form = '[]'::jsonb then
 		raise exception 'This venue has no review form for that role' using errcode = 'RR089';
 	end if;
-	insert into public.reviews (submission, assignment, scholar, role, role_name, form, label, named, separate)
+	insert into public.reviews (submission, assignment, scholar, role, role_name, form, label, named, separate, named_to_authors)
 	select _a.submission, _a.id, _a.scholar, _a.role, r.name, _form,
-		public._label_reviewer(_a.submission, _a.scholar), v.reviewers_named, v.reviews_separate
+		public._label_reviewer(_a.submission, _a.scholar), v.reviewers_named, v.reviews_separate, not v.anonymous_assignments
 	from public.roles r join public.venues v on v.id = r.venueid where r.id = _a.role
 	returning id into _id;
 	return _id;
@@ -521,7 +523,8 @@ create or replace function public.my_reviews (_submission uuid) returns table (
 	label_set public.reviewer_label_set,
 	label_item integer,
 	named boolean,
-	separate boolean
+	separate boolean,
+	named_to_authors boolean
 ) language sql security definer stable
 set
 	search_path='' as $$
@@ -529,7 +532,8 @@ set
 		(select max(v.submitted_at) from public.review_versions v where v.review = r.id),
 		r.assignment is not null and public._may_review(r.assignment),
 		d.outcome, d.message, d.paid, d.created_at,
-		l.label_set, l.item, r.named and venue.reviewers_named, r.separate or venue.reviews_separate
+		l.label_set, l.item, r.named and venue.reviewers_named, r.separate or venue.reviews_separate,
+		r.named_to_authors and not venue.anonymous_assignments
 	from public.reviews r
 	join public.submissions s on s.id = r.submission
 	join public.venues venue on venue.id = s.venue
@@ -584,8 +588,7 @@ from
 -- * Its writer, and whoever answers for the writer's role, all of it (`whole`).
 -- * Others who have reviewed the paper, the answers that aren't for editors only, with its writer's
 --   label. `partial` says that there were others. They learn nothing about how it was answered, and
---   can't read one that was withheld or is being improved, or that is kept separate until a decision
---   (milestone 9). `hidden` says that they aren't told whose it is.
+--   can't read one that was withheld or is being improved, or that is kept separate until a decision. `hidden` says that they aren't told whose it is.
 -- * Nobody else, any.
 create or replace function public.paper_reviews (_submission uuid) returns table (
 	id uuid,
@@ -639,11 +642,13 @@ set
 		select coalesce(r.scholar = (select auth.uid()), false) or public.can_approve_assignment(_submission, r.role) as whole,
 			r.named and venue.reviewers_named as named
 	) w
+	-- A decision opens every review to those who wrote one, if the venue lets it.
+	cross join (select coalesce(public._shared_after_decision(_submission) = 'reviews', false) as opened) o
 	where r.submission = _submission
 		and not public.is_recused(_submission)
 		and (w.whole or (
-			not r.separate and not venue.reviews_separate
-			and coalesce(d.outcome = 'accepted', true)
+			case when o.opened then d.outcome is distinct from 'withheld'
+				else not r.separate and not venue.reviews_separate and coalesce(d.outcome = 'accepted', true) end
 			and public._reads_reviews(_submission)
 		))
 	order by (select min(f.submitted_at) from public.review_versions f where f.review = r.id), r.id;

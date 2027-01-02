@@ -3,7 +3,8 @@
 --------------------------------------
 -- Functions
 -- _review_to_answer: lock a review for whoever answers for its role, as they read it. The paper is
--- locked first, as submitting a review and closing the paper both do.
+-- locked first, as submitting a review and closing the paper both do. Once a decision is released the
+-- only answer left is to accept one that is waiting, which pays for it.
 create or replace function public._review_to_answer (_review uuid, _version integer) returns public.reviews language plpgsql security definer
 set
 	search_path='' as $$
@@ -19,7 +20,7 @@ begin
 	end if;
 	if not exists (
 		select from public.submissions s
-		where s.id = _r.submission and s.hosted and s.status = 'reviewing' and s.stage = 'checked'
+		where s.id = _r.submission and s.hosted and s.status = 'reviewing' and s.stage in ('checked', 'decided')
 	) then
 		raise exception 'This paper has moved on since' using errcode = 'RR070';
 	end if;
@@ -125,8 +126,12 @@ set
 	search_path='' as $$
 declare
 	_r public.reviews := public._review_to_answer(_review, _version);
-	_decision bigint := public._decide_review(_review, 'accepted', '', true);
+	_decision bigint;
 begin
+	if public._decided(_r.submission) and exists (select from public._review_decision(_review)) then
+		raise exception 'A decision about this submission was released' using errcode = 'RR104';
+	end if;
+	_decision := public._decide_review(_review, 'accepted', '', true);
 	if not exists (select from public.assignments a where a.id = _r.assignment and not a.completed) then
 		return jsonb_build_object('status', 'recorded');
 	end if;
@@ -159,6 +164,9 @@ set
 declare
 	_r public.reviews := public._review_to_answer(_review, _version);
 begin
+	if public._decided(_r.submission) then
+		raise exception 'A decision about this submission was released' using errcode = 'RR104';
+	end if;
 	if btrim(coalesce(_message, '')) = '' then
 		raise exception 'Say what to improve' using errcode = '22023';
 	end if;
@@ -242,6 +250,9 @@ declare
 	_decision bigint;
 	_result jsonb := jsonb_build_object('status', 'recorded');
 begin
+	if public._decided(_r.submission) then
+		raise exception 'A decision about this submission was released' using errcode = 'RR104';
+	end if;
 	if btrim(coalesce(_reason, '')) = '' then
 		raise exception 'Say why it is withheld' using errcode = '22023';
 	end if;

@@ -15,6 +15,9 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Checkbox from '#lib/components/Checkbox.svelte';
+	import { decidedOn } from '#lib/data/paperDecisions.js';
+	import DecisionLetter from '#lib/components/DecisionLetter.svelte';
+	import RecommendationView from '#lib/components/RecommendationView.svelte';
 	import Conversations from '#lib/components/Conversations.svelte';
 	import AskForTime from '#lib/components/AskForTime.svelte';
 	import DateField from '#lib/components/DateField.svelte';
@@ -150,6 +153,10 @@
 		myReviews,
 		conversations,
 		discussion,
+		/** The viewer's part in deciding about it, what was recommended, and what was decided */
+		myDecision,
+		recommendations,
+		released,
 		/** What the venue asks its reviewers, which says which roles write a review */
 		reviewQuestions,
 		/** Whether its review is waiting for its authors to pay */
@@ -388,9 +395,16 @@
 	/** Whether an editor rejected it without review, which nothing undoes either */
 	const rejected = $derived(submission?.stage === 'rejected');
 
+	/** Whether its authors were sent a decision, which ends its review */
+	const decided = $derived(submission?.stage === 'decided');
+
 	/** Whether a paper reviewed here is still under review, so that it can be withdrawn and its
 	 * authors can change */
-	const underReview = $derived(submission?.hosted === true && !withdrawn && !rejected && !done);
+	const underReview = $derived(
+		submission?.hosted === true && !withdrawn && !rejected && !decided && !done
+	);
+	/** Whether it has been through review and is waiting for a decision, or the review before one */
+	const undecidedPaper = $derived(underReview && submission?.stage === 'checked');
 
 	/** Whether a paper reviewed here still needs its editor's check, or its authors have it back. */
 	const unchecked = $derived(underReview && submission?.stage === 'submitted');
@@ -405,6 +419,7 @@
 			!submission.authors.includes(scholar.id) &&
 			!withdrawn &&
 			!rejected &&
+			!decided &&
 			(isAdmin ||
 				(viewerVolunteering ?? []).some(
 					(v) =>
@@ -604,7 +619,9 @@
 	 * note: its authors while it is under review, and its seated editor always. The same line
 	 * the database draws (enforce_submission_author_edits). The authors of a returned paper have
 	 * CorrectionForm instead. */
-	let canCorrect = $derived(isEditor === true || (isAuthor && !done && !returned));
+	let canCorrect = $derived(
+		isEditor === true || (isAuthor && !done && !returned && !(submission?.hosted && !underReview))
+	);
 	/** An author correcting a returned paper has everything written about it in CorrectionForm, so
 	 * the page doesn't repeat it below. */
 	let correcting = $derived(isAuthor && returned && check !== null);
@@ -1211,12 +1228,22 @@
 					testid="submission-rejected-status"
 				/>
 			{/if}
+			{#if decided}
+				<Status
+					neutral
+					label={(l) => l.page.submission.status.decided}
+					testid="submission-decided-status"
+				/>
+			{/if}
 			{#if done}
 				<!-- Neutral: done is where a submission is meant to end up, not a problem. -->
 				<Status neutral label={(l) => l.page.submission.status.done} />
+			{:else if decided && !isAdmin && !isEditor}
+				<!-- Closing it out is nothing to do with anyone else. -->
 			{:else}
 				<Status
-					label={(l) => l.page.submission.status[withdrawn || rejected ? 'toClose' : 'reviewing']}
+					label={(l) =>
+						l.page.submission.status[withdrawn || rejected || decided ? 'toClose' : 'reviewing']}
 				/>
 				{#if unchecked || returned}
 					<Status
@@ -1225,7 +1252,7 @@
 						testid="submission-stage-status"
 					/>
 				{/if}
-				{#if submission.offers_closed && !withdrawn && !rejected}
+				{#if submission.offers_closed && !withdrawn && !rejected && !decided}
 					<Status
 						neutral
 						label={(l) => l.page.submission.status.offersClosed}
@@ -1244,7 +1271,7 @@
 		     seat has a reviewer but some haven't registered yet. Volunteers then no longer see
 		     the submission at all. -->
 		{#snippet actions()}
-			{#if canAnswerOffers && !done && !withdrawn && !rejected}
+			{#if canAnswerOffers && !done && !withdrawn && !rejected && !decided}
 				<!-- An inactive venue may close it to volunteers but not reopen it (#42). -->
 				<Checkbox
 					on={!submission.offers_closed}
@@ -1521,6 +1548,13 @@
 					testid="rejected"
 				/>
 			{/if}
+			{#if decided && isEditor && !done && completionBlockers.length === 0}
+				<Alert
+					tone="attention"
+					text={(l) => l.page.submission.feedback.decidedToClose}
+					testid="decided-to-close"
+				/>
+			{/if}
 			{#if handlesAuthors && !done && assignedAuthorNames !== ''}
 				<Alert
 					tone="attention"
@@ -1625,7 +1659,9 @@
 					</ul>
 					{#if toAnswer.length > 0}
 						<p data-testid="close-out-answer-first">
-							<Text path={(l) => l.page.submission.closeOut.answerFirst} />
+							<Text
+								path={(l) => l.page.submission.closeOut[decided ? 'acceptFirst' : 'answerFirst']}
+							/>
 						</p>
 					{/if}
 					{#if undecided.length > 0}
@@ -1724,6 +1760,67 @@
 				venue={emailVenue}
 				names={paperNames}
 			/>
+		{/if}
+		{#if released.length > 0 || (myDecision !== null && undecidedPaper)}
+			<Subheader icon={TaskLabel} id="decision" text={(l) => l.page.submission.decision.header}
+			></Subheader>
+			{#each released as decision (decision.id)}
+				<p data-testid="decision-released">
+					<Text
+						path={(l) => l.page.submission.decision.released}
+						markdown
+						inputs={{ decision: decision.name, date: decidedOn(decision.released_at) }}
+					/>
+					{#if decision.decider !== null}
+						<small>
+							<Text path={(l) => l.page.submission.decision.by} />
+							<ScholarLink id={decision.decider} />
+						</small>
+					{/if}
+				</p>
+				{#if decision.letter !== null}
+					{#snippet letter(text: string)}
+						<DecisionLetter
+							letter={text}
+							revision={decision.outcome === 'revise'
+								? { due: decision.due_at, cost: decision.revision_cost ?? 0 }
+								: null}
+							reviews={decision.reviews}
+							under={2}
+						/>
+					{/snippet}
+					<!-- Its editors have the reviews in full below, and its reviewers theirs. -->
+					{#if isAuthor || decision.reviews === null}
+						{@render letter(decision.letter)}
+					{:else}
+						<details data-testid="decision-authors-read">
+							<summary><Text path={(l) => l.page.submission.decision.authorsRead} /></summary>
+							{@render letter(decision.letter)}
+						</details>
+					{/if}
+				{/if}
+			{/each}
+			{#each recommendations as recommendation (recommendation.id)}
+				<RecommendationView {recommendation} under={2} />
+			{/each}
+			{#if myDecision !== null && undecidedPaper}
+				<Row>
+					<Button
+						strings={(l) => {
+							const {
+								decide,
+								recommend,
+								change,
+								continue: resume
+							} = l.page.submission.decision.button;
+							if (myDecision.part === 'decides') return myDecision.revision > 0 ? resume : decide;
+							return recommendations.length > 0 ? change : recommend;
+						}}
+						testid="write-decision"
+						action={() => goto(`${paperPath}/decision`)}
+					/>
+				</Row>
+			{/if}
 		{/if}
 		{#if letters.length > 0}
 			<Subheader icon={EditLabel} text={(l) => l.page.submission.letters.header}></Subheader>
@@ -2005,6 +2102,7 @@
 				paper={paperPath}
 				pays={!venue.payment_free}
 				separate={venue.reviews_separate}
+				{decided}
 			>
 				{#snippet answer(review)}
 					{@const seat = assignments?.find((a) => a.id === review.assignment)}
@@ -2013,7 +2111,8 @@
 							{review}
 							owed={seat === undefined || seat.completed ? undefined : paymentOf(seat)}
 							pays={!venue.payment_free}
-							open={underReview && submission.stage === 'checked'}
+							open={undecidedPaper || (decided && !done)}
+							{decided}
 							{mail}
 							venue={emailVenue}
 							names={paperNames}

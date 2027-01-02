@@ -311,18 +311,22 @@ from
 	service_role;
 
 -- Whether a conversation takes new messages. The authors' does unless they withdraw the paper, because
--- they can have a question after it is rejected or done. Any other does until the paper leaves review,
--- and a private one once the reviewer has confirmed that they have no conflict and for as long as they
--- are on the paper.
+-- they can have a question after a decision or once it is done. Any other does until the paper leaves
+-- review: the reviewers' only until a decision, unless the venue keeps it open, and a private one once
+-- the reviewer has confirmed that they have no conflict and for as long as they are on the paper.
 create or replace function public._conversation_open (_conversation uuid) returns boolean language sql security definer stable
 set
 	search_path='' as $$
 	select exists (
 		select from public.paper_conversations c
 		join public.submissions s on s.id = c.submission
+		join public.venues v on v.id = s.venue
 		where c.id = _conversation and s.hosted and s.stage <> 'withdrawn'
-			and (c.kind = 'authors' or (s.status = 'reviewing' and s.stage <> 'rejected'
-				and (c.kind in ('editors', 'reviewers') or public._reviewer_in(c.id, c.reviewer))))
+			and (c.kind = 'authors' or (s.status = 'reviewing' and s.stage <> 'rejected' and case c.kind
+				when 'editors' then true
+				when 'reviewers' then s.stage <> 'decided' or v.discuss_after_decision
+				else public._reviewer_in(c.id, c.reviewer)
+			end))
 	);
 $$;
 

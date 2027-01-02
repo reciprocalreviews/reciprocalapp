@@ -1,3 +1,10 @@
+import type {
+	DecisionPreview,
+	DecisionText,
+	PaperDecision,
+	Recommendation,
+	WrittenDecision
+} from './paperDecisions.js';
 import type { MyReview, ReviewVersion, SubmittedReview } from './review.js';
 import type { Database } from '#data/database.js';
 import type {
@@ -541,6 +548,7 @@ export type BulkSubmissionVerdict =
 	| 'short'
 	| 'withdrawn'
 	| 'rejected'
+	| 'decided'
 	| 'refunded';
 
 export type BulkSubmissionRow = {
@@ -938,6 +946,7 @@ export default abstract class CRUD {
 	/** When a paper's reviewers can talk to each other. */
 	abstract editVenueDiscussionOpens(id: VenueID, opens: DiscussionOpening): Promise<Result>;
 	/** What a paper's reviewers can read once it's decided. */
+	abstract editVenueDiscussAfterDecision(id: VenueID, on: boolean): Promise<Result>;
 	abstract editVenueReviewersSee(id: VenueID, sharing: DecisionSharing): Promise<Result>;
 	/** How many days people have to answer an invitation to review. */
 	abstract editVenueReplyDays(id: VenueID, days: number): Promise<Result>;
@@ -1678,6 +1687,39 @@ export default abstract class CRUD {
 	abstract getPaperCheck(submission: SubmissionID): Promise<ReadResult<PaperCheck | null>>;
 	/** The letters its editors sent its authors, latest first. */
 	abstract getPaperLetters(submission: SubmissionID): Promise<ReadResult<PaperLetter[] | null>>;
+	/** What the viewer can do about a decision on a paper, and what they have written. Null for anyone
+	 * with no part in it. */
+	abstract getMyDecision(submission: SubmissionID): Promise<ReadResult<WrittenDecision | null>>;
+	/** Save what they have written, given the revision it was edited from, 0 for the first. `stale`
+	 * when another save has happened since, in which case nothing was written. */
+	abstract saveDecision(
+		submission: SubmissionID,
+		revision: number,
+		text: DecisionText
+	): Promise<Result<{ revision: number; updated_at: string } | 'stale'>>;
+	/** Give the editors what the viewer wrote, as saved at this revision. */
+	abstract recommendDecision(
+		submission: SubmissionID,
+		revision: number,
+		messages?: EmailMessages
+	): Promise<Result>;
+	/** What was recommended, for whoever decides, and for each person their own. */
+	abstract getRecommendations(
+		submission: SubmissionID
+	): Promise<ReadResult<Recommendation[] | null>>;
+	/** What releasing a decision now would send. Null for anyone who can't. */
+	abstract getDecisionPreview(
+		submission: SubmissionID
+	): Promise<ReadResult<DecisionPreview | null>>;
+	/** Send the authors what the viewer wrote, with the reviews they previewed. */
+	abstract releaseDecision(
+		submission: SubmissionID,
+		revision: number,
+		versions: string[],
+		messages?: EmailMessages
+	): Promise<Result>;
+	/** What was decided about a paper, latest first, as much as the viewer may read. */
+	abstract getPaperDecisions(submission: SubmissionID): Promise<ReadResult<PaperDecision[] | null>>;
 	/** How the venue words its emails about this paper, and where replies go, for whoever edits it or
 	 * assigns people to it. Each action below that emails someone takes the ones reworded for it. */
 	abstract getPaperMail(submission: SubmissionID): Promise<ReadResult<PaperMail | null>>;

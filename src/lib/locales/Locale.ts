@@ -493,6 +493,63 @@ export type LocaleText = {
 			};
 		};
 		/** Writing up a paper for a venue that reviews papers here (#59). */
+		/** Writing a decision about a paper, to release or to recommend. */
+		decision: {
+			title: { decides: string; recommends: string };
+			/** Who can see it, and that it saves itself. Each takes `{title}`. */
+			intro: { decides: string; recommends: string };
+			/** To someone whose recommendation was sent, and can be changed. */
+			recommended: string;
+			paper: string;
+			choice: OptionsText & { none: string };
+			noChoices: string;
+			/** Decisions that ask for a revision without saying its type. Takes `{names}`. */
+			unusable: string;
+			/** What a request to revise gives the authors. Takes `{days}` and `{cost}`. */
+			terms: { days: string; noDays: string };
+			field: {
+				letter: NotedTextFieldText & { invalid: string };
+				note: NotedTextFieldText & { invalid: string };
+			};
+			/** The whole of it, before it is released or recommended. */
+			check: {
+				header: { decides: string; recommends: string };
+				note: { decides: string; recommends: string };
+				/** Takes `{count}`. */
+				improving: string;
+				/** Before the warnings, each of which takes `{count}`. */
+				unusual: string;
+				warning: Record<
+					| 'unrecommended'
+					| 'too_few'
+					| 'unsubmitted'
+					| 'invited'
+					| 'messages'
+					| 'conflicted'
+					| 'nothing'
+					| 'author_changes',
+					string
+				>;
+				/** That reviews nobody has answered go too. */
+				unanswered: string;
+				authorsRead: string;
+				editorsRead: string;
+			};
+			button: {
+				check: { decides: ButtonText; recommends: ButtonText };
+				release: ConfirmButtonText;
+				recommend: ConfirmButtonText;
+				back: ButtonText;
+			};
+			remaining: string;
+			chooseFirst: string;
+			writeFirst: string;
+			notFound: string;
+			closed: string;
+			notLoggedIn: string;
+			leave: string;
+			feedback: { released: string; recommended: string };
+		};
 		/** A reviewer writing their review of a paper. */
 		review: {
 			title: string;
@@ -504,6 +561,8 @@ export type LocaleText = {
 			asRole: string;
 			/** How other reviewers will see the writer. Takes `{label}`, such as "Reviewer Otter". */
 			seen: { label: string; named: string };
+			/** And how the paper's authors will, likewise. */
+			authors: { label: string; named: string };
 			/** When reviewers can read each other's. */
 			when: {
 				submitted: string;
@@ -1143,7 +1202,9 @@ export type LocaleText = {
 				withdrawn: string;
 				/** An editor rejected it without review. */
 				rejected: string;
-				/** In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled. */
+				/** Its authors were sent a decision. */
+				decided: string;
+				/** In place of `reviewing` on a paper whose review is over but whose pay isn't settled. */
 				toClose: string;
 				/** Reviewed here, and waiting for an editor to check it. */
 				unchecked: string;
@@ -1282,6 +1343,8 @@ export type LocaleText = {
 					withdrawn: string;
 					/** Likewise when an editor rejected it without review. */
 					rejected: string;
+					/** Its authors were sent a decision. */
+					decided: string;
 					done: string;
 					unpriced: string;
 					unanswered: string;
@@ -1614,6 +1677,33 @@ export type LocaleText = {
 				/** Takes `{count}`. */
 				earlier: string;
 			};
+			/** What was decided about it, and what was recommended before. */
+			decision: {
+				header: string;
+				/** Takes `{decision}` and `{date}`. */
+				released: string;
+				by: string;
+				/** For a request to revise. `due` takes `{date}`, and `cost` `{cost}`. */
+				due: string;
+				noDue: string;
+				cost: string;
+				/** The reviews, to authors, and when there are none for them. */
+				reviews: string;
+				noReviews: string;
+				/** The same, to an editor, who has read the reviews in full. */
+				authorsRead: string;
+				/** What someone recommended. Takes `{role}`, `{decision}` and `{date}`. */
+				recommended: string;
+				note: string;
+				erased: string;
+				button: {
+					decide: ButtonText;
+					continue: ButtonText;
+					recommend: ButtonText;
+					change: ButtonText;
+					use: ConfirmButtonText;
+				};
+			};
 			/** An author correcting a paper its editor returned. */
 			corrections: {
 				header: string;
@@ -1800,6 +1890,8 @@ export type LocaleText = {
 				/** On a paper rejected without review, likewise. */
 				rejected: string;
 				rejectedToClose: string;
+				/** To its editor, on a paper that has a decision and isn't closed out. */
+				decidedToClose: string;
 				/** To an author who has just withdrawn it: what happens to the tokens. */
 				withdrew: { returned: string; waiting: string; kept: string; none: string };
 				/** To its editors: an author asked to change who wrote it. */
@@ -1968,7 +2060,9 @@ export type LocaleText = {
 				withdrawn: string;
 				/** An editor rejected it without review. */
 				rejected: string;
-				/** In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled. */
+				/** Its authors were sent a decision. */
+				decided: string;
+				/** In place of `reviewing` on a paper whose review is over but whose pay isn't settled. */
 				toClose: string;
 				/** Reviewed here, and waiting for an editor to check it. */
 				unchecked: string;
@@ -1989,6 +2083,8 @@ export type LocaleText = {
 				noReview: string;
 				/** Why the paper can't be closed yet. */
 				answerFirst: string;
+				/** The same after a decision, when none can be withheld. */
+				acceptFirst: string;
 				/** Beside an assignment already compensated, listed so the editor sees everyone
 				 * on the submission, not only those this close will pay. */
 				paid: string;
@@ -2572,6 +2668,7 @@ export type LocaleText = {
 					CurrencyDigest: string;
 					InviteAccepted: string;
 					MessageAmongEditors: string;
+					DecisionToReviewer: string;
 					MessageAmongReviewers: string;
 					NewOffer: string;
 					NewVolunteer: string;
@@ -3671,6 +3768,8 @@ export type LocaleText = {
 				/** Under it, while reviews are kept separate */
 				separate: string;
 			};
+			/** Whether a discussion outlasts the decision. */
+			afterDecision: string;
 			/** What follows a reviewer's role in place of their name. Exactly 26 of each, all different.
 			 * Reviewers keep theirs by its place in the list, so never reorder one. Avoid any that
 			 * could read as an insult. */
@@ -4107,6 +4206,7 @@ export type LocaleText = {
 			returned: string;
 			/** For any conversation the viewer is in. Takes `{count}`. */
 			unread: string;
+			recommended: string;
 			to_answer: string;
 			more_time: string;
 			unanswered: string;
@@ -4496,6 +4596,22 @@ export type LocaleText = {
 		SaveReview: string;
 		SubmitReview: string;
 		ReviewChanged: string;
+		LoadDecision: string;
+		SaveDecision: string;
+		RecommendDecision: string;
+		ReleaseDecision: string;
+		/** RR050: saved in another tab since this one read it. */
+		DecisionChanged: string;
+		/** RR100 */
+		DecisionNotOffered: string;
+		/** RR101 */
+		DecisionNeedsLetter: string;
+		/** RR102 */
+		DecisionReviewsReturned: string;
+		/** RR103 */
+		DecisionReviewsChanged: string;
+		/** RR104 */
+		SubmissionDecided: string;
 		ReviewClosed: string;
 		ReviewNoForm: string;
 		ReviewGone: string;
