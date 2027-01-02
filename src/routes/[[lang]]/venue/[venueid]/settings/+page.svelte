@@ -52,6 +52,8 @@
 	import { venueBarName } from '#lib/data/venueBarLinks.js';
 	import { getLocaleContext } from '#routes/Contexts.js';
 	import { DISCUSSION_OPENINGS } from '#lib/data/messages.js';
+	import { DECISION_PARTS, DECISION_SHARING } from '#lib/data/venueDecisions.js';
+	import Decisions from './Decisions.svelte';
 	import { REVIEWER_LABEL_SETS } from '#lib/data/reviewerLabels.js';
 	import { DESK_REJECT_REFUNDS } from '#lib/data/rejection.js';
 	import { PDF_REPORT_SETTINGS } from '#lib/data/fileKinds.js';
@@ -79,6 +81,7 @@
 		cover,
 		questions,
 		reviewQuestions,
+		decisions,
 		checkItems,
 		emailTemplates,
 		replyTo,
@@ -731,6 +734,62 @@
 				{#if venue.reviews_separate && venue.discussion_opens !== 'never'}
 					<Note path={(l) => l.view.betweenReviewers.discuss.separate} />
 				{/if}
+			</section>
+
+			<section class="step" hidden={step !== 'decisions'} data-testid="setup-decisions">
+				<Subheader
+					id={anchorFor('decisions')}
+					icon={VenueLabel}
+					number={numberOf('decisions')}
+					text={(l) => l.view.decisions.header}
+				/>
+				<Paragraph text={(l) => l.view.decisions.tip} />
+				<Decisions {venue} {decisions} types={types ?? []} />
+
+				<Subheader
+					sub
+					id="who-decides"
+					icon={SettingsLabel}
+					text={(l) => l.view.decisions.who.header}
+				/>
+				<Tip><Text path={(l) => l.view.decisions.who.tip} /></Tip>
+				{#each (roles ?? [])
+					.filter((role) => role.priority > 0)
+					.sort((a, b) => a.priority - b.priority) as role, index (role.id)}
+					<Options
+						strings={() => ({ label: role.name })}
+						options={DECISION_PARTS.map((value) => ({
+							value,
+							label: locale().view.decisions.who.option[value]
+						}))}
+						value={role.decision_part}
+						onChange={(value) => {
+							const part = DECISION_PARTS.find((choice) => choice === value);
+							if (part) handle(db().editRoleDecisionPart(role.id, part));
+						}}
+						testid="role-decision-part-{index}"
+					/>
+				{/each}
+
+				<Subheader
+					sub
+					id="after-a-decision"
+					icon={SettingsLabel}
+					text={(l) => l.view.decisions.after.header}
+				/>
+				<Options
+					strings={(l) => l.view.decisions.after}
+					options={DECISION_SHARING.map((value) => ({
+						value,
+						label: locale().view.decisions.after.option[value]
+					}))}
+					value={venue.reviewers_see}
+					onChange={(value) => {
+						const sharing = DECISION_SHARING.find((choice) => choice === value);
+						if (sharing) handle(db().editVenueReviewersSee(venue.id, sharing));
+					}}
+					testid="venue-reviewers-see"
+				/>
 			</section>
 		{/if}
 

@@ -134,10 +134,12 @@
 		fileKinds,
 		/** The latest request for an accessible version of one of its PDFs */
 		accessibilityRequest,
-		/** Where its editor's check stands, what the venue checks, and its editors' letters */
+		/** Where its editor's check stands, what the venue checks, its editors' letters, and what it can
+		 * decide */
 		check,
 		checkItems,
 		letters,
+		decisions,
 		/** The venue's questions, for an author correcting it */
 		questions,
 		/** How the venue words its emails about this paper, for whoever sends them */
@@ -1715,6 +1717,7 @@
 				{check}
 				items={checkItems}
 				refund={venue.desk_reject_refund}
+				template={decisions.find(({ outcome }) => outcome === 'desk_reject')?.letter ?? ''}
 				returnable={completionBlockers.length === 0 && alreadyPaid.length === 0}
 				invited={invitations.filter((i) => i.status === 'invited').length}
 				{mail}

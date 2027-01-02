@@ -18,6 +18,7 @@ describe('stepForHash', () => {
 		expect(stepForHash('#hosting')).toBe('reviewing');
 		expect(stepForHash('#submission-questions')).toBe('reviewing');
 		expect(stepForHash('#between-reviewers')).toBe('forms');
+		expect(stepForHash('#who-decides')).toBe('decisions');
 		expect(stepForHash('#visibility')).toBe('reviewing');
 		expect(stepForHash('#emails')).toBe('emails');
 		expect(stepForHash('#preference-levels')).toBe('reviewing');
@@ -39,10 +40,10 @@ describe('stepForHash', () => {
 		expect(anchors.filter((anchor) => stepForHash(`#${anchor}`) === first)).toEqual([]);
 	});
 
-	it('leaves review forms out for a venue that reviews elsewhere', () => {
-		expect(setupSteps(true).map(({ id }) => id)).toContain('forms');
-		expect(setupSteps(false).map(({ id }) => id)).not.toContain('forms');
-		expect(setupSteps(false)).toHaveLength(SETUP_STEPS.length - 1);
+	it('leaves review forms and decisions out for a venue that reviews elsewhere', () => {
+		const all = setupSteps(true).map(({ id }) => id);
+		const elsewhere = setupSteps(false).map(({ id }) => id);
+		expect(all.filter((id) => !elsewhere.includes(id))).toEqual(['forms', 'decisions']);
 	});
 
 	it('keeps the hash other pages link to for activating a venue', () => {

@@ -7,6 +7,7 @@ import {
 	type SubmittedReview
 } from './review.js';
 import type { NewReviewQuestion } from './reviewForm.js';
+import { choices } from './venueDecisions.js';
 import { parseListed, type Corrections, type DraftFields } from './submissionDraft.js';
 import {
 	isCurrencyHealth,
@@ -79,6 +80,11 @@ import type {
 	PaperLetter,
 	ReviewQuestionID,
 	ReviewQuestionRow,
+	DecisionOutcome,
+	DecisionPart,
+	DecisionSharing,
+	VenueDecisionID,
+	VenueDecisionRow,
 	SubmissionQuestionID,
 	SubmissionQuestionKind,
 	SubmissionQuestionRow,
@@ -1689,6 +1695,10 @@ export default class SupabaseCRUD extends CRUD {
 		return this.updateVenue(id, { discussion_opens: opens }, 'EditVenueHosting');
 	}
 
+	async editVenueReviewersSee(id: VenueID, sharing: DecisionSharing) {
+		return this.updateVenue(id, { reviewers_see: sharing }, 'EditVenueDecision');
+	}
+
 	async editVenueReplyDays(id: VenueID, days: number) {
 		return this.updateVenue(id, { reply_days: days }, 'EditVenueHosting');
 	}
@@ -2129,6 +2139,17 @@ export default class SupabaseCRUD extends CRUD {
 		return this.rows(
 			'LoadCheckItems',
 			this.client.from('venue_check_items').select('*').eq('venueid', venue).order('rank')
+		);
+	}
+
+	async getVenueDecisions(venue: VenueID): Promise<ReadResult<VenueDecisionRow[] | null>> {
+		return this.rows(
+			'LoadVenueDecision',
+			this.client
+				.from('venue_decisions')
+				.select('*')
+				.eq('venueid', venue)
+				.order('rank', { nullsFirst: false })
 		);
 	}
 
@@ -2942,6 +2963,10 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editRolePeopleNeeded(id: RoleID, people: number): Promise<Result> {
 		return this.updateRole(id, { people_needed: people }, 'EditRolePeopleNeeded');
+	}
+
+	async editRoleDecisionPart(id: RoleID, part: DecisionPart): Promise<Result> {
+		return this.updateRole(id, { decision_part: part }, 'EditVenueDecision');
 	}
 
 	async editRoleVolunteerVisibility(id: RoleID, visibility: VolunteerVisibility): Promise<Result> {
@@ -4606,6 +4631,65 @@ export default class SupabaseCRUD extends CRUD {
 	async deleteCheckItem(id: CheckItemID): Promise<Result> {
 		const { error } = await this.client.from('venue_check_items').delete().eq('id', id);
 		return this.errorOrEmpty('EditCheckItem', error);
+	}
+
+	async createVenueDecision(
+		venue: VenueID,
+		decision: {
+			name: string;
+			outcome: Exclude<DecisionOutcome, 'desk_reject'>;
+			revision_type: SubmissionTypeID | null;
+		}
+	): Promise<Result> {
+		const { data: existing, error: existingError } = await this.client
+			.from('venue_decisions')
+			.select('rank')
+			.eq('venueid', venue)
+			.not('rank', 'is', null)
+			.order('rank', { ascending: false })
+			.limit(1);
+		if (existingError) return this.error('EditVenueDecision', existingError);
+
+		const { error } = await this.client
+			.from('venue_decisions')
+			.insert({ ...decision, venueid: venue, rank: (existing[0]?.rank ?? -1) + 1 });
+		return this.errorOrEmpty('EditVenueDecision', error);
+	}
+
+	async editVenueDecision(
+		id: VenueDecisionID,
+		change: Partial<Pick<VenueDecisionRow, 'name' | 'letter' | 'revision_type' | 'due_days'>>
+	): Promise<Result> {
+		const { error } = await this.client.from('venue_decisions').update(change).eq('id', id);
+		return this.errorOrEmpty('EditVenueDecision', error);
+	}
+
+	async reorderVenueDecision(
+		decision: VenueDecisionRow,
+		decisions: VenueDecisionRow[],
+		direction: -1 | 1
+	): Promise<Result> {
+		const sorted = choices(decisions);
+		const index = sorted.findIndex((d) => d.id === decision.id);
+		const neighbor = sorted[index + direction];
+		if (index < 0 || neighbor === undefined) return {};
+
+		// The same sentinel swap as reorderPreferenceLevel, for the same unique constraint.
+		const sentinel = Math.max(...sorted.map((d) => d.rank ?? 0)) + 1;
+		for (const [id, rank] of [
+			[decision.id, sentinel],
+			[neighbor.id, decision.rank],
+			[decision.id, neighbor.rank]
+		] satisfies [string, number | null][]) {
+			const { error } = await this.client.from('venue_decisions').update({ rank }).eq('id', id);
+			if (error) return this.error('EditVenueDecision', error);
+		}
+		return {};
+	}
+
+	async deleteVenueDecision(id: VenueDecisionID): Promise<Result> {
+		const { error } = await this.client.from('venue_decisions').delete().eq('id', id);
+		return this.errorOrEmpty('EditVenueDecision', error);
 	}
 
 	async createFileKind(

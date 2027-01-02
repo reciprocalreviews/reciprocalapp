@@ -112,6 +112,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: check },
 		{ data: checkItems },
 		{ data: letters },
+		{ data: decisions },
 		{ data: questions },
 		{ data: mail },
 		{ data: reviews },
@@ -175,6 +176,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		submission?.hosted && scholar !== null ? db.getPaperCheck(submission.id) : { data: null },
 		submission?.hosted && scholar !== null ? db.getVenueCheckItems(submission.venue) : { data: [] },
 		submission?.hosted && scholar !== null ? db.getPaperLetters(submission.id) : { data: [] },
+		submission?.hosted && scholar !== null ? db.getVenueDecisions(submission.venue) : { data: [] },
 		// Asked again only of an author correcting it.
 		submission?.stage === 'returned' && scholar !== null
 			? db.getVenueSubmissionQuestions(submission.venue)
@@ -219,6 +221,7 @@ export const load: PageLoad = async ({ parent, params }) => {
 		check,
 		checkItems: checkItems ?? [],
 		letters: letters ?? [],
+		decisions: decisions ?? [],
 		questions: questions ?? [],
 		mail,
 		reviews: reviews ?? [],

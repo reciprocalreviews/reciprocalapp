@@ -126,7 +126,7 @@ declare
 		'assignments', 'compensation', 'conflicts', 'currencies', 'decline_reasons', 'exchanges',
 		'preference_levels', 'proposals', 'review_questions', 'roles', 'scholars', 'submission_questions',
 		'submission_types', 'submissions', 'supporters', 'thanks', 'transactions', 'unmatched_assignments',
-		'venue_check_items', 'venue_email_templates', 'venue_file_kinds', 'venues',
+		'venue_check_items', 'venue_decisions', 'venue_email_templates', 'venue_file_kinds', 'venues',
 		'volunteers'
 	];
 begin

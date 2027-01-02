@@ -15,10 +15,10 @@
 	<article data-testid="paper-letter">
 		<p>
 			<strong>
-				{locale().page.submission.letters[letter.kind].replace(
-					'{date}',
-					new Date(letter.created_at).toLocaleDateString()
-				)}
+				{(letter.name === null
+					? locale().page.submission.letters[letter.kind]
+					: locale().page.submission.letters.decision.replace('{decision}', letter.name)
+				).replace('{date}', new Date(letter.created_at).toLocaleDateString())}
 			</strong>
 			{#if letter.writer}
 				<small>

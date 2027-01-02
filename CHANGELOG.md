@@ -2,6 +2,12 @@
 
 Hi! This is where we document all notable changes, including bug fixes, enhancements, and dependency updates. Dates should be in`YYYY-MM-DD` format.
 
+## 0.7.18 - 2027-01-01
+
+### Added
+
+- **Venues that review papers here can name the decisions their editors make, each with a letter to start from.** Admins also choose which roles recommend or make decisions, and what reviewers can read afterward (#298).
+
 ## 0.7.17 - 2026-12-31
 
 ### Added

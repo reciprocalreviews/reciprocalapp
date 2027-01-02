@@ -40,6 +40,8 @@ create table if not exists public.submission_letters (
 	id uuid default gen_random_uuid() not null primary key,
 	submission uuid not null references public.submissions (id) on delete cascade,
 	kind public.submission_letter_kind not null,
+	-- What the venue called the decision, if it was one
+	name text default null,
 	-- Markdown
 	body text not null constraint submission_letters_body_check check (char_length(btrim(body)) between 1 and 20000),
 	-- Which editor wrote it, for the other editors. Authors are not told.
@@ -153,13 +155,14 @@ execute on function public.paper_check (uuid) to authenticated;
 create or replace function public.paper_letters (_submission uuid) returns table (
 	id uuid,
 	kind public.submission_letter_kind,
+	name text,
 	body text,
 	writer uuid,
 	created_at timestamp with time zone
 ) language sql security definer stable
 set
 	search_path='' as $$
-	select l.id, l.kind, l.body, case when e.edits then l.writer end, l.created_at
+	select l.id, l.kind, l.name, l.body, case when e.edits then l.writer end, l.created_at
 	from public.submission_letters l
 	cross join (select public._edits_submission(_submission) as edits) e
 	where l.submission = _submission and (e.edits or public.isAuthor(_submission))
@@ -593,8 +596,12 @@ begin
 	select coalesce(jsonb_object_agg(k.scholar, k.paid), '{}'::jsonb) into _paid
 	from (select x.scholar, sum(x.paid) as paid from public._kept_shares(_submission, _keep) x group by x.scholar) k;
 
-	insert into public.submission_letters (submission, kind, body, writer)
-	values (_submission, 'rejected', btrim(_letter, E' \t\n\r'), _caller);
+	insert into public.submission_letters (submission, kind, name, body, writer)
+	values (
+		_submission, 'rejected',
+		(select btrim(d.name) from public.venue_decisions d where d.venueid = _v.id and d.outcome = 'desk_reject'),
+		btrim(_letter, E' \t\n\r'), _caller
+	);
 	update public.submissions set stage = 'rejected', offers_closed = true where id = _submission;
 	update public.author_change_requests
 	set status = 'cancelled', decided_at = now()
