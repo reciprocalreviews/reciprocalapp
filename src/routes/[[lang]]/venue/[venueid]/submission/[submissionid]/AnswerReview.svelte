@@ -34,6 +34,7 @@
 		owed,
 		pays,
 		open,
+		decided,
 		mail,
 		venue,
 		names,
@@ -46,6 +47,9 @@
 		pays: boolean;
 		/** Whether the paper is still being reviewed */
 		open: boolean;
+		/** Whether its authors have been sent it with a decision, so that all that is left is to accept
+		 * one that is waiting, which pays for it */
+		decided: boolean;
 		/** What the emails about it say */
 		mail: PaperMail | null;
 		venue: EmailVenue;
@@ -205,7 +209,7 @@
 		</SendEmail>
 	{:else}
 		<Row>
-			{#if review.outcome !== 'accepted'}
+			{#if decided ? review.outcome === null : review.outcome !== 'accepted'}
 				<Button
 					strings={owed === undefined ? accepting : opens(accepting)}
 					testid="accept-review"
@@ -215,14 +219,14 @@
 					}}
 				/>
 			{/if}
-			{#if review.outcome === null && owed !== undefined && !review.conflicted}
+			{#if !decided && review.outcome === null && owed !== undefined && !review.conflicted}
 				<Button
 					strings={opens((l) => l.page.submission.reviews.return)}
 					testid="return-review"
 					action={() => start('return')}
 				/>
 			{/if}
-			{#if review.outcome !== 'withheld'}
+			{#if !decided && review.outcome !== 'withheld'}
 				<Button
 					strings={opens((l) => l.page.submission.reviews.withhold)}
 					testid="withhold-review"

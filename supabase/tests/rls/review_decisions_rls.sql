@@ -284,7 +284,7 @@ select is(pg_temp.as_(:'editor', format('select public.mark_submission_done(%L, 
 select is(pg_temp.as_(:'editor', pg_temp.withhold(:'review', 3, false)), 'RR070', 'after which its reviews'' answers stand');
 
 -- ---- Export and erasure --------------------------------------------------------------------------
-select is(pg_temp.as_(:'second', $$select public.export_scholar_data() -> 'reviews' -> 0 -> 'decisions' -> 0 ->> 'message'$$), 'Rude', 'someone''s data includes how their reviews were answered');
+select is(pg_temp.as_(:'second', $$select (jsonb_path_exists(public.export_scholar_data(), '$.reviews[*].decisions[*].message ? (@ == "Rude")'))::text$$), 'true', 'someone''s data includes how their reviews were answered');
 select is(pg_temp.as_(:'second', $$select public.export_scholar_data()::text ~ 'decider'$$), 'false', 'but not by whom');
 select is(pg_temp.as_(:'ae', $$select jsonb_array_length(public.export_scholar_data() -> 'review_decisions')$$), '3', 'and an editor''s includes the answers they gave');
 select tests.clear_authentication();

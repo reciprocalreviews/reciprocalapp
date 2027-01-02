@@ -3,6 +3,7 @@
 -- about it, a row for each thing and role:
 --
 --   check      -- an editor has to check it
+--   recommended -- someone recommended a decision, and the caller can make it
 --   returned   -- its authors are correcting it
 --   unread     -- a conversation the caller is in has messages they haven't read (paper_messages.sql)
 --   to_answer  -- a submitted review hasn't been accepted, sent back or withheld
@@ -30,16 +31,16 @@ set
 	with papers as (
 		select s.id, s.title, s.venue, s.stage, s.created_at
 		from public.submissions s
-		where s.hosted and s.status = 'reviewing' and s.stage in ('submitted', 'returned', 'checked')
+		where s.hosted and s.status = 'reviewing' and s.stage in ('submitted', 'returned', 'checked', 'decided')
 			and (s.venue = _venue or (_venue is null and exists (
 				select from public.assignments a
 				where a.submission = s.id and a.scholar = (select auth.uid()) and a.approved
 			)))
 	), handled as (
-		select p.*, r.id as role, r.name as role_name, r.people_needed, r.priority
+		select p.*, p.stage = 'checked' as reviewing, r.id as role, r.name as role_name, r.people_needed, r.priority
 		from papers p
 		join public.roles r on r.venueid = p.venue and r.priority > 0
-		where p.stage = 'checked'
+		where p.stage in ('checked', 'decided')
 			and public.can_approve_assignment(p.id, r.id)
 			and (_venue is not null or exists (
 				select from public.assignments a
@@ -72,6 +73,12 @@ set
 			and public._in_conversation(c.id, (select auth.uid())) and public._conversation_open(c.id)
 		group by s.id
 		union all
+		select p.id, p.title, p.venue, p.created_at, 'recommended', x.role, x.role_name, 0, count(*)::integer
+		from papers p
+		join public.decision_recommendations x on x.submission = p.id
+		where p.stage = 'checked' and public._decision_part(p.id) = 'decides'
+		group by p.id, p.title, p.venue, p.created_at, x.role, x.role_name
+		union all
 		select h.id, h.title, h.venue, h.created_at, 'to_answer', h.role, h.role_name, h.priority, (
 			select count(*) from public.assignments a
 			where a.submission = h.id and a.role = h.role and a.approved and not a.completed
@@ -84,20 +91,20 @@ set
 			join public.assignments a on a.id = e.assignment
 			where a.submission = h.id and a.role = h.role and a.approved and not a.completed and e.status = 'open'
 		)::integer
-		from handled h
+		from handled h where h.reviewing
 		union all
 		select h.id, h.title, h.venue, h.created_at, 'unanswered', h.role, h.role_name, h.priority, (
 			select count(*) from public.review_invitations i
 			where i.submission = h.id and i.role = h.role and i.status = 'invited' and i.reply_by < now()
 		)::integer
-		from handled h
+		from handled h where h.reviewing
 		union all
 		select h.id, h.title, h.venue, h.created_at, 'past_due', h.role, h.role_name, h.priority, (
 			select count(*) from public.assignments a
 			where a.submission = h.id and a.role = h.role and a.approved and not a.completed
 				and a.compensation_requested_at is null and a.due_at < now()
 		)::integer
-		from handled h
+		from handled h where h.reviewing
 		union all
 		select h.id, h.title, h.venue, h.created_at, 'too_few', h.role, h.role_name, h.priority, h.people_needed - (
 			(select count(*) from public.assignments a
@@ -107,13 +114,13 @@ set
 		)::integer
 		from handled h
 		-- Nobody can be invited until its authors pay, which the payment column says.
-		where not public._awaiting_payment(h.id)
+		where h.reviewing and not public._awaiting_payment(h.id)
 	)
 	select n.id, n.title, n.venue, n.need, n.role, n.role_name, n.count
 	from needs n
 	where n.count > 0
 	order by n.created_at, n.id, n.priority,
-		array_position(array['check', 'returned', 'unread', 'to_answer', 'more_time', 'unanswered', 'past_due', 'too_few'], n.need);
+		array_position(array['check', 'returned', 'unread', 'recommended', 'to_answer', 'more_time', 'unanswered', 'past_due', 'too_few'], n.need);
 $$;
 
 alter function public.papers_needing_attention (uuid) OWNER to "postgres";

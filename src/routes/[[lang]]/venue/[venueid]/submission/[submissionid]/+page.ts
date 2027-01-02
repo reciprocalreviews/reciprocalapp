@@ -119,7 +119,10 @@ export const load: PageLoad = async ({ parent, params }) => {
 		{ data: myReviews },
 		{ data: reviewQuestions },
 		{ data: conversations },
-		{ data: discussion }
+		{ data: discussion },
+		{ data: myDecision },
+		{ data: recommendations },
+		{ data: released }
 	] = await Promise.all([
 		submission === null ? { data: null } : db.getScholarsByIDs(submission.authors),
 		// Prefer the explicit on-platform link (submission.previous FK); fall back to the
@@ -193,7 +196,12 @@ export const load: PageLoad = async ({ parent, params }) => {
 			? db.getVenueReviewQuestions(submission.venue)
 			: { data: [] },
 		submission?.hosted && scholar !== null ? db.getConversations(submission.id) : { data: [] },
-		submission?.hosted && scholar !== null ? db.getDiscussionState(submission.id) : { data: null }
+		submission?.hosted && scholar !== null ? db.getDiscussionState(submission.id) : { data: null },
+		// What they can do about a decision, what was recommended, and what was decided, each
+		// given only to those it is for.
+		submission?.hosted && scholar !== null ? db.getMyDecision(submission.id) : { data: null },
+		submission?.hosted && scholar !== null ? db.getRecommendations(submission.id) : { data: [] },
+		submission?.hosted && scholar !== null ? db.getPaperDecisions(submission.id) : { data: [] }
 	]);
 
 	// Wave 3: the token balances of each volunteer and each assignee in the venue's currency,
@@ -229,6 +237,9 @@ export const load: PageLoad = async ({ parent, params }) => {
 		reviewQuestions: reviewQuestions ?? [],
 		conversations: conversations ?? [],
 		discussion,
+		myDecision,
+		recommendations: recommendations ?? [],
+		released: released ?? [],
 		awaitingPayment,
 		previous: previous !== null && previous.length > 0 ? previous[0] : null,
 		transactions,

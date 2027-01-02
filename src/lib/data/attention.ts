@@ -6,6 +6,7 @@ export const NEEDS = [
 	'check',
 	'returned',
 	'unread',
+	'recommended',
 	'to_answer',
 	'more_time',
 	'unanswered',

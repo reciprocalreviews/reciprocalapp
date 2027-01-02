@@ -734,6 +734,14 @@
 				{#if venue.reviews_separate && venue.discussion_opens !== 'never'}
 					<Note path={(l) => l.view.betweenReviewers.discuss.separate} />
 				{/if}
+				{#if venue.discussion_opens !== 'never'}
+					<Checkbox
+						testid="venue-discuss-after-decision"
+						on={venue.discuss_after_decision}
+						change={(on) => db().editVenueDiscussAfterDecision(venue.id, on)}
+						label={(l) => l.view.betweenReviewers.afterDecision}
+					/>
+				{/if}
 			</section>
 
 			<section class="step" hidden={step !== 'decisions'} data-testid="setup-decisions">

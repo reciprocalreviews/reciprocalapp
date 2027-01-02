@@ -178,6 +178,9 @@ begin
 	-- Letters they wrote as an editor are the venue's word to its authors, so they stay, unsigned.
 	update public.submission_letters set writer = null where writer = _scholar;
 	update public.submission_checks set checker = null where checker = _scholar;
+	delete from public.decision_drafts where writer = _scholar;
+	update public.decision_recommendations set writer = null where writer = _scholar;
+	update public.released_decisions set decider = null where decider = _scholar;
 
 	-- Invitations to review: what they wrote goes, and one still waiting for an answer won't get it.
 	-- Not cancelled through _cancel_invitations, which would write to them. Those sent to their
@@ -468,6 +471,12 @@ begin
 		'review_invitations', (select coalesce(jsonb_agg(to_jsonb(i) - 'inviter' - 'reminder' - 'reminder_writer' - 'reminder_off'), '[]'::jsonb)
 			from public.review_invitations i where i.scholar = _target or i.email = lower(_target_email)),
 		'assignments', (select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from public.assignments a where a.scholar = _target),
+		'decision_drafts', (select coalesce(jsonb_agg(to_jsonb(d)), '[]'::jsonb)
+			from public.decision_drafts d where d.writer = _target and _target = _caller),
+		'decision_recommendations', (select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb)
+			from public.decision_recommendations r where r.writer = _target),
+		'released_decisions', (select coalesce(jsonb_agg(to_jsonb(d) - 'decider' order by d.id), '[]'::jsonb)
+			from public.released_decisions d where d.decider = _target),
 		'review_decisions', (select coalesce(jsonb_agg(to_jsonb(d) - 'decider' order by d.id), '[]'::jsonb)
 			from public.review_decisions d where d.decider = _target),
 		-- Only their writer may read what they haven't submitted, as with drafts of papers.

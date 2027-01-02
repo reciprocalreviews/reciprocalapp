@@ -381,6 +381,8 @@ schema_paths = [
     # After review_invitations.sql, whose inviters it tells.
     "./schemas/due_dates.sql",
     "./schemas/reviewer_labels.sql",
+    # Before reviews.sql, whose paper_reviews asks what a decision lets reviewers read.
+    "./schemas/paper_decisions.sql",
     # After due_dates.sql, whose requests submitting a review closes, and reviewer_labels.sql.
     "./schemas/reviews.sql",
     "./schemas/review_decisions.sql",
@@ -388,6 +390,8 @@ schema_paths = [
     # After reviewer_labels.sql and reviews.sql.
     "./schemas/paper_messages.sql",
     "./schemas/paper_discussions.sql",
+    # After reviews.sql, review_decisions.sql and paper_messages.sql, whose helpers it asks.
+    "./schemas/decision_release.sql",
     # After reviews.sql, whose unanswered reviews it counts, and paper_messages.sql.
     "./schemas/attention.sql",
     "./schemas/audit_log.sql",

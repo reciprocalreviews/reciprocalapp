@@ -11,7 +11,8 @@ create type public.submission_stage as enum(
 	'withdrawn',
 	'returned',
 	'checked',
-	'rejected'
+	'rejected',
+	'decided'
 );
 
 alter type public.submission_stage OWNER to "postgres";
@@ -1605,7 +1606,7 @@ begin
 	),
 	refunding as (
 		select o.* from open o
-		where _action = 'refund' and o.stage is distinct from 'rejected' and o.stage is distinct from 'withdrawn'
+		where _action = 'refund' and coalesce(o.stage not in ('rejected', 'withdrawn', 'decided'), true)
 			and not exists (select from public.assignments a where a.submission = o.id and a.completed)
 	),
 	refunds as (
@@ -1887,6 +1888,8 @@ begin
 			_verdict := 'withdrawn';
 		elsif _open and _s.stage = 'rejected' then
 			_verdict := 'rejected';
+		elsif _open and _s.stage = 'decided' then
+			_verdict := 'decided';
 		elsif _open and _s.offers_closed and public._awaiting_payment(_id) then
 			_verdict := 'unpaid';
 		elsif _open and _s.offers_closed and public._awaiting_check(_id) then
@@ -1929,6 +1932,7 @@ execute on function public.set_submissions_open_to_volunteers (uuid, uuid[], boo
 -- key does not cascade.
 --
 -- Own verdicts:
+--   decided   its authors were sent a decision, which goes with it
 --   charged   an author charge on it is approved or still proposed
 --   paid      someone has been paid for work on it
 --   deleted   gone
@@ -1953,6 +1957,8 @@ begin
 			_verdict := 'missing';
 		elsif _caller = any(_s.authors) or public.isConflicted(_s.id) then
 			_verdict := 'recused';
+		elsif _s.stage = 'decided' then
+			_verdict := 'decided';
 		elsif exists (
 			select 1 from public.transactions t
 			where t.id = any(_s.transactions) and t.status <> 'declined'
@@ -2096,6 +2102,7 @@ from
 --   paid      someone has been paid for work on it; those tokens have left the reserve
 --   withdrawn its authors withdrew it, which settled its payments
 --   rejected  an editor rejected it, which settled them too
+--   decided   its authors were sent a decision, which would be deleted with it
 --   short     the reserve cannot cover its refunds, so nothing about it changed
 --   refunded  returned and gone
 create or replace function public.refund_submissions (
@@ -2134,6 +2141,8 @@ begin
 		elsif _s.stage = 'rejected' then
 			-- reject_submission has already returned its payments, or settled that they stay.
 			_verdict := 'rejected';
+		elsif _s.stage = 'decided' then
+			_verdict := 'decided';
 		elsif exists (
 			select 1 from public.assignments a where a.submission = _id and a.completed
 		) then

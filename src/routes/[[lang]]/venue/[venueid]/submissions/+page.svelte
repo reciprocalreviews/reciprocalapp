@@ -1500,6 +1500,8 @@
 										<Status neutral label={(l) => l.page.submissions.status.withdrawn} />
 									{:else if submission.stage === 'rejected'}
 										<Status neutral label={(l) => l.page.submissions.status.rejected} />
+									{:else if submission.stage === 'decided'}
+										<Status neutral label={(l) => l.page.submissions.status.decided} />
 									{/if}
 									{#if submission.status === 'done'}
 										<Status label={(l) => l.page.submissions.status.done} />
@@ -1507,7 +1509,9 @@
 										<Status
 											good={false}
 											label={(l) =>
-												submission.stage === 'withdrawn' || submission.stage === 'rejected'
+												submission.stage === 'withdrawn' ||
+												submission.stage === 'rejected' ||
+												submission.stage === 'decided'
 													? l.page.submissions.status.toClose
 													: l.page.submissions.status.reviewing}
 										/>

@@ -54,6 +54,7 @@
 					paper={`/venue/${venuePath(data.venue)}/submission/${page.params.submissionid}`}
 					pays={!data.venue.payment_free}
 					separate={data.venue.reviews_separate}
+					decided={data.submission?.stage === 'decided'}
 				/>
 			</details>
 		{/if}

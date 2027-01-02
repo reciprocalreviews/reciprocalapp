@@ -20,6 +20,7 @@
 		paper,
 		pays,
 		separate,
+		decided,
 		answer
 	}: {
 		reviews: SubmittedReview[];
@@ -32,6 +33,8 @@
 		pays: boolean;
 		/** Whether the venue keeps reviews separate until a decision */
 		separate: boolean;
+		/** Whether there has been a decision, after which no more reviews will appear */
+		decided: boolean;
 		/** What whoever answers a review can do about it, where they can */
 		answer?: Snippet<[SubmittedReview]>;
 	} = $props();
@@ -44,7 +47,7 @@
 	);
 </script>
 
-{#if reviewer}
+{#if reviewer && !decided}
 	<Note path={(l) => l.page.submission.reviews[separate ? 'othersSeparate' : 'others']} />
 {/if}
 

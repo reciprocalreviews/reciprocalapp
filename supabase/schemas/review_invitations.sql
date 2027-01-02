@@ -312,6 +312,8 @@ begin
 		raise exception 'The authors withdrew this submission' using errcode = 'RR056';
 	elsif _s.stage = 'rejected' then
 		raise exception 'An editor rejected this submission' using errcode = 'RR074';
+	elsif _s.stage = 'decided' then
+		raise exception 'A decision about this submission was released' using errcode = 'RR104';
 	elsif _s.status <> 'reviewing' then
 		raise exception 'This paper has moved on since' using errcode = 'RR070';
 	elsif public._awaiting_payment(_submission) then

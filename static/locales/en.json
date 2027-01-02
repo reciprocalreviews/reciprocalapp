@@ -774,6 +774,104 @@
 				"questionsChanged": "This venue just changed its questions. Check your answers, then submit again."
 			}
 		},
+		"decision": {
+			"title": {
+				"decides": "Write a decision",
+				"recommends": "Recommend a decision"
+			},
+			"intro": {
+				"decides": "Your decision on **{title}** saves as you type. Only you can see it until you release it.",
+				"recommends": "Your recommendation for **{title}** saves as you type. Only you can see it until you send it to the editors."
+			},
+			"recommended": "You sent the editors a recommendation. You can change it until there's a decision.",
+			"paper": "Open the paper and its reviews",
+			"choice": {
+				"label": "decision",
+				"none": "Choose one"
+			},
+			"noChoices": "This venue has no decisions to choose from. An admin can add one in the venue's settings.",
+			"unusable": "Not offered, because the venue hasn't said what type of submission its revision would be: {names}. An admin can set this in the venue's settings.",
+			"terms": {
+				"days": "Authors will have {days} days to submit their revision, which costs {cost}.",
+				"noDays": "Authors can submit their revision at any time. It costs {cost}."
+			},
+			"field": {
+				"letter": {
+					"label": "letter to the authors",
+					"placeholder": "what you decided, and why",
+					"note": "Signed \"the editors\". Authors aren't told who wrote it. The reviews follow it.",
+					"invalid": "Write a letter of at most 20,000 characters."
+				},
+				"note": {
+					"label": "private note to the editors (optional)",
+					"placeholder": "anything the authors shouldn't read",
+					"note": "Only the people who decide about this paper can read this.",
+					"invalid": "Use at most 20,000 characters."
+				}
+			},
+			"check": {
+				"header": {
+					"decides": "Check your decision",
+					"recommends": "Check your recommendation"
+				},
+				"note": {
+					"decides": "This is exactly what the authors will read. Releasing it ends the review, and can't be undone.",
+					"recommends": "This is what the editors will read. They can change any of it, and the authors see only what the editors send."
+				},
+				"improving": "**You can't release a decision yet.** Reviews waiting to be improved: {count}. Accept or withhold each one on the paper's page first.",
+				"unusual": "**Before you release this:**",
+				"warning": {
+					"unrecommended": "People who haven't sent the recommendation they were asked for: {count}.",
+					"too_few": "Reviews still needed to reach the number this venue asks for: {count}.",
+					"unsubmitted": "People who haven't submitted their review: {count}. They'll be taken off the paper, unpaid, and told they're no longer needed.",
+					"invited": "Invitations nobody has answered: {count}. They'll be cancelled.",
+					"messages": "Messages about this paper in the last three days: {count}.",
+					"conflicted": "Reviews by someone who has since declared a conflict or become an author: {count}. The authors will read them.",
+					"nothing": "Reviews with nothing in them for the authors: {count}. They aren't shown below.",
+					"author_changes": "Requests to change the authors that nobody has answered: {count}. They'll be cancelled."
+				},
+				"unanswered": "Reviews you haven't accepted or withheld: {count}. The authors will read them too, and you can't withhold them afterward.",
+				"authorsRead": "What the authors will read",
+				"editorsRead": "What the editors will read"
+			},
+			"button": {
+				"check": {
+					"decides": {
+						"label": "Check and release",
+						"tip": "See what the authors will read before sending it"
+					},
+					"recommends": {
+						"label": "Check and send",
+						"tip": "See your whole recommendation before sending it"
+					}
+				},
+				"release": {
+					"label": "Release decision",
+					"tip": "Send this to the authors and end the review",
+					"warn": "Release this decision? This can't be undone."
+				},
+				"recommend": {
+					"label": "Send recommendation",
+					"tip": "Send this to the editors",
+					"warn": "Send this to the editors?"
+				},
+				"back": {
+					"label": "Keep editing",
+					"tip": "Go back without sending anything"
+				}
+			},
+			"remaining": "Before you can continue:",
+			"chooseFirst": "Choose a decision",
+			"writeFirst": "Write a letter of at most 20,000 characters",
+			"notFound": "This paper doesn't exist, or you can't make a decision about it.",
+			"closed": "This paper isn't waiting for a decision.",
+			"notLoggedIn": "[Log in](/login) to decide about a paper.",
+			"leave": "Your latest changes aren't saved. Leave anyway?",
+			"feedback": {
+				"released": "Your decision was released. The authors can read it now.",
+				"recommended": "Your recommendation was sent to the editors."
+			}
+		},
 		"review": {
 			"title": "Your review",
 			"intro": "Your review of **{title}** saves as you type. Only you can see it until you submit it.",
@@ -783,9 +881,13 @@
 				"label": "Other reviewers will see you as **{label}**, not by name.",
 				"named": "Other reviewers will see your name."
 			},
+			"authors": {
+				"label": "The paper's authors will see you as **{label}**, not by name.",
+				"named": "The paper's authors will see your name."
+			},
 			"when": {
 				"submitted": "You can read each other's reviews once you've submitted your own.",
-				"separate": "You can read each other's reviews only after a decision.",
+				"separate": "You may be able to read each other's reviews after a decision.",
 				"discuss": "You may then be able to discuss the paper with each other too."
 			},
 			"due": "It's due **{date}**.",
@@ -865,7 +967,7 @@
 			"withdrawn": "This message was withdrawn.",
 			"withdrawnVisible": "This message was withdrawn. Only its writer and the paper's editors can still read it.",
 			"empty": "Nobody has written here yet.",
-			"closed": "This conversation is closed to new messages, because the paper is no longer under review or its reviewer is no longer on it.",
+			"closed": "This conversation is closed to new messages, because there's a decision, the paper is no longer under review, or its reviewer is no longer on it.",
 			"closedAuthors": "This conversation is closed to new messages, because the paper was withdrawn.",
 			"tooLong": "Shorten this. A message can have up to 20,000 characters.",
 			"ask": "Write to the editors",
@@ -1351,6 +1453,7 @@
 				"unchecked": "needs editor's check",
 				"returned": "returned to authors",
 				"rejected": "rejected",
+				"decided": "decided",
 				"toClose": "to close out"
 			},
 			"cell": {
@@ -1489,6 +1592,7 @@
 					"unchecked": "an editor hasn't checked it",
 					"withdrawn": "its authors withdrew it, so its payments are settled",
 					"rejected": "an editor rejected it, so its payments are settled",
+					"decided": "its authors were sent a decision",
 					"unanswered": "a review of it hasn't been accepted or withheld"
 				}
 			}
@@ -1722,6 +1826,7 @@
 				"authorChange": "**An author asked to change who wrote this paper.** The request is under the list of authors.",
 				"rejected": "**The editors rejected this paper without review.**",
 				"rejectedToClose": "**This paper was rejected without review,** but the venue didn't have enough tokens to pay its editor. Once it does, mark it done.",
+				"decidedToClose": "**The authors were sent a decision.** Mark this paper done to close it out.",
 				"invited": "Invited.",
 				"askedForTime": "The editors were asked for more time. The due date stays the same until they answer."
 			},
@@ -1999,6 +2104,7 @@
 				"unchecked": "waiting for editor's check",
 				"returned": "returned to authors",
 				"rejected": "rejected",
+				"decided": "decided",
 				"toClose": "to close out",
 				"invited": "Invited",
 				"cantReview": "Can't review",
@@ -2022,7 +2128,8 @@
 				"total": "Total paid from the venue's reserve",
 				"unanswered": "Answer their review first",
 				"noReview": "No review submitted, will be removed unpaid",
-				"answerFirst": "Accept or withhold every submitted review before closing this paper."
+				"answerFirst": "Accept or withhold every submitted review before closing this paper.",
+				"acceptFirst": "Accept every submitted review before closing this paper."
 			},
 			"checkbox": {
 				"openToVolunteers": "Open to volunteers"
@@ -2164,6 +2271,43 @@
 				"decision": "{decision}, {date}",
 				"by": "Written by",
 				"earlier": "Earlier letters ({count})"
+			},
+			"decision": {
+				"header": "Decision",
+				"released": "**{decision}**, {date}",
+				"by": "Released by",
+				"due": "Submit the revision by **{date}**.",
+				"noDue": "There's no due date for the revision.",
+				"cost": "Submitting it costs {cost}.",
+				"reviews": "Reviews",
+				"noReviews": "No reviews came with this decision.",
+				"authorsRead": "What the authors can read",
+				"recommended": "{role} recommended **{decision}**, {date}",
+				"note": "Private note to the editors",
+				"erased": "Someone who deleted their account",
+				"button": {
+					"decide": {
+						"label": "Write a decision",
+						"tip": "Choose a decision and write to the authors"
+					},
+					"continue": {
+						"label": "Continue your decision",
+						"tip": "Go back to the decision you started"
+					},
+					"recommend": {
+						"label": "Recommend a decision",
+						"tip": "Choose a decision and draft a letter for the editor"
+					},
+					"change": {
+						"label": "Change your recommendation",
+						"tip": "Change what you recommended to the editor"
+					},
+					"use": {
+						"label": "Start from this",
+						"tip": "Copy this decision and letter into yours",
+						"warn": "Replace what you've written with this?"
+					}
+				}
 			},
 			"corrections": {
 				"header": "Corrections",
@@ -2371,7 +2515,7 @@
 				"continueDue": "**You haven't submitted your review as {role} yet.** It's due {date}.",
 				"unsent": "You started a review as {role}, but it wasn't submitted. Only you can see it.",
 				"others": "You can read other reviewers' reviews here once they submit them, except for answers only the editors can see.",
-				"othersSeparate": "You can read other reviewers' reviews here once there's a decision.",
+				"othersSeparate": "You may be able to read other reviewers' reviews here after a decision.",
 				"partial": "This reviewer also wrote something only the editors can see.",
 				"yours": "your review",
 				"by": "by",
@@ -3029,6 +3173,7 @@
 					"VolunteerPaused": "a volunteer at one of my venues pauses or resumes",
 					"CallForVolunteers": "a venue I volunteer for asks me to volunteer for submissions",
 					"VolunteerDigest": "submissions are looking for volunteers in roles I volunteer for (sent Mondays)",
+					"DecisionToReviewer": "a decision is made on a submission I reviewed",
 					"MessageAmongReviewers": "someone writes in the discussion of a submission I reviewed or edit, or it opens"
 				}
 			},
@@ -4848,6 +4993,26 @@
 					"name": "Message among the reviewers",
 					"when": "When someone writes in the discussion among a paper's reviewers and editors, until it's read."
 				},
+				"DecisionToReviewer": {
+					"name": "Decision, to reviewers",
+					"when": "When a decision is released, to everyone who submitted a review."
+				},
+				"ReviewNotNeeded": {
+					"name": "Review no longer needed",
+					"when": "When a decision is released, to anyone who hadn't submitted their review."
+				},
+				"DecisionReleased": {
+					"name": "Decision, to authors",
+					"when": "When a decision is released. It doesn't say what was decided."
+				},
+				"DecisionRecommended": {
+					"name": "Decision recommended",
+					"when": "When someone assigned to a paper recommends a decision."
+				},
+				"DecisionToClose": {
+					"name": "Decision released by someone else",
+					"when": "When someone other than a paper's editor releases a decision on it."
+				},
 				"DiscussionOpened": {
 					"name": "Discussion opened",
 					"when": "When reviewers who have submitted can first discuss a paper with each other."
@@ -5083,8 +5248,8 @@
 				},
 				"audienceSeparate": {
 					"editors": "Only the paper's editors will see your answer.",
-					"reviewers": "The paper's editors will see your answer. Other reviewers will see it after a decision.",
-					"authors": "The paper's editors will see your answer. Other reviewers and the authors will see it after a decision."
+					"reviewers": "The paper's editors will see your answer. Other reviewers may see it after a decision.",
+					"authors": "The paper's editors will see your answer. The authors will see it after a decision, and other reviewers may."
 				},
 				"optional": "(optional)",
 				"skip": "No answer",
@@ -5205,6 +5370,7 @@
 				},
 				"separate": "While reviews are kept separate, no discussion can open."
 			},
+			"afterDecision": "**Keep discussions open**: Reviewers and editors can keep writing in a discussion after there's a decision.",
 			"names": {
 				"letters": [
 					"A",
@@ -5448,6 +5614,7 @@
 			"check": "waiting for an editor's check",
 			"returned": "returned to authors",
 			"unread": "unread messages: {count}",
+			"recommended": "{role} recommended a decision",
 			"to_answer": "{role}: {count} submitted and ready to answer",
 			"more_time": "{role}: {count} asked for more time",
 			"unanswered": "{role}: {count} didn't answer in time",
@@ -6034,6 +6201,16 @@
 		"ReminderGone": "This reminder has already gone out, or is no longer needed.",
 		"MessageInvalid": "An email needs a subject of up to 200 characters and a message of up to 10,000.",
 		"ReviewAnswered": "This review was changed or answered since the page loaded. Reload to see where it stands.",
+		"LoadDecision": "Unable to load what was decided.",
+		"SaveDecision": "Unable to save your decision.",
+		"RecommendDecision": "Unable to send your recommendation.",
+		"ReleaseDecision": "Unable to release this decision.",
+		"DecisionChanged": "This was changed in another tab or device. Reload to see it, then try again.",
+		"DecisionNotOffered": "This venue no longer offers that decision. Choose another.",
+		"DecisionNeedsLetter": "Write a letter to the authors first.",
+		"DecisionReviewsReturned": "A review is still being improved. Accept or withhold it on the paper's page first.",
+		"DecisionReviewsChanged": "The reviews changed since you read them. Check what the authors will read again.",
+		"SubmissionDecided": "The authors were already sent a decision about this paper.",
 		"ReviewAwaitsAnswer": "This person submitted a review. Accept or withhold it first.",
 		"ReviewNotSubmitted": "This person hasn't submitted a review, so their work isn't complete.",
 		"AnswerReview": "Unable to answer this review.",

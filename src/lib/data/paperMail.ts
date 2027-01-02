@@ -226,6 +226,40 @@ export const declinedNotice = (
 	to: [to]
 });
 
+/** What releasing a decision sends: to the paper's authors, to those who reviewed it, and to anyone
+ * who hadn't. */
+export const decisionNotices = (
+	paper: PaperWork,
+	decision: string,
+	reviewed: number,
+	unsubmitted: number,
+	paysReviewers: boolean,
+	/** Whether someone else closes the paper out, and so has to be told */
+	othersClose: boolean
+): Notice[] => {
+	const about = [paper.title, paper.venue, paper.path, paper.id];
+	return [
+		{ event: 'DecisionReleased', args: about },
+		...(reviewed === 0
+			? []
+			: [{ event: 'DecisionToReviewer' as const, args: [...about, decision], all: reviewed }]),
+		...(unsubmitted === 0
+			? []
+			: [
+					{
+						event: 'ReviewNotNeeded' as const,
+						args: [paper.title, paper.venue, paysReviewers ? paper.venue : ''],
+						all: unsubmitted
+					}
+				]),
+		...(othersClose ? [{ event: 'DecisionToClose' as const, args: about }] : [])
+	];
+};
+export const recommendedNotice = (paper: PaperWork): Notice => ({
+	event: 'DecisionRecommended',
+	args: [paper.title, paper.venue, paper.path, paper.id]
+});
+
 /** Someone's work, and what it pays. */
 export type Payment = { scholar: ScholarID; role: string; amount: number };
 /** Everyone paid, in one notice since they share its wording. */

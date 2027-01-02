@@ -1,4 +1,13 @@
 import {
+	parseDecisionPreview,
+	parsePaperDecision,
+	type DecisionPreview,
+	type DecisionText,
+	type PaperDecision,
+	type Recommendation,
+	type WrittenDecision
+} from './paperDecisions.js';
+import {
 	parseMyReview,
 	parseReviewVersion,
 	parseSubmittedReview,
@@ -465,6 +474,15 @@ const REVIEW_ERRORS: Record<string, keyof Locale['error']> = {
 	RR093: 'ReviewAnswered'
 };
 
+const DECISION_ERRORS: Record<string, keyof Locale['error']> = {
+	RR050: 'DecisionChanged',
+	RR070: 'PaperMovedOn',
+	RR100: 'DecisionNotOffered',
+	RR101: 'DecisionNeedsLetter',
+	RR102: 'DecisionReviewsReturned',
+	RR103: 'DecisionReviewsChanged'
+};
+
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
  * venue's state enforced by a trigger rather than by any one RPC. Mapped once, in
  * `SupabaseCRUD.error`, so every write that can hit the rule reports it, including writes
@@ -486,6 +504,8 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR056: 'SubmissionWithdrawn',
 	/** An editor rejected it, likewise. */
 	RR074: 'SubmissionRejected',
+	/** Its authors were sent a decision, likewise. */
+	RR104: 'SubmissionDecided',
 	/** Reviewers of a paper reviewed here are invited, not assigned. */
 	RR075: 'ReviewersAreInvited',
 	/** Someone who submitted a review isn't paid, removed or closed over until it is answered. */
@@ -1693,6 +1713,10 @@ export default class SupabaseCRUD extends CRUD {
 
 	async editVenueDiscussionOpens(id: VenueID, opens: DiscussionOpening) {
 		return this.updateVenue(id, { discussion_opens: opens }, 'EditVenueHosting');
+	}
+
+	async editVenueDiscussAfterDecision(id: VenueID, on: boolean) {
+		return this.updateVenue(id, { discuss_after_decision: on }, 'EditVenueDecision');
 	}
 
 	async editVenueReviewersSee(id: VenueID, sharing: DecisionSharing) {
@@ -6053,6 +6077,88 @@ export default class SupabaseCRUD extends CRUD {
 			'LoadPaperCheck',
 			this.client.rpc('paper_letters', { _submission: submission })
 		);
+	}
+
+	async getMyDecision(submission: SubmissionID): Promise<ReadResult<WrittenDecision | null>> {
+		const { data, ...rest } = await this.rows(
+			'LoadDecision',
+			this.client.rpc('my_decision', { _submission: submission })
+		);
+		const mine = data?.[0];
+		return {
+			...rest,
+			data: mine === undefined || mine.part === 'none' ? null : { ...mine, part: mine.part }
+		};
+	}
+
+	async saveDecision(
+		submission: SubmissionID,
+		revision: number,
+		{ decision, letter, note }: DecisionText
+	): Promise<Result<{ revision: number; updated_at: string } | 'stale'>> {
+		const { data, error } = await this.client
+			.rpc('save_decision', {
+				_submission: submission,
+				_revision: revision,
+				_decision: decision ?? undefined,
+				_letter: letter,
+				_note: note
+			})
+			.single();
+		if (error?.code === 'RR050') return { data: 'stale' };
+		return error ? rpcError(this, error, 'SaveDecision', DECISION_ERRORS) : { data };
+	}
+
+	async recommendDecision(
+		submission: SubmissionID,
+		revision: number,
+		messages?: EmailMessages
+	): Promise<Result> {
+		const { error } = await this.client.rpc('recommend_decision', {
+			_submission: submission,
+			_revision: revision,
+			_messages: messages
+		});
+		return error ? rpcError(this, error, 'RecommendDecision', DECISION_ERRORS) : {};
+	}
+
+	async getRecommendations(submission: SubmissionID): Promise<ReadResult<Recommendation[] | null>> {
+		return this.rows(
+			'LoadDecision',
+			this.client.rpc('paper_recommendations', { _submission: submission })
+		);
+	}
+
+	async getDecisionPreview(submission: SubmissionID): Promise<ReadResult<DecisionPreview | null>> {
+		const { data, ...rest } = await this.rows(
+			'LoadDecision',
+			this.client.rpc('decision_preview', { _submission: submission })
+		);
+		const preview = data?.[0];
+		return { ...rest, data: preview === undefined ? null : parseDecisionPreview(preview) };
+	}
+
+	async releaseDecision(
+		submission: SubmissionID,
+		revision: number,
+		versions: string[],
+		messages?: EmailMessages
+	): Promise<Result> {
+		const { error } = await this.client.rpc('release_decision', {
+			_submission: submission,
+			_revision: revision,
+			_versions: versions,
+			_messages: messages
+		});
+		return error ? rpcError(this, error, 'ReleaseDecision', DECISION_ERRORS) : {};
+	}
+
+	async getPaperDecisions(submission: SubmissionID): Promise<ReadResult<PaperDecision[] | null>> {
+		const { data, ...rest } = await this.rows(
+			'LoadDecision',
+			this.client.rpc('paper_decisions', { _submission: submission })
+		);
+		return { ...rest, data: data?.map(parsePaperDecision) ?? null };
 	}
 
 	async inviteToReview(

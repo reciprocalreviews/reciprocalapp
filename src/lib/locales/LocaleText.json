@@ -877,6 +877,26 @@
             "DecideAuthorChange": {
               "type": "string"
             },
+            "DecisionChanged": {
+              "description": "RR050: saved in another tab since this one read it.",
+              "type": "string"
+            },
+            "DecisionNeedsLetter": {
+              "description": "RR101",
+              "type": "string"
+            },
+            "DecisionNotOffered": {
+              "description": "RR100",
+              "type": "string"
+            },
+            "DecisionReviewsChanged": {
+              "description": "RR103",
+              "type": "string"
+            },
+            "DecisionReviewsReturned": {
+              "description": "RR102",
+              "type": "string"
+            },
             "DeclareConflict": {
               "type": "string"
             },
@@ -1245,6 +1265,9 @@
             "LoadCurrencyHealth": {
               "type": "string"
             },
+            "LoadDecision": {
+              "type": "string"
+            },
             "LoadDeclineReason": {
               "type": "string"
             },
@@ -1471,10 +1494,16 @@
             "ProposeThanks": {
               "type": "string"
             },
+            "RecommendDecision": {
+              "type": "string"
+            },
             "RefundSubmissions": {
               "type": "string"
             },
             "RejectPaper": {
+              "type": "string"
+            },
+            "ReleaseDecision": {
               "type": "string"
             },
             "ReminderGone": {
@@ -1552,6 +1581,9 @@
             "SaveCorrections": {
               "type": "string"
             },
+            "SaveDecision": {
+              "type": "string"
+            },
             "SaveReview": {
               "type": "string"
             },
@@ -1577,6 +1609,10 @@
               "type": "string"
             },
             "StartReview": {
+              "type": "string"
+            },
+            "SubmissionDecided": {
+              "description": "RR104",
               "type": "string"
             },
             "SubmissionDraftChanged": {
@@ -1965,6 +2001,16 @@
             "SaveReview",
             "SubmitReview",
             "ReviewChanged",
+            "LoadDecision",
+            "SaveDecision",
+            "RecommendDecision",
+            "ReleaseDecision",
+            "DecisionChanged",
+            "DecisionNotOffered",
+            "DecisionNeedsLetter",
+            "DecisionReviewsReturned",
+            "DecisionReviewsChanged",
+            "SubmissionDecided",
             "ReviewClosed",
             "ReviewNoForm",
             "ReviewGone",
@@ -5245,6 +5291,363 @@
               ],
               "type": "object"
             },
+            "decision": {
+              "additionalProperties": false,
+              "description": "Writing a decision about a paper, to release or to recommend.",
+              "properties": {
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "back": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "check": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "decides": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "recommends": {
+                          "$ref": "#/definitions/ButtonText"
+                        }
+                      },
+                      "required": [
+                        "decides",
+                        "recommends"
+                      ],
+                      "type": "object"
+                    },
+                    "recommend": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "release": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    }
+                  },
+                  "required": [
+                    "check",
+                    "release",
+                    "recommend",
+                    "back"
+                  ],
+                  "type": "object"
+                },
+                "check": {
+                  "additionalProperties": false,
+                  "description": "The whole of it, before it is released or recommended.",
+                  "properties": {
+                    "authorsRead": {
+                      "type": "string"
+                    },
+                    "editorsRead": {
+                      "type": "string"
+                    },
+                    "header": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "decides": {
+                          "type": "string"
+                        },
+                        "recommends": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "decides",
+                        "recommends"
+                      ],
+                      "type": "object"
+                    },
+                    "improving": {
+                      "description": "Takes `{count}`.",
+                      "type": "string"
+                    },
+                    "note": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "decides": {
+                          "type": "string"
+                        },
+                        "recommends": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "decides",
+                        "recommends"
+                      ],
+                      "type": "object"
+                    },
+                    "unanswered": {
+                      "description": "That reviews nobody has answered go too.",
+                      "type": "string"
+                    },
+                    "unusual": {
+                      "description": "Before the warnings, each of which takes `{count}`.",
+                      "type": "string"
+                    },
+                    "warning": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "author_changes": {
+                          "type": "string"
+                        },
+                        "conflicted": {
+                          "type": "string"
+                        },
+                        "invited": {
+                          "type": "string"
+                        },
+                        "messages": {
+                          "type": "string"
+                        },
+                        "nothing": {
+                          "type": "string"
+                        },
+                        "too_few": {
+                          "type": "string"
+                        },
+                        "unrecommended": {
+                          "type": "string"
+                        },
+                        "unsubmitted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "unrecommended",
+                        "too_few",
+                        "unsubmitted",
+                        "invited",
+                        "messages",
+                        "conflicted",
+                        "nothing",
+                        "author_changes"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "note",
+                    "improving",
+                    "unusual",
+                    "warning",
+                    "unanswered",
+                    "authorsRead",
+                    "editorsRead"
+                  ],
+                  "type": "object"
+                },
+                "choice": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {
+                      "description": "The optional label to show above the select",
+                      "type": "string"
+                    },
+                    "none": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "An optional note to show below the select",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "none"
+                  ],
+                  "type": "object"
+                },
+                "chooseFirst": {
+                  "type": "string"
+                },
+                "closed": {
+                  "type": "string"
+                },
+                "feedback": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "recommended": {
+                      "type": "string"
+                    },
+                    "released": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "released",
+                    "recommended"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "letter": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "The note to show below the text field",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "note",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "note": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "The note to show below the text field",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "note",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "letter",
+                    "note"
+                  ],
+                  "type": "object"
+                },
+                "intro": {
+                  "additionalProperties": false,
+                  "description": "Who can see it, and that it saves itself. Each takes `{title}`.",
+                  "properties": {
+                    "decides": {
+                      "type": "string"
+                    },
+                    "recommends": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "decides",
+                    "recommends"
+                  ],
+                  "type": "object"
+                },
+                "leave": {
+                  "type": "string"
+                },
+                "noChoices": {
+                  "type": "string"
+                },
+                "notFound": {
+                  "type": "string"
+                },
+                "notLoggedIn": {
+                  "type": "string"
+                },
+                "paper": {
+                  "type": "string"
+                },
+                "recommended": {
+                  "description": "To someone whose recommendation was sent, and can be changed.",
+                  "type": "string"
+                },
+                "remaining": {
+                  "type": "string"
+                },
+                "terms": {
+                  "additionalProperties": false,
+                  "description": "What a request to revise gives the authors. Takes `{days}` and `{cost}`.",
+                  "properties": {
+                    "days": {
+                      "type": "string"
+                    },
+                    "noDays": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "days",
+                    "noDays"
+                  ],
+                  "type": "object"
+                },
+                "title": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "decides": {
+                      "type": "string"
+                    },
+                    "recommends": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "decides",
+                    "recommends"
+                  ],
+                  "type": "object"
+                },
+                "unusable": {
+                  "description": "Decisions that ask for a revision without saying its type. Takes `{names}`.",
+                  "type": "string"
+                },
+                "writeFirst": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "intro",
+                "recommended",
+                "paper",
+                "choice",
+                "noChoices",
+                "unusable",
+                "terms",
+                "field",
+                "check",
+                "button",
+                "remaining",
+                "chooseFirst",
+                "writeFirst",
+                "notFound",
+                "closed",
+                "notLoggedIn",
+                "leave",
+                "feedback"
+              ],
+              "type": "object"
+            },
             "error": {
               "additionalProperties": false,
               "properties": {
@@ -6761,6 +7164,23 @@
                   "description": "Takes `{role}`.",
                   "type": "string"
                 },
+                "authors": {
+                  "additionalProperties": false,
+                  "description": "And how the paper's authors will, likewise.",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "named": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "named"
+                  ],
+                  "type": "object"
+                },
                 "button": {
                   "additionalProperties": false,
                   "properties": {
@@ -6942,6 +7362,7 @@
                 "revising",
                 "asRole",
                 "seen",
+                "authors",
                 "when",
                 "due",
                 "pastDue",
@@ -7190,6 +7611,9 @@
                         "CurrencyDigest": {
                           "type": "string"
                         },
+                        "DecisionToReviewer": {
+                          "type": "string"
+                        },
                         "InviteAccepted": {
                           "type": "string"
                         },
@@ -7270,6 +7694,7 @@
                         "CurrencyDigest",
                         "InviteAccepted",
                         "MessageAmongEditors",
+                        "DecisionToReviewer",
                         "MessageAmongReviewers",
                         "NewOffer",
                         "NewVolunteer",
@@ -9260,6 +9685,10 @@
                   "additionalProperties": false,
                   "description": "The editor's choice, per uncompensated assignment, when closing a submission.",
                   "properties": {
+                    "acceptFirst": {
+                      "description": "The same after a decision, when none can be withheld.",
+                      "type": "string"
+                    },
                     "answerFirst": {
                       "description": "Why the paper can't be closed yet.",
                       "type": "string"
@@ -9304,6 +9733,7 @@
                     "unanswered",
                     "noReview",
                     "answerFirst",
+                    "acceptFirst",
                     "paid",
                     "editors",
                     "total"
@@ -9390,6 +9820,97 @@
                   ],
                   "type": "object"
                 },
+                "decision": {
+                  "additionalProperties": false,
+                  "description": "What was decided about it, and what was recommended before.",
+                  "properties": {
+                    "authorsRead": {
+                      "description": "The same, to an editor, who has read the reviews in full.",
+                      "type": "string"
+                    },
+                    "button": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "change": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "continue": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "decide": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "recommend": {
+                          "$ref": "#/definitions/ButtonText"
+                        },
+                        "use": {
+                          "$ref": "#/definitions/ConfirmButtonText"
+                        }
+                      },
+                      "required": [
+                        "decide",
+                        "continue",
+                        "recommend",
+                        "change",
+                        "use"
+                      ],
+                      "type": "object"
+                    },
+                    "by": {
+                      "type": "string"
+                    },
+                    "cost": {
+                      "type": "string"
+                    },
+                    "due": {
+                      "description": "For a request to revise. `due` takes `{date}`, and `cost` `{cost}`.",
+                      "type": "string"
+                    },
+                    "erased": {
+                      "type": "string"
+                    },
+                    "header": {
+                      "type": "string"
+                    },
+                    "noDue": {
+                      "type": "string"
+                    },
+                    "noReviews": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "recommended": {
+                      "description": "What someone recommended. Takes `{role}`, `{decision}` and `{date}`.",
+                      "type": "string"
+                    },
+                    "released": {
+                      "description": "Takes `{decision}` and `{date}`.",
+                      "type": "string"
+                    },
+                    "reviews": {
+                      "description": "The reviews, to authors, and when there are none for them.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "released",
+                    "by",
+                    "due",
+                    "noDue",
+                    "cost",
+                    "reviews",
+                    "noReviews",
+                    "authorsRead",
+                    "recommended",
+                    "note",
+                    "erased",
+                    "button"
+                  ],
+                  "type": "object"
+                },
                 "declineClaimPrompt": {
                   "description": "Above the reason field when declining a compensation claim.",
                   "type": "string"
@@ -9453,6 +9974,10 @@
                     },
                     "confidential": {
                       "description": "The viewer may not see this submission.",
+                      "type": "string"
+                    },
+                    "decidedToClose": {
+                      "description": "To its editor, on a paper that has a decision and isn't closed out.",
                       "type": "string"
                     },
                     "disowned": {
@@ -9634,6 +10159,7 @@
                     "withdrawnToClose",
                     "rejected",
                     "rejectedToClose",
+                    "decidedToClose",
                     "withdrew",
                     "authorChange",
                     "invitedAuthor",
@@ -10440,6 +10966,10 @@
                     "conflicted": {
                       "type": "string"
                     },
+                    "decided": {
+                      "description": "Its authors were sent a decision.",
+                      "type": "string"
+                    },
                     "declined": {
                       "type": "string"
                     },
@@ -10486,7 +11016,7 @@
                       "type": "string"
                     },
                     "toClose": {
-                      "description": "In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled.",
+                      "description": "In place of `reviewing` on a paper whose review is over but whose pay isn't settled.",
                       "type": "string"
                     },
                     "unassigned": {
@@ -10541,6 +11071,7 @@
                     "offersClosed",
                     "withdrawn",
                     "rejected",
+                    "decided",
                     "toClose",
                     "unchecked",
                     "returned"
@@ -10695,6 +11226,7 @@
                 "cell",
                 "check",
                 "letters",
+                "decision",
                 "corrections",
                 "authorChanges",
                 "declineOfferPrompt",
@@ -11711,6 +12243,10 @@
                         "closed": {
                           "type": "string"
                         },
+                        "decided": {
+                          "description": "Its authors were sent a decision.",
+                          "type": "string"
+                        },
                         "deleted": {
                           "type": "string"
                         },
@@ -11766,6 +12302,7 @@
                         "unchecked",
                         "withdrawn",
                         "rejected",
+                        "decided",
                         "done",
                         "unpriced",
                         "unanswered",
@@ -12212,6 +12749,10 @@
                 "status": {
                   "additionalProperties": false,
                   "properties": {
+                    "decided": {
+                      "description": "Its authors were sent a decision.",
+                      "type": "string"
+                    },
                     "done": {
                       "description": "Submission has been marked done.",
                       "type": "string"
@@ -12245,7 +12786,7 @@
                       "type": "string"
                     },
                     "toClose": {
-                      "description": "In place of `reviewing` on a withdrawn or rejected paper whose pay isn't settled.",
+                      "description": "In place of `reviewing` on a paper whose review is over but whose pay isn't settled.",
                       "type": "string"
                     },
                     "unchecked": {
@@ -12265,6 +12806,7 @@
                     "done",
                     "withdrawn",
                     "rejected",
+                    "decided",
                     "toClose",
                     "unchecked",
                     "returned",
@@ -13746,6 +14288,7 @@
             "proposal",
             "volunteers",
             "venueTransactions",
+            "decision",
             "review",
             "messages",
             "submissionDraft",
@@ -13841,6 +14384,9 @@
                 "past_due": {
                   "type": "string"
                 },
+                "recommended": {
+                  "type": "string"
+                },
                 "returned": {
                   "type": "string"
                 },
@@ -13862,6 +14408,7 @@
                 "check",
                 "returned",
                 "unread",
+                "recommended",
                 "to_answer",
                 "more_time",
                 "unanswered",
@@ -13873,6 +14420,10 @@
             "betweenReviewers": {
               "additionalProperties": false,
               "properties": {
+                "afterDecision": {
+                  "description": "Whether a discussion outlasts the decision.",
+                  "type": "string"
+                },
                 "discuss": {
                   "additionalProperties": false,
                   "description": "When reviewers can talk to each other.",
@@ -14012,6 +14563,7 @@
                 "named",
                 "separate",
                 "discuss",
+                "afterDecision",
                 "names"
               ],
               "type": "object"
@@ -17414,6 +17966,70 @@
                       ],
                       "type": "object"
                     },
+                    "DecisionRecommended": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "DecisionReleased": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "DecisionToClose": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "DecisionToReviewer": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
                     "DiscussionOpened": {
                       "additionalProperties": false,
                       "properties": {
@@ -17847,6 +18463,22 @@
                       "type": "object"
                     },
                     "ReviewInvited": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "when"
+                      ],
+                      "type": "object"
+                    },
+                    "ReviewNotNeeded": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
@@ -18684,6 +19316,11 @@
                     "AuthorLinked",
                     "MessageToAuthors",
                     "PaperReturned",
+                    "DecisionToReviewer",
+                    "ReviewNotNeeded",
+                    "DecisionReleased",
+                    "DecisionRecommended",
+                    "DecisionToClose",
                     "PaperRejected",
                     "AuthorChangeProposed",
                     "AuthorChangeApproved",

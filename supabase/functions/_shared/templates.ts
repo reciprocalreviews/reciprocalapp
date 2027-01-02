@@ -766,6 +766,54 @@ export const Emails = {
 			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
 		]
 	},
+	// A decision about a paper reviewed here (#298), released by release_decision. To its authors: that
+	// there is one, and not what it is, which a list of emails would show. $1 title, $2 venue title,
+	// $3 venue path, $4 submission id.
+	DecisionReleased: {
+		subject: 'A decision on "$1"',
+		paragraphs: [
+			'The editors of $2 made a decision on "$1". Their letter explains it, and any reviews are with it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Read the decision</rr-button>'
+		]
+	},
+	// To everyone who submitted a review. $5 is what was decided.
+	DecisionToReviewer: {
+		subject: 'A decision was made on "$1"',
+		paragraphs: [
+			'The editors of $2 made a decision on "$1", which you reviewed.',
+			'They decided: $5.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>',
+			'{fixed}Please keep this confidential.'
+		],
+		optional: true,
+		section: 'reviewing'
+	},
+	// To anyone assigned who hadn't submitted one. $3 is the venue's title, if it pays reviewers.
+	ReviewNotNeeded: {
+		subject: 'Your review of "$1" is no longer needed',
+		paragraphs: [
+			'The editors of $2 made a decision on "$1" before you submitted a review, so you\'re no longer assigned to it.',
+			"$3 pays only for submitted reviews, so you won't be paid for this one."
+		],
+		omitWhenBlank: [3]
+	},
+	// To a paper's editors, when someone assigned to it recommends a decision.
+	DecisionRecommended: {
+		subject: 'A decision was recommended for "$1"',
+		paragraphs: [
+			'Someone assigned to "$1" at $2 recommended a decision. Its authors and reviewers can\'t see it.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Read it and decide</rr-button>'
+		]
+	},
+	// To a paper's editors, when someone else released a decision.
+	DecisionToClose: {
+		subject: 'A decision on "$1" was released',
+		paragraphs: [
+			'Someone else released a decision on "$1" at $2, and its authors have been told.',
+			'You can close it out once every review has been accepted.',
+			'<rr-button href="{origin}/venue/$3/submission/$4">Open the submission</rr-button>'
+		]
+	},
 	PaperSentBack: {
 		subject: '"$1" was corrected and needs checking',
 		paragraphs: [
@@ -1990,6 +2038,16 @@ export const VenueEmails = {
 	},
 	MessageToAuthors: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
 	PaperReturned: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	DecisionToReviewer: {
+		to: 'reviewers',
+		topic: 'reviewing',
+		names: ['paper', 'venue', null, null, 'decision'],
+		keep: { decision: 'They decided: $5.' }
+	},
+	ReviewNotNeeded: { to: 'reviewers', topic: 'reviewing', names: ['paper', 'venue'] },
+	DecisionReleased: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'] },
+	DecisionRecommended: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
+	DecisionToClose: { to: 'editors', topic: 'reviewing', names: ['paper', 'venue'] },
 	PaperRejected: { to: 'authors', topic: 'reviewing', names: ['paper', 'venue'], unsaid: [6, 7] },
 	AuthorChangeProposed: {
 		to: 'authors',
