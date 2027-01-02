@@ -406,6 +406,12 @@
 	/** Whether it has been through review and is waiting for a decision, or the review before one */
 	const undecidedPaper = $derived(underReview && submission?.stage === 'checked');
 
+	/** Whether it can be closed out. One reviewed here can't until its authors hear what was decided:
+	 * public._undecided. */
+	const closable = $derived(
+		!done && (submission?.hosted !== true || withdrawn || rejected || decided)
+	);
+
 	/** Whether a paper reviewed here still needs its editor's check, or its authors have it back. */
 	const unchecked = $derived(underReview && submission?.stage === 'submitted');
 	const returned = $derived(underReview && submission?.stage === 'returned');
@@ -522,6 +528,8 @@
 		writesReview(assignment.role) && reviewBy(assignment) === undefined;
 
 	function closeOutChoice(id: AssignmentID): 'pay' | 'remove' | undefined {
+		// A review that went to the authors with a decision is accepted by paying for it.
+		if (decided && completionBlockers.some((a) => a.id === id && unanswered(a))) return 'pay';
 		if (completionBlockers.some((a) => a.id === id && owesReview(a))) return 'remove';
 		const choice = closeOutChoices[id];
 		return choice === 'pay' || choice === 'remove' ? choice : undefined;
@@ -547,7 +555,7 @@
 		completionBlockers.filter((a) => closeOutChoice(a.id) === undefined && !unanswered(a))
 	);
 	/** Those whose reviews have to be answered before the paper can be closed. */
-	let toAnswer = $derived(completionBlockers.filter(unanswered));
+	let toAnswer = $derived(decided ? [] : completionBlockers.filter(unanswered));
 
 	/** What the editors are paid on closing: every approved, uncompleted top-role assignment. */
 	let editorPayout = $derived(
@@ -1284,7 +1292,7 @@
 			{/if}
 			<!-- With work still uncompensated, closing happens in the alert below instead, where
 			     the editor says what to do about each assignment. -->
-			{#if isEditor && !done && completionBlockers.length === 0}
+			{#if isEditor && closable && completionBlockers.length === 0}
 				<Button
 					strings={opens((l) => l.page.submission.button.markDone)}
 					testid="mark-submission-done"
@@ -1338,7 +1346,7 @@
 						)}
 				/>
 			{/if}
-			{#if confirming === 'finish' && isEditor && !done && completionBlockers.length === 0}
+			{#if confirming === 'finish' && isEditor && closable && completionBlockers.length === 0}
 				<SendEmail
 					notices={finishing}
 					{mail}
@@ -1605,7 +1613,7 @@
 			     marked done, in one step. It used to wait for every reviewer to request
 			     compensation first, and one who never did held the submission open with nobody
 			     prompted to close it. -->
-			{#if isEditor && !done && completionBlockers.length > 0}
+			{#if isEditor && closable && completionBlockers.length > 0}
 				<Alert
 					tone="attention"
 					text={(l) => l.page.submission.feedback.completionBlocked}
@@ -1621,7 +1629,11 @@
 									{#if !venue.payment_free}{@render pay(blocker)}{/if}
 								</span>
 								<span class="choices">
-									{#if unanswered(blocker)}
+									{#if decided && unanswered(blocker)}
+										<span data-testid="close-out-released">
+											<Text path={(l) => l.page.submission.closeOut.released} />
+										</span>
+									{:else if unanswered(blocker)}
 										<a href="#review-{reviewBy(blocker)?.id}" data-testid="close-out-unanswered">
 											<Text path={(l) => l.page.submission.closeOut.unanswered} />
 										</a>
@@ -1659,9 +1671,7 @@
 					</ul>
 					{#if toAnswer.length > 0}
 						<p data-testid="close-out-answer-first">
-							<Text
-								path={(l) => l.page.submission.closeOut[decided ? 'acceptFirst' : 'answerFirst']}
-							/>
+							<Text path={(l) => l.page.submission.closeOut.answerFirst} />
 						</p>
 					{/if}
 					{#if undecided.length > 0}
@@ -1761,13 +1771,13 @@
 				names={paperNames}
 			/>
 		{/if}
-		{#if released.length > 0 || (myDecision !== null && undecidedPaper)}
+		{#if released.length > 0 || myDecision?.open}
 			<Subheader icon={TaskLabel} id="decision" text={(l) => l.page.submission.decision.header}
 			></Subheader>
-			{#each released as decision (decision.id)}
+			{#each released as decision, index (decision.id)}
 				<p data-testid="decision-released">
 					<Text
-						path={(l) => l.page.submission.decision.released}
+						path={(l) => l.page.submission.decision[index === 0 ? 'released' : 'replaced']}
 						markdown
 						inputs={{ decision: decision.name, date: decidedOn(decision.released_at) }}
 					/>
@@ -1782,15 +1792,21 @@
 					{#snippet letter(text: string)}
 						<DecisionLetter
 							letter={text}
+							reason={decision.reason}
 							revision={decision.outcome === 'revise'
 								? { due: decision.due_at, cost: decision.revision_cost ?? 0 }
 								: null}
-							reviews={decision.reviews}
+							reviews={index === 0 ? decision.reviews : null}
 							under={2}
 						/>
 					{/snippet}
 					<!-- Its editors have the reviews in full below, and its reviewers theirs. -->
-					{#if isAuthor || decision.reviews === null}
+					{#if index > 0}
+						<details data-testid="decision-replaced">
+							<summary><Text path={(l) => l.page.submission.decision.earlierLetter} /></summary>
+							{@render letter(decision.letter)}
+						</details>
+					{:else if isAuthor || decision.reviews === null}
 						{@render letter(decision.letter)}
 					{:else}
 						<details data-testid="decision-authors-read">
@@ -1803,7 +1819,7 @@
 			{#each recommendations as recommendation (recommendation.id)}
 				<RecommendationView {recommendation} under={2} />
 			{/each}
-			{#if myDecision !== null && undecidedPaper}
+			{#if myDecision?.open}
 				<Row>
 					<Button
 						strings={(l) => {
@@ -1811,8 +1827,11 @@
 								decide,
 								recommend,
 								change,
-								continue: resume
+								continue: resume,
+								correct,
+								continueCorrection
 							} = l.page.submission.decision.button;
+							if (decided) return myDecision.revision > 0 ? continueCorrection : correct;
 							if (myDecision.part === 'decides') return myDecision.revision > 0 ? resume : decide;
 							return recommendations.length > 0 ? change : recommend;
 						}}
@@ -2111,8 +2130,9 @@
 							{review}
 							owed={seat === undefined || seat.completed ? undefined : paymentOf(seat)}
 							pays={!venue.payment_free}
-							open={undecidedPaper || (decided && !done)}
+							open={undecidedPaper || ((decided || withdrawn) && !done)}
 							{decided}
+							{withdrawn}
 							{mail}
 							venue={emailVenue}
 							names={paperNames}

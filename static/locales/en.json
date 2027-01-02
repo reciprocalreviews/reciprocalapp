@@ -777,11 +777,13 @@
 		"decision": {
 			"title": {
 				"decides": "Write a decision",
-				"recommends": "Recommend a decision"
+				"recommends": "Recommend a decision",
+				"corrects": "Correct a decision"
 			},
 			"intro": {
 				"decides": "Your decision on **{title}** saves as you type. Only you can see it until you release it.",
-				"recommends": "Your recommendation for **{title}** saves as you type. Only you can see it until you send it to the editors."
+				"recommends": "Your recommendation for **{title}** saves as you type. Only you can see it until you send it to the editors.",
+				"corrects": "Your correction to the decision on **{title}** saves as you type. Only you can see it until you release it."
 			},
 			"recommended": "You sent the editors a recommendation. You can change it until there's a decision.",
 			"paper": "Open the paper and its reviews",
@@ -807,16 +809,24 @@
 					"placeholder": "anything the authors shouldn't read",
 					"note": "Only the people who decide about this paper can read this.",
 					"invalid": "Use at most 20,000 characters."
+				},
+				"reason": {
+					"label": "why you're correcting it",
+					"placeholder": "what was wrong, and what has changed",
+					"note": "The authors read this above the new letter. They can still read the decision it replaces.",
+					"invalid": "Write a reason of at most 20,000 characters."
 				}
 			},
 			"check": {
 				"header": {
 					"decides": "Check your decision",
-					"recommends": "Check your recommendation"
+					"recommends": "Check your recommendation",
+					"corrects": "Check your correction"
 				},
 				"note": {
 					"decides": "This is exactly what the authors will read. Releasing it ends the review, and can't be undone.",
-					"recommends": "This is what the editors will read. They can change any of it, and the authors see only what the editors send."
+					"recommends": "This is what the editors will read. They can change any of it, and the authors see only what the editors send.",
+					"corrects": "This is exactly what the authors will read. Releasing it changes no payments, and can't be undone."
 				},
 				"improving": "**You can't release a decision yet.** Reviews waiting to be improved: {count}. Accept or withhold each one on the paper's page first.",
 				"unusual": "**Before you release this:**",
@@ -832,7 +842,18 @@
 				},
 				"unanswered": "Reviews you haven't accepted or withheld: {count}. The authors will read them too, and you can't withhold them afterward.",
 				"authorsRead": "What the authors will read",
-				"editorsRead": "What the editors will read"
+				"editorsRead": "What the editors will read",
+				"settles": {
+					"paid": "Releasing this also accepts and pays for:",
+					"unpaid": "Releasing this also accepts:",
+					"review": "their review",
+					"recommendation": "their recommendation"
+				},
+				"unpriced": "This venue hasn't set what some of this work pays, so releasing the decision won't pay for any of it or close the paper out. An admin can set it in the venue's settings.",
+				"close": {
+					"label": "Close this paper out too",
+					"note": "This also pays its editors and marks it done. You can still correct the decision afterward."
+				}
 			},
 			"button": {
 				"check": {
@@ -843,6 +864,10 @@
 					"recommends": {
 						"label": "Check and send",
 						"tip": "See your whole recommendation before sending it"
+					},
+					"corrects": {
+						"label": "Check and release",
+						"tip": "See what the authors will read before sending it"
 					}
 				},
 				"release": {
@@ -858,6 +883,11 @@
 				"back": {
 					"label": "Keep editing",
 					"tip": "Go back without sending anything"
+				},
+				"correct": {
+					"label": "Release correction",
+					"tip": "Send this to the authors in place of the last decision",
+					"warn": "Release this correction? This can't be undone."
 				}
 			},
 			"remaining": "Before you can continue:",
@@ -869,8 +899,14 @@
 			"leave": "Your latest changes aren't saved. Leave anyway?",
 			"feedback": {
 				"released": "Your decision was released. The authors can read it now.",
-				"recommended": "Your recommendation was sent to the editors."
-			}
+				"recommended": "Your recommendation was sent to the editors.",
+				"closed": "Your decision was released, and the paper is closed out.",
+				"short": "Your decision was released, but the venue doesn't have enough tokens to pay for the work on this paper. Its minters were asked for more. Close the paper out once they approve.",
+				"unpriced": "Your decision was released, but nobody was paid, because the venue hasn't set what their work pays.",
+				"corrected": "Your correction was released. The authors can read it now."
+			},
+			"reasonFirst": "Say why you're correcting it, in at most 20,000 characters",
+			"changeFirst": "Change the decision or the letter"
 		},
 		"review": {
 			"title": "Your review",
@@ -1593,7 +1629,8 @@
 					"withdrawn": "its authors withdrew it, so its payments are settled",
 					"rejected": "an editor rejected it, so its payments are settled",
 					"decided": "its authors were sent a decision",
-					"unanswered": "a review of it hasn't been accepted or withheld"
+					"unanswered": "a review of it hasn't been accepted or withheld",
+					"undecided": "its authors haven't been sent a decision"
 				}
 			}
 		},
@@ -2129,7 +2166,7 @@
 				"unanswered": "Answer their review first",
 				"noReview": "No review submitted, will be removed unpaid",
 				"answerFirst": "Accept or withhold every submitted review before closing this paper.",
-				"acceptFirst": "Accept every submitted review before closing this paper."
+				"released": "Review submitted, will be accepted and paid"
 			},
 			"checkbox": {
 				"openToVolunteers": "Open to volunteers"
@@ -2306,8 +2343,19 @@
 						"label": "Start from this",
 						"tip": "Copy this decision and letter into yours",
 						"warn": "Replace what you've written with this?"
+					},
+					"correct": {
+						"label": "Correct this decision",
+						"tip": "Replace it with another, and say why"
+					},
+					"continueCorrection": {
+						"label": "Continue your correction",
+						"tip": "Go back to the correction you started"
 					}
-				}
+				},
+				"reason": "Why it was corrected",
+				"earlierLetter": "Its letter",
+				"replaced": "The decision this replaced: **{decision}**, {date}"
 			},
 			"corrections": {
 				"header": "Corrections",
@@ -3174,6 +3222,7 @@
 					"CallForVolunteers": "a venue I volunteer for asks me to volunteer for submissions",
 					"VolunteerDigest": "submissions are looking for volunteers in roles I volunteer for (sent Mondays)",
 					"DecisionToReviewer": "a decision is made on a submission I reviewed",
+					"DecisionChanged": "a decision I was told about changes",
 					"MessageAmongReviewers": "someone writes in the discussion of a submission I reviewed or edit, or it opens"
 				}
 			},
@@ -5016,6 +5065,18 @@
 				"DiscussionOpened": {
 					"name": "Discussion opened",
 					"when": "When reviewers who have submitted can first discuss a paper with each other."
+				},
+				"DecisionCorrected": {
+					"name": "Correction to a decision, to authors",
+					"when": "When a decision is corrected. It doesn't say what changed."
+				},
+				"DecisionChanged": {
+					"name": "Changed decision, to reviewers",
+					"when": "When a correction changes what was decided, to everyone who submitted a review."
+				},
+				"DecisionCorrectedByOther": {
+					"name": "Decision corrected by someone else",
+					"when": "When someone other than a paper's editor corrects its decision."
 				}
 			},
 			"field": {
@@ -5619,7 +5680,8 @@
 			"more_time": "{role}: {count} asked for more time",
 			"unanswered": "{role}: {count} didn't answer in time",
 			"past_due": "{role}: {count} past due",
-			"too_few": "{role}: {count} more needed"
+			"too_few": "{role}: {count} more needed",
+			"to_decide": "ready for a decision"
 		}
 	},
 	"component": {
@@ -6216,6 +6278,10 @@
 		"AnswerReview": "Unable to answer this review.",
 		"HideMessage": "Unable to change who can read this message.",
 		"OpenDiscussion": "Unable to open the discussion.",
-		"DiscussionNotReady": "This discussion can't be opened now. It may already be open."
+		"DiscussionNotReady": "This discussion can't be opened now. It may already be open.",
+		"CorrectDecision": "Unable to release this correction.",
+		"DecisionFirst": "The authors haven't been sent a decision about this paper, so it can't be closed yet.",
+		"DecisionSuperseded": "Someone else corrected this decision first. Reload to read it.",
+		"CorrectionNeedsReason": "Say why you're correcting the decision first."
 	}
 }

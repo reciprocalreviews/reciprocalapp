@@ -170,11 +170,11 @@ select is(pg_temp.as_(:'ae', format('update public.assignments set completed = t
 select is(pg_temp.as_(:'writer', format('delete from public.assignments where id = %L returning id', pg_temp.assignment_of(:'review'))), 'RR094', 'or leave');
 select is(
 	pg_temp.as_(:'editor', format('select public.close_submission(%L, %L, %L, ''p'', ''m'')', :'p1', array[pg_temp.assignment_of(:'review')], array[pg_temp.assignment_of(:'second_review'), :'ae_seat'::uuid])),
-	'RR094', 'and the paper can''t be closed'
+	'RR105', 'and the paper can''t be closed'
 );
 select is(
 	pg_temp.as_(:'editor', format($$select public.close_submissions(%L, %L, false, 'p', 'm') -> 'rows' -> 0 ->> 'verdict'$$, :'ven', array[:'p1']::uuid[])),
-	'unanswered', 'or closed with others'
+	'undecided', 'or closed with others'
 );
 select is(pg_temp.as_(:'editor', format('select count(*) from public.bulk_emails(%L, %L, ''closePayNobody'')', :'ven', array[:'p1']::uuid[])), '0', 'nor is anyone said to be told that it was');
 
@@ -191,6 +191,8 @@ select tests.clear_authentication();
 select pg_temp.paper('Closing', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p0 \gset
 select pg_temp.seat(:'p0', :'idle', :'rev') as late_seat \gset
 select pg_temp.seat(:'p0', :'ae', :'aes') as other_seat \gset
+-- As if it was decided, without which it can't be closed
+update public.submissions set stage = 'decided' where id = :'p0';
 select is(pg_temp.as_(:'editor', format('select public.close_submission(%L, %L, %L, ''p'', ''m'')', :'p0', array[:'late_seat', :'other_seat']::uuid[], '{}')), 'RR095', 'closing can''t pay them either');
 select is(pg_temp.as_(:'editor', format('select public.close_submission(%L, %L, %L, ''p'', ''m'') ->> ''status''', :'p0', array[:'other_seat']::uuid[], array[:'late_seat']::uuid[])), 'completed', 'but can remove them, and pays a role that writes no reviews');
 select is(pg_temp.as_(:'editor', format('select public.pay_missed_work(%L, %L, %L, ''p'', ''m'')', :'p0', :'rev', :'idle')), 'RR095', 'nor are they paid afterwards');
@@ -280,6 +282,7 @@ select is(pg_temp.as_(:'admin', pg_temp.withhold(:'r4', 1, false)), 'recorded', 
 -- ---- When the paper is finished ----------------------------------------------------------------
 select tests.clear_authentication();
 update public.assignments set completed = true where id = :'ae_seat';
+update public.submissions set stage = 'decided' where id = :'p1';
 select is(pg_temp.as_(:'editor', format('select public.mark_submission_done(%L, ''p'', ''m'') ->> ''status''', :'p1')), 'completed', 'once every review is answered the paper can be done');
 select is(pg_temp.as_(:'editor', pg_temp.withhold(:'review', 3, false)), 'RR070', 'after which its reviews'' answers stand');
 

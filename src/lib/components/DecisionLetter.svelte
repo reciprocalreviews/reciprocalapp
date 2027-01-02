@@ -14,6 +14,7 @@
 	let {
 		name = null,
 		letter,
+		reason = null,
 		revision = null,
 		reviews,
 		under
@@ -21,6 +22,8 @@
 		/** What was decided, unless it is said just above */
 		name?: string | null;
 		letter: string;
+		/** Why it replaced the decision before it */
+		reason?: string | null;
 		/** For one that asks for a revision */
 		revision?: { due: string | null; cost: number } | null;
 		/** Null where the viewer isn't shown them here */
@@ -35,6 +38,12 @@
 
 <article data-testid="decision-letter">
 	{#if name !== null}<p><strong data-testid="decision-name">{name}</strong></p>{/if}
+	{#if reason !== null}
+		<div class="reason" data-testid="decision-reason">
+			<strong><Text path={(l) => l.page.submission.decision.reason} /></strong>
+			<Prose text={reason} {under} />
+		</div>
+	{/if}
 	<Prose text={letter} {under} />
 	{#if revision !== null}
 		<p data-testid="decision-revision">
@@ -89,6 +98,11 @@
 		padding: var(--spacing);
 		border: var(--border-width) solid var(--border-color);
 		border-radius: var(--roundedness);
+	}
+
+	.reason {
+		padding-inline-start: var(--spacing);
+		border-inline-start: var(--border-width) solid var(--border-color);
 	}
 
 	section {

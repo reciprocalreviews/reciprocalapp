@@ -5,6 +5,7 @@ import {
 	type DecisionText,
 	type PaperDecision,
 	type Recommendation,
+	type ReleaseOutcome,
 	type WrittenDecision
 } from './paperDecisions.js';
 import {
@@ -279,6 +280,22 @@ export function isMarkSubmissionDoneResult(value: unknown): value is MarkSubmiss
 	);
 }
 
+/** What release_decision did about payments: what close_submission returns if it closed the paper,
+ * and otherwise who it paid, in the same shape. */
+type ReleasePayment =
+	| Exclude<MarkSubmissionDoneResult, { status: 'blocked' }>
+	| { status: 'paid'; venue_id: VenueID; payouts: MarkSubmissionDonePayout[] };
+
+function isReleasePayment(value: unknown): value is ReleasePayment {
+	if (typeof value !== 'object' || value === null || !('status' in value)) return false;
+	if (value.status === 'insufficient') return 'shortfall' in value && 'total_amount' in value;
+	return (
+		(value.status === 'paid' || value.status === 'completed') &&
+		'payouts' in value &&
+		Array.isArray(value.payouts)
+	);
+}
+
 /** Shape of the JSONB returned by the close_submissions Postgres RPC. Each closed row also
  * carries who was paid and who was removed, for the notices. */
 type CloseSubmissionsResult =
@@ -480,7 +497,9 @@ const DECISION_ERRORS: Record<string, keyof Locale['error']> = {
 	RR100: 'DecisionNotOffered',
 	RR101: 'DecisionNeedsLetter',
 	RR102: 'DecisionReviewsReturned',
-	RR103: 'DecisionReviewsChanged'
+	RR103: 'DecisionReviewsChanged',
+	RR106: 'DecisionSuperseded',
+	RR107: 'CorrectionNeedsReason'
 };
 
 /** Codes that mean one thing wherever they are raised, because each is a rule about a
@@ -506,6 +525,8 @@ const RULE_ERRORS: Record<string, keyof Locale['error']> = {
 	RR074: 'SubmissionRejected',
 	/** Its authors were sent a decision, likewise. */
 	RR104: 'SubmissionDecided',
+	/** One reviewed here isn't closed until its authors hear what was decided. */
+	RR105: 'DecisionFirst',
 	/** Reviewers of a paper reviewed here are invited, not assigned. */
 	RR075: 'ReviewersAreInvited',
 	/** Someone who submitted a review isn't paid, removed or closed over until it is answered. */
@@ -6142,15 +6163,87 @@ export default class SupabaseCRUD extends CRUD {
 		submission: SubmissionID,
 		revision: number,
 		versions: string[],
-		messages?: EmailMessages
-	): Promise<Result> {
-		const { error } = await this.client.rpc('release_decision', {
+		closing: { pay: AssignmentID[]; remove: AssignmentID[] } | null,
+		messages: EmailMessages = {}
+	): Promise<Result<ReleaseOutcome>> {
+		// As finishSubmission reads it, to name the paper to whoever is told that it's done.
+		const { data: read } = await this.client
+			.from('submissions')
+			.select('id, title, venues!venue(title)')
+			.eq('id', submission)
+			.single();
+		const paper = read === null ? null : ((await this.withAuthors([read])).data?.[0] ?? null);
+
+		const { data, error } = await this.client.rpc('release_decision', {
 			_submission: submission,
 			_revision: revision,
 			_versions: versions,
+			_payment_purpose_template: this.locale.view.transactions.purposeTemplate.compensation,
+			_mint_purpose_template: this.locale.view.transactions.purposeTemplate.mint,
+			_close: closing !== null,
+			_pay: closing?.pay ?? [],
+			_remove: closing?.remove ?? [],
+			// The rest are sent from here, once the tokens have moved.
+			_messages: {
+				...only(messages, 'DecisionReleased'),
+				...only(messages, 'DecisionToReviewer'),
+				...only(messages, 'ReviewNotNeeded'),
+				...only(messages, 'DecisionToClose'),
+				...only(messages, 'AssignmentClosedUnpaid')
+			}
+		});
+		if (error) return rpcError(this, error, 'ReleaseDecision', DECISION_ERRORS);
+
+		const status = stringField(data, 'status');
+		if (status === 'nothing') return { data: 'released' };
+		if (status === 'unpriced') return { data: 'unpriced' };
+		// The decision is out whatever comes back, so nothing from here on is a failure.
+		if (!isReleasePayment(data)) return { data: 'released' };
+		if (data.status === 'insufficient') {
+			await this.notifyMintNeeded(
+				data.currency_id,
+				data.venue_id,
+				data.venue_title,
+				data.total_amount,
+				data.shortfall
+			);
+			return { data: 'short' };
+		}
+		const closed = data.status === 'completed';
+		const notified = await this.notifyFinished(
+			data.venue_id,
+			submission,
+			closed && paper !== null
+				? { title: paper.title, authors: paper.authors, venueTitle: paper.venues?.title ?? '' }
+				: null,
+			data.payouts,
+			messages
+		);
+		for (const { emailed, role_name } of data.status === 'completed' ? (data.removed ?? []) : [])
+			notified.push(
+				...(await this.emailed(
+					'AssignmentClosedUnpaid',
+					['', '', role_name, paper?.title ?? '', paper?.venues?.title ?? '', ''],
+					emailed,
+					messageFor(messages, 'AssignmentClosedUnpaid')
+				))
+			);
+		return { data: closed ? 'closed' : 'released', notified };
+	}
+
+	async correctDecision(
+		submission: SubmissionID,
+		revision: number,
+		previous: number,
+		messages?: EmailMessages
+	): Promise<Result> {
+		const { error } = await this.client.rpc('correct_decision', {
+			_submission: submission,
+			_revision: revision,
+			_previous: previous,
 			_messages: messages
 		});
-		return error ? rpcError(this, error, 'ReleaseDecision', DECISION_ERRORS) : {};
+		return error ? rpcError(this, error, 'CorrectDecision', DECISION_ERRORS) : {};
 	}
 
 	async getPaperDecisions(submission: SubmissionID): Promise<ReadResult<PaperDecision[] | null>> {

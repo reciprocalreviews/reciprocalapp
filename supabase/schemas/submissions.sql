@@ -1092,6 +1092,27 @@ from
 	anon,
 	authenticated;
 
+-- _undecided: whether a paper reviewed here is still waiting for its outcome. Closing it would end its
+-- review without its authors hearing anything.
+create or replace function public._undecided (_submission uuid) returns boolean language sql security definer stable
+set
+	search_path='' as $$
+	select exists (
+		select from public.submissions s
+		where s.id = _submission and s.hosted and s.status = 'reviewing' and s.stage in ('submitted', 'returned', 'checked')
+	);
+$$;
+
+alter function public._undecided (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._undecided (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 --------------------------------------
 -- RPC: the editor's "mark done". Authorization and the blocker check live here; paying the
 -- editors and flipping the status live in public._finish_submission, which the bulk close
@@ -1151,6 +1172,10 @@ begin
     if public.is_recused(_submission_id) then
         raise exception 'You wrote this submission or have a conflict with it, so another editor must finish it'
             using errcode = '42501';
+    end if;
+
+    if public._undecided(_submission_id) then
+        raise exception 'This paper needs a decision before it is closed' using errcode = 'RR105';
     end if;
 
     -- Find blockers: any non-editor (priority > 0) assignment that is
@@ -1285,6 +1310,10 @@ begin
             using errcode = '42501';
     end if;
 
+    if public._undecided(_submission_id) then
+        raise exception 'This paper needs a decision before it is closed' using errcode = 'RR105';
+    end if;
+
     -- The outstanding assignments: mark_submission_done's blockers.
     select coalesce(array_agg(a.id), '{}') into _outstanding
     from public.assignments a
@@ -1294,8 +1323,12 @@ begin
       and not a.completed
       and r.priority > 0;
 
-    -- A review is answered on its own terms, not by whether its writer is paid.
-    if exists (select from unnest(_outstanding) as seat where public._awaits_answer(seat)) then
+    -- A review is answered on its own terms, not by whether its writer is paid. Once a decision is
+    -- released it has gone to the authors, so paying for it is the only answer left, and accepts it.
+    if exists (
+        select from unnest(_outstanding) as seat
+        where public._awaits_answer(seat) and not (_submission.stage is not distinct from 'decided' and seat = any(_pay_ids))
+    ) then
         raise exception 'A review has to be accepted or withheld first' using errcode = 'RR094';
     end if;
 
@@ -1411,6 +1444,7 @@ begin
     for _assignment in
         select a.id from public.assignments a where a.id = any(_pay_ids) order by a.id
     loop
+        perform public._accept_waiting(_assignment.id);
         _result := public.complete_assignment(
             _assignment.id, _payment_purpose_template, _mint_purpose_template
         );
@@ -1585,7 +1619,7 @@ begin
 	),
 	closing as (
 		select o.* from open o
-		where _action in ('closePayEditors', 'closePayNobody') and o.status <> 'done'
+		where _action in ('closePayEditors', 'closePayNobody') and o.status <> 'done' and not public._undecided(o.id)
 			and not exists (
 				select from public.assignments a
 				where a.submission = o.id and a.approved and not a.completed and public._awaits_answer(a.id)
@@ -1673,6 +1707,7 @@ execute on function public.bulk_emails (uuid, uuid[], text) to authenticated;
 --
 -- Own verdicts:
 --   done      already done
+--   undecided  it is reviewed here, and its authors haven't been sent a decision
 --   unanswered  a review of it is still to be accepted or withheld
 --   unpriced  paying editors, and an editor seat has no compensation configured
 --   closed    closed; the row also carries `payouts` and `removed`, so the caller can tell
@@ -1722,6 +1757,8 @@ begin
 			_verdict := 'done';
 		elsif _caller = any(_s.authors) or public.isConflicted(_s.id) then
 			_verdict := 'recused';
+		elsif public._undecided(_s.id) then
+			_verdict := 'undecided';
 		elsif exists (
 			select from public.assignments a
 			where a.submission = _s.id and a.approved and not a.completed and public._awaits_answer(a.id)

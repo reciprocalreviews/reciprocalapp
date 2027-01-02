@@ -495,9 +495,9 @@ export type LocaleText = {
 		/** Writing up a paper for a venue that reviews papers here (#59). */
 		/** Writing a decision about a paper, to release or to recommend. */
 		decision: {
-			title: { decides: string; recommends: string };
+			title: { decides: string; recommends: string; corrects: string };
 			/** Who can see it, and that it saves itself. Each takes `{title}`. */
-			intro: { decides: string; recommends: string };
+			intro: { decides: string; recommends: string; corrects: string };
 			/** To someone whose recommendation was sent, and can be changed. */
 			recommended: string;
 			paper: string;
@@ -510,11 +510,18 @@ export type LocaleText = {
 			field: {
 				letter: NotedTextFieldText & { invalid: string };
 				note: NotedTextFieldText & { invalid: string };
+				/** To the authors, for a correction. */
+				reason: NotedTextFieldText & { invalid: string };
 			};
 			/** The whole of it, before it is released or recommended. */
 			check: {
-				header: { decides: string; recommends: string };
-				note: { decides: string; recommends: string };
+				header: { decides: string; recommends: string; corrects: string };
+				note: { decides: string; recommends: string; corrects: string };
+				/** Whose work releasing it accepts, and for what. */
+				settles: { paid: string; unpaid: string; review: string; recommendation: string };
+				unpriced: string;
+				/** Closing the paper out in the same step. */
+				close: { label: string; note: string };
 				/** Takes `{count}`. */
 				improving: string;
 				/** Before the warnings, each of which takes `{count}`. */
@@ -536,19 +543,30 @@ export type LocaleText = {
 				editorsRead: string;
 			};
 			button: {
-				check: { decides: ButtonText; recommends: ButtonText };
+				check: { decides: ButtonText; recommends: ButtonText; corrects: ButtonText };
 				release: ConfirmButtonText;
+				correct: ConfirmButtonText;
 				recommend: ConfirmButtonText;
 				back: ButtonText;
 			};
 			remaining: string;
 			chooseFirst: string;
 			writeFirst: string;
+			/** For a correction. */
+			reasonFirst: string;
+			changeFirst: string;
 			notFound: string;
 			closed: string;
 			notLoggedIn: string;
 			leave: string;
-			feedback: { released: string; recommended: string };
+			feedback: {
+				released: string;
+				recommended: string;
+				closed: string;
+				short: string;
+				unpriced: string;
+				corrected: string;
+			};
 		};
 		/** A reviewer writing their review of a paper. */
 		review: {
@@ -1339,6 +1357,8 @@ export type LocaleText = {
 					unpaid: string;
 					/** Reviewed here, and no editor has checked it. */
 					unchecked: string;
+					/** Reviewed here, and not decided, withdrawn or rejected. */
+					undecided: string;
 					/** Its authors withdrew it, which settled its payments. */
 					withdrawn: string;
 					/** Likewise when an editor rejected it without review. */
@@ -1696,9 +1716,15 @@ export type LocaleText = {
 				recommended: string;
 				note: string;
 				erased: string;
+				/** Why a decision replaced the one before it, and that one. Takes `{decision}` and `{date}`. */
+				reason: string;
+				replaced: string;
+				earlierLetter: string;
 				button: {
 					decide: ButtonText;
 					continue: ButtonText;
+					correct: ButtonText;
+					continueCorrection: ButtonText;
 					recommend: ButtonText;
 					change: ButtonText;
 					use: ConfirmButtonText;
@@ -2083,8 +2109,8 @@ export type LocaleText = {
 				noReview: string;
 				/** Why the paper can't be closed yet. */
 				answerFirst: string;
-				/** The same after a decision, when none can be withheld. */
-				acceptFirst: string;
+				/** In place of the choice, for a review that went to the authors with a decision. */
+				released: string;
 				/** Beside an assignment already compensated, listed so the editor sees everyone
 				 * on the submission, not only those this close will pay. */
 				paid: string;
@@ -2669,6 +2695,7 @@ export type LocaleText = {
 					InviteAccepted: string;
 					MessageAmongEditors: string;
 					DecisionToReviewer: string;
+					DecisionChanged: string;
 					MessageAmongReviewers: string;
 					NewOffer: string;
 					NewVolunteer: string;
@@ -4207,6 +4234,7 @@ export type LocaleText = {
 			/** For any conversation the viewer is in. Takes `{count}`. */
 			unread: string;
 			recommended: string;
+			to_decide: string;
 			to_answer: string;
 			more_time: string;
 			unanswered: string;
@@ -4612,6 +4640,13 @@ export type LocaleText = {
 		DecisionReviewsChanged: string;
 		/** RR104 */
 		SubmissionDecided: string;
+		CorrectDecision: string;
+		/** RR105 */
+		DecisionFirst: string;
+		/** RR106 */
+		DecisionSuperseded: string;
+		/** RR107 */
+		CorrectionNeedsReason: string;
 		ReviewClosed: string;
 		ReviewNoForm: string;
 		ReviewGone: string;

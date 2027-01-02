@@ -56,6 +56,20 @@ export const DECISION_WARNINGS = [
 ] as const;
 export type DecisionWarning = (typeof DECISION_WARNINGS)[number];
 
+/** Someone's unfinished work on a paper, when a decision about it is released. */
+export type DecisionWork = {
+	assignment: string;
+	scholar: string;
+	role_name: string;
+	/** What releasing the decision accepts of it, if anything */
+	work: 'review' | 'recommendation' | null;
+	/** What it pays, or null if the venue hasn't said */
+	amount: number | null;
+};
+
+/** What became of the payments when a decision was released. None stops the release. */
+export type ReleaseOutcome = 'released' | 'closed' | 'short' | 'unpriced';
+
 /** What releasing a decision now would send a paper's authors. */
 export type DecisionPreview = {
 	/** The version of each review, which releasing it has to name */
@@ -66,14 +80,20 @@ export type DecisionPreview = {
 	/** How many reviewers would be told the outcome */
 	reviewers: number;
 	warnings: { warning: DecisionWarning; count: number }[];
+	/** Everyone's unfinished work that the viewer may approve, once whoever owes a review leaves */
+	work: DecisionWork[];
+	/** What closing the paper out would pay its editors, or null if the viewer can't */
+	editorPay: number | null;
 };
 
 /** A decision that was released, as much of it as the viewer may read. */
 export type PaperDecision = Omit<
 	Functions['paper_decisions']['Returns'][number],
-	'letter' | 'revision_type' | 'revision_cost' | 'due_at' | 'decider' | 'reviews'
+	'letter' | 'reason' | 'revision_type' | 'revision_cost' | 'due_at' | 'decider' | 'reviews'
 > & {
 	letter: string | null;
+	/** Why it replaced the one before it, if it did */
+	reason: string | null;
 	revision_type: string | null;
 	revision_cost: number | null;
 	due_at: string | null;
@@ -109,6 +129,32 @@ export function parseAuthorReviews(reviews: unknown): AuthorReview[] {
 	});
 }
 
+function parseWork(work: unknown): DecisionWork[] {
+	if (!Array.isArray(work)) return [];
+	return work.flatMap((item: unknown) => {
+		if (typeof item !== 'object' || item === null) return [];
+		if (!('assignment' in item && 'scholar' in item && 'role_name' in item)) return [];
+		const { assignment, scholar, role_name } = item;
+		if (
+			typeof assignment !== 'string' ||
+			typeof scholar !== 'string' ||
+			typeof role_name !== 'string'
+		)
+			return [];
+		const kind = 'work' in item ? item.work : null;
+		const amount = 'amount' in item ? item.amount : null;
+		return [
+			{
+				assignment,
+				scholar,
+				role_name,
+				work: kind === 'review' || kind === 'recommendation' ? kind : null,
+				amount: typeof amount === 'number' ? amount : null
+			}
+		];
+	});
+}
+
 export function parseDecisionPreview(
 	row: Functions['decision_preview']['Returns'][number]
 ): DecisionPreview {
@@ -120,6 +166,8 @@ export function parseDecisionPreview(
 		reviews: parseAuthorReviews(row.reviews),
 		improving: row.improving,
 		reviewers: row.reviewers,
+		work: parseWork(row.work),
+		editorPay: row.editor_pay,
 		warnings: DECISION_WARNINGS.flatMap((warning) => {
 			const count = counts.get(warning);
 			return typeof count === 'number' && count > 0 ? [{ warning, count }] : [];
@@ -142,6 +190,22 @@ export const decidedOn = (date: string): string =>
 /** Whether a letter to authors can be sent: released_decisions_letter_check. */
 export const goodLetter = (letter: string): boolean =>
 	letter.trim() !== '' && letter.trim().length <= LONGEST_LETTER;
+
+/** What closing a paper out with its decision would do about each person's work: what releasing
+ * accepts is paid for, and the editor says whether the rest was done. */
+export function closingChoices(
+	work: DecisionWork[],
+	choices: Record<string, string>
+): { pay: DecisionWork[]; remove: DecisionWork[]; undecided: DecisionWork[] } {
+	const paid = (item: DecisionWork) => item.work !== null || choices[item.assignment] === 'pay';
+	const removed = (item: DecisionWork) =>
+		item.work === null && choices[item.assignment] === 'remove';
+	return {
+		pay: work.filter(paid),
+		remove: work.filter(removed),
+		undecided: work.filter((item) => !paid(item) && !removed(item))
+	};
+}
 
 /** What the letter becomes when a decision is chosen: what the venue starts that one from, unless
  * someone has written something of their own. */

@@ -110,7 +110,7 @@ create function pg_temp.told (_event text) returns text language sql security de
 $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
-insert into public.tokens (venue, currency) select :'ven', :'cur' from generate_series(1, 35);
+insert into public.tokens (venue, currency) select :'ven', :'cur' from generate_series(1, 500);
 create function pg_temp.told_args (_event text) returns text language sql security definer as $$
 	select coalesce(string_agg(args::text, '; ' order by id), '') from public.emails where event = _event
 $$;
@@ -195,7 +195,7 @@ create function pg_temp.versions (_paper uuid) returns uuid[] language sql secur
 	select public._versions_to_release(_paper)
 $$;
 create function pg_temp.releases (_paper uuid, _revision integer, _versions uuid[] default null) returns text language sql as $$
-	select format('select public.release_decision(%L, %s, %L::uuid[])::text', _paper, _revision, coalesce(_versions, pg_temp.versions(_paper)))
+	select format('select public.release_decision(%L, %s, %L::uuid[], ''{role} {title}'', ''Mint {shortfall}'') ->> ''status''', _paper, _revision, coalesce(_versions, pg_temp.versions(_paper)))
 $$;
 -- What someone reads of a decision: outcome, name, letter, terms, whether they learn who, and the reviews
 create function pg_temp.decided (_paper uuid) returns text language sql as $$
@@ -212,7 +212,7 @@ create function pg_temp.warned (_paper uuid) returns text language sql as $$
 $$;
 create function pg_temp.mailed () returns text language sql security definer as $$
 	select coalesce(string_agg(event || ':' || split_part(split_part(email, '@', 1), '_', 2), ',' order by event, email), '')
-	from public.emails where event in ('DecisionReleased', 'DecisionToReviewer', 'ReviewNotNeeded', 'DecisionRecommended', 'DecisionToClose', 'ReviewInvitationCancelled')
+	from public.emails where event in ('DecisionReleased', 'DecisionToReviewer', 'ReviewNotNeeded', 'DecisionRecommended', 'DecisionToClose', 'ReviewInvitationCancelled', 'DecisionCorrected', 'DecisionChanged', 'DecisionCorrectedByOther')
 $$;
 create function pg_temp.stage (_paper uuid) returns text language sql security definer as $$
 	select stage || ' ' || offers_closed from public.submissions where id = _paper
@@ -324,7 +324,7 @@ select is(pg_temp.stage(:'p1'), 'checked ' || (select offers_closed from public.
 -- ---- Releasing ---------------------------------------------------------------------
 select pg_temp.as_(:'editor', pg_temp.previewed(:'p1')) as preview \gset
 delete from public.emails;
-select is(pg_temp.as_(:'editor', pg_temp.releases(:'p1', 4)), '', 'the editor releases it');
+select is(pg_temp.as_(:'editor', pg_temp.releases(:'p1', 4)), 'paid', 'the editor releases it');
 select is(pg_temp.stage(:'p1'), 'decided true', 'it is decided, and closed to volunteers');
 select is(pg_temp.mailed(),
 	'DecisionReleased:authoradmin,DecisionReleased:author,DecisionToReviewer:second,DecisionToReviewer:third,DecisionToReviewer:writer,ReviewInvitationCancelled:asked,ReviewNotNeeded:idle',
@@ -385,11 +385,11 @@ from (values
 ) t (call, name);
 
 -- ---- What is left ------------------------------------------------------------------
-select is(pg_temp.as_(:'editor', pg_temp.needs(:'ven')), 'Decided:to_answer,Decided:unread', 'the editor still has reviews to answer, and nothing else');
-select is(pg_temp.as_(:'editor', pg_temp.accept(:'r_writer', 1)), 'transferred', 'one waiting can still be accepted');
-select is(pg_temp.balance(:'writer'), 10, 'which pays for it');
-select is(pg_temp.as_(:'editor', pg_temp.accept(:'r_writer', 1)), 'RR104', 'once');
-select is(pg_temp.as_(:'editor', pg_temp.accept(:'r_second', 2)), 'transferred', 'and so can the other');
+select is(pg_temp.as_(:'editor', pg_temp.needs(:'ven')), 'Decided:unread', 'the editor has nothing left to answer');
+select is(pg_temp.balance(who), paid, format('%s was paid %s', name, paid))
+from (values (:'writer'::uuid, 'a reviewer who was waiting', 10), (:'second', 'so was another,', 10), (:'third', 'someone whose review was withheld unpaid', 0)) t (who, name, paid);
+select is((select string_agg(completed::text, ',') from public.assignments where submission = :'p1' and scholar = :'ae'), 'true', 'and whoever recommended is paid too');
+select is(pg_temp.as_(:'editor', pg_temp.accept(:'r_writer', 1)), 'RR104', 'nobody is paid again');
 select matches(pg_temp.as_(:'writer', pg_temp.reads(:'p1')), 'Weak work, sadly', 'reviewers still read each other''s');
 
 -- ---- Changes afterwards change nothing ---------------------------------------------
@@ -414,16 +414,16 @@ $$;
 select pg_temp.ends('Shared', 'reviews', :'ven', :'stype', :'author', :'authoradmin', :'editor', :'writer', :'second', :'rev', :'q_text', :'accept') as p2 \gset
 select is(pg_temp.as_(:'writer', pg_temp.reads(:'p2')), 'From one', 'reviews kept separate are, before a decision');
 select pg_temp.as_(:'editor', pg_temp.saves(:'p2', 0, :'accept', 'Yes'));
-select is(pg_temp.as_(:'editor', pg_temp.releases(:'p2', 1)), '', 'an acceptance is released');
+select is(pg_temp.as_(:'editor', pg_temp.releases(:'p2', 1)), 'paid', 'an acceptance is released');
 select matches(pg_temp.as_(:'writer', pg_temp.reads(:'p2')), '^(From one / From two|From two / From one)$', 'and open after one');
 select pg_temp.ends('Letter', 'letter', :'ven', :'stype', :'author', :'authoradmin', :'editor', :'writer', :'second', :'rev', :'q_text', :'accept') as p3 \gset
 select pg_temp.as_(:'editor', pg_temp.saves(:'p3', 0, :'rejecting', 'No'));
-select is(pg_temp.as_(:'editor', pg_temp.releases(:'p3', 1)), '', 'another is, where reviewers see the letter');
+select is(pg_temp.as_(:'editor', pg_temp.releases(:'p3', 1)), 'paid', 'another is, where reviewers see the letter');
 select is(pg_temp.as_(:'writer', pg_temp.reads(:'p3')), 'From one', 'they still read only their own review');
 select is(pg_temp.as_(:'writer', pg_temp.decided(:'p3')), 'reject|Reject|No', 'and the letter');
 select pg_temp.ends('Outcome', 'outcome', :'ven', :'stype', :'author', :'authoradmin', :'editor', :'writer', :'second', :'rev', :'q_text', :'accept') as p4 \gset
 select pg_temp.as_(:'editor', pg_temp.saves(:'p4', 0, :'rejecting', 'No'));
-select is(pg_temp.as_(:'editor', pg_temp.releases(:'p4', 1)), '', 'another is, where they see only the outcome');
+select is(pg_temp.as_(:'editor', pg_temp.releases(:'p4', 1)), 'paid', 'another is, where they see only the outcome');
 select is(pg_temp.as_(:'writer', pg_temp.decided(:'p4')), 'reject|Reject', 'which is all they read');
 
 -- ---- Names -------------------------------------------------------------------------
@@ -452,7 +452,7 @@ select is(pg_temp.as_(:'admin', format('select count(*) from public.my_decision(
 select is(pg_temp.as_(:'admin', pg_temp.saves(:'p6', 0, :'accept', 'x')), '42501', 'and can''t write a decision');
 delete from public.emails;
 select pg_temp.as_(:'ae', pg_temp.saves(:'p6', 0, :'accept', 'Yes'));
-select is(pg_temp.as_(:'ae', pg_temp.releases(:'p6', 1)), '', 'an Associate Editor allowed to decides alone');
+select is(pg_temp.as_(:'ae', pg_temp.releases(:'p6', 1)), 'nothing', 'an Associate Editor allowed to decides alone');
 select is(pg_temp.mailed(), 'DecisionReleased:authoradmin,DecisionReleased:author,DecisionToClose:editor', 'and its editor is told to close it out');
 select is(pg_temp.as_(:'admin', pg_temp.decided(:'p6')), 'nothing', 'someone with a conflict isn''t told what was decided');
 
@@ -466,10 +466,226 @@ select pg_temp.answered(:'p7', :'second', :'rev', jsonb_build_object(:'q_text', 
 insert into public.conflicts (scholarid, submissionid, reason) select :'second', :'p7', 'Friends';
 select is(pg_temp.as_(:'editor', pg_temp.warned(:'p7')), '0 1 conflicted:1,nothing:1,too_few:2,unrecommended:1', 'a conflict, a review with nothing for authors, and a missing recommendation');
 
+-- ---- What releasing would pay --------------------------------------------------------
+create function pg_temp.work (_paper uuid) returns text language sql as $$
+	select format($q$select coalesce((select string_agg(concat_ws(' ', w ->> 'role_name', w ->> 'work', w ->> 'amount'), ',' order by w ->> 'role_name', w ->> 'amount') from jsonb_array_elements(work) w), 'none') || ' editors:' || coalesce(editor_pay::text, 'no')
+		from public.decision_preview(%L)$q$, _paper)
+$$;
+create function pg_temp.reserve (_ven uuid) returns integer language sql security definer as $$
+	select count(*)::integer from public.tokens where venue = _ven
+$$;
+create function pg_temp.mints () returns text language sql security definer as $$
+	select coalesce(string_agg(purpose, ','), '') from public.transactions where status = 'proposed' and purpose like 'Mint %'
+$$;
+create function pg_temp.seat_for (_paper uuid, _who uuid) returns uuid language sql security definer as $$
+	select id from public.assignments where submission = _paper and scholar = _who
+$$;
+create function pg_temp.finishes (_paper uuid, _pay uuid[], _remove uuid[], _messages jsonb default null) returns text language sql as $$
+	select format('select public.release_decision(%L, 1, %L::uuid[], ''{role} {title}'', ''Mint {shortfall}'', true, %L, %L, %L) ->> ''status''', _paper, pg_temp.versions(_paper), _pay, _remove, _messages)
+$$;
+create function pg_temp.closes (_paper uuid, _pay uuid[], _remove uuid[]) returns text language sql as $$
+	select format('select public.close_submission(%L, %L, %L, ''p'', ''Mint {shortfall}'') ->> ''status''', _paper, _pay, _remove)
+$$;
+create function pg_temp.status_of (_paper uuid) returns text language sql security definer as $$
+	select status || ' ' || stage || ' ' || (select count(*) from public.released_decisions where submission = _paper) from public.submissions where id = _paper
+$$;
+create function pg_temp.latest (_paper uuid) returns bigint language sql security definer as $$
+	select max(id) from public.released_decisions where submission = _paper
+$$;
+create function pg_temp.corrects (_paper uuid, _revision integer, _previous bigint default null, _messages jsonb default null) returns text language sql as $$
+	select format('select public.correct_decision(%L, %s, %s, %L)::text', _paper, _revision, coalesce(_previous, pg_temp.latest(_paper)), _messages)
+$$;
+grant execute on all functions in schema pg_temp to authenticated, anon;
+select tests.clear_authentication();
+delete from public.emails;
+update public.review_questions set required = true where id = :'q_text';
+update public.venues set reviewers_see = 'reviews' where id = :'ven';
+update public.compensation set amount = 7 where submission_type = :'stype' and role = :'aes';
+update public.compensation set amount = 3 where submission_type = :'stype' and role = :'top';
+select pg_temp.paper('Finishing', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p8 \gset
+select pg_temp.seat(:'p8', :'editor', :'top') where not exists (select from public.assignments where submission = :'p8' and role = :'top');
+select pg_temp.seat(:'p8', :'ae', :'aes') as ae8 \gset
+select pg_temp.seat(:'p8', :'idle', :'rev') as idle8 \gset
+select pg_temp.answered(:'p8', :'writer', :'rev', jsonb_build_object(:'q_text', 'Good')) as r8 \gset
+select is(pg_temp.as_(:'editor', pg_temp.work(:'p8')), 'Associate Editor 7,Reviewer review 10 editors:3', 'the editor sees what each person''s work would pay, without whoever leaves');
+select is(pg_temp.as_(:'admin', pg_temp.work(:'p8')), 'Associate Editor 7,Reviewer review 10 editors:no', 'an admin who isn''t its editor can''t close it out');
+select is(pg_temp.as_(:'ae', pg_temp.work(:'p8')), 'nothing', 'someone who only recommends sees none of it');
+-- Without a decision nothing closes
+select is(pg_temp.as_(:'editor', pg_temp.closes(:'p8', array[pg_temp.assignment_of(:'r8'), :'ae8'::uuid], array[:'idle8'::uuid])), 'RR105', 'a paper can''t be closed out without a decision');
+select is(pg_temp.as_(:'editor', format('select public.mark_submission_done(%L, ''p'', ''m'') ->> ''status''', :'p8')), 'RR105', 'or marked done');
+select is(pg_temp.as_(:'editor', format('select public.close_submissions(%L, %L, false, ''p'', ''m'') -> ''rows'' -> 0 ->> ''verdict''', :'ven', array[:'p8']::uuid[])), 'undecided', 'or closed with others');
+select is(pg_temp.as_(:'editor', format('select count(*) from public.bulk_emails(%L, %L, ''closePayNobody'')', :'ven', array[:'p8']::uuid[])), '0', 'nor is anyone said to be told that it was');
+select is(pg_temp.as_(:'editor', format('select count(*) from public.scholar_tasks() where submission = %L', :'p8')), '0', 'so it isn''t ready to close');
+-- Anything wrong with the payments but a shortage stops the release
+select pg_temp.as_(:'editor', pg_temp.saves(:'p8', 0, :'accept', 'Yes'));
+select is(pg_temp.as_(:'editor', pg_temp.finishes(:'p8', array[pg_temp.assignment_of(:'r8')], '{}')), 'P0001', 'closing has to account for everyone');
+select is(pg_temp.as_(:'editor', pg_temp.finishes(:'p8', array[:'ae8'::uuid], array[pg_temp.assignment_of(:'r8')])), 'RR094', 'nobody who submitted a review is removed unpaid');
+select is(pg_temp.status_of(:'p8'), 'reviewing checked 0', 'and then nothing is released');
+select tests.clear_authentication();
+select is(pg_temp.mailed(), '', 'and nobody is told');
+-- In one step
+select is(pg_temp.as_(:'editor', pg_temp.finishes(:'p8', array[pg_temp.assignment_of(:'r8')], array[:'ae8'::uuid], '{"AssignmentClosedUnpaid": {"subject": "Hello", "body": "Thanks anyway"}}')), 'completed', 'the editor releases it and closes it out');
+select is(pg_temp.status_of(:'p8'), 'done decided 1', 'it is decided and done');
+select is((select count(*)::integer from public.transactions where submission = :'p8' and status = 'approved' and to_scholar is not null), 2, 'its reviewer and its editor are paid');
+select is((select string_agg(outcome::text, ',') from public.review_decisions where review = :'r8'), 'accepted', 'the review is accepted, once');
+select is((select count(*)::integer from public.assignments where id = :'ae8'), 0, 'whoever the editor said didn''t do theirs is removed');
+select is((select count(*)::integer from public.emails where event = 'AssignmentClosedUnpaid' and scholar = :'ae'), 1, 'and told');
+select is(pg_temp.as_(:'editor', pg_temp.closes(:'p8', '{}', '{}')), 'P0001', 'it can''t be closed again');
+
+-- Another editor is told that there's something to close only if there is
+select tests.clear_authentication();
+delete from public.emails;
+select pg_temp.paper('Two editors', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p12 \gset
+select pg_temp.seat(:'p12', :'editor', :'top') where not exists (select from public.assignments where submission = :'p12' and role = :'top');
+select pg_temp.seat(:'p12', :'admin', :'top');
+select pg_temp.as_(:'editor', pg_temp.saves(:'p12', 0, :'accept', 'Yes'));
+select is(pg_temp.as_(:'editor', pg_temp.finishes(:'p12', '{}', '{}')), 'completed', 'one of two editors releases a decision and closes the paper');
+select is(pg_temp.told('DecisionToClose'), '', 'and the other isn''t asked to close it');
+
+-- ---- A venue short of tokens ----------------------------------------------------------
+select tests.clear_authentication();
+select pg_temp.paper('Short', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p9 \gset
+select pg_temp.seat(:'p9', :'editor', :'top') where not exists (select from public.assignments where submission = :'p9' and role = :'top');
+select pg_temp.seat(:'p9', :'ae', :'aes') as ae9 \gset
+select pg_temp.answered(:'p9', :'writer', :'rev', jsonb_build_object(:'q_text', 'Good')) as r9 \gset
+select pg_temp.as_(:'ae', pg_temp.saves(:'p9', 0, :'accept', 'Take it'));
+select pg_temp.as_(:'ae', pg_temp.recommends(:'p9', 1));
+select is(pg_temp.as_(:'editor', pg_temp.work(:'p9')), 'Associate Editor recommendation 7,Reviewer review 10 editors:3', 'a recommendation is work that releasing pays for');
+select tests.clear_authentication();
+delete from public.tokens where venue = :'ven' and id not in (select id from public.tokens where venue = :'ven' limit 12);
+delete from public.transactions where status = 'proposed';
+select pg_temp.balance(:'writer') as had \gset
+select pg_temp.as_(:'editor', pg_temp.saves(:'p9', 0, :'accept', 'Yes'));
+select is(pg_temp.as_(:'editor', pg_temp.releases(:'p9', 1)), 'insufficient', 'a venue short of tokens');
+select is(pg_temp.status_of(:'p9'), 'reviewing decided 1', 'still releases its decision');
+select is(pg_temp.mints(), 'Mint 5', 'asks once for what is missing');
+select is(pg_temp.balance(:'writer'), :had, 'and pays nobody');
+select is((select count(*)::integer from public.review_decisions where review = :'r9'), 0, 'so the review still waits');
+select is(pg_temp.as_(:'editor', pg_temp.closes(:'p9', array[pg_temp.assignment_of(:'r9'), :'ae9'::uuid], '{}')), 'insufficient', 'nor can it be closed yet');
+select tests.clear_authentication();
+insert into public.tokens (venue, currency) select :'ven', :'cur' from generate_series(1, 100);
+select is(pg_temp.as_(:'editor', pg_temp.closes(:'p9', array[:'ae9'::uuid], array[pg_temp.assignment_of(:'r9')])), 'RR094', 'its reviewer still can''t be removed unpaid');
+select is(pg_temp.as_(:'editor', pg_temp.closes(:'p9', array[pg_temp.assignment_of(:'r9'), :'ae9'::uuid], '{}')), 'completed', 'closing accepts the review and pays for it once there are enough');
+select is(pg_temp.balance(:'writer'), :had + 10, 'which pays its writer once');
+select is((select string_agg(outcome::text, ',') from public.review_decisions where review = :'r9'), 'accepted', 'and accepts it once');
+
+-- ---- Work the decider can't approve -------------------------------------------------
+select tests.clear_authentication();
+update public.roles set decision_part = 'decides' where id = :'aes';
+update public.roles set approver = :'top' where id = :'rev';
+select pg_temp.paper('Limited', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p10 \gset
+select pg_temp.seat(:'p10', :'editor', :'top') where not exists (select from public.assignments where submission = :'p10' and role = :'top');
+select pg_temp.seat(:'p10', :'ae', :'aes') as ae10 \gset
+select pg_temp.answered(:'p10', :'writer', :'rev', jsonb_build_object(:'q_text', 'Good')) as r10 \gset
+select is(pg_temp.as_(:'ae', pg_temp.work(:'p10')), 'none editors:no', 'someone who decides isn''t shown work they can''t approve');
+select pg_temp.as_(:'ae', pg_temp.saves(:'p10', 0, :'accept', 'Yes'));
+select is(pg_temp.as_(:'ae', pg_temp.finishes(:'p10', array[pg_temp.assignment_of(:'r10'), :'ae10'::uuid], '{}')), 'P0001', 'and can''t close the paper out');
+select is(pg_temp.as_(:'ae', pg_temp.releases(:'p10', 1)), 'nothing', 'releasing pays for none of it');
+select is((select count(*)::integer from public.review_decisions where review = :'r10'), 0, 'which waits for the editor');
+select tests.clear_authentication();
+update public.compensation set amount = null where submission_type = :'stype' and role = :'rev';
+select pg_temp.paper('Unpriced', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p11 \gset
+select pg_temp.answered(:'p11', :'writer', :'rev', jsonb_build_object(:'q_text', 'Good'));
+select pg_temp.as_(:'editor', pg_temp.saves(:'p11', 0, :'accept', 'Yes'));
+select is(pg_temp.as_(:'editor', pg_temp.releases(:'p11', 1)), 'unpriced', 'a role with no pay set doesn''t stop a release');
+select is(pg_temp.status_of(:'p11'), 'reviewing decided 1', 'which happened');
+select tests.clear_authentication();
+select pg_temp.paper('Unpriced too', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p14 \gset
+select pg_temp.seat(:'p14', :'editor', :'top') where not exists (select from public.assignments where submission = :'p14' and role = :'top');
+select pg_temp.answered(:'p14', :'writer', :'rev', jsonb_build_object(:'q_text', 'Good')) as r15 \gset
+select pg_temp.as_(:'editor', pg_temp.saves(:'p14', 0, :'accept', 'Yes'));
+select is(pg_temp.as_(:'editor', pg_temp.finishes(:'p14', array[pg_temp.assignment_of(:'r15')], '{}')), 'unpriced', 'or one that would close the paper too');
+select is(pg_temp.status_of(:'p14'), 'reviewing decided 1', 'which is released and stays open');
+select tests.clear_authentication();
+update public.compensation set amount = 10 where submission_type = :'stype' and role = :'rev';
+
+-- ---- Correcting --------------------------------------------------------------------
+create function pg_temp.reasons (_paper uuid) returns text language sql as $$
+	select format('select string_agg(concat_ws(''|'', name, letter, reason, jsonb_array_length(reviews)), '' / '') from public.paper_decisions(%L)', _paper)
+$$;
+create function pg_temp.money () returns integer language sql security definer as $$
+	select count(*)::integer from public.transactions
+$$;
+grant execute on all functions in schema pg_temp to authenticated, anon;
+select pg_temp.latest(:'p8') as first8 \gset
+select pg_temp.money() as before \gset
+select is(pg_temp.as_(who, format('select part || '' '' || open from public.my_decision(%L)', :'p8')), part, format('%s: %s', name, part))
+from (values (:'editor'::uuid, 'the editor', 'decides true'), (:'writer', 'a reviewer', 'nothing'), (:'author', 'an author', 'nothing')) t (who, name, part);
+select is(pg_temp.as_(:'author', pg_temp.saves(:'p8', 0, :'rejecting', 'Yes!')), '42501', 'an author can''t correct it');
+select is(pg_temp.as_(:'editor', pg_temp.saves(:'p8', 0, :'rejecting', 'We were wrong', ' ')), '1', 'the editor starts a correction, though the paper is done');
+select is(pg_temp.as_(:'author', pg_temp.reasons(:'p8')), 'Accept|Yes|1', 'its authors see nothing of it yet');
+select is(pg_temp.as_(:'editor', pg_temp.corrects(:'p8', 1)), 'RR107', 'which needs a reason');
+select is(pg_temp.as_(:'editor', pg_temp.saves(:'p8', 1, :'rejecting', 'We were wrong', 'Wrong paper')), '2', 'and is given one');
+select is(pg_temp.as_(:'editor', pg_temp.corrects(:'p8', 1)), 'RR050', 'an old copy isn''t sent');
+select is(pg_temp.as_(:'editor', pg_temp.corrects(:'p8', 2, 1)), 'RR106', 'nor one written about another decision');
+select is(pg_temp.as_(:'author', pg_temp.corrects(:'p8', 2)), '42501', 'nor by an author');
+select tests.clear_authentication();
+update public.venues set reviewers_see = 'outcome' where id = :'ven';
+delete from public.emails;
+select is(pg_temp.as_(:'editor', pg_temp.corrects(:'p8', 2)), '', 'then it is corrected');
+select is(pg_temp.mailed(), 'DecisionChanged:writer,DecisionCorrected:authoradmin,DecisionCorrected:author', 'its authors are told, and its reviewers because the outcome changed');
+select is((select count(*)::integer from public.emails where event = 'DecisionCorrected' and args::text ~ 'Reject|Wrong'), 0, 'but authors aren''t emailed what it is');
+select is(pg_temp.as_(:'author', pg_temp.reasons(:'p8')), 'Reject|We were wrong|Wrong paper|1 / Accept|Yes|1', 'authors read both, the latest first, and why');
+select is(pg_temp.as_(:'writer', pg_temp.reasons(:'p8')), 'Reject|We were wrong|Wrong paper / Accept|Yes', 'so do reviewers, as far as they could before');
+select is(pg_temp.money(), :before, 'no payment changes');
+select is(pg_temp.status_of(:'p8'), 'done decided 2', 'and it stays done');
+select is(pg_temp.as_(:'editor', pg_temp.corrects(:'p8', 2)), 'RR050', 'it isn''t corrected twice by one click');
+-- The letter alone, by someone who isn't its editor
+select tests.clear_authentication();
+delete from public.emails;
+select pg_temp.as_(:'ae', pg_temp.saves(:'p6', 0, :'accept', 'Yes, truly', 'A typo'));
+select is(pg_temp.as_(:'ae', pg_temp.corrects(:'p6', 1)), '', 'whoever decides can correct it');
+select is(pg_temp.mailed(), 'DecisionCorrected:authoradmin,DecisionCorrected:author,DecisionCorrectedByOther:editor', 'which its editor is told, and reviewers aren''t when the outcome stands');
+update public.roles set decision_part = 'recommends' where id = :'aes';
+select is(pg_temp.as_(:'ae', format('select part || '' '' || open from public.my_decision(%L)', :'p6')), 'recommends false', 'someone who only recommends can''t');
+select is(pg_temp.as_(:'ae', pg_temp.saves(:'p6', 0, :'accept', 'x', 'x')), 'RR070', 'or start one');
+-- One that changes only the letter, where reviewers are told only the outcome
+select tests.clear_authentication();
+update public.released_decisions set reviewers_see = 'outcome' where submission = :'p9';
+delete from public.emails;
+select pg_temp.as_(:'editor', pg_temp.saves(:'p9', 0, :'accept', 'Yes, truly', 'A typo'));
+select is(pg_temp.as_(:'editor', pg_temp.corrects(:'p9', 1)), '', 'a correction can keep the outcome');
+select is(pg_temp.told('DecisionChanged'), '', 'and then nobody who reviewed it is told');
+select is(pg_temp.as_(:'writer', pg_temp.reasons(:'p9')), 'Accept / Accept', 'nor can they read why, where they can''t read the letter');
+-- Once there is a revision
+select tests.clear_authentication();
+select pg_temp.paper('Revised', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p12 \gset
+select pg_temp.as_(:'editor', pg_temp.saves(:'p8', 0, :'accept', 'Yes after all', 'Again'));
+select tests.clear_authentication();
+update public.submissions set previous = :'p8' where id = :'p12';
+select is(pg_temp.as_(:'editor', pg_temp.corrects(:'p8', 1)), 'RR070', 'nothing is corrected after its authors submit a revision');
+select is(pg_temp.as_(:'editor', format('select open::text from public.my_decision(%L)', :'p8')), 'false', 'or offered to be');
+select tests.clear_authentication();
+update public.submissions set previous = null where id = :'p12';
+
+-- ---- When it is time to decide --------------------------------------------------------
+select doesnt_match(pg_temp.as_(:'editor', pg_temp.needs(:'ven')), 'Revised:to_decide', 'a paper without reviews isn''t ready to decide');
+select pg_temp.answered(:'p12', :'writer', :'rev', jsonb_build_object(:'q_text', 'Good')) as r12 \gset
+select pg_temp.seat(:'p12', :'idle', :'rev') as idle12 \gset
+select doesnt_match(pg_temp.as_(:'editor', pg_temp.needs(:'ven')), 'Revised:to_decide', 'nor one still waiting for a review');
+select tests.clear_authentication();
+delete from public.assignments where id = :'idle12';
+select matches(pg_temp.as_(:'editor', pg_temp.needs(:'ven')), 'Revised:to_decide', 'one with every review in is');
+select doesnt_match(pg_temp.as_(:'writer', pg_temp.needs(:'ven')), 'to_decide', 'and only whoever decides is told');
+select tests.clear_authentication();
+
+-- ---- A paper withdrawn with a review waiting ---------------------------------------------
+select pg_temp.paper('Withdrawn', :'ven', :'stype', :'author', :'authoradmin', :'editor') as p13 \gset
+select pg_temp.seat(:'p13', :'editor', :'top') where not exists (select from public.assignments where submission = :'p13' and role = :'top');
+select pg_temp.answered(:'p13', :'writer', :'rev', jsonb_build_object(:'q_text', 'Good')) as r13 \gset
+select pg_temp.answered(:'p13', :'second', :'rev', jsonb_build_object(:'q_text', 'Rude')) as r14 \gset
+select is(pg_temp.as_(:'author', format('select public.withdraw_submission(%L) is not null', :'p13')), 'true', 'its authors withdraw a paper whose reviews are waiting');
+select is(pg_temp.as_(:'editor', pg_temp.closes(:'p13', array[pg_temp.assignment_of(:'r13'), pg_temp.assignment_of(:'r14')], '{}')), 'RR094', 'its reviews are still answered first');
+select is(pg_temp.as_(:'editor', pg_temp.improve(:'r13', 1)), 'RR070', 'nobody is asked to improve one');
+select is(pg_temp.as_(:'editor', pg_temp.accept(:'r13', 1)), 'transferred', 'but one can be accepted');
+select is(pg_temp.as_(:'editor', pg_temp.withhold(:'r14', 1, false)), 'recorded', 'or withheld');
+select is(pg_temp.as_(:'editor', format('select public.mark_submission_done(%L, ''p'', ''m'') ->> ''status''', :'p13')), 'completed', 'and then the paper can be closed');
+select tests.clear_authentication();
+
 -- ---- Erasure -----------------------------------------------------------------------
 select public.forget_scholar(:'ae');
 select is((select count(*)::integer from public.decision_recommendations where submission = :'p1' and writer is null), 1, 'erasing someone keeps what they recommended without their name');
-select is((select count(*)::integer from public.released_decisions where submission = :'p6' and decider is null), 1, 'and what they decided');
+select is((select count(*)::integer from public.released_decisions where submission = :'p6' and decider is null), 2, 'and what they decided');
 
 select * from finish();
 rollback;

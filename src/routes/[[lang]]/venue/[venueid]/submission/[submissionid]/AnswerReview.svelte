@@ -35,6 +35,7 @@
 		pays,
 		open,
 		decided,
+		withdrawn,
 		mail,
 		venue,
 		names,
@@ -50,6 +51,8 @@
 		/** Whether its authors have been sent it with a decision, so that all that is left is to accept
 		 * one that is waiting, which pays for it */
 		decided: boolean;
+		/** Whether its authors withdrew it, so that nobody is asked to improve a review */
+		withdrawn: boolean;
 		/** What the emails about it say */
 		mail: PaperMail | null;
 		venue: EmailVenue;
@@ -219,7 +222,7 @@
 					}}
 				/>
 			{/if}
-			{#if !decided && review.outcome === null && owed !== undefined && !review.conflicted}
+			{#if !decided && !withdrawn && review.outcome === null && owed !== undefined && !review.conflicted}
 				<Button
 					strings={opens((l) => l.page.submission.reviews.return)}
 					testid="return-review"

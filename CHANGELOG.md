@@ -8,6 +8,7 @@ Hi! This is where we document all notable changes, including bug fixes, enhancem
 
 - **Venues that review papers here can name the decisions their editors make, each with a letter to start from.** Admins also choose which roles recommend or make decisions, and what reviewers can read afterward (#298).
 - **Editors can release a decision on a paper reviewed here, with a letter and its reviews for the authors to read.** Other roles can recommend one first, if the venue lets them (#298).
+- **Releasing a decision now pays its reviewers, and an editor can close the paper out in the same step.** A released decision can also be corrected, with a reason its authors can read (#298).
 
 ## 0.7.17 - 2026-12-31
 

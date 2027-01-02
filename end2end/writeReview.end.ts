@@ -234,9 +234,7 @@ test.describe.serial('writing a review', () => {
 		// Nobody is paid around their review, or taken off the paper, or closed over.
 		await expect(page.getByTestId('answer-review')).toBeVisible();
 		await expect(page.getByTestId('remove-from-paper')).toHaveCount(0);
-		await expect(page.getByTestId('close-out-unanswered')).toBeVisible();
-		await expect(page.getByTestId('close-out-pay')).toHaveCount(0);
-		await expect(page.getByTestId('close-out')).toBeDisabled();
+		await expect(page.getByTestId('completion-blocked')).toHaveCount(0);
 
 		await page.getByTestId('return-review').click();
 		await expect(page.getByTestId('return-review-confirm')).toBeDisabled();
@@ -279,7 +277,9 @@ test.describe.serial('writing a review', () => {
 		await page.getByTestId('accept-review-confirm').click();
 		await expect(page.getByTestId('review-outcome')).toHaveAttribute('data-outcome', 'accepted');
 		await expect(page.getByTestId('review-outcome')).toContainText('was paid');
-		await expect(page.getByTestId('close-out-unanswered')).toHaveCount(0);
+		// Accepting one doesn't end the review.
+		await expect(page.getByTestId('completion-blocked')).toHaveCount(0);
+		await expect(page.getByTestId('mark-submission-done')).toHaveCount(0);
 		expect(sent(paper, 'WorkCompensated')).toBe('1');
 		await writer.reload();
 		await expect(writer.getByTestId('review-outcome')).toContainText('You were paid');
@@ -289,9 +289,14 @@ test.describe.serial('writing a review', () => {
 	test('someone who submitted no review is removed on closing, never paid', async ({ page }) => {
 		const paper = assigned('Never reviewed');
 		await open(page, EDITOR.email, at(paper));
+		await expect(page.getByTestId('completion-blocked')).toHaveCount(0);
 		const row = page.locator('tr', { has: page.getByTestId('remove-from-paper') });
 		await expect(row).toHaveCount(1);
 		await expect(row.getByTestId('complete-assignment')).toHaveCount(0);
+		// It can be closed once its authors withdraw it.
+		asScholar(AUTHOR.id, `select public.withdraw_submission('${paper}')`);
+		await page.reload();
+		await page.waitForLoadState('networkidle');
 		await expect(page.getByTestId('close-out-no-review')).toBeVisible();
 		await expect(page.getByTestId('close-out-pay')).toHaveCount(0);
 		await page.getByTestId('close-out').click();

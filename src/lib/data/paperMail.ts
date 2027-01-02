@@ -255,6 +255,29 @@ export const decisionNotices = (
 		...(othersClose ? [{ event: 'DecisionToClose' as const, args: about }] : [])
 	];
 };
+/** What correcting a decision sends. */
+export const correctionNotices = (
+	paper: PaperWork,
+	/** The new decision, if it isn't the one they were told, and how many reviewers to tell */
+	changed: { decision: string; reviewed: number } | null,
+	/** Whether someone else edits the paper */
+	othersEdit: boolean
+): Notice[] => {
+	const about = [paper.title, paper.venue, paper.path, paper.id];
+	return [
+		{ event: 'DecisionCorrected', args: about },
+		...(changed === null || changed.reviewed === 0
+			? []
+			: [
+					{
+						event: 'DecisionChanged' as const,
+						args: [...about, changed.decision],
+						all: changed.reviewed
+					}
+				]),
+		...(othersEdit ? [{ event: 'DecisionCorrectedByOther' as const, args: about }] : [])
+	];
+};
 export const recommendedNotice = (paper: PaperWork): Notice => ({
 	event: 'DecisionRecommended',
 	args: [paper.title, paper.venue, paper.path, paper.id]

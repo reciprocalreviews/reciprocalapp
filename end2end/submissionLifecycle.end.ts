@@ -326,6 +326,9 @@ test('the decision-letter link closes a submission out, paying done work and rem
 		`drop table if exists public.e2e_close_out_backup; create table public.e2e_close_out_backup as select * from public.assignments where id = '${reviewerSeat}';`
 	);
 
+	// Other tests email this reviewer too, so count only what this one sends.
+	const since = sql(`select now();`);
+
 	await login(EDITOR_EMAIL, page, context);
 
 	// The snippet links by manuscript ID, which is all the reviewing platform knows; RR
@@ -371,7 +374,7 @@ test('the decision-letter link closes a submission out, paying done work and rem
 	await expect
 		.poll(() =>
 			sql(
-				`select count(*) from public.emails where event = 'AssignmentClosedUnpaid' and scholar = '${SEED.scholars.r1.id}' and time_sent > now() - interval '5 minutes';`
+				`select count(*) from public.emails where event = 'AssignmentClosedUnpaid' and scholar = '${SEED.scholars.r1.id}' and time_sent >= '${since}';`
 			)
 		)
 		.toBe('1');

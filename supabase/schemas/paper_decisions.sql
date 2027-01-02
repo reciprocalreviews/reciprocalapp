@@ -16,7 +16,7 @@ create table if not exists public.decision_drafts (
 	decision uuid default null references public.venue_decisions (id) on delete set null,
 	-- Markdown to the paper's authors
 	letter text not null default '' constraint decision_drafts_letter_check check (char_length(letter)<=20000),
-	-- Markdown to the editors, for a recommendation
+	-- Markdown to the editors, for a recommendation. For a correction, the reason authors are given.
 	note text not null default '' constraint decision_drafts_note_check check (char_length(note)<=20000),
 	-- Counts saves, so that one made from a stale copy is refused rather than overwriting.
 	revision integer not null default 1,
@@ -67,6 +67,11 @@ create table if not exists public.released_decisions (
 	due_at timestamp with time zone default null,
 	-- What the venue let reviewers read when it was released
 	reviewers_see public.decision_sharing not null,
+	-- Markdown to the authors, when it corrects an earlier one: why. Payments never change.
+	reason text default null constraint released_decisions_reason_check check (
+		btrim(reason)<>''
+		and char_length(reason)<=20000
+	),
 	-- Who released it. Authors and reviewers aren't told.
 	decider uuid default null references public.scholars (id) on delete set null,
 	created_at timestamp with time zone not null default now(),

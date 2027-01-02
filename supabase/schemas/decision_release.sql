@@ -51,6 +51,33 @@ from
 	authenticated,
 	service_role;
 
+-- _may_write_decision: whether the caller can write about a paper now: a decision while it is under
+-- review, or, for whoever decides, a correction to one already released. Not once its authors have
+-- submitted a revision, which answers the decision they read.
+create or replace function public._may_write_decision (_submission uuid) returns boolean language sql security definer stable
+set
+	search_path='' as $$
+	select exists (
+		select from public.submissions s
+		cross join (select public._decision_part(_submission) as part) p
+		where s.id = _submission and s.hosted and (
+			(s.stage = 'checked' and s.status = 'reviewing' and p.part <> 'none')
+			or (s.stage = 'decided' and p.part = 'decides'
+				and not exists (select from public.submissions n where n.previous = s.id and n.hosted))
+		)
+	);
+$$;
+
+alter function public._may_write_decision (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._may_write_decision (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 --------------------------------------
 -- Writing
 -- my_decision: what the caller can do about a decision, and what they have written. Nothing for
@@ -62,11 +89,14 @@ create or replace function public.my_decision (_submission uuid) returns table (
 	note text,
 	-- 0 before the first save
 	revision integer,
-	updated_at timestamp with time zone
+	updated_at timestamp with time zone,
+	-- Whether they can write now
+	open boolean
 ) language sql security definer stable
 set
 	search_path='' as $$
-	select p.part, d.decision, coalesce(d.letter, ''), coalesce(d.note, ''), coalesce(d.revision, 0), d.updated_at
+	select p.part, d.decision, coalesce(d.letter, ''), coalesce(d.note, ''), coalesce(d.revision, 0), d.updated_at,
+		public._may_write_decision(_submission)
 	from (select public._decision_part(_submission) as part) p
 	left join public.decision_drafts d on d.submission = _submission and d.writer = (select auth.uid())
 	where p.part <> 'none';
@@ -101,7 +131,10 @@ begin
 	if public._decision_part(_submission) is not distinct from 'none' or public._decision_part(_submission) is null then
 		raise exception 'You cannot decide about this paper' using errcode = '42501';
 	end if;
-	perform public._paper_at_stage(_submission, array['checked']::public.submission_stage[]);
+	perform from public.submissions s where s.id = _submission for update;
+	if not public._may_write_decision(_submission) then
+		raise exception 'This paper has moved on since' using errcode = 'RR070';
+	end if;
 	if _decision is not null and not exists (
 		select from public.venue_decisions d
 		join public.submissions s on s.venue = d.venueid
@@ -357,6 +390,34 @@ from
 	authenticated,
 	service_role;
 
+-- _settled_by_decision: the work that releasing a decision accepts and pays for, of what the caller may
+-- approve: reviews waiting for an answer, and recommendations by people who owe no review.
+create or replace function public._settled_by_decision (_submission uuid) returns table (assignment uuid, work text) language sql security definer stable
+set
+	search_path='' as $$
+	select a.id, case when public._awaits_answer(a.id) then 'review' else 'recommendation' end
+	from public.assignments a
+	join public.roles r on r.id = a.role
+	where a.submission = _submission and a.approved and not a.completed and r.priority > 0
+		and public.can_approve_assignment(_submission, r.id)
+		and (public._awaits_answer(a.id) or (
+			not public._owes_review(a.id) and exists (
+				select from public.decision_recommendations x
+				where x.submission = _submission and x.writer = a.scholar and x.role = a.role
+			)
+		));
+$$;
+
+alter function public._settled_by_decision (uuid) OWNER to "postgres";
+
+revoke
+execute on function public._settled_by_decision (uuid)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- _reviewed_paper: who submitted a review of a paper and is told its outcome, and whether theirs was
 -- withheld, which is all that they then learn.
 create or replace function public._reviewed_paper (_submission uuid) returns table (scholar uuid, withheld boolean) language sql security definer stable
@@ -396,7 +457,12 @@ create or replace function public.decision_preview (_submission uuid) returns ta
 	improving integer,
 	-- How many people would be told the outcome
 	reviewers integer,
-	warnings jsonb
+	warnings jsonb,
+	-- Everyone's unfinished work that the caller may approve: whose, what it pays, or null if the venue
+	-- hasn't said, and whether releasing accepts it as a 'review' or a 'recommendation', or neither
+	work jsonb,
+	-- What closing the paper out would pay its editors, or null if the caller can't
+	editor_pay integer
 ) language sql security definer stable
 set
 	search_path='' as $$
@@ -442,6 +508,23 @@ set
 			'author_changes', (
 				select count(*) from public.author_change_requests q where q.submission = _submission and q.status = 'proposed'
 			)
+		), (
+			select coalesce(jsonb_agg(jsonb_build_object(
+				'assignment', a.id, 'scholar', a.scholar, 'role_name', r.name, 'work', w.work,
+				'amount', public._assignment_pay_excluding(a.id, l.leaving)
+			) order by r.priority, r.name, a.id), '[]'::jsonb)
+			from public.assignments a
+			join public.roles r on r.id = a.role
+			left join public._settled_by_decision(_submission) w on w.assignment = a.id
+			cross join (select array(select x.id from public._leaves_on_decision(_submission) x) as leaving) l
+			where a.submission = _submission and a.approved and not a.completed and r.priority > 0
+				and a.id <> all (l.leaving) and public.can_approve_assignment(_submission, r.id)
+		), (
+			select sum(coalesce(public._assignment_pay(a.id), 0)) filter (where not a.completed)::integer
+			from public.assignments a
+			join public.roles r on r.id = a.role
+			where a.submission = _submission and a.approved and r.priority = 0
+			having bool_or(a.scholar = (select auth.uid()))
 		)
 	from (select public._versions_to_release(_submission) as versions) v
 	cross join lateral (select public._reviews_for_authors(v.versions) as reviews) x
@@ -463,21 +546,134 @@ execute on function public.decision_preview (uuid) to authenticated;
 
 --------------------------------------
 -- Releasing
+-- _settle_decided: accept and pay for these assignments on a paper whose decision was just released.
+-- All or none: if the venue is short of tokens, one mint is proposed for what is missing, nobody is
+-- paid, and the work waits. 'unpriced' when the venue never said what one of them pays.
+create or replace function public._settle_decided (
+	_submission uuid,
+	_seats uuid[],
+	_payment_purpose_template text,
+	_mint_purpose_template text
+) returns jsonb language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_s public.submissions;
+	_v public.venues;
+	_total integer;
+	_available integer;
+	_mint uuid;
+	_seat uuid;
+	_paid jsonb;
+	_payouts jsonb := '[]';
+begin
+	select * into _s from public.submissions where id = _submission;
+	select * into _v from public.venues where id = _s.venue;
+	if exists (select from unnest(_seats) x where public._assignment_pay(x) is null) then
+		return jsonb_build_object('status', 'unpriced');
+	end if;
+	select coalesce(sum(public._assignment_pay(x)), 0) into _total from unnest(_seats) x;
+	select count(*) into _available from public.tokens where venue = _v.id and currency = _v.currency;
+	if _available < _total then
+		insert into public.transactions (
+			creator, from_scholar, from_venue, to_scholar, to_venue, tokens, currency, purpose, status
+		) values (
+			(select auth.uid()), null, null, null, _v.id,
+			array_fill('00000000-0000-0000-0000-000000000000'::uuid, array[_total - _available]), _v.currency,
+			replace(replace(replace(replace(
+				_mint_purpose_template, '{amount}', _total::text), '{role}', 'reviewer'),
+				'{title}', _s.title), '{shortfall}', (_total - _available)::text),
+			'proposed'
+		) returning id into _mint;
+		return jsonb_build_object(
+			'status', 'insufficient', 'shortfall', _total - _available, 'total_amount', _total,
+			'mint_transaction_id', _mint, 'venue_id', _v.id, 'venue_title', _v.title,
+			'currency_id', _v.currency, 'submission_id', _submission
+		);
+	end if;
+	foreach _seat in array _seats loop
+		perform public._accept_waiting(_seat);
+		_paid := public.complete_assignment(_seat, _payment_purpose_template, _mint_purpose_template);
+		if _paid ->> 'status' <> 'transferred' then
+			raise exception 'Insufficient tokens to compensate this submission' using errcode = 'RR003';
+		end if;
+		_payouts := _payouts || jsonb_build_object(
+			'transaction_id', _paid -> 'transaction_id', 'scholar_id', _paid -> 'scholar_id',
+			'role_name', _paid -> 'role_name', 'amount', _paid -> 'amount'
+		);
+	end loop;
+	return jsonb_build_object(
+		'status', 'paid', 'total_amount', _total, 'payouts', _payouts,
+		'venue_id', _v.id, 'currency_id', _v.currency, 'submission_id', _submission
+	);
+end;
+$$;
+
+alter function public._settle_decided (uuid, uuid[], text, text) OWNER to "postgres";
+
+revoke
+execute on function public._settle_decided (uuid, uuid[], text, text)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
+-- _tell_editors_of_decision: tell a paper's editors what someone else did about a decision. Whoever
+-- did it isn't told, and if they don't edit the paper, whoever handles it is.
+create or replace function public._tell_editors_of_decision (_submission uuid, _event text) returns void language plpgsql security definer
+set
+	search_path='' as $$
+begin
+	if public._edits_submission(_submission) then
+		insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
+		select distinct on (sc.id) _event, sc.id, null::uuid, v.id, sc.email, null, null,
+			jsonb_build_array(s.title, v.title, coalesce(v.slug, v.id::text), s.id::text)
+		from public.submissions s
+		join public.venues v on v.id = s.venue
+		join public.assignments a on a.submission = s.id and a.approved
+		join public.roles r on r.id = a.role and r.priority = 0
+		join public.scholars sc on sc.id = a.scholar
+		where s.id = _submission and a.scholar <> (select auth.uid())
+			and sc.email is not null and not public._is_recused(s.id, a.scholar);
+	else
+		perform public._tell_handlers(_submission, _event);
+	end if;
+end;
+$$;
+
+alter function public._tell_editors_of_decision (uuid, text) OWNER to "postgres";
+
+revoke
+execute on function public._tell_editors_of_decision (uuid, text)
+from
+	public,
+	anon,
+	authenticated,
+	service_role;
+
 -- release_decision: send a paper's authors the decision the caller wrote, with the reviews they saw in
 -- the preview. Reviewing stops at the same moment: whoever still owes a review is taken off the paper,
--- invitations are cancelled, and nothing about the reviews can change except that one waiting for an
--- answer can still be accepted, which pays for it.
+-- invitations are cancelled, and nothing about the reviews can change. Then the work that is left is
+-- accepted and paid for, as far as the caller may approve it, or with `_close` the paper is closed out
+-- by close_submission, whose `_pay` and `_remove` these are. Being short of tokens stops neither the
+-- release nor anything but the payments; anything else wrong stops all of it. Returns what the payment
+-- did, or a status of 'nothing'.
 create or replace function public.release_decision (
 	_submission uuid,
 	_revision integer,
 	_versions uuid[],
+	_payment_purpose_template text,
+	_mint_purpose_template text,
+	_close boolean default false,
+	_pay uuid[] default '{}',
+	_remove uuid[] default '{}',
 	_messages jsonb default null
-) returns void language plpgsql security definer
+) returns jsonb language plpgsql security definer
 set
 	search_path='' as $$
 declare
 	_caller uuid := (select auth.uid());
-	_editor boolean := public._edits_submission(_submission);
 	_s public.submissions;
 	_v public.venues;
 	_to_send record;
@@ -485,6 +681,7 @@ declare
 	_ready uuid[];
 	_about jsonb;
 	_id bigint;
+	_seats uuid[];
 begin
 	if public._decision_part(_submission) is distinct from 'decides' then
 		raise exception 'You cannot decide about this paper' using errcode = '42501';
@@ -522,7 +719,8 @@ begin
 
 	_about := jsonb_build_array(_s.title, _v.title, coalesce(_v.slug, _v.id::text), _submission::text);
 	perform public._use_messages(
-		_messages, array['DecisionReleased', 'DecisionToReviewer', 'ReviewNotNeeded', 'DecisionToClose'], _caller
+		case when jsonb_typeof(_messages) = 'object' then _messages - 'AssignmentClosedUnpaid' else _messages end,
+		array['DecisionReleased', 'DecisionToReviewer', 'ReviewNotNeeded', 'DecisionToClose'], _caller
 	);
 	-- Not what was decided, which would otherwise be read in a list of emails.
 	insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
@@ -539,17 +737,9 @@ begin
 	from public._leaves_on_decision(_submission) a
 	join public.scholars sc on sc.id = a.scholar
 	where sc.email is not null and not public._is_recused(_submission, sc.id);
-	-- Whoever closes it out, when someone else decided.
-	if _editor then
-		insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
-		select distinct on (sc.id) 'DecisionToClose', sc.id, null::uuid, _v.id, sc.email, null, null, _about
-		from public.assignments a
-		join public.roles r on r.id = a.role
-		join public.scholars sc on sc.id = a.scholar
-		where a.submission = _submission and a.approved and r.priority = 0 and a.scholar <> _caller
-			and sc.email is not null and not public._is_recused(_submission, a.scholar);
-	else
-		perform public._tell_handlers(_submission, 'DecisionToClose');
+	-- Whoever closes it out, when someone else decided and isn't closing it now.
+	if not _close then
+		perform public._tell_editors_of_decision(_submission, 'DecisionToClose');
 	end if;
 	perform public._use_messages(null, '{}', null);
 
@@ -560,20 +750,159 @@ begin
 	delete from public.decision_drafts where submission = _submission;
 	-- Last, since everything above asks about a paper still being reviewed.
 	update public.submissions set stage = 'decided', offers_closed = true where id = _submission;
+
+	if _close then
+		-- Releasing never waits on what a venue has left to set up, and closing would refuse.
+		if exists (
+			select from public.assignments a
+			join public.roles r on r.id = a.role
+			where a.submission = _submission and a.approved and not a.completed
+				and (r.priority = 0 or a.id = any (_pay))
+				and public._assignment_pay_excluding(a.id, coalesce(_remove, '{}')) is null
+		) then
+			return jsonb_build_object('status', 'unpriced');
+		end if;
+		return public.close_submission(
+			_submission, _pay, _remove, _payment_purpose_template, _mint_purpose_template,
+			case when _messages ? 'AssignmentClosedUnpaid'
+				then jsonb_build_object('AssignmentClosedUnpaid', _messages -> 'AssignmentClosedUnpaid')
+				else '{}'::jsonb end
+		);
+	end if;
+	_seats := array(select w.assignment from public._settled_by_decision(_submission) w order by 1);
+	if _seats = '{}' then
+		return jsonb_build_object('status', 'nothing');
+	end if;
+	return public._settle_decided(_submission, _seats, _payment_purpose_template, _mint_purpose_template);
 end;
 $$;
 
-alter function public.release_decision (uuid, integer, uuid[], jsonb) OWNER to "postgres";
+alter function public.release_decision (
+	uuid,
+	integer,
+	uuid[],
+	text,
+	text,
+	boolean,
+	uuid[],
+	uuid[],
+	jsonb
+) OWNER to "postgres";
 
 revoke
-execute on function public.release_decision (uuid, integer, uuid[], jsonb)
+execute on function public.release_decision (
+	uuid,
+	integer,
+	uuid[],
+	text,
+	text,
+	boolean,
+	uuid[],
+	uuid[],
+	jsonb
+)
 from
 	public,
 	anon,
 	service_role;
 
 grant
-execute on function public.release_decision (uuid, integer, uuid[], jsonb) to authenticated;
+execute on function public.release_decision (
+	uuid,
+	integer,
+	uuid[],
+	text,
+	text,
+	boolean,
+	uuid[],
+	uuid[],
+	jsonb
+) to authenticated;
+
+-- correct_decision: replace the decision a paper's authors were last sent with the one the caller wrote,
+-- and the reason in its note. Both stay on record, with the same reviews, and no payment changes.
+-- `_previous` is the decision the caller read. A revision is due, and costs, as if decided now.
+create or replace function public.correct_decision (
+	_submission uuid,
+	_revision integer,
+	_previous bigint,
+	_messages jsonb default null
+) returns void language plpgsql security definer
+set
+	search_path='' as $$
+declare
+	_caller uuid := (select auth.uid());
+	_s public.submissions;
+	_v public.venues;
+	_last public.released_decisions;
+	_to_send record;
+	_choice public.venue_decisions;
+	_about jsonb;
+	_id bigint;
+begin
+	if public._decision_part(_submission) is distinct from 'decides' then
+		raise exception 'You cannot decide about this paper' using errcode = '42501';
+	end if;
+	select * into _s from public.submissions where id = _submission for update;
+	if _s.stage is distinct from 'decided' or not public._may_write_decision(_submission) then
+		raise exception 'This paper has moved on since' using errcode = 'RR070';
+	end if;
+	select * into _v from public.venues where id = _s.venue;
+	select * into _last from public.released_decisions d where d.submission = _submission order by d.id desc limit 1;
+	if _last.id is distinct from _previous then
+		raise exception 'This decision was already corrected' using errcode = 'RR106';
+	end if;
+	_to_send := public._decision_to_send(_submission, _revision);
+	_choice := _to_send.choice;
+	if (_to_send.draft).note = '' then
+		raise exception 'Say why the decision is corrected' using errcode = 'RR107';
+	end if;
+
+	insert into public.released_decisions (
+		submission, outcome, name, letter, reason, revision_type, revision_cost, due_at, reviewers_see, decider
+	)
+	select _submission, _choice.outcome, btrim(_choice.name), (_to_send.draft).letter, (_to_send.draft).note, t.id, t.submission_cost,
+		(date_trunc('day', now() at time zone 'utc') + make_interval(days => _choice.due_days, hours => 23, mins => 59, secs => 59)) at time zone 'utc',
+		_last.reviewers_see, _caller
+	from (select) one
+	left join public.submission_types t on t.id = _choice.revision_type and _choice.outcome = 'revise'
+	returning id into _id;
+	insert into public.released_reviews (decision, version)
+	select _id, r.version from public.released_reviews r where r.decision = _last.id;
+
+	_about := jsonb_build_array(_s.title, _v.title, coalesce(_v.slug, _v.id::text), _submission::text);
+	perform public._use_messages(
+		_messages, array['DecisionCorrected', 'DecisionChanged', 'DecisionCorrectedByOther'], _caller
+	);
+	insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
+	select 'DecisionCorrected', sc.id, null, _v.id, sc.email, null, null, _about
+	from public.scholars sc where sc.id = any (_s.authors) and sc.email is not null;
+	-- Reviewers were told what was decided, so only if that changed.
+	if (_last.outcome, _last.name) is distinct from (_choice.outcome, btrim(_choice.name)) then
+		insert into public.emails (event, scholar, sender, venue, email, subject, message, args)
+		select 'DecisionChanged', sc.id, null, _v.id, sc.email, null, null, _about || to_jsonb(btrim(_choice.name))
+		from public._reviewed_paper(_submission) r
+		join public.scholars sc on sc.id = r.scholar
+		where sc.email is not null and sc.id <> _caller and public.notification_allowed(sc.id, 'DecisionChanged');
+	end if;
+	perform public._tell_editors_of_decision(_submission, 'DecisionCorrectedByOther');
+	perform public._use_messages(null, '{}', null);
+
+	delete from public.decision_drafts where submission = _submission;
+end;
+$$;
+
+alter function public.correct_decision (uuid, integer, bigint, jsonb) OWNER to "postgres";
+
+revoke
+execute on function public.correct_decision (uuid, integer, bigint, jsonb)
+from
+	public,
+	anon,
+	service_role;
+
+grant
+execute on function public.correct_decision (uuid, integer, bigint, jsonb) to authenticated;
 
 --------------------------------------
 -- Reading
@@ -591,6 +920,8 @@ create or replace function public.paper_decisions (_submission uuid) returns tab
 	outcome public.decision_outcome,
 	name text,
 	letter text,
+	-- Why it corrects the one before it
+	reason text,
 	revision_type text,
 	revision_cost integer,
 	due_at timestamp with time zone,
@@ -602,6 +933,7 @@ set
 	search_path='' as $$
 	select d.id, d.outcome, d.name,
 		case when w.full or w.letter then d.letter end,
+		case when w.full or w.letter then d.reason end,
 		case when w.full or w.letter then t.name end,
 		case when w.full or w.letter then d.revision_cost end,
 		case when w.full or w.letter then d.due_at end,
