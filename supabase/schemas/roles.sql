@@ -9,6 +9,12 @@ create type public.volunteer_visibility as enum('all', 'completed', 'none');
 
 alter type public.volunteer_visibility OWNER to postgres;
 
+-- What someone in a role does about the decision on a paper reviewed here (#298): nothing, recommend
+-- one to its editor, or make it themselves.
+create type public.decision_part as enum('none', 'recommends', 'decides');
+
+alter type public.decision_part OWNER to "postgres";
+
 create table if not exists public.roles (
 	-- The unique id of the role
 	id uuid default gen_random_uuid() not null,
@@ -46,6 +52,8 @@ create table if not exists public.roles (
 	-- How many people a paper reviewed here needs in this role, below which its editors are told. Zero
 	-- for a role that a paper can go without.
 	people_needed integer not null default 1,
+	-- Meaningless for the venue's priority-0 role, which always decides.
+	decision_part public.decision_part not null default 'none',
 	-- Who may see this role's volunteers, when the viewer neither holds the record
 	-- nor staffs the role. Inert in two cases, both of them status a person cannot
 	-- award themselves: an invite-only role, where the invitation IS the vetting,

@@ -1607,6 +1607,8 @@ export type LocaleText = {
 				/** Takes `{date}`. */
 				returned: string;
 				rejected: string;
+				/** One the venue has a name for; takes `{decision}` and `{date}`. */
+				decision: string;
 				/** Before the name of who wrote it, which only editors see. */
 				by: string;
 				/** Takes `{count}`. */
@@ -2189,6 +2191,7 @@ export type LocaleText = {
 				tokens: string;
 				reviewing: string;
 				forms: string;
+				decisions: string;
 				emails: string;
 				connect: string;
 				activate: string;
@@ -3621,6 +3624,40 @@ export type LocaleText = {
 			};
 		};
 		/** What reviewers of the same paper see of each other. */
+		decisions: {
+			header: string;
+			/** What they are for, and what changing one does to papers already decided. */
+			tip: string;
+			/** When there are none. */
+			none: string;
+			/** What each does, whatever the venue calls it. */
+			outcome: Record<'accept' | 'revise' | 'reject' | 'desk_reject', string>;
+			/** Under one that asks for a revision without saying what type of submission that is, when the
+			 * venue has such types and when it doesn't. */
+			noType: string;
+			noTypes: string;
+			noLetter: string;
+			options: { type: OptionsText & { none: string }; outcome: OptionsText };
+			field: {
+				name: TextFieldText & { invalid: string };
+				newName: TextFieldText;
+				letter: TextFieldText & { invalid: string };
+				days: TextFieldText & { invalid: string };
+			};
+			button: { add: ButtonText; up: ButtonText; down: ButtonText; delete: ConfirmButtonText };
+			unreviewed: { header: string; tip: string };
+			/** What people in each role below the editors' do. */
+			who: {
+				header: string;
+				tip: string;
+				option: Record<'none' | 'recommends' | 'decides', string>;
+			};
+			/** What reviewers can read. */
+			after: OptionsText & {
+				header: string;
+				option: Record<'reviews' | 'letter' | 'outcome', string>;
+			};
+		};
 		betweenReviewers: {
 			header: string;
 			tip: string;
@@ -4420,6 +4457,8 @@ export type LocaleText = {
 		WithdrawSubmissionLate: string;
 		LoadCheckItems: string;
 		EditCheckItem: string;
+		EditVenueDecision: string;
+		LoadVenueDecision: string;
 		LoadEmailTemplates: string;
 		EditEmailTemplate: string;
 		LoadPaperCheck: string;

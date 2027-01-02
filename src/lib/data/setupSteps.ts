@@ -14,6 +14,7 @@ export const SETUP_STEPS = [
 	{ id: 'tokens', anchor: 'compensation' },
 	{ id: 'reviewing', anchor: 'reviewing' },
 	{ id: 'forms', anchor: 'review-forms' },
+	{ id: 'decisions', anchor: 'decisions' },
 	{ id: 'emails', anchor: 'emails' },
 	{ id: 'connect', anchor: 'connect' },
 	{ id: 'activate', anchor: 'status' }
@@ -30,6 +31,8 @@ const SECTIONS: Record<string, SetupStep> = {
 	'check-items': 'reviewing',
 	invitations: 'reviewing',
 	'between-reviewers': 'forms',
+	'who-decides': 'decisions',
+	'after-a-decision': 'decisions',
 	visibility: 'reviewing',
 	'preference-levels': 'reviewing',
 	'decline-reasons': 'reviewing',
@@ -48,9 +51,9 @@ export function stepForHash(hash: string): SetupStep {
 	return Object.hasOwn(SECTIONS, anchor) ? SECTIONS[anchor] : SETUP_STEPS[0].id;
 }
 
-/** The steps for a venue. Only one that can review papers here has forms to write. */
+/** The steps for a venue. Only one that can review papers here has forms to write and decisions to name. */
 export const setupSteps = (hosting: boolean) =>
-	SETUP_STEPS.filter(({ id }) => hosting || id !== 'forms');
+	SETUP_STEPS.filter(({ id }) => hosting || (id !== 'forms' && id !== 'decisions'));
 
 /** The hash that opens a step. */
 export function hashForStep(id: SetupStep): string {

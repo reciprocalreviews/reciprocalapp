@@ -767,6 +767,14 @@ values
 		2
 	);
 
+-- Its requests to revise, which were there before its types were.
+update public.venue_decisions
+set
+	revision_type='5e8a0c42-bd41-11f1-9b6e-3f0c2a7d4e51'
+where
+	venueid='5e8a0c30-bd41-11f1-9b6e-3f0c2a7d4e51'
+	and outcome='revise';
+
 insert into
 	public.venue_file_kinds (
 		id,

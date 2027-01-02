@@ -1040,6 +1040,9 @@
             "EditVenueAnonymousAssignments": {
               "type": "string"
             },
+            "EditVenueDecision": {
+              "type": "string"
+            },
             "EditVenueDefaultEditor": {
               "type": "string"
             },
@@ -1336,6 +1339,9 @@
               "type": "string"
             },
             "LoadVenue": {
+              "type": "string"
+            },
+            "LoadVenueDecision": {
               "type": "string"
             },
             "LoadVolunteer": {
@@ -1925,6 +1931,8 @@
             "WithdrawSubmissionLate",
             "LoadCheckItems",
             "EditCheckItem",
+            "EditVenueDecision",
+            "LoadVenueDecision",
             "LoadEmailTemplates",
             "EditEmailTemplate",
             "LoadPaperCheck",
@@ -6910,6 +6918,7 @@
                   "description": "When reviewers can read each other's.",
                   "properties": {
                     "discuss": {
+                      "description": "After the first, where the venue has discussions",
                       "type": "string"
                     },
                     "separate": {
@@ -8301,6 +8310,9 @@
                     "connect": {
                       "type": "string"
                     },
+                    "decisions": {
+                      "type": "string"
+                    },
                     "emails": {
                       "type": "string"
                     },
@@ -8330,6 +8342,7 @@
                     "tokens",
                     "reviewing",
                     "forms",
+                    "decisions",
                     "emails",
                     "connect",
                     "activate"
@@ -10047,6 +10060,10 @@
                       "description": "Before the name of who wrote it, which only editors see.",
                       "type": "string"
                     },
+                    "decision": {
+                      "description": "One the venue has a name for; takes `{decision}` and `{date}`.",
+                      "type": "string"
+                    },
                     "earlier": {
                       "description": "Takes `{count}`.",
                       "type": "string"
@@ -10066,6 +10083,7 @@
                     "header",
                     "returned",
                     "rejected",
+                    "decision",
                     "by",
                     "earlier"
                   ],
@@ -13854,7 +13872,6 @@
             },
             "betweenReviewers": {
               "additionalProperties": false,
-              "description": "What reviewers of the same paper see of each other.",
               "properties": {
                 "discuss": {
                   "additionalProperties": false,
@@ -14141,6 +14158,308 @@
               },
               "required": [
                 "headers"
+              ],
+              "type": "object"
+            },
+            "decisions": {
+              "additionalProperties": false,
+              "description": "What reviewers of the same paper see of each other.",
+              "properties": {
+                "after": {
+                  "additionalProperties": false,
+                  "description": "What reviewers can read.",
+                  "properties": {
+                    "header": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "The optional label to show above the select",
+                      "type": "string"
+                    },
+                    "note": {
+                      "description": "An optional note to show below the select",
+                      "type": "string"
+                    },
+                    "option": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "letter": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string"
+                        },
+                        "reviews": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reviews",
+                        "letter",
+                        "outcome"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "option"
+                  ],
+                  "type": "object"
+                },
+                "button": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "delete": {
+                      "$ref": "#/definitions/ConfirmButtonText"
+                    },
+                    "down": {
+                      "$ref": "#/definitions/ButtonText"
+                    },
+                    "up": {
+                      "$ref": "#/definitions/ButtonText"
+                    }
+                  },
+                  "required": [
+                    "add",
+                    "up",
+                    "down",
+                    "delete"
+                  ],
+                  "type": "object"
+                },
+                "field": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "days": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "letter": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "name": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "invalid": {
+                          "description": "The optional validation error message",
+                          "type": "string"
+                        },
+                        "label": {
+                          "description": "The optional label to show above the text feild",
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "description": "The placeholder to show in the text field",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "invalid",
+                        "placeholder"
+                      ],
+                      "type": "object"
+                    },
+                    "newName": {
+                      "$ref": "#/definitions/TextFieldText"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "newName",
+                    "letter",
+                    "days"
+                  ],
+                  "type": "object"
+                },
+                "header": {
+                  "type": "string"
+                },
+                "noLetter": {
+                  "type": "string"
+                },
+                "noType": {
+                  "description": "Under one that asks for a revision without saying what type of submission that is, when the venue has such types and when it doesn't.",
+                  "type": "string"
+                },
+                "noTypes": {
+                  "type": "string"
+                },
+                "none": {
+                  "description": "When there are none.",
+                  "type": "string"
+                },
+                "options": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "outcome": {
+                      "$ref": "#/definitions/OptionsText"
+                    },
+                    "type": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "label": {
+                          "description": "The optional label to show above the select",
+                          "type": "string"
+                        },
+                        "none": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "An optional note to show below the select",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "none"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "outcome"
+                  ],
+                  "type": "object"
+                },
+                "outcome": {
+                  "additionalProperties": false,
+                  "description": "What each does, whatever the venue calls it.",
+                  "properties": {
+                    "accept": {
+                      "type": "string"
+                    },
+                    "desk_reject": {
+                      "type": "string"
+                    },
+                    "reject": {
+                      "type": "string"
+                    },
+                    "revise": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accept",
+                    "revise",
+                    "reject",
+                    "desk_reject"
+                  ],
+                  "type": "object"
+                },
+                "tip": {
+                  "description": "What they are for, and what changing one does to papers already decided.",
+                  "type": "string"
+                },
+                "unreviewed": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "header": {
+                      "type": "string"
+                    },
+                    "tip": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "tip"
+                  ],
+                  "type": "object"
+                },
+                "who": {
+                  "additionalProperties": false,
+                  "description": "What people in each role below the editors' do.",
+                  "properties": {
+                    "header": {
+                      "type": "string"
+                    },
+                    "option": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "decides": {
+                          "type": "string"
+                        },
+                        "none": {
+                          "type": "string"
+                        },
+                        "recommends": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "none",
+                        "recommends",
+                        "decides"
+                      ],
+                      "type": "object"
+                    },
+                    "tip": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "tip",
+                    "option"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "header",
+                "tip",
+                "none",
+                "outcome",
+                "noType",
+                "noTypes",
+                "noLetter",
+                "options",
+                "field",
+                "button",
+                "unreviewed",
+                "who",
+                "after"
               ],
               "type": "object"
             },
@@ -18812,6 +19131,7 @@
             "checkItems",
             "venueEmails",
             "reviewForms",
+            "decisions",
             "betweenReviewers",
             "submissionQuestions",
             "expertisePrompts",

@@ -2161,6 +2161,7 @@
 				"header": "Letters from the editors",
 				"returned": "Returned for corrections, {date}",
 				"rejected": "Rejected, {date}",
+				"decision": "{decision}, {date}",
 				"by": "Written by",
 				"earlier": "Earlier letters ({count})"
 			},
@@ -2636,6 +2637,7 @@
 				"tokens": "Tokens",
 				"reviewing": "Reviewing",
 				"forms": "Review forms",
+				"decisions": "Decisions",
 				"emails": "Emails",
 				"connect": "Connect",
 				"activate": "Activate"
@@ -5091,6 +5093,92 @@
 				"tooLong": "This is over the word limit."
 			}
 		},
+		"decisions": {
+			"header": "Decisions",
+			"tip": "These are the decisions editors can make about a paper reviewed here, and the letter to its authors that each one starts from. Editors can change a letter before sending it. Changes here don't affect decisions already made.",
+			"none": "There are no decisions, so editors can't finish reviewing a paper here. Add at least one.",
+			"outcome": {
+				"accept": "Accepts the paper",
+				"revise": "Asks for a revision",
+				"reject": "Rejects the paper",
+				"desk_reject": "Rejects the paper without review"
+			},
+			"noType": "Editors can't use this until you choose the type of submission its revision will be.",
+			"noTypes": "Editors can't use this yet, because this venue has no type of submission for revisions. Add one in the [Tokens](#compensation) step, then choose it here.",
+			"noLetter": "No starting letter. Editors begin with a blank one.",
+			"options": {
+				"type": {
+					"label": "submit the revision as",
+					"none": "Not chosen"
+				},
+				"outcome": {
+					"label": "what it does"
+				}
+			},
+			"field": {
+				"name": {
+					"label": "decision",
+					"placeholder": "decision",
+					"invalid": "Use 1 to 100 characters, and a name no other decision here has."
+				},
+				"newName": {
+					"label": "new decision",
+					"placeholder": "e.g., Accept with changes"
+				},
+				"letter": {
+					"label": "starting letter",
+					"placeholder": "What authors should know. Their reviews follow the letter.",
+					"invalid": "Use at most 20,000 characters."
+				},
+				"days": {
+					"label": "days to revise",
+					"placeholder": "no due date",
+					"invalid": "Use a whole number from 1 to 730, or leave it blank for no due date."
+				}
+			},
+			"button": {
+				"add": {
+					"tip": "Add this decision after the others",
+					"label": "Add decision"
+				},
+				"up": {
+					"tip": "List this decision earlier",
+					"label": "Up"
+				},
+				"down": {
+					"tip": "List this decision later",
+					"label": "Down"
+				},
+				"delete": {
+					"tip": "Stop offering this decision",
+					"label": "Delete",
+					"warn": "Delete this decision?"
+				}
+			},
+			"unreviewed": {
+				"header": "Rejecting without review",
+				"tip": "Editors can do this until someone is assigned to review the paper. Its authors get no reviews, so the letter should say why."
+			},
+			"who": {
+				"header": "Who decides",
+				"tip": "Editors can always decide. Choose what people in each other role do once the reviews are in. Whoever decides, only an editor can close a paper out.",
+				"option": {
+					"none": "Nothing",
+					"recommends": "Recommends a decision to the editor",
+					"decides": "Decides without the editor"
+				}
+			},
+			"after": {
+				"header": "After a decision",
+				"label": "reviewers who submitted a review can read",
+				"note": "Reviewers never see what was written only for editors.",
+				"option": {
+					"reviews": "The letter and the other reviews",
+					"letter": "The letter",
+					"outcome": "Only what was decided"
+				}
+			}
+		},
 		"betweenReviewers": {
 			"header": "Between reviewers",
 			"tip": "Reviewers can read each other's reviews once they've submitted their own, except for answers only editors can see. A review already started never shows other reviewers more than its writer was told.",
@@ -5880,6 +5968,8 @@
 		"WithdrawSubmissionLate": "This paper was already withdrawn or finished.",
 		"LoadCheckItems": "Unable to load the editor's checklist.",
 		"EditCheckItem": "Unable to change the checklist.",
+		"EditVenueDecision": "Unable to change this venue's decisions.",
+		"LoadVenueDecision": "Unable to load this venue's decisions.",
 		"LoadEmailTemplates": "Unable to load the venue's emails.",
 		"EditEmailTemplate": "Unable to change that email.",
 		"LoadPaperCheck": "Unable to load this paper's check.",

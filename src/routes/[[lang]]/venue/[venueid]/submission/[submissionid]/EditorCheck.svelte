@@ -30,6 +30,7 @@
 		check,
 		items,
 		refund,
+		template,
 		returnable,
 		invited,
 		mail,
@@ -41,6 +42,8 @@
 		items: CheckItemRow[];
 		/** What the venue returns to authors of a paper it rejects without review. */
 		refund: DeskRejectRefund;
+		/** What the venue starts the letter rejecting one from. */
+		template: string;
 		/** Whether it can still go back or be rejected: nobody below its editor is assigned. */
 		returnable: boolean;
 		/** How many people haven't answered an invitation, which returning or rejecting it cancels. */
@@ -81,7 +84,7 @@
 		}
 		purpose = what;
 		messages = {};
-		letter = '';
+		letter = what === 'reject' ? template : '';
 		await tick();
 		field?.focus();
 	}
@@ -110,6 +113,11 @@
 		}
 		await invalidateAll();
 	}
+
+	/** Whether closing it would lose anything the editor wrote. */
+	const written = $derived(
+		letter !== undefined && letter.trim() !== '' && !(purpose === 'reject' && letter === template)
+	);
 
 	let field = $state<RichTextField>();
 	const goodLetter = (text: string) => text.trim() !== '' && text.trim().length <= 20000;
@@ -228,9 +236,8 @@
 				action={send}
 			/>
 			<Button
-				strings={(l) =>
-					letter?.trim() ? l.page.submission.check.discard : l.page.submission.check.close}
-				background={!!letter?.trim()}
+				strings={(l) => (written ? l.page.submission.check.discard : l.page.submission.check.close)}
+				background={written}
 				testid="{purpose}-cancel"
 				action={() => {
 					letter = undefined;

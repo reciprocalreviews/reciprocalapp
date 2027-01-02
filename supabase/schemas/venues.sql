@@ -18,6 +18,12 @@ create type public.reviewer_label_set as enum('numbers', 'letters', 'animals', '
 
 alter type public.reviewer_label_set OWNER to "postgres";
 
+-- What a paper's reviewers learn from its decision: which it was; its letter to the authors too; or
+-- also each other's reviews, without what was only for editors.
+create type public.decision_sharing as enum('reviews', 'letter', 'outcome');
+
+alter type public.decision_sharing OWNER to "postgres";
+
 -- When a paper's reviewers can talk to each other (paper_messages.sql): as each submits, once nobody
 -- has a review outstanding, when an editor says so, or never.
 create type public.discussion_opening as enum('submitted', 'complete', 'editor', 'never');
@@ -172,6 +178,8 @@ create table if not exists public.venues (
 	reviews_separate boolean default false not null,
 	-- Once open on a paper, its discussion stays open whatever this becomes.
 	discussion_opens public.discussion_opening default 'submitted' not null,
+	-- What reviewers who submitted can read once a decision is released.
+	reviewers_see public.decision_sharing default 'reviews' not null,
 	-- How many days people have to answer an invitation to review a paper here.
 	reply_days integer default 7 not null constraint venues_reply_days_check check (reply_days between 1 and 60),
 	-- What reviewers agree to, in Markdown. Shown with every invitation.
@@ -538,6 +546,7 @@ update (
 	reviewers_named,
 	reviews_separate,
 	discussion_opens,
+	reviewers_see,
 	reply_days,
 	reviewing_policies,
 	manuscript_id_pattern

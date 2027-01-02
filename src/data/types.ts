@@ -84,8 +84,12 @@ export type PaperCheck = {
 /** A letter from a paper's editors to its authors, who aren't told which editor wrote it. */
 export type PaperLetter = Omit<
 	Database['public']['Functions']['paper_letters']['Returns'][number],
-	'writer'
-> & { writer: ScholarID | null };
+	'writer' | 'name'
+> & {
+	writer: ScholarID | null;
+	/** What the venue calls the decision, unless it wasn't one or came before venues named them */
+	name: string | null;
+};
 export type ReviewInvitationStatus = Database['public']['Enums']['review_invitation_status'];
 /** Someone asked to review a paper, as whoever assigns that role sees it. */
 type PaperInvitationRow = Database['public']['Functions']['paper_invitations']['Returns'][number];
@@ -178,6 +182,12 @@ export type FileDownload = Database['public']['Functions']['file_download_log'][
 export type DeskRejectRefund = Database['public']['Enums']['desk_reject_refund'];
 export type ReviewerLabelSet = Database['public']['Enums']['reviewer_label_set'];
 /** When a venue's reviewers can talk to each other about a paper */
+/** What a venue can decide about a paper reviewed here. */
+export type VenueDecisionRow = Tables['venue_decisions']['Row'];
+export type VenueDecisionID = VenueDecisionRow['id'];
+export type DecisionOutcome = Database['public']['Enums']['decision_outcome'];
+export type DecisionPart = Database['public']['Enums']['decision_part'];
+export type DecisionSharing = Database['public']['Enums']['decision_sharing'];
 export type DiscussionOpening = Database['public']['Enums']['discussion_opening'];
 /** What a paper's discussion is waiting for */
 export type DiscussionState = Database['public']['Enums']['discussion_readiness'];

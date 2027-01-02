@@ -344,6 +344,7 @@ schema_paths = [
     "./schemas/submissions.sql",
     "./schemas/submission_questions.sql",
     "./schemas/review_questions.sql",
+    "./schemas/venue_decisions.sql",
     "./schemas/venue_file_kinds.sql",
     "./schemas/submission_drafts.sql",
     "./schemas/assignments.sql",

@@ -80,6 +80,11 @@ import {
 	type PaperLetter,
 	type ReviewQuestionID,
 	type ReviewQuestionRow,
+	type DecisionOutcome,
+	type DecisionPart,
+	type DecisionSharing,
+	type VenueDecisionID,
+	type VenueDecisionRow,
 	type SubmissionQuestionID,
 	type SubmissionQuestionKind,
 	type SubmissionQuestionRow,
@@ -932,6 +937,8 @@ export default abstract class CRUD {
 	abstract editVenueReviewsSeparate(id: VenueID, separate: boolean): Promise<Result>;
 	/** When a paper's reviewers can talk to each other. */
 	abstract editVenueDiscussionOpens(id: VenueID, opens: DiscussionOpening): Promise<Result>;
+	/** What a paper's reviewers can read once it's decided. */
+	abstract editVenueReviewersSee(id: VenueID, sharing: DecisionSharing): Promise<Result>;
 	/** How many days people have to answer an invitation to review. */
 	abstract editVenueReplyDays(id: VenueID, days: number): Promise<Result>;
 	/** What reviewers agree to, in Markdown. */
@@ -956,6 +963,8 @@ export default abstract class CRUD {
 	abstract editRoleDueDays(id: RoleID, days: number): Promise<Result>;
 	/** How many people a paper reviewed here needs in this role, below which its editors are told. */
 	abstract editRolePeopleNeeded(id: RoleID, people: number): Promise<Result>;
+	/** What people in a role do about the decision on a paper reviewed here. */
+	abstract editRoleDecisionPart(id: RoleID, part: DecisionPart): Promise<Result>;
 	/** Who may see this role's volunteers. Inert while the role is invite-only or at
 	 * priority 0 — see the volunteers SELECT policy for why those are exempt. */
 	abstract editRoleVolunteerVisibility(
@@ -1093,6 +1102,27 @@ export default abstract class CRUD {
 		direction: -1 | 1
 	): Promise<Result>;
 	abstract deleteCheckItem(id: CheckItemID): Promise<Result>;
+	// What its editors can decide about a paper (#298).
+	/** Add a decision after the others. */
+	abstract createVenueDecision(
+		venue: VenueID,
+		decision: {
+			name: string;
+			outcome: Exclude<DecisionOutcome, 'desk_reject'>;
+			revision_type: SubmissionTypeID | null;
+		}
+	): Promise<Result>;
+	abstract editVenueDecision(
+		id: VenueDecisionID,
+		change: Partial<Pick<VenueDecisionRow, 'name' | 'letter' | 'revision_type' | 'due_days'>>
+	): Promise<Result>;
+	/** Move a decision one place earlier (-1) or later (1) among the venue's. */
+	abstract reorderVenueDecision(
+		decision: VenueDecisionRow,
+		decisions: VenueDecisionRow[],
+		direction: -1 | 1
+	): Promise<Result>;
+	abstract deleteVenueDecision(id: VenueDecisionID): Promise<Result>;
 
 	// The files a venue that reviews papers here takes from its authors (#59).
 	/** Add a kind of file, after the venue's others. Optional and for editors until changed. */
@@ -1973,6 +2003,8 @@ export default abstract class CRUD {
 		venue: VenueID
 	): Promise<ReadResult<VenueEmailTemplateRow[] | null>>;
 	abstract getVenueCheckItems(venue: VenueID): Promise<ReadResult<CheckItemRow[] | null>>;
+	/** Everything it can decide about a paper, rejecting without review included, last. */
+	abstract getVenueDecisions(venue: VenueID): Promise<ReadResult<VenueDecisionRow[] | null>>;
 	/** The questions in every role's form, in order. */
 	abstract getVenueReviewQuestions(venue: VenueID): Promise<ReadResult<ReviewQuestionRow[] | null>>;
 	abstract getVenueSubmissionQuestions(

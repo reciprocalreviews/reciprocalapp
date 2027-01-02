@@ -13,7 +13,9 @@ create table if not exists submission_types (
 	-- The type of the submission, such as "research paper", "research - resubmssion"
 	name text not null default ''::text,
 	-- A longer description of the submission type, such as "a new research paper submission"
-	description text not null default ''::text
+	description text not null default ''::text,
+	-- For a reference that a type be the same venue's (venue_decisions.sql).
+	constraint submission_types_id_venue_unique unique (id, venue)
 );
 
 alter table public.submission_types OWNER to "postgres";
